@@ -103,3 +103,20 @@ because the snapshot helper passes. The current root tests assume static kernel
 mappings, one CPU, 4 KiB runtime tables and caches disabled. TTBR1, dynamic
 mapping coherence, cache publication and production alias-wide W^X need their
 own platform checks.
+
+## Candidate native regression
+
+After the source-bound SDK build succeeds, run:
+
+```sh
+python3 tools/candidate-boot.py --build ../Build/wincompat-iso-entry \
+  --efi ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI \
+  --out artifacts/w-iso-entry-boot
+```
+
+The driver packages a new headless image from that SDK, retains its source and
+binary provenance, and runs the actual native dispatch, timer, IRQ-chain and
+platform regression through a bounded TCG guest. Register inspection is checked
+before the guest starts; failure diagnostics and process cleanup belong to the
+maintained VM supervisor. A passing native regression does not demonstrate
+restricted task admission or the service bridge.
