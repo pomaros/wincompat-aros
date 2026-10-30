@@ -58,7 +58,7 @@ None needs to interrupt the diagnostic work already completed.
 
 - Work root: `/Users/jkn/Source/aros-project/wincompat-aros` (private origin).
 - Generic diagnostic/coordinator: sibling `aros-core`, coordinator commit
-  `ea304b504ab994a64658c57af171bafd008949d0` includes W-BUF and the earlier VM proof; source tree clean after committing. Product `CORE.lock` files were not advanced.
+  `5d0d389183a018311040524f11158ccea77cd991` includes the root prerequisite, W-BUF and earlier VM proof; source tree clean after committing. Product `CORE.lock` files were not advanced.
 - Wine patch queue: sibling `wine-aros`, bootstrap commit
   `d402333aaa82f9940783366190548a5f84f6103b`; patch series empty.
 - W-AUD retained VM source/SDK cohort: core
@@ -140,7 +140,8 @@ Final buffer receipts:
 - `artifacts/w-buf-original-mmu-regression/result.json` (source 98eb3601b3a;
   original default harness regression before buffer-only worker hardening).
 
-Current core is `ea304b504ab` on the common-core review branch. The prior
+W-BUF was qualified at `ea304b504ab`; the current root-prerequisite revision is
+recorded in the exact continuation state above. The prior
 W-SVC VM proof and SDK/image identity remain unchanged. No diagnostic processes
 are left running. The quota watcher last read OK, 80% remaining, no handover
 request. Earlier diagnostic/failed artifacts are retained, not relabelled PASS.
@@ -161,3 +162,26 @@ and request-record generations must never be reset while stale references can
 exist. The freestanding fixture checks real translation with caches disabled;
 shared/file-backed/faulting buffers, SMP and full address-space teardown remain
 outside this qualified mechanism.
+
+
+## W-ISO continuation: production entry audit and root snapshots
+
+Started the production vector/scheduler/TLS audit and implemented the generic
+privileged-root snapshot prerequisite. See [entry audit](docs/isolation/ENTRY-AUDIT.md).
+The key remaining issue is dynamic kernel mappings: a snapshot cannot safely
+act as the kernel's live root indefinitely. Recommendation: retain a fixed
+EL1 entry/return region in private roots, switch to the trusted root/TLS before
+C handlers, and restore validated destination state only on return. This is an
+implementation proposal, not an enabled production path.
+
+No restricted task API/admission flag is enabled, and production context/frame
+layouts are unchanged. Next code work belongs in the actual vector/dispatch
+transition, with native/idle regression coverage and a separate candidate SDK.
+The retained SDK and installed images remain untouched.
+
+
+Root prerequisite receipts: `artifacts/w-iso-root-host-final/result.json` and
+`artifacts/w-iso-root-buffer-final/result.json`; the existing mapping regression
+is `artifacts/w-iso-mapping-regression/result.json`. The checked-in bundle is
+`docs/isolation/root-evidence.json`. Generic source is committed and published
+on the existing review branch; there are no live proof processes.

@@ -81,3 +81,8 @@ The [W-BUF mechanism report](../buffers/README.md) records the qualified generic
 buffer leases, captured record generations and platform admission contract.
 The production platform callback and restricted caller selection must satisfy
 that contract; the freestanding callback is not an AROS kernel integration.
+
+The [production entry audit](../isolation/ENTRY-AUDIT.md) records exact vector,
+CPU anchor, TLS, idle and mapping dependencies. Privileged root snapshots are
+qualified as a prerequisite; entry/return transitions and restricted admission
+remain unimplemented and must be tested on an isolated production candidate.

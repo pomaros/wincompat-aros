@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-30 — W-ISO entry audit and privileged-root prerequisite
+
+Audited actual production vectors, CPU anchors, task TLS, dispatch/idle and
+shared bootstrap mappings. Added AArch64ClonePrivilegedRoot with a bounded,
+unpublished private table tree and conservative descriptor refusal. HOST
+4K/16K baseline plus five semantic controls PASS. The real-MMU combined
+root/buffer baseline PASS: two cloned roots, unchanged template, 2,000 context
+switches, full buffer baseline and kernel/guard/NX faults; retaining user access
+fails the required assertion. Existing AArch64 mapping HOST regression also
+passes, with its own preceding source identity. Final core is
+5d0d389183a018311040524f11158ccea77cd991.
+
+A snapshot cannot mirror later module/protection changes automatically. Recorded
+the proposed fixed entry/return-region transition to the trusted root/TLS before
+C, including idle/nested/fault constraints. Restricted production task admission
+remains disabled; no context/frame ABI, product pin, SDK, image or physical
+target changed. This is progress toward W-ISO, not milestone completion.
+
+[Audit](docs/isolation/ENTRY-AUDIT.md) · [Evidence](docs/isolation/root-evidence.json)
+
 ## 2026-10-30 — W-BUF qualified with retained copying and worker generations
 
 Implemented generic owned-buffer registry/leases and the actual service adapter
