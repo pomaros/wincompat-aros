@@ -5,11 +5,16 @@
 
 ## Outcome
 
-W1 is complete as a bounded audit. W2 has a passing real-MMU mechanism
-experiment and a sanitized HOST service-coordinator suite, not a working Wine
-port or full AROS integration. See the
+W1 is complete as a bounded audit. Tonight's trusted AROS service-integration goal passed. W2 also has a passing
+real-MMU mechanism experiment and sanitized HOST service-coordinator suite.
+Full restricted-process integration and Wine execution remain separate gates. See the
 [roadmap](docs/ROADMAP.md), [evidence](docs/w2/README.md) and
 [next implementation sequence](docs/w2/INTEGRATION.md).
+
+The AROS VM proof passed 200 replies between two clients and a native worker,
+four cancellations, stale-token rejection, continued heartbeat and fully joined,
+drained teardown. The parent observed exit code 0. See the
+[goal acceptance audit](docs/w2/GOAL-ACCEPTANCE.md).
 
 The diagnostic passed 2,000 context switches with private backing, checked
 fault/retry and forbidden memory accesses. Four deliberately broken variants
@@ -38,7 +43,8 @@ None needs to interrupt the diagnostic work already completed.
    alias is RWX. Production alias-wide W^X and Windows applications that expect
    writable executable code need a considered policy, including translator
    invalidation. Do not claim the present leaf helpers solve that problem.
-4. **Full integration cost:** native worker lifetime, callbacks, fault upcalls,
+4. **Full integration cost:** trusted native worker request lifetime now has
+   VM evidence. Protected user-buffer access, callbacks, fault upcalls,
    root switching through idle/exit and SMP reclamation remain open. Implement
    and test ownership before adding broad POSIX interfaces. No delivery date
    or Diablo IV feasibility conclusion follows from this mechanism pass.
@@ -51,7 +57,7 @@ None needs to interrupt the diagnostic work already completed.
 
 - Work root: `/Users/jkn/Source/aros-project/wincompat-aros` (private origin).
 - Generic diagnostic/coordinator: sibling `aros-core`, coordinator commit
-  `2d2b4d63802d01b8ec80cb65289bb753aebec2b0`; source tree clean after committing. Product `CORE.lock` files were not advanced.
+  `a1b1deac7667c5db5f93cf3a25e9c82a8eddb60b` includes the VM proof; source tree clean after committing. Product `CORE.lock` files were not advanced.
 - Wine patch queue: sibling `wine-aros`, bootstrap commit
   `d402333aaa82f9940783366190548a5f84f6103b`; patch series empty.
 - W1 retained VM source/SDK cohort: core
@@ -61,6 +67,9 @@ None needs to interrupt the diagnostic work already completed.
 - Passing receipts: `artifacts/w2-domain-committed/result.json` and
   `artifacts/w2-service-committed/result.json`; checked-in summaries are
   `docs/w2/evidence.json` and `docs/w2/service-evidence.json`.
+- OS service PASS: `artifacts/w2-service-vm-qualified2/result.json`; summary
+  `docs/w2/vm-evidence.json`. The separate guest ELF uses the retained SDK
+  and matching QEMU image; it does not rebuild/replace kernel modules.
 - Earlier exploratory artifacts are retained under `artifacts/w2-domain-*`.
   `w2-domain-access` is a FAIL caused by an overly broad negative mutation;
   do not confuse it with the corrected committed-input PASS.
@@ -86,10 +95,24 @@ python3 developer/debug/test/kernel/service_host/run.py \
   --out /Users/jkn/Source/aros-project/wincompat-aros/artifacts/w2-service-review
 ```
 
-The next substantive change should connect the coordinator to a trusted AROS
-worker, with validated domain/owner lookup and owned user-buffer staging.
+The trusted AROS worker connection passed. The next substantive change should
+establish validated domain/owner lookup and owned user-buffer staging for
+restricted tasks.
 Before modifying production dispatch, audit the actual guest exception mapping
 and TLS dependencies. The coordinator uses four bounded 256-byte slots and
 queue-scoped request tokens as an internal experiment, not a stable public ABI.
-HOST tests exercise serial call orderings, not concurrent native workers. Keep the fixture as a regression, not as a replacement
+HOST tests exercise serial call orderings; the VM test exercises concurrent
+AROS tasks on one CPU. SMP remains unqualified. Keep the fixture as a regression, not as a replacement
 for the required AROS VM acceptance run.
+
+
+Reproduce the complete OS service proof on a fresh disposable image:
+
+```sh
+cd /Users/jkn/Source/aros-project/wincompat-aros
+python3 tools/service-vm-proof.py --out artifacts/w2-service-vm-review
+```
+
+The driver requires the retained matching SDK/image and existing private native
+packaging harness. Its full hash receipt records these dependencies. The probe
+sources themselves are generic APL code on the common-core review branch.

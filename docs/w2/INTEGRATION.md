@@ -63,9 +63,10 @@ checks. Resident translation alone is insufficient.
 
 The HOST suite enumerates close versus worker start and close versus reply
 delivery. Add deterministic worker barriers when connecting the real scheduler. Test generation reuse, overflow, foreign ownership,
-unaligned/crossing buffers, and teardown allocation counts. The HOST suite runs against the actual coordinator implementation. Exercise
-the same implementation with the AROS native worker; a duplicate model would
-not validate the integrated code.
+unaligned/crossing buffers, and teardown allocation counts. The HOST and AROS VM suites run against the actual coordinator implementation.
+The VM proof supplies two trusted client tasks, a worker and a native heartbeat;
+it does not supply a user-memory boundary or privileged dispatch integration.
+Extend that integration only after the mapping and task-identity audit.
 
 ## Next integration gate
 

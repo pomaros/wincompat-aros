@@ -3,7 +3,8 @@
 
 # W2 intermediate evidence
 
-**W2 is in progress.** A freestanding QEMU MMU diagnostic and a HOST service-ownership suite pass; the
+**W2 is in progress.** The MMU mechanism, HOST ownership suite and trusted AROS task service
+integration pass; the
 [full experiment](../w1/W2-EXPERIMENT.md) requires AROS integration and its
 lifetime, native-service, callback, coexistence and SMP checks.
 
@@ -25,7 +26,7 @@ Product pins have not been advanced.
 | Kernel read/write, guard, NX | PASS | Real MMU faults, exact address/PC and expected syndrome |
 | Context preservation | PASS | x18 and v8 sentinels; not native TLS or exhaustive register testing |
 | Deliberately wrong implementations | PASS | Shared backing, admitted Supervisor, skipped RO protection, exposed kernel secret all fail their intended assertions |
-| Production AROS and native worker | NOT RUN | No product image changed |
+| Trusted AROS tasks and native worker | PASS | Two client tasks, worker and heartbeat; service engine linked into the test executable |
 | Callbacks, cancellation, teardown, SMP | NOT IMPLEMENTED | Required before full W2 acceptance |
 
 These results reuse the actual generic mapping/protection C helpers. All other
@@ -55,6 +56,36 @@ lock. The HOST tests are serial state-machine schedules; they do not qualify
 actual worker threads, scheduler races or SMP. Its tokens are queue-scoped;
 validated domain-handle lookup and kernel-derived owner identity remain caller
 responsibilities. No user-memory access is performed by this component.
+
+## OS-integrated service proof
+
+The [VM evidence](vm-evidence.json) qualifies the night's service-integration
+goal on the retained matching SDK/image under single-CPU QEMU TCG. Four distinct
+Exec Task identities are asserted at a start barrier. Two clients receive 200
+independently checked replies from a native worker. Each cancels one request
+before admission and one during a held worker lease; stale tokens are rejected,
+late replies are discarded, and the heartbeat advances while leases are held.
+All four pthreads join, the queue drains, the domain becomes reclaimable, and
+an enclosing DOS command observes return 0. The final run reports three
+heartbeat ticks and completes the guest harness in 16.1 seconds.
+
+[Goal acceptance audit](GOAL-ACCEPTANCE.md) maps every requirement to evidence.
+The reproducible [driver](../../tools/service-vm-proof.py) compiles the actual
+coordinator and domain sources against the retained guest SDK, admits only a
+matching image, verifies QMP register access before execution, runs on a fresh
+disposable disk, and checks source/SDK/image hashes again after completion.
+Full logs and the comprehensive hash inventory are in
+`artifacts/w2-service-vm-qualified2/`.
+
+```sh
+python3 tools/service-vm-proof.py --out artifacts/w2-service-vm-review
+```
+
+This proves a trusted in-process native service path under the real AROS
+scheduler. It does not register a kernel API or cross an isolated user/kernel
+buffer boundary. Product pins and reference disks are unchanged. Guest task
+teardown passed; whole-machine filesystem quiescence is not claimed, and the
+disposable VM is terminated by its harness.
 
 Proceed with the [integration sequence](INTEGRATION.md); do not promote the
 fixture's service numbers, fixed address layout or recovery rules into an ABI.

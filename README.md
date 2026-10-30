@@ -36,6 +36,7 @@ same rule. This keeps each change in one authoritative home.
 - [Diablo IV target](docs/DIABLO-IV.md): launcher/game qualification ladder.
 - [Source inventory](docs/SOURCES.md) and [source lock](sources.lock.json).
 - [Development procedure](docs/DEVELOPMENT.md).
+- [Service VM proof driver](tools/service-vm-proof.py) and [goal acceptance](docs/w2/GOAL-ACCEPTANCE.md).
 - [Journal](NOTES.md).
 
 ## License

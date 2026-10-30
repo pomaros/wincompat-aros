@@ -3,6 +3,32 @@
 
 # Journal
 
+## 2026-10-30 — Tonight's AROS service integration goal passed
+
+Implemented and committed the actual AROS task proof in common core
+a1b1deac7667c5db5f93cf3a25e9c82a8eddb60b. Two clients, worker and heartbeat
+start behind a barrier that checks four distinct Exec tasks. The single-CPU TCG
+run passed 200 exact replies, four cancellations (before and during work), two
+worker acknowledgements, three heartbeat ticks, stale-token refusal, empty
+queue, reclaimable domain, four joined threads and parent-observed exit 0.
+QMP register inspection was admitted before guest execution. The retained
+9b25c245 SDK and matching image were unchanged; the final disposable guest
+harness passed in 16.1 seconds and post-run input hashes matched.
+
+The first exploratory run passed. The first stricter compilation then rejected
+SDK static pthread initializer missing-field warnings under -Werror; switched
+the proof to explicit mutex/condition initialization, preserving strict flags.
+The final committed-source run passed. Full receipts are under
+`artifacts/w2-service-vm-qualified2/`; earlier failed/exploratory artifacts
+remain distinct. Published the generic proof on the common-core review branch.
+No product pin, installed image, physical target or AROS upstream was changed.
+
+The coordinator is linked into a trusted user-space proof executable; no kernel
+ABI, protected process, checked user-buffer bridge or SMP claim follows.
+Full W2 stays in progress. The next gate is the actual restricted-task boundary.
+
+[Evidence](docs/w2/vm-evidence.json) · [Acceptance audit](docs/w2/GOAL-ACCEPTANCE.md)
+
 ## 2026-10-30 — W2 request ownership and cancellation
 
 Implemented `rom/kernel/mapping/service.c` in canonical aros-core and committed
