@@ -5,11 +5,11 @@
 
 ## Goal and boundaries
 
-W-ISO is active, not complete. Actual AROS/QEMU restricted tasks, native worker
+W-ISO is active, not complete. Coherent AROS/QEMU restricted admission passes. Native worker
 and callback/reentry and owned-page fault resumption have mixed-build runtime
-evidence. Queued/running cancellation and held-worker close also pass. External parked-worker removal also passes. External restricted owner
-removal and two-CPU
-migration/TLB/reclamation still need implementation and qualification. Wine has
+evidence. Queued/running cancellation and held-worker close also pass. External parked-worker and restricted owner removal also pass, including
+deferred backing reclamation. Two-CPU migration/TLB/reclamation still need
+implementation and qualification. Wine has
 not run. Product pins and validated reference images remain unchanged.
 
 John/other agents own Ferail/Zed GPU and the M1. This work is QEMU only. Follow
@@ -20,10 +20,10 @@ hardware-specific code stays private. No upstream submission is authorized.
 
 ## Authoritative source and build locations
 
-- Canonical `../aros-core` and its public review branch are at `ab8bb9776e1`:
-  restricted execution, worker, callbacks, fault upcalls, cancellation/drain and worker retirement.
+- Canonical `../aros-core` and its public review branch are at `c412b0dc159`:
+  restricted execution, worker, callbacks, fault upcalls, cancellation/drain, worker and owner retirement.
 - Active implementation worktree `../Build/w-iso-integration-source`, branch
-  `work/w-iso-integration`, is at `ab8bb9776e1`: owned-page fault upcalls inside callbacks, plus negative
+  `work/w-iso-integration`, is at `c412b0dc159`: owned-page fault upcalls inside callbacks, plus negative
   worker/callback/resume admission tests. Runtime review passed and it is integrated.
 - Mixed diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
   the implementation worktree through `DEVELOPMENT-DELTA.json`. Base SDK is
@@ -35,9 +35,9 @@ hardware-specific code stays private. No upstream submission is authorized.
 - Frozen detached source `../Build/w-iso-admission-qualified-source` remains
   at `06ca9a527f8`, with coherent SDK `../Build/wincompat-iso-admission-qualified`.
   Build session **54950** completed, exit 0, target `apple-wanderer-payloads`.
-  Log: `artifacts/w-iso-admission-candidate/build.log`. Distribution build session **7393** is live with six jobs; log
+  Log: `artifacts/w-iso-admission-candidate/build.log`. Distribution build session **7393** completed exit 0; log
   `artifacts/w-iso-admission-candidate/distribution-build.log` and detailed
-  SDK `vm-distribution.log`. Poll that handle and keep its source frozen. It predates worker/callbacks.
+  SDK `vm-distribution.log`. Keep its source frozen. It predates worker/callbacks.
 - Passing older coherent native-entry SDK `../Build/wincompat-iso-entry` and
   `../Build/wincompat-iso-entry-efi/BOOTAA64.EFI` are retained. The original
   product SDK/image at 9b25c2456d7 is also unchanged.
@@ -90,6 +90,17 @@ supervisor; their receipts/debugger captures are retained.
   output sentinel unchanged, five threads joined, four domains drained,
   heartbeat 2,305 (1,040 after fault), parent rc=0. No QEMU remains live.
 
+- [Owner retirement](docs/isolation/owner-evidence.json): session 63632 completed
+  DIAGNOSTIC_PASS at c412b0dc159, artifact `artifacts/w-iso-owner-retirement`.
+  Eight externally removed owners retain backing while work is outstanding,
+  then drain/reap all pages and reuse slots. Parent rc=0; no diagnostic QEMU live.
+- [Coherent admission](docs/isolation/coherent-admission-evidence.json): session
+  **87632** completed PASS_COHERENT_AROS at frozen 06ca9a527f8, artifact
+  `artifacts/w-iso-admission-coherent-distribution-run`. Complete matching SDK,
+  kernel/stage2 and distribution, no overrides: two tasks, 3,072 yields, six
+  denied SVCs, confined fault and surviving task, heartbeat 2,082/1,042 after,
+  three joins, parent rc=0. No QEMU or build session remains live.
+
 ## Boot failure requiring follow-up
 
 `artifacts/w-iso-callback-reentry-fixed` failed before the workload with
@@ -109,22 +120,23 @@ while active Exec counters were ff ff; admission now uses the active counters.
 
 ## Coherent qualification continuation
 
-After distribution build 7393 completes, run `tools/package-restricted-candidate.py` with
-its SDK, explicit EFI loader and fresh output. It produces `Resources` with a
-whole source-bound disk and a PACKAGED_NOT_EXECUTED receipt. Then run
-`tools/restricted-vm-diagnostic.py --coherent` with that Resources directory,
-frozen source, matching SDK/kernel/stage2 and fresh output. Omit service and
-callback flags for the frozen 06ca9a527f8 cohort. The driver refuses mixed SDKs,
-checks packaged source/component/input hashes and uses no component overrides.
-Mixed-SDK refusal was tested. The first package attempt in
-`artifacts/w-iso-admission-coherent-package` correctly failed on missing
-`pci.hidd`; retry with a fresh output after the distribution build, then run
-coherent qualification. Full coherent packaging/execution is pending.
+Distribution build 7393 and corrected package session 35811 completed exit 0.
+Passing package: `artifacts/w-iso-admission-coherent-distribution`, Resources
+contains the complete source-bound distribution. Runtime 87632 passes. Keep
+this package, frozen source and SDK as the coherent admission reference.
+The original boot-only package left WORK empty; run 3759 failed before QEMU.
+Logs/receipts remain, obsolete generated files are removed. The private packager
+uses maintained `distribution.py package`, checks WORK/System/C, and hashes
+all SDK runtime inputs and packaging tools.
+
+Next coherent cohort must include the later services/lifetime and SMP work;
+do not promote the old admission result into that claim. The active mixed SDK
+continues to serve focused iteration while its source branch evolves.
 
 Diagnostic worker/callback runs use the retained product Resources directory:
 `../pomaros-qemu/artifacts/consolidation-common-reference/PomAROS QEMU.app/Contents/Resources`.
 Select `--service-proof` for e1fa5c7e618, `--callback-proof` for 9bbae8d5f44,
-`--fault-proof` for ffd6b0e68ce, `--lifetime-proof` for 72f8cfc25a9, or `--retirement-proof` for ab8bb9776e1.
+`--fault-proof` for ffd6b0e68ce, `--lifetime-proof` for 72f8cfc25a9, `--retirement-proof` for ab8bb9776e1, or `--owner-proof` for c412b0dc159.
 Optional `--debugger-script` receives GDB port/output path and always produces
 an exploratory result, never acceptance. Its timeout is 65 seconds.
 
@@ -132,13 +144,14 @@ an exploratory result, never acceptance. Its timeout is 65 seconds.
 
 None requires interrupting authorized QEMU development.
 
-1. External removal of a parked native worker with a retained lease passes.
-   `KrnDeleteContext` retires its lease before freeing context storage, discarding
-   the cancelled reply without reading the worker stack. Restricted owner
-   removal still needs resource publication and deferred reclamation. Retain
-   backing until CPU/worker quiescence and free outside the exception stack.
-   Do not wait under RemTask's Forbid or kill arbitrary native allocation halfway
-   through without a resource-publication protocol.
+1. External removal of native workers and restricted owners passes on UP.
+   Static control slots avoid unpublished heap state; non-waiting page arena
+   allocation and publication run under Forbid. Owner retirement cancels work,
+   retains backing until leases drain, then reaps on native stacks. Eight
+   repeated removals demonstrate slot reuse and zero retained backing. This
+   does not establish arbitrary native allocator interruption or SMP: replace
+   the UP scheduling exclusion with shared lifetime locking/quiescence before
+   enabling multi-CPU admission.
 2. Callback targets are checked inside immutable owned code, and continuation
    frames remain kernel-owned. A separate retained fault frame supports a
    resident owned-page write-permission upcall, including worker use inside a

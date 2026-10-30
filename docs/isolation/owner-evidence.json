@@ -1,0 +1,27 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification",
+  "probe_source_commit": "c412b0dc1596276dcd9f0387bafebfa88655535c",
+  "base_image_commit": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=24 faulted=1 survived=1 heartbeat=2308 after_fault=1040 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "accel": "tcg",
+  "cpus": 1,
+  "service_proof": true,
+  "callback_proof": true,
+  "fault_proof": true,
+  "lifetime_proof": true,
+  "retirement_proof": true,
+  "owner_proof": true,
+  "source_receipt": "artifacts/w-iso-owner-retirement/result.json",
+  "source_receipt_sha256": "4c19a32bf063df5d3d30965cb42f804fa67ed1c2d837e40df0483dd8eb645dbd",
+  "kernel_sha256": "fa757e916a0453880c757b93d7f55681a1bba210b43d494c67d9aafc9a9b08ba",
+  "stage2_sha256": "1bfbd5370ed599f74658026aa9bc90950c2c0a92caf10cc9220d9d98d7e6b3b1",
+  "runtime_seconds": 18.1,
+  "limits": [
+    "Mixed SDK/image; coherent cohort pending",
+    "SMP admission disabled; UP Forbid protects native resource publication/reaping",
+    "Owner removed during restricted execution with retained worker lease; arbitrary native allocation interruption not qualified",
+    "Prior intermittent boot-gate failure retained and unresolved",
+    "Wine not run"
+  ]
+}

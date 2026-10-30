@@ -21,16 +21,17 @@ def main():
     if revision!=meta['source_revision'] or subprocess.check_output(['git','status','--porcelain'],cwd=source):
         p.error('clean frozen matching source required')
     tools=BASE/'pomaros-vm/tools';firmware=Path('/opt/homebrew/share/qemu/edk2-aarch64-code.fd')
-    inputs=[tools/'package-core.py',tools/'make-disk.py',efi,firmware,build/'vm-build-environment.json',Path(__file__).resolve()]
+    inputs=[efi,firmware,build/'vm-build-environment.json',Path(__file__).resolve()]
+    inputs += sorted(tools.glob('*.py'))
+    inputs += sorted(x for x in (build/'bin/apple-aarch64/AROS').rglob('*') if x.is_file())
     hashes={str(x):sha(x) for x in inputs}
     out.mkdir(parents=True);result={'result':'FAIL','source_revision':revision,'inputs':hashes,'commands':[]}
     with (out/'profile.lock').open('x') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         try:
-            resources=out/'Resources';resources.mkdir();esp=out/'esp'
-            commands=[['python3',str(tools/'package-core.py'),'--backend','qemu','--profile','wanderer',
-                '--virtio-gpu','--usb-desktop','--work-volume','--desktop-session','desktop',
-                '--build',str(build),'--efi',str(efi),'--output',str(esp)],
+            resources=out/'Resources';resources.mkdir();distribution=out/'distribution';esp=distribution/'esp'
+            commands=[['python3',str(tools/'distribution.py'),'package','--backend','qemu',
+                '--build',str(build),'--efi',str(efi),'--output',str(distribution)],
                 ['python3',str(tools/'make-disk.py'),'--esp',str(esp),'--work-volume','--output',str(resources/'System.img')]]
             for i,cmd in enumerate(commands):
                 with (out/f'package-{i}.log').open('w') as log:
@@ -39,6 +40,8 @@ def main():
                 if r.returncode:raise RuntimeError(f'packaging step {i} failed')
             guest=json.loads((esp/'provenance.json').read_text())
             if guest['source_revision']!=revision:raise RuntimeError('packaged source mismatch')
+            if not guest.get('distribution') or not (esp/'WORK/System/C').is_dir():
+                raise RuntimeError('complete distribution runtime required')
             for path,digest in guest['inputs'].items():
                 if sha(Path(path))!=digest:raise RuntimeError('packaged input changed: '+path)
             shutil.copy2(firmware,resources/'edk2-aarch64-code.fd')

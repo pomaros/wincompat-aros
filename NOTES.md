@@ -3,6 +3,43 @@
 
 # Journal
 
+## 2026-10-31 — Coherent AROS restricted admission
+
+The frozen 06ca9a527f8 SDK and complete distribution pass supervised AROS
+execution without component overrides. [Receipt](docs/isolation/coherent-admission-evidence.json):
+two restricted tasks, 3,072 yields, six refused SVCs, one contained fault, one
+survivor, heartbeat 2,082 (1,042 after fault), three joined threads and parent
+rc=0. The corrected distribution package contains the WORK runtime, verifies
+source/component hashes, and records all SDK/runtime and packaging inputs.
+
+This coherent admission cohort predates worker/callback/lifetime changes. It
+does not qualify those later mixed-build results or SMP. The failed boot-only
+package and pre-QEMU installation attempt retain their logs and receipts;
+their obsolete generated trees/disks are removed after the replacement passes.
+Validated original references, active SDKs and the passing coherent image remain.
+
+## 2026-10-31 — Restricted owner removal and deferred reclamation
+
+Core c412b0dc159 uses bounded kernel control slots and publishes non-waiting page
+allocations under UP Forbid. External owner removal closes the service and
+retains root/backing until worker acknowledgement; native-context reaping frees
+them after drain. Normal cleanup also protects the final close/free transaction.
+Eight raw Exec owner removals exceed the four slot capacity and demonstrate
+reuse: each retains 1,027 pages while a worker holds a cancelled request, then
+reports zero retained pages/domains. Duplicate completions fail and the removed
+caller result storage stays untouched. [Evidence](docs/isolation/owner-evidence.json).
+
+The supervised mixed-build AROS run passes with all preceding reply/callback/
+fault/cancellation/worker-removal checks: 402 replies, 200 callbacks, 24 refused
+SVCs and parent rc=0. SMP admission remains disabled. Distribution build 7393
+completed successfully; the frozen admission SDK/image packaged successfully
+in `artifacts/w-iso-admission-coherent-package-full`. Its runtime qualification
+is separate from the later lifetime implementation. The first runtime attempt
+failed before QEMU: the wrapper had packaged only the boot payload and an empty
+WORK volume, so probe installation had no System/C directory. The wrapper now
+uses the maintained distribution packager and hashes all SDK runtime inputs;
+`artifacts/w-iso-admission-coherent-distribution` is the corrected attempt.
+
 ## 2026-10-31 — External worker retirement in AROS
 
 Core ab8bb9776e1 connects native context deletion to worker lease retirement.

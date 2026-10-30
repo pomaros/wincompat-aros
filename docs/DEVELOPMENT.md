@@ -61,11 +61,12 @@ debugger before adding speculative fixes.
 
 After the source-bound core and maintained `distribution.py build` targets
 complete, `tools/package-restricted-candidate.py`
-packages a fresh isolated disk from that SDK and its explicit EFI loader. Its
+uses the maintained `distribution.py package` path to assemble the complete
+WORK runtime and a fresh isolated disk from that SDK and its explicit EFI loader. Its
 `PACKAGED_NOT_EXECUTED` receipt proves packaging only. Pass the resulting
 `Resources` directory and matching frozen source/SDK to
 `tools/restricted-vm-diagnostic.py --coherent`. This mode refuses diagnostic
 deltas, mismatched source revisions and changed packaged inputs, and uses the
 complete candidate disk without component overrides. Select `--service-proof`
-or `--callback-proof` / `--fault-proof` / `--lifetime-proof` / `--retirement-proof` only for a source cohort implementing that workload.
+or `--callback-proof` / `--fault-proof` / `--lifetime-proof` / `--retirement-proof` / `--owner-proof` only for a source cohort implementing that workload.
 The single-CPU coherent result is distinct from full W-ISO acceptance.

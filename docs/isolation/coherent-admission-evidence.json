@@ -1,0 +1,24 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "single-CPU coherent AROS integration; not full W-ISO acceptance",
+  "coherent": true,
+  "probe_source_commit": "06ca9a527f8f85d30278601daed749e62d3c3396",
+  "base_image_commit": "06ca9a527f8f85d30278601daed749e62d3c3396",
+  "sdk_core_commit": "06ca9a527f8f85d30278601daed749e62d3c3396",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=6 faulted=1 survived=1 heartbeat=2082 after_fault=1042 joined=3",
+  "accel": "tcg",
+  "cpus": 1,
+  "source_receipt": "artifacts/w-iso-admission-coherent-distribution-run/result.json",
+  "source_receipt_sha256": "36a9a6106830f8db0f919805d9a86e6741b6fd4a6c20a45b816af2acf0a6017f",
+  "package_receipt": "artifacts/w-iso-admission-coherent-distribution/result.json",
+  "package_receipt_sha256": "9e8c165bbc54cff28ac85b7202b296807786c9db4021a31c2a30dd2577bcd1d3",
+  "runtime_seconds": 16.1,
+  "kernel_override": null,
+  "stage2_override": null,
+  "limits": [
+    "Admission cohort 06ca9a527f8 predates native workers, callbacks, fault resumption and lifetime changes",
+    "Single CPU; SMP not qualified",
+    "Prior intermittent boot-gate failure retained and unresolved",
+    "Wine not run"
+  ]
+}
