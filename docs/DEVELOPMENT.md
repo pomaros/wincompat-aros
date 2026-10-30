@@ -67,5 +67,5 @@ packages a fresh isolated disk from that SDK and its explicit EFI loader. Its
 `tools/restricted-vm-diagnostic.py --coherent`. This mode refuses diagnostic
 deltas, mismatched source revisions and changed packaged inputs, and uses the
 complete candidate disk without component overrides. Select `--service-proof`
-or `--callback-proof` / `--fault-proof` / `--lifetime-proof` only for a source cohort implementing that workload.
+or `--callback-proof` / `--fault-proof` / `--lifetime-proof` / `--retirement-proof` only for a source cohort implementing that workload.
 The single-CPU coherent result is distinct from full W-ISO acceptance.

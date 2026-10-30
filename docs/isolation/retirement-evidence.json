@@ -1,0 +1,27 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification",
+  "probe_source_commit": "ab8bb9776e18a83aa1860504504d518de0c462d5",
+  "base_image_commit": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=22 faulted=1 survived=1 heartbeat=2305 after_fault=1040 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1",
+  "accel": "tcg",
+  "cpus": 1,
+  "service_proof": true,
+  "callback_proof": true,
+  "fault_proof": true,
+  "lifetime_proof": true,
+  "retirement_proof": true,
+  "source_receipt": "artifacts/w-iso-worker-retirement-run/result.json",
+  "source_receipt_sha256": "9aa798d275107d04626717fb18aebd97d0b2d4b01cf7ffefdc7c2c43db9695f3",
+  "kernel_sha256": "a1852a0c74c3d2f90c945bc1a73bb6d22c50ffc11b22f9fae17bcff57ea1f7ef",
+  "stage2_sha256": "1bfbd5370ed599f74658026aa9bc90950c2c0a92caf10cc9220d9d98d7e6b3b1",
+  "runtime_seconds": 20.1,
+  "limits": [
+    "Mixed SDK/image; coherent cohort pending",
+    "SMP disabled",
+    "External restricted owner removal not handled",
+    "Worker removed while parked after claiming a lease; arbitrary native allocator interruption not qualified",
+    "Prior intermittent boot-gate failure retained and unresolved",
+    "Wine not run"
+  ]
+}

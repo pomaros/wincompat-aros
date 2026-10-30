@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — External worker retirement in AROS
+
+Core ab8bb9776e1 connects native context deletion to worker lease retirement.
+The probe parks a raw Exec worker after it takes a request, removes it with
+RemTask, and verifies cancellation/drain without publishing a reply or touching
+the freed worker stack. The surviving restricted client exits and its output
+sentinel is intact. [Receipt](docs/isolation/retirement-evidence.json): five
+joined threads, one removed worker, four drained domains, 402 replies, 200
+callbacks, two resumed faults, 22 denied SVCs and parent rc=0.
+
+Focused kernel/stage2 compilation and supervised single-CPU mixed-build AROS
+diagnostic pass. The first probe compilation caught a task-name pointer type
+mismatch, corrected before execution. This is not coherent qualification or
+Wine execution. Restricted owner removal and SMP reclamation remain open.
+The frozen 06ca9a527f8 distribution build continues separately.
+
 ## 2026-10-31 — Cancellation and held-worker close drain in AROS
 
 Core 72f8cfc25a9 passes queued cancellation before worker creation, two running
