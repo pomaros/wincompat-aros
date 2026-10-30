@@ -5,7 +5,7 @@
 
 ## Outcome
 
-W1 is complete as a bounded audit. Tonight's trusted AROS service-integration goal passed. W2 also has a passing
+W-AUD is complete as a bounded audit. Tonight's trusted AROS service-integration goal passed. W-ISO also has a passing
 real-MMU mechanism experiment and sanitized HOST service-coordinator suite.
 Full restricted-process integration and Wine execution remain separate gates. See the
 [roadmap](docs/ROADMAP.md), [evidence](docs/w2/README.md) and
@@ -60,10 +60,10 @@ None needs to interrupt the diagnostic work already completed.
   `a1b1deac7667c5db5f93cf3a25e9c82a8eddb60b` includes the VM proof; source tree clean after committing. Product `CORE.lock` files were not advanced.
 - Wine patch queue: sibling `wine-aros`, bootstrap commit
   `d402333aaa82f9940783366190548a5f84f6103b`; patch series empty.
-- W1 retained VM source/SDK cohort: core
+- W-AUD retained VM source/SDK cohort: core
   `9b25c2456d74a3970dd8c3829849a0f9064bf056`, SDK
   `../Build/pomaros-vm-common-reference/bin/apple-aarch64/AROS/Developer`.
-  W2 did not rebuild or qualify that product image; it built a separate ELF.
+  W-ISO did not rebuild or qualify that product image; it built a separate ELF.
 - Passing receipts: `artifacts/w2-domain-committed/result.json` and
   `artifacts/w2-service-committed/result.json`; checked-in summaries are
   `docs/w2/evidence.json` and `docs/w2/service-evidence.json`.
@@ -116,3 +116,12 @@ python3 tools/service-vm-proof.py --out artifacts/w2-service-vm-review
 The driver requires the retained matching SDK/image and existing private native
 packaging harness. Its full hash receipt records these dependencies. The probe
 sources themselves are generic APL code on the common-core review branch.
+
+
+## Next goal: W-BUF
+
+Implement and qualify the generic owned-buffer access boundary, with actual-code
+HOST tests and real-MMU QEMU evidence. The [roadmap](docs/ROADMAP.md#next-work-package-w-buf)
+defines the acceptance cases. W-SVC records the completed trusted AROS task proof;
+W-ISO retains the larger restricted-process integration gate. Descriptive IDs
+allow independent insertion and reordering without renumbering dependencies.

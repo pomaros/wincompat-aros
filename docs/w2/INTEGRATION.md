@@ -74,5 +74,5 @@ Before enabling restricted task creation, require a real AROS VM proof of
 trusted heartbeat plus two restricted payloads, direct forbidden SVC rejection,
 correct task/root/TLS identity, exact fault ownership and a drained native
 worker request. A failed domain must not halt the heartbeat. Add callback
-reentry, unmap/cancel races and two-CPU reuse checks before calling W2 complete.
+reentry, unmap/cancel races and two-CPU reuse checks before calling W-ISO complete.
 No Wine import or broad POSIX rewrite is needed for this gate.

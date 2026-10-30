@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 John Knipper -->
 
-# W2 intermediate evidence
+# W-ISO intermediate evidence
 
-**W2 is in progress.** The MMU mechanism, HOST ownership suite and trusted AROS task service
+**W-ISO is in progress.** The MMU mechanism, HOST ownership suite and trusted AROS task service
 integration pass; the
-[full experiment](../w1/W2-EXPERIMENT.md) requires AROS integration and its
+[full experiment](../w1/ISOLATION-EXPERIMENT.md) requires AROS integration and its
 lifetime, native-service, callback, coexistence and SMP checks.
 
 The machine-readable [evidence](evidence.json) records the exact source,
@@ -27,7 +27,7 @@ Product pins have not been advanced.
 | Context preservation | PASS | x18 and v8 sentinels; not native TLS or exhaustive register testing |
 | Deliberately wrong implementations | PASS | Shared backing, admitted Supervisor, skipped RO protection, exposed kernel secret all fail their intended assertions |
 | Trusted AROS tasks and native worker | PASS | Two client tasks, worker and heartbeat; service engine linked into the test executable |
-| Callbacks, cancellation, teardown, SMP | NOT IMPLEMENTED | Required before full W2 acceptance |
+| Restricted callbacks, mapping lifetime, SMP | NOT IMPLEMENTED | Trusted service cancellation/teardown passed under W-SVC; restricted integration remains required for W-ISO |
 
 These results reuse the actual generic mapping/protection C helpers. All other
 execution machinery is a purpose-built test harness. Caches are off, all TLB

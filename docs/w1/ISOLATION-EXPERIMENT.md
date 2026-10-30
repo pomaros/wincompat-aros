@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 John Knipper -->
 
-# W2 experiment: restricted address spaces and native service access
+# W-ISO experiment: restricted address spaces and native service access
 
 **Status:** proposed experiment, not a committed public ABI or implemented
-kernel feature. This specification is the W1 deliverable. Implementation must
+kernel feature. This specification is the W-AUD deliverable. Implementation must
 follow the canonical core's review/source rules and qualify a separate build.
 
 ## Question and scope
@@ -16,8 +16,8 @@ without exposing AROS's shared pointers or privileged trusted-task services?
 Run first on the selected apple-aarch64 VM profile under QEMU with an independent
 QMP/debugger channel. Use the existing generic core platform plumbing; do not
 use the unrelated Raspberry Pi EL1t execution profile. The first prototype is
-single-CPU and anonymous-memory only. Full W2 acceptance includes two CPUs,
-coexistence, cancellation, teardown and negative controls. W3 owns file paging,
+single-CPU and anonymous-memory only. Full W-ISO acceptance includes two CPUs,
+coexistence, cancellation, teardown and negative controls. W-MEM owns file paging,
 complete POSIX interfaces and the general Wine exception contract.
 
 ## Minimal execution model
@@ -110,7 +110,7 @@ contexts, service transcripts, scheduler ordering, allocation high-water and
 final counts, negative controls, debugger availability and final exit status.
 The host observer emits a single result with a separate boolean for each stage.
 
-A single-CPU P0-P4 pass is an intermediate result. W2 passes only after all
+A single-CPU P0-P4 pass is an intermediate result. W-ISO passes only after all
 stages, required negative controls and clean teardown pass under generic guest
 execution. No M1 acceptance follows from QEMU. Hardware access remains governed
 by the native product's holds and target-control procedure.

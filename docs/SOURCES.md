@@ -6,7 +6,7 @@
 The [lock](../sources.lock.json) records exact inspection commits and local
 checkout locations. These are upstream sources, not vendored into our private
 repositories. Fetch-only push URLs protect against accidental upstream writes.
-The [W1 audit](w1/README.md) selects the retained VM core/SDK reference and
+The [W-AUD audit](w1/README.md) selects the retained VM core/SDK reference and
 records the newer canonical source inspection separately.
 The Wine base is also recorded in wine-aros/upstream.lock.json; update both in
 one coordinated change when changing that base.
@@ -35,7 +35,7 @@ locked commit.
 ## Fetch when their milestones require them
 
 - [DXVK](https://github.com/doitsujin/dxvk) and
-  [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton): W8 feature
+  [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton): W-GFX feature
   audit and integration. Select versions against the actual Vulkan provider.
 - Additional translator dependencies: only after the FEX feasibility audit.
 - Wine/CrossOver source corresponding to a D4Mac-specific fix: only after the

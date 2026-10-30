@@ -3,7 +3,7 @@
 
 # Tonight's service-integration goal: acceptance audit
 
-**PASS for the stated trusted-task service integration goal. Full W2 remains
+**PASS for the stated trusted-task service integration goal. Full W-ISO remains
 in progress.** The authoritative result is the [VM receipt](vm-evidence.json),
 backed by `artifacts/w2-service-vm-qualified2/result.json`, its input hashes,
 build logs, independent preflight and runtime transcript/verdict.

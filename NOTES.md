@@ -3,6 +3,14 @@
 
 # Journal
 
+## 2026-10-30 — Stable roadmap IDs and next buffer goal
+
+Replaced numbered milestone IDs in the maintained Markdown documentation with
+descriptive codes. Added completed W-SVC as its own acceptance gate and W-BUF
+as the next owned-buffer mechanism goal; W-ISO retains the full restricted
+integration requirement. Updated dependency edges and the handover. Immutable
+receipts and artifact paths retain their original identities.
+
 ## 2026-10-30 — Tonight's AROS service integration goal passed
 
 Implemented and committed the actual AROS task proof in common core
@@ -25,11 +33,11 @@ No product pin, installed image, physical target or AROS upstream was changed.
 
 The coordinator is linked into a trusted user-space proof executable; no kernel
 ABI, protected process, checked user-buffer bridge or SMP claim follows.
-Full W2 stays in progress. The next gate is the actual restricted-task boundary.
+Full W-ISO stays in progress. The next gate is the actual restricted-task boundary.
 
 [Evidence](docs/w2/vm-evidence.json) · [Acceptance audit](docs/w2/GOAL-ACCEPTANCE.md)
 
-## 2026-10-30 — W2 request ownership and cancellation
+## 2026-10-30 — W-ISO request ownership and cancellation
 
 Implemented `rom/kernel/mapping/service.c` in canonical aros-core and committed
 it as 2d2b4d63802d01b8ec80cb65289bb753aebec2b0. It reuses domain membership to
@@ -53,7 +61,7 @@ next integration boundary and the separate HOST evidence class.
 [Evidence](docs/w2/service-evidence.json) ·
 [Review branch](https://github.com/pomaros/aros-core/tree/review/restricted-domain-services)
 
-## 2026-10-30 — W2 real-MMU diagnostic
+## 2026-10-30 — W-ISO real-MMU diagnostic
 
 Implemented a freestanding QEMU diagnostic in canonical aros-core, committed
 as 40608fb1e90a93de237f63fcc39fa037a3add9d2 (local, not published).
@@ -61,7 +69,7 @@ The committed-input run passed: two roots, 2,000 context switches, independent
 backing, RO fault/retry, denied raw services, bounded synchronous byte service,
 kernel read/write denial, NX and guard faults. All four semantic mutations
 failed at their expected assertions. QMP entry preflight and timeout capture
-are part of the runner. This is not an AROS boot or full W2 acceptance.
+are part of the runner. This is not an AROS boot or full W-ISO acceptance.
 
 The first kernel-exposure mutation changed the entire privileged code block
 and hung before READY. Independent QMP captured EL1 vector recursion; that
@@ -78,7 +86,7 @@ or physical hardware were changed. No processes from the diagnostic remain.
 [Evidence](docs/w2/README.md) · [Integration sequence](docs/w2/INTEGRATION.md) ·
 [John's handover](when%20john%20is%20back.md)
 
-## 2026-10-30 — W1 capability audit and W2 specification
+## 2026-10-30 — W-AUD capability audit and W-ISO specification
 
 Selected the retained 9b25c245 VM SDK/reference and audited clean canonical
 core 2f3145a; seventeen central files matched the retained baseline exactly.
@@ -88,12 +96,12 @@ controls respectively. No new VM or physical target run occurred.
 
 The audit found missing process/fault/IPC integration behind reserved POSIX
 interfaces and a trusted Supervisor callback path that restricted processes
-must not inherit. The W2 proposal therefore includes a restricted service
+must not inherit. The W-ISO proposal therefore includes a restricted service
 allowlist, same-VA separation, a native worker bridge, resumable faults,
 callback reentry and SMP teardown. FEX's PE/ARM64EC path merits further study;
 its Linux helper and exact Wine-version contract remain unqualified.
 
-[Audit and evidence](docs/w1/README.md) · [W2 experiment](docs/w1/W2-EXPERIMENT.md)
+[Audit and evidence](docs/w1/README.md) · [W-ISO experiment](docs/w1/ISOLATION-EXPERIMENT.md)
 
 ## 2026-10-30 — Self-contained Diablo IV profile
 
