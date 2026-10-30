@@ -44,6 +44,20 @@ reference SDK/image are unchanged. No hardware access. Build session `91418` was
 --jobs 6 apple-wanderer-payloads`. Its log is
 `artifacts/w-iso-entry-candidate/build.log`. Poll that session before starting
 another build; compose a matching test image after a successful exit.
+The fresh EFI build has completed successfully in
+`../Build/wincompat-iso-entry-efi/BOOTAA64.EFI` (log:
+`artifacts/w-iso-entry-candidate/efi-build.log`). The boot regression driver is
+committed and ready, but has not run yet:
+
+```sh
+python3 tools/candidate-boot.py --build ../Build/wincompat-iso-entry \
+  --efi ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI \
+  --out artifacts/w-iso-entry-boot
+```
+
+It packages only the candidate SDK and checks native boot, dispatch masks,
+timer waits, IRQ chain and platform under supervised TCG. A PASS there is a
+native coexistence regression prerequisite, not restricted task acceptance.
 
 ## Questions and doubts for later
 

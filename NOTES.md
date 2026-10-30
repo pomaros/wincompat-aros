@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-30 — Candidate boot qualification prepared
+
+The source-bound core build is running in session 91418; the fresh EFI loader
+build completed successfully. Added `tools/candidate-boot.py` to package the
+coherent SDK and run native timer/IRQ/platform checks with stopped-register
+preflight and retained diagnostics. Python syntax check passes; actual driver
+execution waits for the core build. No restricted admission result is claimed.
+
+
 ## 2026-10-30 — Production exception root/TLS seam
 
 Core a550b6b4740 carries interrupted TLS and entry/destination TTBR0 through
