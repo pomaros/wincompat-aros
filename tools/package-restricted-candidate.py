@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+"""Package an isolated coherent QEMU disk for restricted-task qualification."""
+import argparse,fcntl,hashlib,json,shutil,subprocess,sys
+from pathlib import Path
+BASE=Path(__file__).resolve().parents[2]
+def sha(p):
+    with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--build',type=Path,required=True)
+    p.add_argument('--efi',type=Path,required=True)
+    p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args();build=a.build.resolve();efi=a.efi.resolve(strict=True);out=a.out.resolve()
+    if out.exists():p.error('fresh output directory required')
+    if (build/'DEVELOPMENT-DELTA.json').exists():p.error('coherent SDK required')
+    meta=json.loads((build/'vm-build-environment.json').read_text())
+    source=Path(json.loads((build/'vm-configure-command.json').read_text())[0]).parent
+    revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
+    if revision!=meta['source_revision'] or subprocess.check_output(['git','status','--porcelain'],cwd=source):
+        p.error('clean frozen matching source required')
+    tools=BASE/'pomaros-vm/tools';firmware=Path('/opt/homebrew/share/qemu/edk2-aarch64-code.fd')
+    inputs=[tools/'package-core.py',tools/'make-disk.py',efi,firmware,build/'vm-build-environment.json',Path(__file__).resolve()]
+    hashes={str(x):sha(x) for x in inputs}
+    out.mkdir(parents=True);result={'result':'FAIL','source_revision':revision,'inputs':hashes,'commands':[]}
+    with (out/'profile.lock').open('x') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        try:
+            resources=out/'Resources';resources.mkdir();esp=out/'esp'
+            commands=[['python3',str(tools/'package-core.py'),'--backend','qemu','--profile','wanderer',
+                '--virtio-gpu','--usb-desktop','--work-volume','--desktop-session','desktop',
+                '--build',str(build),'--efi',str(efi),'--output',str(esp)],
+                ['python3',str(tools/'make-disk.py'),'--esp',str(esp),'--work-volume','--output',str(resources/'System.img')]]
+            for i,cmd in enumerate(commands):
+                with (out/f'package-{i}.log').open('w') as log:
+                    r=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT)
+                result['commands'].append({'argv':cmd,'exit':r.returncode})
+                if r.returncode:raise RuntimeError(f'packaging step {i} failed')
+            guest=json.loads((esp/'provenance.json').read_text())
+            if guest['source_revision']!=revision:raise RuntimeError('packaged source mismatch')
+            for path,digest in guest['inputs'].items():
+                if sha(Path(path))!=digest:raise RuntimeError('packaged input changed: '+path)
+            shutil.copy2(firmware,resources/'edk2-aarch64-code.fd')
+            (resources/'provenance.json').write_text(json.dumps({'guest':guest,'scope':'isolated coherent qualification candidate'},indent=2)+'\n')
+            if hashes!={str(x):sha(x) for x in inputs}:raise RuntimeError('inputs changed during packaging')
+            if subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()!=revision:
+                raise RuntimeError('source moved during packaging')
+            if subprocess.check_output(['git','status','--porcelain'],cwd=source):raise RuntimeError('source changed during packaging')
+            result['outputs']={str(x):sha(x) for x in resources.iterdir() if x.is_file()}
+            result['result']='PACKAGED_NOT_EXECUTED'
+        except Exception as e:result['error']=str(e)
+        (out/'result.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(json.dumps({k:result[k] for k in ('result','error') if k in result}))
+    return int(result['result']!='PACKAGED_NOT_EXECUTED')
+if __name__=='__main__':sys.exit(main())

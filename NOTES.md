@@ -3,6 +3,28 @@
 
 # Journal
 
+## 2026-10-31 — Kernel-owned callbacks and worker reentry pass
+
+Core 9bbae8d5f44 passes the real AROS callback diagnostic: 200 callbacks, 400
+verified worker replies, 12 denied privileged/forged-return SVCs, 12 rejected
+buffer/callback submissions, confined fault, surviving payload, heartbeat and
+four joined threads. Callback continuations remain in kernel-owned frames;
+a callback can make a nested worker request but cannot install another callback
+frame. [Receipt](docs/isolation/callback-evidence.json). Integrated into common
+core and its public review branch; no product pins advanced.
+
+A preceding run at 1cb226589b0 failed an existing idle-wake boot gate before
+callback execution. Independent QMP inspection is retained under
+`artifacts/w-iso-callback-reentry-fixed/startup-debugger.json`. Its unchanged
+repeat passed; the precise failed timing predicate remains unresolved. No boot
+guard was relaxed and the failed receipt remains a failure.
+
+Added coherent disk packaging and a strict coherent mode to the runtime driver.
+Mixed-SDK rejection is verified; complete packaging/runtime awaits the frozen
+06ca9a527f8 build. It is not evidence for this later callback source. Full W-ISO
+still requires resumable faults, cancellation/close races, external task removal
+and two-CPU migration/TLB/reclamation.
+
 ## 2026-10-31 — Restricted tasks connected to the native worker
 
 Core e1fa5c7e618 connects the actual W-BUF/service mechanisms to restricted

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
-"""Build and supervise a restricted-task diagnostic on an explicit mixed SDK and image."""
+"""Build and supervise restricted-task proofs with explicit coherent or mixed inputs."""
 import argparse
 import fcntl
 import hashlib
@@ -31,6 +31,8 @@ def main():
     p.add_argument('--source', type=Path, required=True)
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--stage2', type=Path, required=True)
+    p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
+    p.add_argument('--callback-proof', action='store_true', help='require worker callback and reentry results')
     p.add_argument('--service-proof', action='store_true', help='require native worker and owned-buffer results')
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     a = p.parse_args()
@@ -43,19 +45,35 @@ def main():
     qmp_tool = BASE/'pomaros-qemu/tools/qualify.py'
     meta = json.loads((build/'vm-build-environment.json').read_text())
     provenance = json.loads((res/'provenance.json').read_text())
-    if not (build/'DEVELOPMENT-DELTA.json').exists(): p.error('this driver requires an explicit diagnostic delta')
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip()
-    delta=json.loads((build/'DEVELOPMENT-DELTA.json').read_text())
-    if meta['source_revision'] != revision or delta['source_revision'] != revision:
-        p.error('diagnostic source identity mismatch')
-    if delta.get('kernel_build_exit') != 0: p.error('kernel rebuild has not succeeded')
+    if meta['source_revision'] != revision: p.error('SDK source identity mismatch')
+    delta_path=build/'DEVELOPMENT-DELTA.json'
+    if a.coherent:
+        if delta_path.exists(): p.error('coherent proof refuses a diagnostic SDK')
+        if provenance['guest']['source_revision'] != revision:
+            p.error('coherent image and SDK source mismatch')
+        if subprocess.check_output(['git','status','--porcelain'],cwd=core):
+            p.error('coherent source must be clean')
+        delta=None
+    else:
+        if not delta_path.exists(): p.error('diagnostic mode requires DEVELOPMENT-DELTA.json')
+        delta=json.loads(delta_path.read_text())
+        if delta['source_revision'] != revision or delta.get('kernel_build_exit') != 0:
+            p.error('diagnostic source identity or build result mismatch')
     kernel=a.kernel.resolve(strict=True)
     if kernel != (build/'bin/apple-aarch64/AROS/boot/apple/Devs/kernel.resource').resolve():
         p.error('kernel override must be the rebuilt diagnostic kernel')
     stage2=a.stage2.resolve(strict=True)
     if stage2 != (build/'bin/apple-aarch64/gen/arch/aarch64-apple/bootstrap/aros-apple-stage2-test.bin').resolve():
         p.error('stage2 must match the diagnostic kernel build')
-    if sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
+    if a.coherent:
+        package_inputs=provenance['guest']['inputs']
+        for component in [kernel,stage2]:
+            if package_inputs.get(str(component)) != sha(component):
+                p.error('coherent image component differs from SDK: '+str(component))
+        for path,digest in package_inputs.items():
+            if sha(Path(path)) != digest: p.error('packaged input changed: '+path)
+    elif sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
         p.error('rebuilt component identities differ from the diagnostic receipt')
     if meta['source_lock']['CORE_X18_POLICY'] != 'unrestricted': p.error('guest x18 ABI required')
     if subprocess.check_output(['git','status','--porcelain','--','arch/aarch64-apple','developer/debug/test/kernel/restricted_vm'],cwd=core):
@@ -63,14 +81,17 @@ def main():
     out.mkdir(parents=True)
     profile_lock=(out/'profile.lock').open('x')
     fcntl.flock(profile_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    result = {'result':'FAIL', 'scope':'single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification',
+    result = {'result':'FAIL', 'scope':('single-CPU coherent AROS integration; not full W-ISO acceptance' if a.coherent else 'single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification'),
+        'coherent':a.coherent,
         'probe_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip(),
-        'base_image_commit':provenance['guest']['source_revision'], 'kernel_override':str(kernel), 'stage2_override':str(stage2),
-        'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':json.loads((build/'DEVELOPMENT-DELTA.json').read_text()), 'accel':'tcg', 'cpus':1}
+        'base_image_commit':provenance['guest']['source_revision'], 'kernel_override':None if a.coherent else str(kernel), 'stage2_override':None if a.coherent else str(stage2),
+        'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':delta, 'accel':'tcg', 'cpus':1}
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
-    inputs = [kernel,stage2,source/'RestrictedTasks.c',source/'RestrictedRun.c',source/'payload.S',build/'DEVELOPMENT-DELTA.json',
+    inputs = [kernel,stage2,source/'RestrictedTasks.c',source/'RestrictedRun.c',source/'payload.S',
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
+    if a.coherent: inputs += [Path(x) for x in package_inputs]
+    else: inputs += [delta_path]
     if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
@@ -99,11 +120,14 @@ def main():
             s.bind(('127.0.0.1',0)); port = s.getsockname()[1]
         runtime = out/'runtime'
         expected = r'\[ISOVM\] PASS restricted=2 yields=3072 denied=6 faulted=1 survived=1 heartbeat=[0-9]+ after_fault=[0-9]+ joined=3'
-        if a.service_proof:
+        if a.callback_proof:
+            expected=expected.replace('denied=6','denied=12').replace('joined=3','joined=4 replies=400 rejected=12 callbacks=200')
+        elif a.service_proof:
             expected=expected.replace('joined=3','joined=4 replies=200 rejected=8')
-        result['service_proof']=a.service_proof
+        result['service_proof']=a.service_proof or a.callback_proof
+        result['callback_proof']=a.callback_proof
         cmd = [str(harness),str(runtime),'--image',str(res/'System.img'),'--firmware',str(res/'edk2-aarch64-code.fd'),
-            '--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2),
+            *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             '--accel','tcg','--timeout','90','--gdb',str(port),'--gdb-wait',
             '--file','System/C/RestrictedTasks='+str(out/'RestrictedTasks'),
             '--file','System/C/RestrictedRun='+str(out/'RestrictedRun'),
@@ -144,7 +168,7 @@ def main():
         if '[ISOVM] FAIL' in serial: raise RuntimeError('guest assertion failed')
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
-        result['result'] = 'DIAGNOSTIC_PASS'
+        result['result'] = 'PASS_COHERENT_AROS' if a.coherent else 'DIAGNOSTIC_PASS'
     except Exception as e:
         result['error'] = str(e)
         # The underlying harness captures a stopped guest on semantic failure.
@@ -169,7 +193,7 @@ def main():
         fcntl.flock(profile_lock,fcntl.LOCK_UN); profile_lock.close()
         (out/'result.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps({k:result[k] for k in ('result','error','guest_result') if k in result}))
-    return int(result['result']!='DIAGNOSTIC_PASS')
+    return int(result['result'] not in ('DIAGNOSTIC_PASS','PASS_COHERENT_AROS'))
 
 
 if __name__ == '__main__':

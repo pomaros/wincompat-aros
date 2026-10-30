@@ -56,3 +56,15 @@ commits, uncommitted files and live consumers. Preserve the validated reference
 and evidence needed to reproduce or diagnose the result. Never clean resources
 owned by John or another agent. Inspect a stalled guest through the independent
 debugger before adding speculative fixes.
+
+## Coherent restricted-task candidate
+
+After the source-bound build completes, `tools/package-restricted-candidate.py`
+packages a fresh isolated disk from that SDK and its explicit EFI loader. Its
+`PACKAGED_NOT_EXECUTED` receipt proves packaging only. Pass the resulting
+`Resources` directory and matching frozen source/SDK to
+`tools/restricted-vm-diagnostic.py --coherent`. This mode refuses diagnostic
+deltas, mismatched source revisions and changed packaged inputs, and uses the
+complete candidate disk without component overrides. Select `--service-proof`
+or `--callback-proof` only for a source cohort implementing that workload.
+The single-CPU coherent result is distinct from full W-ISO acceptance.
