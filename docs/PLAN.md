@@ -1,0 +1,135 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Plan: Windows applications on AROS
+
+## Outcome
+
+Provide a maintainable Windows execution environment for AArch64 AROS, first
+for native Windows ARM64 programs and then x64/x86 software through instruction
+translation. Deliver against our maintained PomAROS core without waiting for
+AROS upstream. Keep generic changes independently reviewable so selected work
+can be offered upstream later with concrete benefits and regression evidence.
+
+The first engineering outcome is a proven memory/fault/service boundary. The
+first application outcome is a tiny ARM64 Windows console executable that uses
+files and two threads. [Diablo IV](DIABLO-IV.md) is the long-term stress target,
+not the initial implementation scope or a promise of compatibility.
+
+## Constraints and prior decisions
+
+Our POSIX submission was refused by the upstream maintainer. PomAROS decision
+D-139 retains our stdc/posixc implementation with upstream-compatible public
+ABI and selective integration of upstream fixes. D-140 gives general POSIX
+facilities one provider in the shared runtime. This plan does not reverse those
+decisions or move POSIX state into competing per-application implementations.
+
+The reference is the private native repository's
+[decision log](https://github.com/pomaros/pomaros-native/blob/main/docs/DECISION-LOG.md)
+and [POSIX surface](https://github.com/pomaros/pomaros-native/blob/main/docs/features/posix-surface/README.md).
+Independent libraries own compatibility-specific state and interfaces; generic
+facilities extend the maintained core when kernel or shared-runtime support is
+necessary. Stock upstream AROS support is a separate capability profile, not an
+assumed consequence of distributing a library.
+
+## Architecture and ownership
+
+```text
+Windows ARM64 PE                 Windows x64/x86 PE
+       |                                |
+       |                     translator (candidate: FEX)
+       +----------------+---------------+
+                        |
+              Wine PE DLLs / ntdll
+                        |
+             Wine AROS host backend
+                        |
+       independent compatibility runtime / service bridge
+                        |
+       PomAROS shared runtime + generic kernel facilities
+                        |
+        platform services and native graphics drivers
+```
+
+For graphics, evaluate WineD3D for an early simple application, then DXVK for
+D3D9/10/11 and vkd3d-proton for D3D12 over AROS Vulkan/Mesa. CPU translation and
+graphics translation are independent workstreams with separate acceptance.
+Apple GPTK, D3DMetal and Rosetta are not required runtime dependencies.
+
+| Facility | Owner | Required behavior |
+|---|---|---|
+| Virtual address spaces, mappings, permissions, fault entry, context switching | Generic kernel/Exec in aros-core | Real semantics with bounded allocation and reliable cleanup |
+| Descriptors, files, POSIX threads and general POSIX adapters | Existing shared runtime in aros-core | One implementation/state owner; ABI-reviewed additions |
+| Compatibility-process lifecycle and AROS service bridge | Independent runtime here | Explicit ownership, marshalled buffers and completion semantics |
+| Windows objects, registry, PE loading, NT exception mapping | wine-aros patches | Preserve Wine semantics without putting Windows structures in the kernel |
+| x86 instruction execution and guest memory model | Selected translator | Correct atomics, exceptions, SIMD, JIT permissions and CPU feature reporting |
+| Window/input/audio and graphics API integration | Wine backend and native providers | Native AROS behavior with explicit resource lifetime |
+
+## Address-space feasibility gate
+
+The proposed design adds an isolated execution mode alongside AROS's shared
+native environment. It is a hypothesis to prove, not an established capability
+or a silently adopted OS policy. Two compatibility processes must be able to
+map different contents at the same virtual address. Existing native applications
+must continue functioning under their supported shared-space model.
+
+Prototype how an isolated process reaches DOS/Exec/GUI services. AROS APIs often
+exchange pointers and callbacks. Define handles, buffer copying or deliberate
+shared mappings, validation, callback reentry and cancellation before exposing
+those services. Do not map the entire native system into every process and call
+that isolation. Avoid assuming ordinary linked AROS libraries can be invoked
+unchanged from a private address space.
+
+Required facilities include address reservation, commit/decommit, zero-fill,
+fixed mappings, shared/private views, executable-memory policy, instruction
+cache maintenance, SMP TLB invalidation, guard faults and resumable exceptions.
+A malloc wrapper or a successful no-op mprotect is not an implementation.
+Fault handling must define alternate stacks, nested faults, handler lifetime,
+thread suspension and recovery without filesystem calls in unsafe contexts.
+
+Native AROS treats x18 as caller-saved; Windows ARM64 uses it for the TEB.
+Specify every Windows/native transition, callback, signal/fault and context
+switch. Audit TLS and pthread/module ownership with the same rigor.
+
+If this boundary cannot be made coherent, compare translator-managed guest
+address spaces and a VM-backed execution environment in a written decision.
+Record performance, integration and maintenance costs. A library-only solution
+cannot be promised to supply absent hardware protection or private mappings.
+
+## Source and maintenance strategy
+
+Use pinned Wine 11.0 as the initial inspection baseline. It aligns with the
+D4Mac reference's stated Wine generation. Audit newer Wine fixes before the
+first build; version selection is not proof of compatibility. Pin exact commits
+and replay small patches. FEX is a candidate, not a selected AROS-ready backend.
+Inspect its ARM64EC path separately from its Linux application frontend.
+
+Do not clone a second generic OS checkout for this project. Reviewed generic
+changes have one home in aros-core; any isolated worktree shares that ancestry.
+Private integration and Apple sources never enter public core history. A build
+selects one exact core/SDK/runtime/patch set and records all identities.
+
+Track downstream generic changes by owner, justification, tests, ABI impact,
+and upstream disposition. After the first useful runtime proof, prepare a
+small upstream-review candidate set. Upstream acceptance is optional; maintainer
+feedback may improve implementation without forcing a different product model.
+No external submission or visibility change occurs without John's authorization.
+
+## Scope and cost controls
+
+Exclude full Darwin/Metal emulation, arbitrary kernel-mode Windows drivers,
+DRM or anti-cheat bypasses, and broad game compatibility claims. Keep the first
+proof independent of networking, GUI, x86 translation and proprietary binaries.
+Audit launcher bitness early so a 64-bit-only prototype does not become an
+unexamined product constraint.
+
+Use milestone gates rather than promised dates. Estimate implementation only
+after the substrate audit and service-bridge experiment identify actual work.
+A failing prerequisite blocks dependent claims, not unrelated analysis.
+
+## Completion definition
+
+A usable release has reproducible builds, capability checks, an install/remove
+path, qualified workload results, retained diagnostics, documented limits and
+component license/source provenance. The [roadmap](ROADMAP.md) defines how each
+claim becomes evidence. macOS results are comparison evidence only.

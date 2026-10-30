@@ -1,0 +1,44 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Source inventory
+
+The [lock](../sources.lock.json) records exact inspection commits and local
+checkout locations. These are upstream sources, not vendored into our private
+repositories. Fetch-only push URLs protect against accidental upstream writes.
+The Wine base is also recorded in wine-aros/upstream.lock.json; update both in
+one coordinated change when changing that base.
+
+| Input | Use | License boundary |
+|---|---|---|
+| Wine 11.0 | ntdll host boundary, loader, server, ARM64 and ARM64EC audit | Wine file licenses and COPYING.LIB; derivatives retain their terms |
+| FEX | Candidate translator/ARM64EC feasibility audit | Inspect root and FEXCore licenses plus dependency notices before reuse |
+| jonx/D4Mac | Launcher/game dependencies and macOS comparison | MIT launcher; bundled third-party components have separate terms |
+
+Clones are shallow, detached and pinned, with no recursive submodule checkout.
+Fetch missing history or required submodules explicitly when a build or review
+needs them. No upstream build scripts or downloaded game/runtime bundles are run
+by the bootstrap. Never treat the checked-out ref name as a substitute for the
+locked commit.
+
+## Existing sources to reuse
+
+- Canonical generic OS: ../aros-core. Read its own instructions before editing.
+- Native product: ../pomaros-native. Core/SDK acceptance and target holds live
+  in its docs/MILESTONES.md; this inventory does not override them.
+- Runtime rationale: ../aros-next/docs/features/posix-runtime/design.md.
+  Historical design assertions need matching canonical source/runtime evidence.
+- Native POSIX decisions: D-139 and D-140 in the native product decision log.
+
+## Fetch when their milestones require them
+
+- [DXVK](https://github.com/doitsujin/dxvk) and
+  [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton): W8 feature
+  audit and integration. Select versions against the actual Vulkan provider.
+- Additional translator dependencies: only after the FEX feasibility audit.
+- Wine/CrossOver source corresponding to a D4Mac-specific fix: only after the
+  exact distributed source version and actual patch have been located.
+
+Apple's [GPTK repository](https://github.com/apple/game-porting-toolkit) is a
+reference, not a runtime dependency. No GPTK/D3DMetal/Rosetta binaries are cloned
+or redistributed by this project.

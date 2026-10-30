@@ -1,0 +1,43 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Windows compatibility for AROS
+
+Private PomAROS architecture, integration and independent runtime project for
+running Windows applications on AArch64 AROS. Delivery uses PomAROS-maintained
+OS facilities and does not depend on AROS upstream accepting our POSIX work.
+
+Start with the [plan](docs/PLAN.md), then the [roadmap](docs/ROADMAP.md).
+The demanding end-to-end target is [Diablo IV through Battle.net](docs/DIABLO-IV.md).
+No Windows application execution is qualified by this repository bootstrap.
+
+## Repository ownership
+
+| Repository | Owns |
+|---|---|
+| [wincompat-aros](https://github.com/pomaros/wincompat-aros) (private) | Plan, roadmap, independent compatibility libraries, integration, acceptance specifications and source inventory |
+| [wine-aros](https://github.com/pomaros/wine-aros) (private) | Ordered AROS patches against pinned Wine, Wine-specific backends and build recipes |
+| [aros-core](https://github.com/pomaros/aros-core) | Canonical generic kernel, Exec and shared CRT/POSIX sources, after review; no second OS tree |
+| [pomaros-native](https://github.com/pomaros/pomaros-native) (private) | Apple platform sources, packaging and physical-hardware qualification |
+| Existing VM/QEMU products | Generic AArch64 runtime qualification |
+
+Wine is managed as a downstream patch queue rather than a duplicate source
+snapshot. Upstream checkouts live outside these repositories. An emulator
+patch repository is created when the translator assessment selects a component
+and a concrete downstream change is needed. Graphics repositories follow the
+same rule. This keeps each change in one authoritative home.
+
+## Documentation
+
+- [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
+- [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
+- [Diablo IV target](docs/DIABLO-IV.md): launcher/game qualification ladder.
+- [Source inventory](docs/SOURCES.md) and [source lock](sources.lock.json).
+- [Development procedure](docs/DEVELOPMENT.md).
+- [Journal](NOTES.md).
+
+## License
+
+Original standalone code and documentation use [MIT](LICENSE).
+Changes to AROS and third-party projects retain their applicable licenses.
+The root license does not relicense patches, dependencies or proprietary games.

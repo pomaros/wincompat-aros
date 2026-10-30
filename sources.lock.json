@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "kind": "inspection-inputs",
+  "sources": [
+    {
+      "name": "wine",
+      "url": "https://github.com/wine-mirror/wine.git",
+      "ref": "wine-11.0",
+      "commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
+      "local_path": "../references/wine-wincompat",
+      "purpose": "Initial stable Wine inspection baseline; no AROS build claim",
+      "clone": "shallow partial; inspection only"
+    },
+    {
+      "name": "fex",
+      "url": "https://github.com/FEX-Emu/FEX.git",
+      "ref": "main",
+      "commit": "d321f49fb5551b7e7ad0e09eee73940bf236e370",
+      "local_path": "../references/fex-wincompat",
+      "purpose": "Translator candidate inspection only; submodules not initialized",
+      "clone": "shallow partial; inspection only"
+    },
+    {
+      "name": "d4mac",
+      "url": "https://github.com/jonx/D4Mac.git",
+      "ref": "main",
+      "commit": "0b5dc10cd3f74696a90e7b8dcee85fdc3c890751",
+      "local_path": "../references/d4mac-wincompat",
+      "purpose": "Diablo IV/Battle.net macOS reference; no binary downloads",
+      "clone": "shallow partial; inspection only"
+    }
+  ],
+  "runtime_core_sdk": null,
+  "runtime_core_sdk_note": "W1 selects a qualified canonical core/SDK cohort; no runtime pin is established by this lock."
+}
