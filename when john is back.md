@@ -24,6 +24,16 @@ and published on our [review branch](https://github.com/pomaros/aros-core/tree/r
 The branch changes no product pins and is not an AROS upstream submission. The private project records the evidence, without copying a
 second OS source tree into this repository.
 
+## Shared workspace coordination
+
+John and other agents own the Ferail/Zed GPU and M1 work. This goal stays on
+QEMU. Read `../pomaros-qemu/AGENTS.md`; hold an isolated profile lock for each
+run and preserve validated references. Finish each batch with targeted checks
+and removal of our obsolete temporary builds/worktrees/branches. Never delete
+another agent's state. Inspect stalled guests with the debugger before fixes.
+The candidate boot driver now holds `profile.lock` across package and runtime;
+its fresh runtime ESP is the private virtual disk profile.
+
 ## Active W-ISO continuation
 
 John requested an ambitious full W-ISO goal, with fast visible integration:

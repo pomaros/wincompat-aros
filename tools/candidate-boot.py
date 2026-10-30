@@ -3,6 +3,7 @@
 # Copyright (c) 2026 John Knipper
 """Package and supervise a source-bound kernel candidate's native boot regression."""
 import argparse
+import fcntl
 import hashlib
 import json
 from pathlib import Path
@@ -43,8 +44,11 @@ def main():
               build/'vm-build-environment.json', build/'vm-configure-command.json']
     hashes = {str(p): digest(p) for p in inputs}
     out.mkdir(parents=True)
+    profile_lock = (out/'profile.lock').open('x')
+    fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     result = {'result': 'FAIL', 'scope': 'actual AROS native boot regression; restricted task admission not exercised',
-              'source_commit': revision, 'build_metadata': metadata, 'input_hashes': hashes, 'commands': []}
+              'source_commit': revision, 'build_metadata': metadata, 'input_hashes': hashes, 'commands': [],
+              'profile_lock': str(out/'profile.lock'), 'isolated_profile': str(out/'runtime/esp')}
     try:
         commands = [
             [sys.executable, str(packager), '--backend', 'qemu', '--build', str(build),
@@ -79,6 +83,9 @@ def main():
         result['result'] = 'PASS'
     except Exception as error:
         result['error'] = str(error)
+    finally:
+        fcntl.flock(profile_lock, fcntl.LOCK_UN)
+        profile_lock.close()
     (out/'result.json').write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({k: result[k] for k in ('result', 'error') if k in result}))
     return int(result['result'] != 'PASS')

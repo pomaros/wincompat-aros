@@ -10,3 +10,13 @@ own instructions apply. Do not duplicate its POSIX implementation or import
 private ancestry into it. No target access without the native product's current
 hold check and target-control procedure. External upstreams are fetch-only;
 submissions and visibility changes require John's authorization.
+
+John owns the Ferail/Zed GPU and physical M1 work; this project owns QEMU.
+Read ../pomaros-qemu/AGENTS.md before QEMU work. Use a fresh isolated profile
+and hold its lock throughout execution. Keep validated references intact.
+On a guest hang, inspect through the independent debugger before speculative
+fixes. Close each batch with integration, targeted verification and removal of
+our obsolete branches/worktrees/builds; never clean another agent's work.
+Separate compilation, mechanism tests, actual AROS integration and Wine execution
+in every result. Generic OS sources belong to the shared aros-core repository;
+Apple hardware-specific sources stay private in pomaros-native.
