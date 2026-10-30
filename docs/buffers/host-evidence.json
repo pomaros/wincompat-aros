@@ -1,0 +1,116 @@
+{
+  "result": "PASS",
+  "scope": "HOST owned-buffer boundary, not hardware translation or production AROS",
+  "source_commit": "e0ba8b35b07f6747136d590f77e81c46f286d73c",
+  "dirty_inputs": false,
+  "input_hashes": {
+    "rom/kernel/mapping/user_buffer.c": "8d6227e640f36899f4044c6e4883a775d3fd2e366f8e0f32c0852725189ccf8e",
+    "rom/kernel/mapping/user_buffer.h": "73b97569cfe47290c48b42aaf5616258b57c2a5abd1f04163b8c140175bb6743",
+    "rom/kernel/mapping/mapping.c": "5968377231485b8321dfa5d30cfd0f5b99168fdf224b3dfcc9872466104ec80a",
+    "rom/kernel/mapping/mapping.h": "a83ffd44a60e373df7244c46f56b723a94ee47816d0ca59182de083073585f98",
+    "rom/kernel/mapping/domain.c": "f272bd2d538fe74f0e6cc72e640ee592c05183381913c3cd6ebbfeff4274e0ef",
+    "rom/kernel/mapping/domain.h": "95fe83b5fd7fd0c942b862fdcc723a5e16fe4a24a6cd480ea24ddf5848206645",
+    "rom/kernel/mapping/service.c": "351c019e9f1f4b6f5204dcd5c138037ec3bf44fbecba6d72d690a7cd7d912ab9",
+    "rom/kernel/mapping/service.h": "1d5ef68f9bf90bb7e0bec3bf24957eeb2a16ea2505d36afe2922cb1347a28e47",
+    "rom/kernel/mapping/user_service.c": "75a3476da78dbc872ceff194dd0cdf8fc7b014bba63e5a23b87b183de0347e39",
+    "rom/kernel/mapping/user_service.h": "d8c98c2e6e26100873833cc3692b72f46ca85699633fe97dbe70360119d1a21c",
+    "developer/debug/test/kernel/user_buffer_host/test.c": "d25eae41a34228a2c22a891ebacb48a8bf0d0e576146b5a395030a01dc1e0186",
+    "developer/debug/test/kernel/user_buffer_host/run.py": "f199cf8861e6efa18a71a81343f63520e7c798bb472af819557f3b9ff4a6ee72"
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "receipt_path": "artifacts/w-buf-host-final/result.json",
+  "receipt_sha256": "3adef12221d09bcbdb84546181b0a130d5316c24a2759a96b025afeef6d4171e",
+  "records": [
+    {
+      "name": "baseline",
+      "build_exit": 0,
+      "binary_sha256": "f3e5c7d433a4414307edec23456ba1e289c12e39b254061a1eb2ca47dab73d6e",
+      "exit": 0,
+      "stdout": "PASS owned buffers bounds permissions generations lifetime\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "service-reset-generation",
+      "build_exit": 0,
+      "binary_sha256": "4d979f613127bfc5a1e435942388d3d5796c7ac5f99d9a9d51a02a23fee11d65",
+      "exit": 1,
+      "stdout": "FAIL cross-queue-generation\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "service-stale-worker",
+      "build_exit": 0,
+      "binary_sha256": "f216b1aeebbc725f63a9fd1d4aca5b8467dfb112a3399c339fe9b45be45d2ff8",
+      "exit": 1,
+      "stdout": "FAIL stale-worker-complete\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "foreign-owner",
+      "build_exit": 0,
+      "binary_sha256": "4e0fddb53222de0e17fe78a25e40fb2e98cbecdf07861b9ef898b521fbf41e23",
+      "exit": 1,
+      "stdout": "FAIL foreign-mapping\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "domain-owner",
+      "build_exit": 0,
+      "binary_sha256": "dcf4ec87d6739cc20176900fa965d9fafcce0b94af7b917bc7c6861bcdcfca4e",
+      "exit": 1,
+      "stdout": "FAIL domain-owner\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "stale-domain",
+      "build_exit": 0,
+      "binary_sha256": "d7780969e172a69842008f54957a155b50b697a0ea5d1a16b42dabba2540de1d",
+      "exit": 1,
+      "stdout": "FAIL domain-generation\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "permission",
+      "build_exit": 0,
+      "binary_sha256": "a9dbbc0724632ff95bc76d2427d6a17a716489a7a8306ca84692f1ed71927d24",
+      "exit": 1,
+      "stdout": "FAIL guard-tail-atomic\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "stale-page",
+      "build_exit": 0,
+      "binary_sha256": "0968274bc55a17cfc99b26bf838d4a09d5f5bc2036ab6db79c6705d91366c482",
+      "exit": 1,
+      "stdout": "FAIL page-generation\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "late-write",
+      "build_exit": 0,
+      "binary_sha256": "bf42f2ffb6f065bd57c94fbea4a855d8d5ba27ff3030dc7bcec7890e015a5236",
+      "exit": 1,
+      "stdout": "FAIL no-late-write\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "skip-pins",
+      "build_exit": 0,
+      "binary_sha256": "bbcb48d6bfb97327da9ef9b8c6ce73fe77a5ae37721d12cc8eaa01b8bc82d2a5",
+      "exit": 1,
+      "stdout": "FAIL all-pages-pinned\n",
+      "stderr": "",
+      "result": "PASS"
+    }
+  ],
+  "inputs_match_final_checkout": true
+}

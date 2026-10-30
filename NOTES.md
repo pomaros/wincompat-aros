@@ -3,6 +3,31 @@
 
 # Journal
 
+## 2026-10-30 — W-BUF qualified with retained copying and worker generations
+
+Implemented generic owned-buffer registry/leases and the actual service adapter
+in canonical core. HOST baseline and nine semantic mutations pass; real-MMU
+QEMU baseline and seven mutations pass across two EL0 domains. Final QEMU also
+passes the original 2,000-switch/fault/kernel-access/guard/NX assertions. The
+original standalone MMU baseline and four controls separately passed after the
+shared-hook change. Receipt identities remain separate and exact.
+
+Review exposed a cross-queue stale-worker risk: queue token values can collide
+when a request record is reused for a different domain. Added record-scoped
+generations retained through completion/cancel and tested an intentional token
+collision in HOST and QEMU. Final controls require the exact stale-worker and
+retained-output assertions. An earlier QEMU control reached the later drain
+assertion first; that run remained FAIL until the more direct pin assertion was
+added. Two initial test-fixture mistakes (an owner pointer alias and a wrong
+foreign-principal expression) were also retained as failed diagnostics.
+
+The goal's copy, refusal, cancellation/unmap, reassigned-backing and resource
+drain requirements pass. No kernel ABI, production restricted scheduler or SMP
+acceptance is implied. Public generic code is on the common-core review branch;
+product pins, SDKs, installed images and hardware are unchanged.
+
+[Evidence](docs/buffers/README.md) · [Acceptance audit](docs/buffers/ACCEPTANCE.md)
+
 ## 2026-10-30 — Stable roadmap IDs and next buffer goal
 
 Replaced numbered milestone IDs in the maintained Markdown documentation with

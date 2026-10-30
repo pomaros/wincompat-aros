@@ -1,0 +1,116 @@
+{
+  "result": "PASS",
+  "scope": "single-CPU freestanding real-MMU owned-buffer/service boundary; not production AROS restricted scheduling",
+  "source_commit": "ea304b504ab994a64658c57af171bafd008949d0",
+  "dirty_inputs": false,
+  "input_hashes": {
+    "developer/debug/test/kernel/restricted_domain_qemu/entry.S": "aeb8236a57e857d5f023687e78a79654cf134b60f49fe4c9257294454e98fe57",
+    "developer/debug/test/kernel/restricted_domain_qemu/probe.c": "fcb906957346812f4c40a69850c72183d4537d9a3635ee5bf952f6be124099cc",
+    "developer/debug/test/kernel/restricted_domain_qemu/link.ld": "0348431f0ec37868a2c3ebb9564a93f47a53fe7759f405f90b8e8f43997da6d6",
+    "developer/debug/test/kernel/restricted_domain_qemu/run.py": "d339a0d839a30f8d2ba31e95f6916179a8b6e36520d8def9518cdfb20e5c15f8",
+    "arch/aarch64-all/kernel/mapping.c": "dff3c38ab999c74e4703e1356649d2ca79331c775542d5f652ee61b73c632304",
+    "arch/aarch64-all/kernel/mapping.h": "0792f7d2f1fd9ddf4184320709c6a240c4f6f7f0990f1d61370add2662ee5f3b",
+    "arch/aarch64-all/kernel/setprotection.c": "617a8c9aaa407a503cfb4efb5330854e1aea65e6531c994a82e65a6f2fe4280d",
+    "arch/aarch64-all/kernel/protection.h": "774eaa900b2760abe9e12aef1b64abbce8ffa62f358763d0188aca7775b6f3ad",
+    "developer/debug/test/kernel/user_buffer_qemu/fixture.c": "5edde9b9c31e7e1496b8c514b0ba371874542811a8758484a4244743c08783c4",
+    "developer/debug/test/kernel/user_buffer_qemu/freestanding/string.h": "e8b9534c6e9501f36007bf6c360ecc5eea1c8ba53d50f068c7a2bc26f5e054b2",
+    "rom/kernel/mapping/mapping.c": "5968377231485b8321dfa5d30cfd0f5b99168fdf224b3dfcc9872466104ec80a",
+    "rom/kernel/mapping/mapping.h": "a83ffd44a60e373df7244c46f56b723a94ee47816d0ca59182de083073585f98",
+    "rom/kernel/mapping/domain.c": "f272bd2d538fe74f0e6cc72e640ee592c05183381913c3cd6ebbfeff4274e0ef",
+    "rom/kernel/mapping/domain.h": "95fe83b5fd7fd0c942b862fdcc723a5e16fe4a24a6cd480ea24ddf5848206645",
+    "rom/kernel/mapping/service.c": "351c019e9f1f4b6f5204dcd5c138037ec3bf44fbecba6d72d690a7cd7d912ab9",
+    "rom/kernel/mapping/service.h": "1d5ef68f9bf90bb7e0bec3bf24957eeb2a16ea2505d36afe2922cb1347a28e47",
+    "rom/kernel/mapping/user_buffer.c": "8d6227e640f36899f4044c6e4883a775d3fd2e366f8e0f32c0852725189ccf8e",
+    "rom/kernel/mapping/user_buffer.h": "73b97569cfe47290c48b42aaf5616258b57c2a5abd1f04163b8c140175bb6743",
+    "rom/kernel/mapping/user_service.c": "75a3476da78dbc872ceff194dd0cdf8fc7b014bba63e5a23b87b183de0347e39",
+    "rom/kernel/mapping/user_service.h": "d8c98c2e6e26100873833cc3692b72f46ca85699633fe97dbe70360119d1a21c"
+  },
+  "tool_versions": {
+    "cc": "clang version 20.1.0",
+    "qemu": "QEMU emulator version 11.0.1"
+  },
+  "limits": [
+    "no production scheduler",
+    "no asynchronous native worker",
+    "no SMP",
+    "no alias-wide production W^X",
+    "caches disabled",
+    "no complete fault upcall API"
+  ],
+  "receipt_path": "artifacts/w-buf-qemu-qualified/result.json",
+  "receipt_sha256": "ecb0ccb4348a6bcfbd5ba9cda9aca44f5dfefae1be618c9783ccdd38a0f5556d",
+  "records": [
+    {
+      "name": "baseline",
+      "build_exit": 0,
+      "elf_sha256": "41dfc0ef9cd90f9e7e37369ca9419de615d16e9c9c706b97d06df190971bad9e",
+      "exit": 0,
+      "output": "READY restricted-domain-probe\nPASS buffers domains=2 copied=2 refused=4 cancelled=4 retired=2 cross_queue=1\nPASS domains=2 switches=2000 faults=2 denied=6 bridge=2 rejected_buffers=4 kernel_faults=4 guard_faults=2 nx_faults=2\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "reset-record-generation",
+      "build_exit": 0,
+      "elf_sha256": "4c9d0bb992aadd52d50fe6ade55ecb5c0f79119993385a66a955f3151046ae32",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL buffer-cross-queue-generation\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "stale-worker",
+      "build_exit": 0,
+      "elf_sha256": "c5a96e8c693a03332cf6e9489fbe72b82f695160f0dd7265a3206789ff34740f",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL buffer-cross-queue-worker\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "foreign-domain",
+      "build_exit": 0,
+      "elf_sha256": "64beca8dd6c77c30de9ee7cbbdac8517a93b940d3ca324e499069eb33859f289",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL buffer-foreign-domain\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "stale-domain",
+      "build_exit": 0,
+      "elf_sha256": "06ce0b6864919b700e854d97b7573147628ab99fc762e9b21cf76f0791b14241",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL buffer-stale-domain\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "foreign-page",
+      "build_exit": 0,
+      "elf_sha256": "455a00986b80bddb81f41eca8b96d371e55b1643e09b6fefa580ecfa03060dd6",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL buffer-foreign-page\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "readonly-ledger",
+      "build_exit": 0,
+      "elf_sha256": "33333e0af276f9e20d5862cf9ef40e33160eb82dcc2eb26fd0cc06289fc74a5e",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL buffer-readonly-ledger\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "cancel-early-release",
+      "build_exit": 0,
+      "elf_sha256": "5c5a256a02e5d06fcae48303ed4cf046384232d6315d6753867c36c0f960ba51",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL buffer-cross-queue-pinned\n",
+      "stderr": "",
+      "result": "PASS"
+    }
+  ]
+}

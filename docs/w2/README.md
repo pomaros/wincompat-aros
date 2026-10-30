@@ -87,5 +87,8 @@ buffer boundary. Product pins and reference disks are unchanged. Guest task
 teardown passed; whole-machine filesystem quiescence is not claimed, and the
 disposable VM is terminated by its harness.
 
+The [W-BUF owned-buffer mechanism](../buffers/README.md) also passes; its
+freestanding proof is distinct from production restricted AROS integration.
+
 Proceed with the [integration sequence](INTEGRATION.md); do not promote the
 fixture's service numbers, fixed address layout or recovery rules into an ABI.

@@ -1,0 +1,77 @@
+{
+  "result": "PASS",
+  "scope": "single-CPU freestanding QEMU MMU diagnostic; not production AROS or full W2",
+  "source_commit": "98eb3601b3a29e40a16ada34e1027eea0c61b4f6",
+  "dirty_inputs": false,
+  "input_hashes": {
+    "developer/debug/test/kernel/restricted_domain_qemu/entry.S": "aeb8236a57e857d5f023687e78a79654cf134b60f49fe4c9257294454e98fe57",
+    "developer/debug/test/kernel/restricted_domain_qemu/probe.c": "fcb906957346812f4c40a69850c72183d4537d9a3635ee5bf952f6be124099cc",
+    "developer/debug/test/kernel/restricted_domain_qemu/link.ld": "0348431f0ec37868a2c3ebb9564a93f47a53fe7759f405f90b8e8f43997da6d6",
+    "developer/debug/test/kernel/restricted_domain_qemu/run.py": "8dca9628c11d0b3e497b5c6f887d770c4ffe7e77234435c657efc2915fc632a6",
+    "arch/aarch64-all/kernel/mapping.c": "dff3c38ab999c74e4703e1356649d2ca79331c775542d5f652ee61b73c632304",
+    "arch/aarch64-all/kernel/mapping.h": "0792f7d2f1fd9ddf4184320709c6a240c4f6f7f0990f1d61370add2662ee5f3b",
+    "arch/aarch64-all/kernel/setprotection.c": "617a8c9aaa407a503cfb4efb5330854e1aea65e6531c994a82e65a6f2fe4280d",
+    "arch/aarch64-all/kernel/protection.h": "774eaa900b2760abe9e12aef1b64abbce8ffa62f358763d0188aca7775b6f3ad"
+  },
+  "tool_versions": {
+    "cc": "clang version 20.1.0",
+    "qemu": "QEMU emulator version 11.0.1"
+  },
+  "limits": [
+    "no production scheduler",
+    "no asynchronous native worker",
+    "no SMP",
+    "no alias-wide production W^X",
+    "caches disabled",
+    "no complete fault upcall API"
+  ],
+  "receipt_path": "artifacts/w-buf-original-mmu-regression/result.json",
+  "receipt_sha256": "08adbbfe16af48eec4a92ed9b8be6d10258ee19a887356d41b6c425bcaab8f7f",
+  "records": [
+    {
+      "name": "baseline",
+      "build_exit": 0,
+      "elf_sha256": "b4ae146ae6d472361c420afe3a1ed2125810b5a7e81a6d08e9a55372185d29a1",
+      "exit": 0,
+      "output": "READY restricted-domain-probe\nPASS domains=2 switches=2000 faults=2 denied=6 bridge=2 rejected_buffers=4 kernel_faults=4 guard_faults=2 nx_faults=2\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "shared-backing",
+      "build_exit": 0,
+      "elf_sha256": "38e5a27fc72c97936eaf99cab430c4112fec3374e52305e2c2b5af5426325794",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL guest-data\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "admit-supervisor",
+      "build_exit": 0,
+      "elf_sha256": "5a86dec5d49d47382b495ded0a09a863e5a60d6b4264abe93f1ab37756365cae",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL guest-svc\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "skip-protect",
+      "build_exit": 0,
+      "elf_sha256": "6a89cf9dd858fd7a84243ffd03757243a1bce9616aa6ae9fd95e0ec4b52560ed",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL completion-counts\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "expose-kernel",
+      "build_exit": 0,
+      "elf_sha256": "492f55c0c40feac5ef221f8eac1a0ee8808108f5a5adfe543327d9308c483ef0",
+      "exit": 1,
+      "output": "READY restricted-domain-probe\nFAIL guest-kernel-access\n",
+      "stderr": "",
+      "result": "PASS"
+    }
+  ]
+}

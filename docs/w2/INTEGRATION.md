@@ -53,7 +53,7 @@ integration layer. Its state machine covers: admission, copied request, queued, 
 cancelled, reply collected, retired. A domain cannot be reclaimed while any
 worker or fault continuation retains it.
 
-For the first byte service, copy validated input into kernel-owned storage
+Use `user_buffer.c` and `user_service.c` for the first byte service: copy validated input into kernel-owned storage
 while mappings are serialized; the native worker never dereferences a guest
 pointer. Return a token and copy the response only after revalidating owned
 output storage. Closing the domain closes admission immediately; cancellation
@@ -76,3 +76,8 @@ correct task/root/TLS identity, exact fault ownership and a drained native
 worker request. A failed domain must not halt the heartbeat. Add callback
 reentry, unmap/cancel races and two-CPU reuse checks before calling W-ISO complete.
 No Wine import or broad POSIX rewrite is needed for this gate.
+
+The [W-BUF mechanism report](../buffers/README.md) records the qualified generic
+buffer leases, captured record generations and platform admission contract.
+The production platform callback and restricted caller selection must satisfy
+that contract; the freestanding callback is not an AROS kernel integration.

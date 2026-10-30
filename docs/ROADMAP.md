@@ -17,7 +17,7 @@ recorded receipt text retain their original names and identities.
 | W-STR | Private project setup | — | Plan and roadmap committed, private remotes verified, references cloned and pinned, ownership documented | PASS — bootstrap only; see journal |
 | W-AUD | Host capability and Wine dependency audit | W-STR | Every required facility maps to an implementation, missing capability or tested refusal; core/SDK cohort selected; same-address and service-bridge experiment specified | PASS — bounded host audit and W-ISO specification; [evidence](w1/README.md) |
 | W-SVC | Trusted AROS service path | W-AUD | Two native client tasks, actual coordinator and worker, exact replies, cancellation before/during work, stale-token refusal, continued heartbeat and drained/joined teardown in a supervised VM | PASS — 200 replies, four cancellations, four distinct tasks, parent-observed exit 0; [acceptance](w2/GOAL-ACCEPTANCE.md) |
-| W-BUF | Owned buffer access boundary | W-SVC | Actual generic copy/admission code validates domain ownership, bounds, permissions and lifetime; valid copies and deterministic rejection/no-late-write cases pass sanitized HOST and real-MMU QEMU checks | TODO — next goal; [scope](#next-work-package-w-buf) |
+| W-BUF | Owned buffer access boundary | W-SVC | Actual generic copy/admission code validates domain ownership, bounds, permissions and lifetime; valid copies and deterministic rejection/no-late-write cases pass sanitized HOST and real-MMU QEMU checks | PASS — nine HOST and seven real-MMU negative controls; [evidence](buffers/README.md) |
 | W-ISO | Isolated execution and service bridge proof | W-BUF | Two processes map different bytes at the same VA; isolation, invalid-pointer rejection, callback/reentry, cleanup and native-process coexistence pass in generic AArch64 runtime | IN PROGRESS — [MMU, HOST ownership and trusted AROS service path passed](w2/README.md); restricted AROS integration, callbacks and SMP open |
 | W-MEM | Memory, faults and thread substrate | W-ISO | Reserve/commit/decommit, private/shared mappings, guards, resumable faults, TLS/x18, thread contexts, waits and teardown pass with negative controls and SMP coverage | TODO |
 | W-CON | Minimal ARM64 Wine console | W-MEM | Pinned build loads an ARM64 PE, writes/reads a file, runs and joins two threads, returns checked output/exit status; Wine server exits without leaks | TODO |
@@ -29,7 +29,7 @@ recorded receipt text retain their original names and identities.
 | W-DIA | Diablo IV playable target | W-BNET | Version-pinned gameplay and resource/performance criteria in the target card pass on native hardware | TODO |
 | W-REL | Maintainable release | W-DIA for Diablo claim | Rebuild/install/remove, profile upgrade/rollback and clean-prefix regression pass; notices/source obligations met; limits and supported versions recorded | TODO |
 
-## Next work package: W-BUF
+## Buffer boundary: W-BUF
 
 Implement a generic owned-buffer boundary used by the service coordinator.
 Keep request tokens separate from validated domain handles and derive caller
@@ -51,6 +51,19 @@ W-BUF supplies the buffer mechanism for W-ISO. It does not itself qualify the
 production scheduler, complete restricted-process isolation or a Wine PE.
 W-ISO retains its full acceptance, including restricted service admission,
 callback/reentry, native coexistence and SMP teardown.
+
+## Next work package: W-ISO
+
+Connect the qualified mechanisms to the actual restricted AROS execution
+profile. Audit exception-entry/root/TLS dependencies before modifying dispatch.
+Implement kernel-owned task classification and restricted SVC admission, then
+connect the owned-buffer adapter to the native worker. Preserve the trusted
+native path and prove a faulted/rejected restricted task does not stop it.
+
+Complete validated fault return, callback/reentry, lifetime/cancellation races
+and two-CPU reclamation before promoting W-ISO. The passing freestanding MMU
+fixture and W-SVC native task test are prerequisites, not substitutes for that
+combined production integration proof.
 
 ## Early parallel assessments (no extra agents required)
 

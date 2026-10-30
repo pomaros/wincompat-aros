@@ -5,7 +5,7 @@
 
 ## Outcome
 
-W-AUD is complete as a bounded audit. Tonight's trusted AROS service-integration goal passed. W-ISO also has a passing
+W-AUD is complete as a bounded audit. The trusted AROS service-integration goal and W-BUF owned-buffer goal passed. W-ISO also has a passing
 real-MMU mechanism experiment and sanitized HOST service-coordinator suite.
 Full restricted-process integration and Wine execution remain separate gates. See the
 [roadmap](docs/ROADMAP.md), [evidence](docs/w2/README.md) and
@@ -44,7 +44,8 @@ None needs to interrupt the diagnostic work already completed.
    writable executable code need a considered policy, including translator
    invalidation. Do not claim the present leaf helpers solve that problem.
 4. **Full integration cost:** trusted native worker request lifetime now has
-   VM evidence. Protected user-buffer access, callbacks, fault upcalls,
+   VM evidence. W-BUF qualifies the buffer mechanism; production restricted
+   integration, callbacks, fault upcalls,
    root switching through idle/exit and SMP reclamation remain open. Implement
    and test ownership before adding broad POSIX interfaces. No delivery date
    or Diablo IV feasibility conclusion follows from this mechanism pass.
@@ -57,7 +58,7 @@ None needs to interrupt the diagnostic work already completed.
 
 - Work root: `/Users/jkn/Source/aros-project/wincompat-aros` (private origin).
 - Generic diagnostic/coordinator: sibling `aros-core`, coordinator commit
-  `a1b1deac7667c5db5f93cf3a25e9c82a8eddb60b` includes the VM proof; source tree clean after committing. Product `CORE.lock` files were not advanced.
+  `ea304b504ab994a64658c57af171bafd008949d0` includes W-BUF and the earlier VM proof; source tree clean after committing. Product `CORE.lock` files were not advanced.
 - Wine patch queue: sibling `wine-aros`, bootstrap commit
   `d402333aaa82f9940783366190548a5f84f6103b`; patch series empty.
 - W-AUD retained VM source/SDK cohort: core
@@ -75,7 +76,7 @@ None needs to interrupt the diagnostic work already completed.
   do not confuse it with the corrected committed-input PASS.
 - No diagnostic QEMU/build processes are left running. No board/retired agents
   were restarted and no physical target access occurred. Existing holds apply.
-- Quota watcher last consulted reported OK, 81% weekly remaining and no
+- Quota watcher last consulted reported OK, 80% weekly remaining and no
   handover request; this document is the requested continuation note.
 
 Reproduce into a fresh output directory:
@@ -96,8 +97,8 @@ python3 developer/debug/test/kernel/service_host/run.py \
 ```
 
 The trusted AROS worker connection passed. The next substantive change should
-establish validated domain/owner lookup and owned user-buffer staging for
-restricted tasks.
+integrate the qualified domain/owner lookup and owned-buffer staging with
+production restricted task entry, dispatch and fault handling.
 Before modifying production dispatch, audit the actual guest exception mapping
 and TLS dependencies. The coordinator uses four bounded 256-byte slots and
 queue-scoped request tokens as an internal experiment, not a stable public ABI.
@@ -118,10 +119,45 @@ packaging harness. Its full hash receipt records these dependencies. The probe
 sources themselves are generic APL code on the common-core review branch.
 
 
-## Next goal: W-BUF
+## W-BUF outcome and next work
 
-Implement and qualify the generic owned-buffer access boundary, with actual-code
-HOST tests and real-MMU QEMU evidence. The [roadmap](docs/ROADMAP.md#next-work-package-w-buf)
-defines the acceptance cases. W-SVC records the completed trusted AROS task proof;
-W-ISO retains the larger restricted-process integration gate. Descriptive IDs
-allow independent insertion and reordering without renumbering dependencies.
+W-BUF passes the [acceptance audit](docs/buffers/ACCEPTANCE.md): actual generic
+buffer and service-adapter code, nine sanitized HOST controls, seven real-MMU
+controls, two EL0 domains and full registered-buffer/request drain. Worker
+completion uses a captured record generation independent of queue tokens,
+including reuse across domains whose queues issue identical token values.
+
+The [roadmap](docs/ROADMAP.md#next-work-package-w-iso) identifies W-ISO as the
+next integration package. It retains restricted task admission, production
+root/TLS switching, fault return, callbacks, native coexistence and SMP.
+No new physical-hardware access is needed for the immediate source/layout audit.
+
+Final buffer receipts:
+
+- `artifacts/w-buf-host-final/result.json` (source e0ba8b35b07; all tested inputs
+  still byte-identical at the final checkout).
+- `artifacts/w-buf-qemu-qualified/result.json` (final source ea304b504ab).
+- `artifacts/w-buf-original-mmu-regression/result.json` (source 98eb3601b3a;
+  original default harness regression before buffer-only worker hardening).
+
+Current core is `ea304b504ab` on the common-core review branch. The prior
+W-SVC VM proof and SDK/image identity remain unchanged. No diagnostic processes
+are left running. The quota watcher last read OK, 80% remaining, no handover
+request. Earlier diagnostic/failed artifacts are retained, not relabelled PASS.
+
+Reproduce W-BUF from canonical core using fresh paths:
+
+```sh
+python3 developer/debug/test/kernel/user_buffer_host/run.py \
+  --out /absolute/output/buffer-host
+python3 developer/debug/test/kernel/restricted_domain_qemu/run.py \
+  --buffer-proof --cc /absolute/aros-crosstools/bin/clang \
+  --out /absolute/output/buffer-qemu
+```
+
+The platform admission callback is mandatory; production must verify actual
+EL0 permissions and owned backing, not just return a privileged alias. Registry
+and request-record generations must never be reset while stale references can
+exist. The freestanding fixture checks real translation with caches disabled;
+shared/file-backed/faulting buffers, SMP and full address-space teardown remain
+outside this qualified mechanism.

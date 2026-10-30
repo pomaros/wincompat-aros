@@ -32,6 +32,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [W-AUD capability audit](docs/w1/README.md) and [W-ISO experiment](docs/w1/ISOLATION-EXPERIMENT.md).
+- [W-BUF owned-buffer boundary](docs/buffers/README.md) and [acceptance](docs/buffers/ACCEPTANCE.md).
 - [W-ISO mechanism evidence](docs/w2/README.md) and [continuation / questions](when%20john%20is%20back.md).
 - [Diablo IV target](docs/DIABLO-IV.md): launcher/game qualification ladder.
 - [Source inventory](docs/SOURCES.md) and [source lock](sources.lock.json).
