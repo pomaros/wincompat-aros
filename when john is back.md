@@ -37,11 +37,15 @@ its fresh runtime ESP is the private virtual disk profile.
 ## Working locations
 
 John approved dedicated worktrees and separate diagnostic/qualification cycles.
-The current build still reads canonical `../aros-core` at `a550b6b4740`; do not
-edit or switch that checkout while session `91418` consumes it. The next
+The coherent build at `../Build/wincompat-iso-entry` completed successfully
+(session `91418`, exit 0). Its source was canonical `../aros-core` at
+`a550b6b4740`. The supervised native boot passed in 8.19 seconds. The next
 implementation worktree is `../Build/w-iso-integration-source`, branch
-`work/w-iso-integration`, in the same `aros-core` Git repository. It was created
-at `a550b6b4740` and has no additional changes yet. Integrate its reviewed work
+`work/w-iso-integration`, in the same `aros-core` Git repository. It contains local commit `e132c89e6a8`, an experimental restricted admission
+API, saved root/TLS metadata, fault-to-native return and a three-task demo.
+Five changed kernel objects and the demo compile; the context HOST gate passes.
+Admission has not run in AROS yet. SMP admission is disabled pending its
+quiescence/teardown implementation. Integrate its reviewed work
 before removing it; do not create a separately maintained core clone.
 Future coherent qualification builds should read a detached candidate snapshot
 so the implementation worktree can continue. The two result classes and batch
@@ -63,14 +67,14 @@ worker integration and production boot qualification are pending.
 A fresh single-CPU candidate configured successfully in
 `../Build/wincompat-iso-entry`, using the experimental lock at
 `artifacts/w-iso-entry-candidate/CORE.lock`. Product pins and the retained
-reference SDK/image are unchanged. No hardware access. Build session `91418` was started with `../pomaros-vm/tools/build-core.py --build ../Build/wincompat-iso-entry
+reference SDK/image are unchanged. No hardware access. Completed build session `91418` used `../pomaros-vm/tools/build-core.py --build ../Build/wincompat-iso-entry
 --jobs 6 apple-wanderer-payloads`. Its log is
-`artifacts/w-iso-entry-candidate/build.log`. Poll that session before starting
-another build; compose a matching test image after a successful exit.
+`artifacts/w-iso-entry-candidate/build.log`. The first native regression passed; its receipt is
+`docs/isolation/boot-evidence.json`.
 The fresh EFI build has completed successfully in
 `../Build/wincompat-iso-entry-efi/BOOTAA64.EFI` (log:
 `artifacts/w-iso-entry-candidate/efi-build.log`). The boot regression driver is
-committed and ready, but has not run yet:
+committed and its first runtime check passed:
 
 ```sh
 python3 tools/candidate-boot.py --build ../Build/wincompat-iso-entry \
@@ -81,6 +85,17 @@ python3 tools/candidate-boot.py --build ../Build/wincompat-iso-entry \
 It packages only the candidate SDK and checks native boot, dispatch masks,
 timer waits, IRQ chain and platform under supervised TCG. A PASS there is a
 native coexistence regression prerequisite, not restricted task acceptance.
+
+## Pending diagnostic admission build
+
+An APFS clone from `Build/wincompat-iso-entry` to
+`Build/wincompat-iso-admission-diagnostic` is running as session `47135`.
+Poll it before using the destination. Mark it with DEVELOPMENT-DELTA.json,
+record the base `a550b6b4740` and integration source `e132c89e6a8`, relocate its
+generated build paths/configuration to the integration worktree and rebuild the
+whole kernel. Do not change the coherent source SDK or claim a mixed diagnostic
+as qualification. This prepares the first actual restricted-task demo, followed
+by service, callbacks/fault-resume and SMP integration.
 
 ## Questions and doubts for later
 

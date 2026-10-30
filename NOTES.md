@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-30 — Native transition boot passed; admission prototype compiled
+
+The a550b6b4740 coherent candidate build completed. Locked supervised TCG boot
+passes native dispatch masks, timer waits, IRQ chain and platform gates in
+8.19 seconds. [Receipt](docs/isolation/boot-evidence.json).
+
+Integration worktree commit e132c89e6a8 adds task-owned root/TLS metadata
+(context allocation 848 bytes), a bounded single-CPU restricted control API,
+scalar yield/exit, native fault return and the two-payload/native-heartbeat demo.
+Five kernel objects compile and the updated HOST context/assembly suite passes.
+No restricted runtime acceptance yet; worker bridge, callbacks, fault upcalls,
+external removal and SMP reclamation are pending. Preparing a disposable APFS
+build clone for diagnostic iteration while preserving the coherent candidate.
+
+
 ## 2026-10-30 — Dedicated integration worktree and iteration policy
 
 John approved the proposed worktree and two-speed iteration workflow. Created

@@ -106,6 +106,14 @@ own platform checks.
 
 ## Candidate native regression
 
+The [native boot receipt](boot-evidence.json) passes the actual AROS dispatch
+mask, timer wait, IRQ-chain and platform gates in a locked, supervised TCG
+profile. It qualifies the exception-transition candidate, without restricted
+task admission. The separate integration worktree carries the experimental
+admission implementation and its larger task-context allocation; that candidate
+has compile/HOST checks only until its own runtime receipt exists.
+
+
 After the source-bound SDK build succeeds, run:
 
 ```sh
