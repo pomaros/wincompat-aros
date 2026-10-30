@@ -1,0 +1,73 @@
+{
+  "evidence_class": "HOST ASan/UBSan; serialized actual coordinator, not AROS execution",
+  "result": "PASS",
+  "source_commit": "2d2b4d63802d01b8ec80cb65289bb753aebec2b0",
+  "dirty_inputs": false,
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "input_hashes": {
+    "rom/kernel/mapping/service.c": "351c019e9f1f4b6f5204dcd5c138037ec3bf44fbecba6d72d690a7cd7d912ab9",
+    "rom/kernel/mapping/service.h": "1d5ef68f9bf90bb7e0bec3bf24957eeb2a16ea2505d36afe2922cb1347a28e47",
+    "rom/kernel/mapping/domain.c": "f272bd2d538fe74f0e6cc72e640ee592c05183381913c3cd6ebbfeff4274e0ef",
+    "rom/kernel/mapping/domain.h": "95fe83b5fd7fd0c942b862fdcc723a5e16fe4a24a6cd480ea24ddf5848206645",
+    "developer/debug/test/kernel/service_host/test.c": "12ff3828ecf11763be87d4610df4a8594a21496f3d7c4c93eb857c2b2c0ad37f",
+    "developer/debug/test/kernel/service_host/run.py": "ed96660c96d9f29f1dc51a99ce98b585181ad8efca9cb32c2e644a1480d99b5f"
+  },
+  "receipt_path": "artifacts/w2-service-committed/result.json",
+  "receipt_sha256": "f8d570d05e93759b4566487987278f610335e271068952dd93ed5265a2f12bd9",
+  "variants": [
+    {
+      "name": "baseline",
+      "build_exit": 0,
+      "binary_sha256": "247ad71f8c87a9bc974f3c1df1d57b2b464e82d31a61e867308f6a48d15ad700",
+      "exit": 0,
+      "stdout": "PASS service ownership cancellation close generations bounds\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "stale-token",
+      "build_exit": 0,
+      "binary_sha256": "3fe424b6150454fc8c0e04f7d3a479652375ed63fc08f84ae92ad991a7bbaeac",
+      "exit": 1,
+      "stdout": "FAIL stale-take\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "wrong-owner",
+      "build_exit": 0,
+      "binary_sha256": "3f8b3b3f4faf674fa64d61bcaacb5a1ec8f16eaf1d3482fcccf262645f6f57a1",
+      "exit": 1,
+      "stdout": "FAIL collect-owner\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "early-release",
+      "build_exit": 0,
+      "binary_sha256": "0bee33717304064ed4c0d6205a90f448b5e1bf851982973feaf89832195e0c83",
+      "exit": 1,
+      "stdout": "FAIL cancel-retention\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "generation-wrap",
+      "build_exit": 0,
+      "binary_sha256": "1242e4859aaa13abad92fe6f5d99e5562068c6a99efe354022982027f6ef5888",
+      "exit": 1,
+      "stdout": "FAIL generation-exhausted\n",
+      "stderr": "",
+      "result": "PASS"
+    },
+    {
+      "name": "late-reply",
+      "build_exit": 0,
+      "binary_sha256": "b0dd1542e5ef74d79cf777b20ec5f351a0bd8da9e9500996d0b8387ad2c54f45",
+      "exit": 1,
+      "stdout": "FAIL external-stop-ack\n",
+      "stderr": "",
+      "result": "PASS"
+    }
+  ]
+}

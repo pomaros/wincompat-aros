@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-10-30 — W2 request ownership and cancellation
+
+Implemented `rom/kernel/mapping/service.c` in canonical aros-core and committed
+it as 2d2b4d63802d01b8ec80cb65289bb753aebec2b0. It reuses domain membership to
+retain each request, copies staging buffers, refuses stale/foreign-owner
+request access and permanently retires slots on generation exhaustion. Running
+cancellation holds retention until worker acknowledgement; late replies are
+discarded. Queue drain is deliberately separate from domain reclamation.
+
+The committed-input ASan/UBSan HOST suite passed deterministic cancellation and
+close orderings, mixed-state shutdown, mapping retention, size boundaries and
+1,000 full-size cycles. All five deliberately broken implementations failed
+at their required assertions. The component is not registered in a production
+build; caller locking, domain-handle validation, user-memory copying and actual
+worker scheduling remain integration responsibilities.
+
+Published both generic commits on the common-core review branch, without
+changing public main or any product pin. No AROS upstream submission, private
+ancestry import or hardware access occurred. Updated the handover with the
+next integration boundary and the separate HOST evidence class.
+
+[Evidence](docs/w2/service-evidence.json) ·
+[Review branch](https://github.com/pomaros/aros-core/tree/review/restricted-domain-services)
+
 ## 2026-10-30 — W2 real-MMU diagnostic
 
 Implemented a freestanding QEMU diagnostic in canonical aros-core, committed

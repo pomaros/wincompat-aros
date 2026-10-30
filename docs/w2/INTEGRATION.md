@@ -46,9 +46,10 @@ profile single CPU; full acceptance subsequently requires SMP coordination.
 
 ## Service bridge and lifetime
 
-Build a small generic internal coordinator before introducing public library
-vectors. It should own generation-tagged domain/request handles and an explicit
-state machine: admission, copied request, queued, executing, completed or
+Use the internal `rom/kernel/mapping/service.c` coordinator before introducing
+public library vectors. It owns generation-tagged request tokens and copied
+buffers. Domain handles and trusted principal lookup require a separate checked
+integration layer. Its state machine covers: admission, copied request, queued, executing, completed or
 cancelled, reply collected, retired. A domain cannot be reclaimed while any
 worker or fault continuation retains it.
 
@@ -60,11 +61,11 @@ and completion resolve once, and late replies never write retired pages.
 Treat virtual-range validity, page permissions and mapping lifetime as separate
 checks. Resident translation alone is insufficient.
 
-Use deterministic queue barriers to test close versus worker start and close
-versus reply delivery. Test generation reuse, overflow, foreign ownership,
-unaligned/crossing buffers, and teardown allocation counts. Run those tests
-against the actual coordinator implementation, then exercise it with the AROS
-native worker. A duplicate host model would not validate the shipped code.
+The HOST suite enumerates close versus worker start and close versus reply
+delivery. Add deterministic worker barriers when connecting the real scheduler. Test generation reuse, overflow, foreign ownership,
+unaligned/crossing buffers, and teardown allocation counts. The HOST suite runs against the actual coordinator implementation. Exercise
+the same implementation with the AROS native worker; a duplicate model would
+not validate the integrated code.
 
 ## Next integration gate
 
