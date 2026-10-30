@@ -18,11 +18,32 @@ drained teardown. The parent observed exit code 0. See the
 
 The diagnostic passed 2,000 context switches with private backing, checked
 fault/retry and forbidden memory accesses. Four deliberately broken variants
-failed at their expected assertions. No production scheduler or POSIX code
-was modified. The generic diagnostic and coordinator are committed in canonical `../aros-core`
+failed at their expected assertions. The production exception path and native dispatch/idle now carry root/TLS
+return state; restricted task admission is not connected. POSIX is unchanged. The generic diagnostic and coordinator are committed in canonical `../aros-core`
 and published on our [review branch](https://github.com/pomaros/aros-core/tree/review/restricted-domain-services).
 The branch changes no product pins and is not an AROS upstream submission. The private project records the evidence, without copying a
 second OS source tree into this repository.
+
+## Active W-ISO continuation
+
+John requested an ambitious full W-ISO goal, with fast visible integration:
+first demonstrate two restricted tasks and a surviving native heartbeat on one
+CPU; then complete callbacks, fault return, cancellation and two-CPU retirement.
+This ordering does not reduce the full goal acceptance.
+
+Core commit `a550b6b4740` adds the actual vector root/TLS transition and native
+dispatch/idle return selection. [Entry evidence](docs/isolation/entry-evidence.json)
+passes 2,000 switches and three intentional faults in the implementation.
+The C scheduler in that proof is a fixture. Restricted admission, trap policy,
+worker integration and production boot qualification are pending.
+
+A fresh single-CPU candidate configured successfully in
+`../Build/wincompat-iso-entry`, using the experimental lock at
+`artifacts/w-iso-entry-candidate/CORE.lock`. Product pins and the retained
+reference SDK/image are unchanged. No hardware access. Build session `91418` was started with `../pomaros-vm/tools/build-core.py --build ../Build/wincompat-iso-entry
+--jobs 6 apple-wanderer-payloads`. Its log is
+`artifacts/w-iso-entry-candidate/build.log`. Poll that session before starting
+another build; compose a matching test image after a successful exit.
 
 ## Questions and doubts for later
 

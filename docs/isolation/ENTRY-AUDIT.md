@@ -3,7 +3,7 @@
 
 # W-ISO production entry and dispatch audit
 
-**W-ISO remains in progress.** The root snapshot prerequisite has HOST and
+**W-ISO remains in progress.** The root snapshot and production exception assembly have HOST and
 real-MMU evidence; production restricted-task creation/admission is not enabled.
 The [receipt bundle](root-evidence.json) records exact source, test and audit
 input identities. The inspected sources are in canonical public aros-core, including its shared
@@ -14,12 +14,12 @@ platform sources.
 
 | Path | Observed contract | Restricted integration requirement |
 | --- | --- | --- |
-| `kernel/runtime_vectors.S` | Every vector allocates an 848-byte frame on the current exception stack, saves integer/SIMD state, then calls C; no root or TPIDR_EL0 transition | Preserve vector code and EL1 exception stack in every root; select trusted root/TLS before C and validated destination root/TLS before return |
+| `kernel/runtime_vectors.S` | Every vector allocates an 864-byte frame, captures TLS and entry root, enters the CPU-owned trusted root/TLS before C, and restores the selected destination on return | Preserve vector code and EL1 exception stack in every root; select trusted root/TLS before C and validated destination root/TLS before return |
 | `kernel/runtime.c` | CPU accounting runs before IRQ/FIQ/SVC classification; IRQ/FIQ and guard/crash routing precede legacy SVC dispatch | Root/TLS entry transition must precede all these accesses, not merely Supervisor dispatch |
 | `kernel/cpu_monitor.c` | TPIDRRO_EL0 points to a CPURecord whose runtime prefix owns accounting and Exec TLS references | Restricted mappings must make CPU record and Exec TLS inaccessible at EL0; classification must come from kernel-owned state |
 | `exec/tls.h` and `exec/smp_api.h` | Trusted EL0 native code reads CPU anchor and follows Exec TLS/API pointers | Do not map these pointer-bearing structures into restricted EL0 or load native libraries directly there |
 | `kernel/task_tls.h` | Native TPIDR_EL0 is the TLS-anchor address at offset 280 in the saved context, before SIMD at 288 | Give restricted tasks separate user TLS and preserve the native anchor for kernel/native execution; never derive policy from guest-writable TPIDR_EL0 |
-| `kernel/kernel_cpu.c` | Save/dispatch handle integer/SIMD contexts and masks; dispatch writes native TLS but not TTBR; idle clears TLS and retains EL1 stack | Save restricted TLS from entry state, not the temporary kernel TLS; select root/TLS for both trusted/restricted destinations and idle |
+| `kernel/kernel_cpu.c` | Native dispatch/idle select trusted return root and TLS in the exception frame; restricted saved-context metadata is not yet connected | Save restricted TLS from entry state, not the temporary kernel TLS; select root/TLS for both trusted/restricted destinations and idle |
 | `kernel/createcontext.c`, `cpu_init.c`, runtime header | Context allocation is 816 bytes with a 280-byte public register prefix and fixed SIMD offset | Any private metadata extension must update allocation/initialization and validate ABI consumers together; no layout change made by this prerequisite |
 | `bootstrap/stage2_mmu.c` | Shared normal RAM is EL0 RW/NX; executable ranges are shared read-only; mutable ranges are pre-split before enabling MMU | A private root must remove EL0 access from inherited kernel mappings while retaining correct EL1 text/data access |
 | `kernel/setprotection.c` | Protection operations act on the current root and coordinate CPU/table mutation | A snapshot is not a live mirror; avoid accidentally changing only a private root or executing newly mapped kernel code through a stale snapshot |
@@ -41,7 +41,24 @@ executes the actual W-BUF adapter on those roots. A clone retaining EL0 access
 fails the kernel-memory assertion. This qualifies construction and static use,
 not a production scheduler or module-mapping coherence protocol.
 
-## Recommended entry protocol to implement next
+## Implemented transition seam
+
+The actual runtime assembly passes the [entry receipt](entry-evidence.json):
+two cloned roots, 2,000 switches, nested EL1 SVC on each guest exception,
+checked entry/destination roots and TLS, plus three semantic negative controls.
+The exception frame is 864 bytes with existing GPR/SIMD offsets retained;
+thread TLS occupies offset 312 and destination/entry roots occupy 848/856.
+CPU binding records the trusted root. Native dispatch and idle explicitly
+select their destination TLS/root. The entry and return assembly share a
+pinnable executable section. Local full TLB invalidation supplies the initial
+ASID-zero transition policy.
+
+This test executes production assembly with a fixture C scheduler. It does not
+qualify an AROS boot, scheduler preemption, native service worker or SMP. The
+production admission API is disabled until its task metadata and trap policy
+are connected. Native task context allocation remains 816 bytes.
+
+## Remaining production integration protocol
 
 Use a small fixed entry/return region mapped EL1-only in every private root:
 vectors and transition instructions, per-CPU exception stacks, and the minimal

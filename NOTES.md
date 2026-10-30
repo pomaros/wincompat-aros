@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-30 — Production exception root/TLS seam
+
+Core a550b6b4740 carries interrupted TLS and entry/destination TTBR0 through
+the actual vector assembly; native dispatch/idle select their return state.
+The frame grows to 864 bytes while task allocation and GPR/SIMD offsets stay
+fixed. HOST TLS/assembly checks pass. Real-MMU production-vector test passes
+2,000 switches, nested EL1 traps and three semantic mutations. The original
+root-clone fixture also passes its regression. [Receipt](docs/isolation/entry-evidence.json).
+
+Prepared a fresh VM candidate build with an explicit experimental lock. John
+prioritized a visible single-CPU integration demonstration before completing
+callbacks and SMP. W-ISO retains its full acceptance and remains active.
+
+
 ## 2026-10-30 — W-ISO entry audit and privileged-root prerequisite
 
 Audited actual production vectors, CPU anchors, task TLS, dispatch/idle and
