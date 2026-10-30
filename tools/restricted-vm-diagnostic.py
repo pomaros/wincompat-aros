@@ -32,6 +32,7 @@ def main():
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--stage2', type=Path, required=True)
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
+    p.add_argument('--lifetime-proof', action='store_true', help='require cancellation and close-drain results')
     p.add_argument('--fault-proof', action='store_true', help='require validated fault resumption within callbacks')
     p.add_argument('--callback-proof', action='store_true', help='require worker callback and reentry results')
     p.add_argument('--service-proof', action='store_true', help='require native worker and owned-buffer results')
@@ -121,15 +122,18 @@ def main():
             s.bind(('127.0.0.1',0)); port = s.getsockname()[1]
         runtime = out/'runtime'
         expected = r'\[ISOVM\] PASS restricted=2 yields=3072 denied=6 faulted=1 survived=1 heartbeat=[0-9]+ after_fault=[0-9]+ joined=3'
-        if a.fault_proof:
+        if a.lifetime_proof:
+            expected=expected.replace('denied=6','denied=20').replace('joined=3','joined=4 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=3')
+        elif a.fault_proof:
             expected=expected.replace('denied=6','denied=18').replace('joined=3','joined=4 replies=402 rejected=16 callbacks=200 resumed=2')
         elif a.callback_proof:
             expected=expected.replace('denied=6','denied=12').replace('joined=3','joined=4 replies=400 rejected=12 callbacks=200')
         elif a.service_proof:
             expected=expected.replace('joined=3','joined=4 replies=200 rejected=8')
-        result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof
-        result['callback_proof']=a.callback_proof or a.fault_proof
-        result['fault_proof']=a.fault_proof
+        result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof
+        result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof
+        result['fault_proof']=a.fault_proof or a.lifetime_proof
+        result['lifetime_proof']=a.lifetime_proof
         cmd = [str(harness),str(runtime),'--image',str(res/'System.img'),'--firmware',str(res/'edk2-aarch64-code.fd'),
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             '--accel','tcg','--timeout','90','--gdb',str(port),'--gdb-wait',

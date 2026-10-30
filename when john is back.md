@@ -7,7 +7,8 @@
 
 W-ISO is active, not complete. Actual AROS/QEMU restricted tasks, native worker
 and callback/reentry and owned-page fault resumption have mixed-build runtime
-evidence. Adversarial cancellation/close, external task removal and two-CPU
+evidence. Queued/running cancellation and held-worker close also pass. External task
+removal and two-CPU
 migration/TLB/reclamation still need implementation and qualification. Wine has
 not run. Product pins and validated reference images remain unchanged.
 
@@ -19,10 +20,10 @@ hardware-specific code stays private. No upstream submission is authorized.
 
 ## Authoritative source and build locations
 
-- Canonical `../aros-core` and its public review branch are at `ffd6b0e68ce`:
-  restricted execution, W-BUF/native worker, callbacks and fault upcalls.
+- Canonical `../aros-core` and its public review branch are at `72f8cfc25a9`:
+  restricted execution, worker, callbacks, fault upcalls and cancellation/drain.
 - Active implementation worktree `../Build/w-iso-integration-source`, branch
-  `work/w-iso-integration`, is at `ffd6b0e68ce`: owned-page fault upcalls inside callbacks, plus negative
+  `work/w-iso-integration`, is at `72f8cfc25a9`: owned-page fault upcalls inside callbacks, plus negative
   worker/callback/resume admission tests. Runtime review passed and it is integrated.
 - Mixed diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
   the implementation worktree through `DEVELOPMENT-DELTA.json`. Base SDK is
@@ -75,6 +76,14 @@ supervisor; their receipts/debugger captures are retained.
   worker use; 402 replies, 200 callbacks, 18 denied SVCs, 16 rejected submissions,
   heartbeat 2,301 (1,044 after fault), four joined threads, parent rc=0.
 
+- [Cancellation/close evidence](docs/isolation/close-evidence.json): session
+  21899 completed DIAGNOSTIC_PASS at 72f8cfc25a9, artifact
+  `artifacts/w-iso-cancel-close`. Queued cancellation before worker creation,
+  two running cancellations and a fault-driven close with held worker lease
+  pass; final post-drain data snapshots preserve both output sentinels. Three
+  domains drain, three held worker acknowledgements, four threads joined,
+  heartbeat 2,305 (1,039 after fault), parent rc=0. No QEMU remains live.
+
 ## Boot failure requiring follow-up
 
 `artifacts/w-iso-callback-reentry-fixed` failed before the workload with
@@ -109,7 +118,7 @@ coherent qualification. Full coherent packaging/execution is pending.
 Diagnostic worker/callback runs use the retained product Resources directory:
 `../pomaros-qemu/artifacts/consolidation-common-reference/PomAROS QEMU.app/Contents/Resources`.
 Select `--service-proof` for e1fa5c7e618, `--callback-proof` for 9bbae8d5f44,
-or `--fault-proof` for ffd6b0e68ce.
+`--fault-proof` for ffd6b0e68ce, or `--lifetime-proof` for 72f8cfc25a9.
 Optional `--debugger-script` receives GDB port/output path and always produces
 an exploratory result, never acceptance. Its timeout is 65 seconds.
 
@@ -118,9 +127,12 @@ an exploratory result, never acceptance. Its timeout is 65 seconds.
 None requires interrupting authorized QEMU development.
 
 1. A disappearing native worker with an outstanding lease is not handled.
-   Connect external task removal before full lifetime acceptance. Normal close
-   cancels and drains leases before freeing backing; cancellation timing needs
-   deterministic adversarial runtime coverage.
+   Connect external task removal before full lifetime acceptance. Queued/running cancellation and held-worker close have deterministic
+   runtime coverage. `RemTask` reaches `KrnDeleteContext`, which currently only
+   frees context storage. A retirement hook must handle both owners and workers,
+   retain backing until CPU/worker quiescence, and defer freeing outside the
+   exception stack. Do not wait under RemTask's Forbid or kill arbitrary native
+   allocation halfway through without a resource-publication protocol.
 2. Callback targets are checked inside immutable owned code, and continuation
    frames remain kernel-owned. A separate retained fault frame supports a
    resident owned-page write-permission upcall, including worker use inside a

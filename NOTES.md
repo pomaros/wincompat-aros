@@ -3,6 +3,29 @@
 
 # Journal
 
+## 2026-10-31 — Cancellation and held-worker close drain in AROS
+
+Core 72f8cfc25a9 passes queued cancellation before worker creation, two running
+cancellations and owner termination by a contained fault while a worker lease
+is held. A native worker waits for cancellation, acknowledges each held lease,
+and checks duplicate completion refusal. The native caller receives a final
+page snapshot only after drain; cancelled outputs remain unchanged. Three
+domains close, the held-worker close waits, and all four threads join.
+[Receipt](docs/isolation/close-evidence.json): 402 replies, 200 callbacks,
+two resumed faults, three explicit cancellations, three worker acknowledgements,
+20 denied SVCs, 16 rejected submissions and parent rc=0.
+
+This tests cooperative worker completion and the restricted fault-to-native
+close path. It does not handle an externally removed owner or worker. Reviewed
+`RemTask`/`KrnDeleteContext` routing: context deletion currently just frees the
+context, so resource retirement needs an architecture-aware hook and deferred
+reclamation outside exception stacks/Forbid. Do not infer this missing lifetime
+contract from the passed close test. SMP remains disabled.
+
+The frozen coherent distribution build continues on its original source;
+no validated references or product pins changed. This result is mixed-build
+actual AROS integration, not coherent/full W-ISO qualification.
+
 ## 2026-10-31 — Fault upcalls resume inside restricted callbacks
 
 Core ffd6b0e68ce passes actual AROS owned-page fault resumption inside both
