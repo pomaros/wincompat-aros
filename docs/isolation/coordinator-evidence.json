@@ -1,0 +1,16 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification",
+  "probe_source_commit": "a0f996de7bd25f91c894ab1ae0848f5b018909fc",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=24 faulted=1 survived=1 heartbeat=2304 after_fault=1039 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "accel": "tcg",
+  "cpus": 1,
+  "source_receipt": "artifacts/w-iso-coordinator-lock/result.json",
+  "source_receipt_sha256": "7a90853c55f7b1d25c14438093a578dabafcad91d4aff5ad0e0be6b5e985926e",
+  "limits": [
+    "UP regression of coordinator locking only",
+    "SMP baseline build ongoing; restricted SMP admission disabled",
+    "Remote task dispatch quiescence and native publication synchronization unresolved",
+    "Wine not run"
+  ]
+}

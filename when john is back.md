@@ -20,10 +20,10 @@ hardware-specific code stays private. No upstream submission is authorized.
 
 ## Authoritative source and build locations
 
-- Canonical `../aros-core` and its public review branch are at `c412b0dc159`:
+- Canonical `../aros-core` and its public review branch are at `a0f996de7bd`:
   restricted execution, worker, callbacks, fault upcalls, cancellation/drain, worker and owner retirement.
 - Active implementation worktree `../Build/w-iso-integration-source`, branch
-  `work/w-iso-integration`, is at `c412b0dc159`: owned-page fault upcalls inside callbacks, plus negative
+  `work/w-iso-integration`, is at `a0f996de7bd`: owned-page fault upcalls inside callbacks, plus negative
   worker/callback/resume admission tests. Runtime review passed and it is integrated.
 - Mixed diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
   the implementation worktree through `DEVELOPMENT-DELTA.json`. Base SDK is
@@ -99,7 +99,7 @@ supervisor; their receipts/debugger captures are retained.
   `artifacts/w-iso-admission-coherent-distribution-run`. Complete matching SDK,
   kernel/stage2 and distribution, no overrides: two tasks, 3,072 yields, six
   denied SVCs, confined fault and surviving task, heartbeat 2,082/1,042 after,
-  three joins, parent rc=0. No QEMU or build session remains live.
+  three joins, parent rc=0. No QEMU remains live. SMP baseline build is listed below.
 
 ## Boot failure requiring follow-up
 
@@ -168,3 +168,32 @@ None requires interrupting authorized QEMU development.
 
 Earlier qualified mechanisms remain in [W-SVC](docs/w2/GOAL-ACCEPTANCE.md),
 [W-BUF](docs/buffers/ACCEPTANCE.md) and [root evidence](docs/isolation/root-evidence.json).
+
+## SMP continuation and active build
+
+[SMP audit](docs/isolation/SMP-AUDIT.md) identifies that Exec_RetireTask hides
+identity but does not prove remote CPU quiescence. Remote removal needs a
+terminal dispatch/frame/TLS acknowledgement before freeing context storage.
+Coordinator locking at a0f996de7bd passes the full UP owner/worker regression
+in `artifacts/w-iso-coordinator-lock` (session 1225 completed).
+
+Frozen source `../Build/w-iso-smp-baseline-source` at c412b0dc159 and isolated
+SDK `../Build/wincompat-iso-smp-baseline` are configured with --smp. Build
+session **67566** is live, six jobs, target apple-wanderer-payloads; log
+`artifacts/w-iso-smp-baseline/build.log`. Poll before further build operations.
+The frozen cohort deliberately keeps restricted admission disabled: first
+qualify native SMP substrate, then use a source-identified diagnostic build for
+implementation. Existing product pins and all validated images are unchanged.
+
+## Reported Ferail overlap on M1
+
+John reports Ferail's own Preferences window is clipped behind its main window
+on M1. Read-only source inspection finds a strong overlay-lifetime hypothesis:
+GL and Vulkan presentation share a single DCP overlay claim; other windows fall
+back to copying. Visibility is checked during present; the claim operation has
+no window-stack visibility check. If the existing owner does not redraw after
+Preferences opens, its hardware plane can persist above the framebuffer.
+This is not evidence of a one-GPU-window rendering limit. Confirm against the
+installed binary and observe overlay release when opening/raising another window.
+Fix belongs to visibility/composition invalidation, not window priority hacks or
+continuous redraw. No M1 access or GPU source edits were made; John owns that work.

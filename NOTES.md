@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-10-31 — Coordinator lock and SMP lifetime audit
+
+Core a0f996de7bd serializes restricted traps and cooperates with mapping
+rendezvous while waiting. Full UP owner/worker regression passes;
+[evidence](docs/isolation/coordinator-evidence.json). [SMP audit](docs/isolation/SMP-AUDIT.md)
+found that registry retirement is not remote dispatch quiescence. A terminal
+frame/TLS handoff is required before context deletion. SMP admission remains
+disabled. Frozen c412b0dc159 SMP baseline build 67566 is running separately.
+
+John reported Ferail Preferences obscured by the main window on M1. Read-only
+GPU source inspection points to an overlay claim persisting until its owner
+presents again; details are in the handoff. No target access or GPU edits.
+
 ## 2026-10-31 — Coherent AROS restricted admission
 
 The frozen 06ca9a527f8 SDK and complete distribution pass supervised AROS
