@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-30 — Dedicated integration worktree and iteration policy
+
+John approved the proposed worktree and two-speed iteration workflow. Created
+`Build/w-iso-integration-source` on `work/w-iso-integration` in the canonical
+core Git repository at a550b6b4740, leaving the running candidate build source
+untouched. Recorded diagnostic versus coherent qualification requirements and
+end-of-batch cleanup. No second maintained kernel repository or product pin
+change.
+
+
 ## 2026-10-30 — Candidate boot qualification prepared
 
 The source-bound core build is running in session 91418; the fresh EFI loader

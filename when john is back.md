@@ -34,6 +34,19 @@ another agent's state. Inspect stalled guests with the debugger before fixes.
 The candidate boot driver now holds `profile.lock` across package and runtime;
 its fresh runtime ESP is the private virtual disk profile.
 
+## Working locations
+
+John approved dedicated worktrees and separate diagnostic/qualification cycles.
+The current build still reads canonical `../aros-core` at `a550b6b4740`; do not
+edit or switch that checkout while session `91418` consumes it. The next
+implementation worktree is `../Build/w-iso-integration-source`, branch
+`work/w-iso-integration`, in the same `aros-core` Git repository. It was created
+at `a550b6b4740` and has no additional changes yet. Integrate its reviewed work
+before removing it; do not create a separately maintained core clone.
+Future coherent qualification builds should read a detached candidate snapshot
+so the implementation worktree can continue. The two result classes and batch
+cleanup procedure are in [Development](docs/DEVELOPMENT.md#concurrent-work-and-iteration).
+
 ## Active W-ISO continuation
 
 John requested an ambitious full W-ISO goal, with fast visible integration:

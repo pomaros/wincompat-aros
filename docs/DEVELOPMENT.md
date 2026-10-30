@@ -28,3 +28,31 @@ restart retired agents or board automation.
 External upstream remotes are fetch-only. Publishing here is authorized;
 changing visibility or sending upstream patches is a separate action requiring
 John's authorization. Never transfer private Git ancestry into public aros-core.
+
+## Concurrent work and iteration
+
+Keep generic source changes in the shared `aros-core` Git repository. A
+short-lived worktree on a named task branch isolates edits from other agents
+and from a build that reads another checkout. It is not a separate maintained
+kernel repository. Do not switch or edit a source checkout while a source-bound
+build consumes it. Future qualification builds use a detached worktree at the
+candidate commit so implementation can continue independently.
+
+Use two explicit result classes:
+
+- **Diagnostic iteration:** compile the affected targets and run the narrow
+  QEMU demonstration in a disposable locked profile. Record the base SDK,
+  source commit/diff hashes and rebuilt modules. Mark a mixed SDK with
+  `DEVELOPMENT-DELTA.json`; never pass it to reference qualification tools or
+  reuse its result as a coherent-build milestone.
+- **Batch qualification:** integrate the reviewed commits, configure a coherent
+  candidate SDK from a frozen commit, package its matching image, run the
+  required targeted runtime gates, and retain the resulting receipt. Existing
+  product pins and validated images change only through product integration.
+
+Close the batch by integrating the work into its owning repository and removing
+our superseded task branches, worktrees and builds after checking for unique
+commits, uncommitted files and live consumers. Preserve the validated reference
+and evidence needed to reproduce or diagnose the result. Never clean resources
+owned by John or another agent. Inspect a stalled guest through the independent
+debugger before adding speculative fixes.
