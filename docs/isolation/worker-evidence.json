@@ -1,0 +1,21 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification",
+  "probe_source_commit": "e1fa5c7e6184cb7935035855a6a88bacfd6929d4",
+  "base_image_commit": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=6 faulted=1 survived=1 heartbeat=2199 after_fault=1042 joined=4 replies=200 rejected=8",
+  "accel": "tcg",
+  "cpus": 1,
+  "service_proof": true,
+  "source_receipt": "artifacts/w-iso-native-buffer-worker/result.json",
+  "source_receipt_sha256": "32016d6fa3e32e587eddad201fef658be74bebfd1c3808e2ef0752fef72e28fa",
+  "kernel_sha256": "40d5639d23ee1e5f95849f5b95d59cbb6aa1ab32f84e3bd0894782324f4ceff0",
+  "stage2_sha256": "1bfbd5370ed599f74658026aa9bc90950c2c0a92caf10cc9220d9d98d7e6b3b1",
+  "runtime_seconds": 36.3,
+  "limits": [
+    "Mixed SDK/image",
+    "SMP disabled",
+    "Callbacks, resumable fault upcalls and adversarial cancellation timing not qualified",
+    "Wine not run"
+  ]
+}

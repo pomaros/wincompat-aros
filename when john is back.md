@@ -41,7 +41,7 @@ The coherent build at `../Build/wincompat-iso-entry` completed successfully
 (session `91418`, exit 0). Its source was canonical `../aros-core` at
 `a550b6b4740`. The supervised native boot passed in 8.19 seconds. The next
 implementation worktree is `../Build/w-iso-integration-source`, branch
-`work/w-iso-integration`, in the same `aros-core` Git repository. It contains local candidate `06ca9a527f8`, an experimental restricted admission
+`work/w-iso-integration`, in the same `aros-core` Git repository. It contains candidate `e1fa5c7e618`, an experimental restricted admission
 API, saved root/TLS metadata, fault-to-native return and a three-task demo.
 Five changed kernel objects and the demo compile; the context HOST gate passes.
 The corrected two-task admission demonstration passes in actual AROS on the mixed diagnostic SDK; details are below. SMP admission is disabled pending its
@@ -89,7 +89,7 @@ native coexistence regression prerequisite, not restricted task acceptance.
 ## Diagnostic admission and debugger state
 
 The isolated APFS diagnostic build has base `a550b6b4740` and active source
-`06ca9a527f8`. The broad retry `38970` was deliberately stopped because its
+`e1fa5c7e618`. The broad retry `38970` was deliberately stopped because its
 regenerated dependency graph rebuilt the full SDK. No such build is live.
 Focused kernel and paired stage2 builds pass, using the retained script
 `artifacts/w-iso-entry-candidate/focused-build.py`. Exact commands and component
@@ -144,6 +144,33 @@ receives the GDB port and output path, runs with a 65-second bound, and cannot
 produce acceptance. Debug scripts and captures are retained in ignored artifacts.
 No hardware access or Wine execution. Continue from the live-nesting runtime
 verdict, then connect the worker, callbacks/fault resume and SMP retirement.
+
+## Native worker integration continuation
+
+Canonical core and the integration worktree advance to `e1fa5c7e618`, after
+`1916834f479` adds inactive-root user-page access validation. The private
+diagnostic driver accepts `--service-proof`; omit it for the frozen admission
+candidate at 06ca9a527f8. Mixed SDK metadata and component hashes identify
+e1fa5c7e618. Focused kernel/stage2 build and actual AROS runtime pass.
+
+`artifacts/w-iso-native-buffer-worker/result.json` proves 200 replies, eight
+invalid-buffer refusals, duplicate worker-completion rejection, four distinct
+threads, 3,072 yields, six forbidden calls, one confined fault and surviving
+payload. Heartbeat=2,199, after-fault=1,042, all four threads joined, parent rc=0.
+Compact receipt: [worker evidence](docs/isolation/worker-evidence.json).
+Normal service close drains buffer leases, mapping and domain before freeing;
+the API uses kernel-owned identity, generation-scoped domain/request handles
+and trusted worker identity. No guest pointer is handed to the worker.
+
+The coherent build session `54950` still belongs to the detached 06ca9a527f8
+source; poll it before qualification. Worker diagnostic session `17954`
+completed with DIAGNOSTIC_PASS; no diagnostic QEMU is live. The integration
+worktree and mixed SDK are active resources for the next feature, not obsolete.
+Next: coherent image packaging plus an admission driver mode that rejects
+mixed input; then callback/reentry, resumable fault return, cancellation/close
+races and two-CPU quiescence/migration. The worker path is one CPU only.
+A worker that disappears with a lease is not handled yet; do not call full
+lifetime acceptance complete until external task removal is integrated.
 
 ## Questions and doubts for later
 

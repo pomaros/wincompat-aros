@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-31 — Restricted tasks connected to the native worker
+
+Core e1fa5c7e618 connects the actual W-BUF/service mechanisms to restricted
+submit/collect SVCs and a distinct native worker task. The real AROS diagnostic
+passes 200 exact replies, eight invalid buffer refusals, duplicate-completion
+refusal, 3,072 explicit yields, six forbidden calls, confined fault, surviving
+payload, continuing heartbeat and four joined threads. Parent exit is zero.
+[Receipt](docs/isolation/worker-evidence.json). Normal close drains the registry,
+mapping and domain before backing reclamation; adversarial cancellation timing,
+callbacks, resumable fault upcalls and SMP still need runtime qualification.
+
+Core 1916834f479 adds a read-only inactive-root user-page permission check,
+avoiding TTBR changes in C. Sanitized HOST checks cover 4K/16K leaves, privilege,
+write access, AF, memory index and parent restrictions; all seven semantic
+mutants fail the intended assertions (`artifacts/w-iso-user-admission-host`).
+The receipt is a dirty-source diagnostic whose code was subsequently committed.
+The e1fa5c7e618 kernel/stage2 and actual worker run use committed clean sources.
+The separate coherent build remains frozen at 06ca9a527f8; its result must not
+be attributed to the later worker implementation. No product pin changes.
+
 ## 2026-10-31 — Admission failure localized with independent debugger
 
 Paired kernel/stage2 focused builds pass. The first diagnostic exposed an ABI

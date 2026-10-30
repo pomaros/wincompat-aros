@@ -31,6 +31,7 @@ def main():
     p.add_argument('--source', type=Path, required=True)
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--stage2', type=Path, required=True)
+    p.add_argument('--service-proof', action='store_true', help='require native worker and owned-buffer results')
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     a = p.parse_args()
     out = a.out.resolve(); build = a.build.resolve(); res = a.resources.resolve()
@@ -98,6 +99,9 @@ def main():
             s.bind(('127.0.0.1',0)); port = s.getsockname()[1]
         runtime = out/'runtime'
         expected = r'\[ISOVM\] PASS restricted=2 yields=3072 denied=6 faulted=1 survived=1 heartbeat=[0-9]+ after_fault=[0-9]+ joined=3'
+        if a.service_proof:
+            expected=expected.replace('joined=3','joined=4 replies=200 rejected=8')
+        result['service_proof']=a.service_proof
         cmd = [str(harness),str(runtime),'--image',str(res/'System.img'),'--firmware',str(res/'edk2-aarch64-code.fd'),
             '--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2),
             '--accel','tcg','--timeout','90','--gdb',str(port),'--gdb-wait',
