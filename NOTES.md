@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-10-31 — Fault upcalls resume inside restricted callbacks
+
+Core ffd6b0e68ce passes actual AROS owned-page fault resumption inside both
+callbacks. Each callback makes its own data page read-only and faults on a
+store; the owned executable handler verifies fault metadata, repairs access,
+uses the native worker and retries the original instruction with a kernel-held
+context. Resume before permission repair, a forged PC and a forged generation
+are refused. The outer callbacks and tasks then continue; the later foreign
+kernel-memory read still terminates only its domain. The diagnostic passes
+402 worker replies, 200 callbacks, two resumes, 18 refused SVCs, 16 rejected
+submissions and four joined threads with parent rc=0.
+[Receipt](docs/isolation/fault-evidence.json). This is one-CPU mixed-build
+integration, not full W-ISO, general demand paging or Wine exception support.
+
+The frozen 06ca9a527f8 coherent core build completed (session 54950, exit 0).
+Candidate packaging refused a missing pci.hidd; its failed receipt is retained.
+Started the maintained distribution build graph to supply the QEMU disk/device
+cohort, without copying another product's binaries. Its log is
+`artifacts/w-iso-admission-candidate/distribution-build.log` and the detailed
+SDK log is `Build/wincompat-iso-admission-qualified/vm-distribution.log`.
+
 ## 2026-10-31 — Kernel-owned callbacks and worker reentry pass
 
 Core 9bbae8d5f44 passes the real AROS callback diagnostic: 200 callbacks, 400

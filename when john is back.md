@@ -6,8 +6,8 @@
 ## Goal and boundaries
 
 W-ISO is active, not complete. Actual AROS/QEMU restricted tasks, native worker
-and callback/reentry now have mixed-build runtime evidence. Resumable fault
-upcalls, adversarial cancellation/close, external task removal and two-CPU
+and callback/reentry and owned-page fault resumption have mixed-build runtime
+evidence. Adversarial cancellation/close, external task removal and two-CPU
 migration/TLB/reclamation still need implementation and qualification. Wine has
 not run. Product pins and validated reference images remain unchanged.
 
@@ -19,11 +19,11 @@ hardware-specific code stays private. No upstream submission is authorized.
 
 ## Authoritative source and build locations
 
-- Canonical `../aros-core` and its public review branch are at `9bbae8d5f44`:
-  restricted execution, W-BUF/native worker and kernel-owned callback integration.
+- Canonical `../aros-core` and its public review branch are at `ffd6b0e68ce`:
+  restricted execution, W-BUF/native worker, callbacks and fault upcalls.
 - Active implementation worktree `../Build/w-iso-integration-source`, branch
-  `work/w-iso-integration`, is at `9bbae8d5f44`: callback/reentry and negative
-  worker/callback admission tests. Runtime review passed and it is integrated.
+  `work/w-iso-integration`, is at `ffd6b0e68ce`: owned-page fault upcalls inside callbacks, plus negative
+  worker/callback/resume admission tests. Runtime review passed and it is integrated.
 - Mixed diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
   the implementation worktree through `DEVELOPMENT-DELTA.json`. Base SDK is
   a550b6b4740; image base is 9b25c2456d7. Never label this coherent qualification.
@@ -33,9 +33,10 @@ hardware-specific code stays private. No upstream submission is authorized.
   `tools/genmf/genmf.py config/make.tmpl .../mmakefile.src .../mmakefile`.
 - Frozen detached source `../Build/w-iso-admission-qualified-source` remains
   at `06ca9a527f8`, with coherent SDK `../Build/wincompat-iso-admission-qualified`.
-  Build session **54950** is live, target `apple-wanderer-payloads`, six jobs.
-  Log: `artifacts/w-iso-admission-candidate/build.log`. Poll this exact handle;
-  do not restart or mutate its source while live. It predates worker/callbacks.
+  Build session **54950** completed, exit 0, target `apple-wanderer-payloads`.
+  Log: `artifacts/w-iso-admission-candidate/build.log`. Distribution build session **7393** is live with six jobs; log
+  `artifacts/w-iso-admission-candidate/distribution-build.log` and detailed
+  SDK `vm-distribution.log`. Poll that handle and keep its source frozen. It predates worker/callbacks.
 - Passing older coherent native-entry SDK `../Build/wincompat-iso-entry` and
   `../Build/wincompat-iso-entry-efi/BOOTAA64.EFI` are retained. The original
   product SDK/image at 9b25c2456d7 is also unchanged.
@@ -68,6 +69,12 @@ supervisor; their receipts/debugger captures are retained.
   ASan/UBSan, 4K/16K, seven semantic mutants rejected. It is a diagnostic
   dirty-source receipt for the code subsequently committed as 1916834f479.
 
+- [Fault resumption](docs/isolation/fault-evidence.json): session 87666 completed
+  DIAGNOSTIC_PASS at ffd6b0e68ce, artifact `artifacts/w-iso-fault-resume`. Two
+  owned-page write faults resume inside callbacks after permission repair and
+  worker use; 402 replies, 200 callbacks, 18 denied SVCs, 16 rejected submissions,
+  heartbeat 2,301 (1,044 after fault), four joined threads, parent rc=0.
+
 ## Boot failure requiring follow-up
 
 `artifacts/w-iso-callback-reentry-fixed` failed before the workload with
@@ -87,18 +94,22 @@ while active Exec counters were ff ff; admission now uses the active counters.
 
 ## Coherent qualification continuation
 
-After build 54950 completes, run `tools/package-restricted-candidate.py` with
+After distribution build 7393 completes, run `tools/package-restricted-candidate.py` with
 its SDK, explicit EFI loader and fresh output. It produces `Resources` with a
 whole source-bound disk and a PACKAGED_NOT_EXECUTED receipt. Then run
 `tools/restricted-vm-diagnostic.py --coherent` with that Resources directory,
 frozen source, matching SDK/kernel/stage2 and fresh output. Omit service and
 callback flags for the frozen 06ca9a527f8 cohort. The driver refuses mixed SDKs,
 checks packaged source/component/input hashes and uses no component overrides.
-Mixed-SDK refusal was tested; full coherent packaging/execution is pending.
+Mixed-SDK refusal was tested. The first package attempt in
+`artifacts/w-iso-admission-coherent-package` correctly failed on missing
+`pci.hidd`; retry with a fresh output after the distribution build, then run
+coherent qualification. Full coherent packaging/execution is pending.
 
 Diagnostic worker/callback runs use the retained product Resources directory:
 `../pomaros-qemu/artifacts/consolidation-common-reference/PomAROS QEMU.app/Contents/Resources`.
-Select `--service-proof` for e1fa5c7e618 or `--callback-proof` for 9bbae8d5f44.
+Select `--service-proof` for e1fa5c7e618, `--callback-proof` for 9bbae8d5f44,
+or `--fault-proof` for ffd6b0e68ce.
 Optional `--debugger-script` receives GDB port/output path and always produces
 an exploratory result, never acceptance. Its timeout is 65 seconds.
 
@@ -111,9 +122,10 @@ None requires interrupting authorized QEMU development.
    cancels and drains leases before freeing backing; cancellation timing needs
    deterministic adversarial runtime coverage.
 2. Callback targets are checked inside immutable owned code, and continuation
-   frames remain kernel-owned. The implementation permits one callback frame
-   with worker reentry; resumable fault handling and malicious fault/upcall
-   continuations remain to implement and test.
+   frames remain kernel-owned. A separate retained fault frame supports a
+   resident owned-page write-permission upcall, including worker use inside a
+   callback; PC/token/access refusal tests pass. General fault policies and
+   arbitrary user register-context replacement are not implemented.
 3. SMP admission remains disabled. A shared lock, CPU migration and remote TLB
    acknowledgements/quiescence are mandatory before enabling it.
 4. Alias-wide executable-memory policy and Windows/translator JIT semantics
