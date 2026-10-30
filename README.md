@@ -31,6 +31,7 @@ same rule. This keeps each change in one authoritative home.
 
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
+- [W1 capability audit](docs/w1/README.md) and [W2 experiment](docs/w1/W2-EXPERIMENT.md).
 - [Diablo IV target](docs/DIABLO-IV.md): launcher/game qualification ladder.
 - [Source inventory](docs/SOURCES.md) and [source lock](sources.lock.json).
 - [Development procedure](docs/DEVELOPMENT.md).

@@ -6,6 +6,8 @@
 The [lock](../sources.lock.json) records exact inspection commits and local
 checkout locations. These are upstream sources, not vendored into our private
 repositories. Fetch-only push URLs protect against accidental upstream writes.
+The [W1 audit](w1/README.md) selects the retained VM core/SDK reference and
+records the newer canonical source inspection separately.
 The Wine base is also recorded in wine-aros/upstream.lock.json; update both in
 one coordinated change when changing that base.
 

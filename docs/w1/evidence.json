@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-30",
+  "qualification": "W1 source audit and HOST components only; no new guest or hardware execution",
+  "audited_core": "2f3145a04852820557371effc0df8a6a9bbbe98b",
+  "selected_reference_core": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+  "sdk_path": "/Users/jkn/Source/aros-project/Build/pomaros-vm-common-reference/bin/apple-aarch64/AROS/Developer",
+  "sdk_files": {
+    "include/proto/posixc.h": "1543038eaa576c9d67420d92531b1774e73cad272ac52d0a5347346d5d9bc81a",
+    "include/pthread.h": "9f5ced83bd2b54c8dece4ca7db215fe6811b048a3c558bfd0e47918c5e7fac20",
+    "include/aros/posixc/signal.h": "bbcc74f7a98cbdee74e8d8e33ec0707990610adbc65f14e58df402235c7e4ac2",
+    "include/aros/posixc/ucontext.h": "c8a88139c87332818e1e7bc0db7c10b5e468e99c061cdad383dadd3ba672b21d",
+    "SDK/fd/posixc_lib.fd": "5fc51fd0482bb59b912fc6dd5a2c217ad3fd6041ae19182002224dbcc9e171ef",
+    "lib/libposixc.a": "7e36cdb27a868916bb29ef61743ed50682d235e29934fd6cd823c74816c97585",
+    "lib/libpthread.a": "fdd6f6c672962fdb65ce8be8a7ecc9cedd49de8d4dc4bfb0ac61d738f2c3a55f"
+  },
+  "retained_reference_receipts": {
+    "Build/pomaros-vm-common-reference/vm-build-environment.json": {
+      "sha256": "ab653dbe9bbc2cc44d490670e36ecf6886a9a6e0f4fa1de1cfa5962aaaa70861",
+      "data": {
+        "SOURCE_DATE_EPOCH": "1793252814",
+        "TZ": "UTC",
+        "source_lock": {
+          "CORE_URL": "https://github.com/pomaros/aros-core.git",
+          "CORE_REVISION": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+          "CORE_BRANCH": "main",
+          "CORE_X18_POLICY": "unrestricted",
+          "CORE_TARGET": "apple-aarch64"
+        },
+        "source_revision": "9b25c2456d74a3970dd8c3829849a0f9064bf056"
+      }
+    },
+    "Build/pomaros-vm-common-reference/vm-configure-command.json": {
+      "sha256": "2d27d13c2f01233fdda75ac0d796b2b030bd4eb717867926a4bc700def5407cf",
+      "data": [
+        "/Users/jkn/Source/aros-project/aros-core/configure",
+        "--target=apple-aarch64",
+        "--enable-vm-guest",
+        "--with-toolchain=llvm",
+        "--with-aros-toolchain=yes",
+        "--with-aros-toolchain-install=/Users/jkn/Source/aros-project/aros-crosstools",
+        "--with-llvm-version=20.1.0",
+        "--without-x",
+        "--with-portssources=/Users/jkn/Source/aros-project/Build/portssources"
+      ]
+    },
+    "pomaros-native/run/consolidation-rust-common-sdk/vm-runtime/component-result.json": {
+      "sha256": "da9db5a66e8ac6d68d74e842ad702f07c86a8d24490a8af4209e2302398e5f19",
+      "data": {
+        "result": "PASS",
+        "scope": "new common-SDK Rust worker/read_dir/join and command return on signed common-core VM fixture; strict desktop and graceful shutdown",
+        "rust_generation": "b4ec3990690f25e8809c03a6d7063ea36b84699e90e2f036b88f85718f8cfed2",
+        "probe_sha256": "ef1e87d88df6d984a715bcd089b8ba1a625a3465dc6322b300d698c4896e54dc",
+        "file_readback": "identical",
+        "entries": 3,
+        "command_rc": 0,
+        "runtime_verdict": "run/consolidation-rust-common-sdk/vm-runtime/vz/verdict.json",
+        "seconds": 11.52,
+        "network_acceptance": false,
+        "native_m1_acceptance": false
+      }
+    },
+    "pomaros-native/run/consolidation-rust-common-sdk/vm-runtime/vz/verdict.json": {
+      "sha256": "fa98bdc4ad44584f44ac55b792b0a6aca26169d487ac2ed60a12c9010453e6d2",
+      "data": {
+        "result": "PASS",
+        "windowed": true,
+        "guest_probe_injected": true,
+        "source_revision": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+        "seed_sha256": "7ba774362f745da7a9e9c700205215e8f06f0b7ee269a84661177c52af955665",
+        "input_disk_sha256": "767db8db5b9abe1f79d4d0699106f3e042987f2da48283dac08316de3d432298",
+        "launcher_sha256": "46aea0ee573b212d25eef43c6ba8129ad51cc3b177dd0f5a89bbe694b3320d00",
+        "fixture_manifest_sha256": "b0b6c9d1038520d7b02199427e66760768c3768c6729da76a3a1333e58e265c4",
+        "memory_mib": 512,
+        "settle_seconds": 2,
+        "frame_profile": "production-desktop",
+        "host_window_capture": true,
+        "guest_viewport": {
+          "backing_scale": 2,
+          "titlebar_pixel_rows": 64,
+          "distinct_sampled_guest_colors": 255
+        },
+        "reason": "signed-production-launcher-guest-fixture-desktop-graceful-quiesce",
+        "seed_unchanged": true,
+        "input_disk_unchanged": true,
+        "seconds": 11.52
+      }
+    }
+  },
+  "audited_vs_reference": {
+    "compiler/crt/posixc/posixc.conf": {
+      "baseline_blob": "35d13dd213af650d30a096749ff326aa27eb4dc5",
+      "audited_blob": "35d13dd213af650d30a096749ff326aa27eb4dc5",
+      "identical": true
+    },
+    "compiler/crt/posixc/sigaction.c": {
+      "baseline_blob": "4d74b2962eac64bcef47b45389be7ebf03f8e7b0",
+      "audited_blob": "4d74b2962eac64bcef47b45389be7ebf03f8e7b0",
+      "identical": true
+    },
+    "compiler/crt/posixc/sigprocmask.c": {
+      "baseline_blob": "dfeb2f4c6c3cd3850b3af71e1f618ed101cae35b",
+      "audited_blob": "dfeb2f4c6c3cd3850b3af71e1f618ed101cae35b",
+      "identical": true
+    },
+    "compiler/crt/posixc/kill.c": {
+      "baseline_blob": "13bd904d12d413776691ec0ff8b088416f8b1f19",
+      "audited_blob": "13bd904d12d413776691ec0ff8b088416f8b1f19",
+      "identical": true
+    },
+    "compiler/crt/posixc/sigsuspend.c": {
+      "baseline_blob": "756ddabddd3fb3ae0ce54fd1730795575e051096",
+      "audited_blob": "756ddabddd3fb3ae0ce54fd1730795575e051096",
+      "identical": true
+    },
+    "compiler/crt/posixc/execve.c": {
+      "baseline_blob": "4fa9fdcae4512a23f602ca00d557fb61c9b1ff84",
+      "audited_blob": "4fa9fdcae4512a23f602ca00d557fb61c9b1ff84",
+      "identical": true
+    },
+    "compiler/crt/posixc/dlopen.c": {
+      "baseline_blob": "57dd1d94a151e7e5d9ecc419921ee3299dcbc9b9",
+      "audited_blob": "57dd1d94a151e7e5d9ecc419921ee3299dcbc9b9",
+      "identical": true
+    },
+    "compiler/pthread/pthread_create.c": {
+      "baseline_blob": "3907b6194adbb42129f10336cde9010073535b83",
+      "audited_blob": "3907b6194adbb42129f10336cde9010073535b83",
+      "identical": true
+    },
+    "compiler/pthread/pthread_cond_wait.c": {
+      "baseline_blob": "5af9e96c4ff2da5b92e4706e3fde3928f300160d",
+      "audited_blob": "5af9e96c4ff2da5b92e4706e3fde3928f300160d",
+      "identical": true
+    },
+    "arch/aarch64-apple/kernel/kernel_cpu.c": {
+      "baseline_blob": "ce32f426db8ba27305e08b29965e344cd05ef8c3",
+      "audited_blob": "ce32f426db8ba27305e08b29965e344cd05ef8c3",
+      "identical": true
+    },
+    "arch/aarch64-apple/kernel/runtime.c": {
+      "baseline_blob": "d9f688b1f1edf94bbef5773f1eb0a773d826308f",
+      "audited_blob": "d9f688b1f1edf94bbef5773f1eb0a773d826308f",
+      "identical": true
+    },
+    "arch/aarch64-apple/kernel/mmakefile.src": {
+      "baseline_blob": "3e243380d6b3aab8abe791156f9f05f8c808725e",
+      "audited_blob": "3e243380d6b3aab8abe791156f9f05f8c808725e",
+      "identical": true
+    },
+    "rom/kernel/mapping/README.md": {
+      "baseline_blob": "cac03410e7dbb85e75404640f55e546799822784",
+      "audited_blob": "cac03410e7dbb85e75404640f55e546799822784",
+      "identical": true
+    },
+    "rom/kernel/mapping/mapping.c": {
+      "baseline_blob": "df4427873a81e8a46e72f8507cbd264afbb2d93f",
+      "audited_blob": "df4427873a81e8a46e72f8507cbd264afbb2d93f",
+      "identical": true
+    },
+    "rom/kernel/mapping/pager.c": {
+      "baseline_blob": "1bc0c0e06bac5f1d78ad9983d2ea16136de4a7f4",
+      "audited_blob": "1bc0c0e06bac5f1d78ad9983d2ea16136de4a7f4",
+      "identical": true
+    },
+    "rom/kernel/mapping/domain.c": {
+      "baseline_blob": "39d0ab4f4347499fa636f581231a0ecc540c89e5",
+      "audited_blob": "39d0ab4f4347499fa636f581231a0ecc540c89e5",
+      "identical": true
+    },
+    "arch/aarch64-all/kernel/mapping.c": {
+      "baseline_blob": "f1ad041ce1caccdd4daa9f3fc04f94bbb80544ce",
+      "audited_blob": "f1ad041ce1caccdd4daa9f3fc04f94bbb80544ce",
+      "identical": true
+    }
+  },
+  "host_checks": {
+    "w1-mapping-engine": {
+      "path": "artifacts/w1-mapping-engine/result.json",
+      "sha256": "6e605d61e47e4fb789c958316e27f792c1bcf1e43a86090fd92215b67efcbe03",
+      "result": "PASS",
+      "scope": "HOST portable mapping object engine with PTE callbacks, no actual platform/ABI/scheduler/pager/guest acceptance",
+      "source_commit": "2f3145a04852820557371effc0df8a6a9bbbe98b",
+      "negative_controls": 15
+    },
+    "w1-pager": {
+      "path": "artifacts/w1-pager/result.json",
+      "sha256": "bbba48ec4b8500ff1473639bc3b76820f937eeb50ead14663347bb472693e383",
+      "result": "PASS",
+      "scope": "HOST portable pager only; no scheduler/PTE/disk proof",
+      "source_commit": "2f3145a04852820557371effc0df8a6a9bbbe98b",
+      "negative_controls": 2
+    },
+    "w1-aarch64-mapping": {
+      "path": "artifacts/w1-aarch64-mapping/result.json",
+      "sha256": "2ff960fc8e1874aa09157569d110ee657f25ef33903421b0787abbeec90d6825",
+      "result": "PASS",
+      "scope": "HOST_actual_C_only_native_NOT_RUN",
+      "source_commit": "2f3145a04852820557371effc0df8a6a9bbbe98b",
+      "negative_controls": 5
+    }
+  }
+}

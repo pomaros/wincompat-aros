@@ -30,6 +30,15 @@
       "clone": "shallow partial; inspection only"
     }
   ],
-  "runtime_core_sdk": null,
-  "runtime_core_sdk_note": "W1 selects a qualified canonical core/SDK cohort; no runtime pin is established by this lock."
+  "runtime_core_sdk": {
+    "role": "W1 selected generic VM reference; not a Wine-qualified runtime",
+    "core_url": "https://github.com/pomaros/aros-core.git",
+    "core_commit": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+    "sdk_path": "../Build/pomaros-vm-common-reference/bin/apple-aarch64/AROS/Developer",
+    "target": "apple-aarch64",
+    "profile": "--enable-vm-guest",
+    "audited_source_commit": "2f3145a04852820557371effc0df8a6a9bbbe98b",
+    "evidence": "docs/w1/evidence.json"
+  },
+  "runtime_core_sdk_note": "Existing VM reference selected for comparison; W2 must build a new isolated candidate from canonical core and qualify it separately. Do not rebuild this retained SDK against the newer source checkout."
 }
