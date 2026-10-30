@@ -99,8 +99,9 @@ cannot be promised to supply absent hardware protection or private mappings.
 ## Source and maintenance strategy
 
 Use pinned Wine 11.0 as the initial inspection baseline. It aligns with the
-D4Mac reference's stated Wine generation. Audit newer Wine fixes before the
-first build; version selection is not proof of compatibility. Pin exact commits
+D4Mac reference's stated Wine generation, but its CrossOver-derived build
+is not equivalent to stock Wine. Audit its required source patches and newer
+Wine fixes before the first build; version selection is not proof of compatibility. Pin exact commits
 and replay small patches. FEX is a candidate, not a selected AROS-ready backend.
 Inspect its ARM64EC path separately from its Linux application frontend.
 
@@ -114,6 +115,15 @@ and upstream disposition. After the first useful runtime proof, prepare a
 small upstream-review candidate set. Upstream acceptance is optional; maintainer
 feedback may improve implementation without forcing a different product model.
 No external submission or visibility change occurs without John's authorization.
+
+## Application packaging
+
+Use a self-contained, versioned application profile to reduce deployment and
+configuration variation. The [Diablo IV recipe](DIABLO-IV.md) specifies the
+runtime, per-bitness DLL providers, prerequisites and settings to investigate.
+The first game product qualifies one complete combination instead of asking
+users to assemble a general-purpose Wine environment. This narrows application
+qualification without compromising generic OS facilities or their reuse.
 
 ## Scope and cost controls
 

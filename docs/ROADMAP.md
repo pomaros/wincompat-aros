@@ -19,9 +19,9 @@ VM/QEMU runs and native hardware runs are distinct evidence classes.
 | W6 | x64 CPU translation | W4 and translator audit | Select and port translator; x64 PE exceptions, atomics, SIMD, JIT invalidation, callbacks and multithreaded execution pass | TODO |
 | W7 | WoW64 and Battle.net prerequisites | W6 | 32-bit probe and mixed-bitness process tree pass; launcher dependencies, TLS/certificates, fonts, DNS/HTTPS and child lifetime qualified | TODO |
 | W8 | Vulkan / Direct3D integration | W5, W6 | Required Vulkan features audited; DXVK and D3D12/vkd3d microtests render checked results, synchronize and tear down without leaks | TODO |
-| W9 | Battle.net workflow | W7, W8 | User-authorized sign-in, installer/update/import, launch handoff and clean restart pass with redacted diagnostics | TODO |
+| W9 | Battle.net workflow | W7, W8 | Versioned self-contained profile provisions checked dependencies; user-authorized sign-in, installer/update/import, launch handoff and clean restart pass with redacted diagnostics | TODO |
 | W10 | Diablo IV playable target | W9 | Version-pinned gameplay and resource/performance criteria in the target card pass on native hardware | TODO |
-| W11 | Maintainable release | W10 for Diablo claim | Rebuild/install/remove and clean-prefix regression pass; notices/source obligations met; limits and supported versions recorded | TODO |
+| W11 | Maintainable release | W10 for Diablo claim | Rebuild/install/remove, profile upgrade/rollback and clean-prefix regression pass; notices/source obligations met; limits and supported versions recorded | TODO |
 
 ## First work package: W1
 
@@ -46,8 +46,9 @@ It does not establish a release date or change the OS architecture by itself.
 - Inspect FEX's ARM64EC build, Linux dependencies, memory model, thread/context
   hooks, atomics and required CPU instructions. Compare alternatives if host
   coupling dominates. Do not defer this risk discovery until W6.
-- Inspect D4Mac's launcher/backend dependency and bitness inventory; separate
-  configuration choices from correctness fixes. See [target card](DIABLO-IV.md).
+- Extract D4Mac's exact application profile, CrossOver patch dependencies and
+  per-bitness runtime inventory; separate reusable setup from backend-specific
+  workarounds. See [target card](DIABLO-IV.md).
 - Audit required Vulkan extensions and memory budgets before committing to W8.
   Graphics implementation can follow the substrate once interfaces stabilize.
 

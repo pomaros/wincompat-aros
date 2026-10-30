@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-10-30 — Self-contained Diablo IV profile
+
+John highlighted D4Mac's bundled application model as a way to simplify delivery.
+Inspected the locked fork's launch environment, prefix setup and component
+inventory. Recorded a versioned profile requirement, CrossOver-specific Wine
+patch dependency, both VC++ architectures and portable versus backend-specific
+settings in the [target card](docs/DIABLO-IV.md). Updated the
+[plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md) to qualify one complete runtime
+combination, including provision, upgrade and rollback. No runtime code or
+third-party binaries were imported; no compatibility claim was added.
+
 ## 2026-10-30 — Private project bootstrap
 
 Created the project documentation and pinned external inspection inputs.

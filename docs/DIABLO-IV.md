@@ -15,6 +15,61 @@ GPTK 3.0 for 64-bit D3D, DXMT for the 32-bit Battle.net CEF path, and MoltenVK.
 Those are reference-project claims, not independently reproduced evidence.
 The exact inspected revision is in [the source lock](../sources.lock.json).
 
+## Self-contained application profile
+
+Deliver a versioned Diablo IV/Battle.net profile with a native launcher, a
+qualified Wine/translator/graphics combination, and a dedicated prefix. Bundle
+or explicitly provision the complete permitted dependency closure. The user
+workflow is install, sign in, import/install the owned game, and play; it must
+not require manually assembling DLL overrides and environment variables.
+
+The profile manifest records runtime commits and patch hashes, per-bitness
+DLL providers, native library dependencies, prerequisite versions and hashes,
+fonts, environment, registry/configuration changes, prefix schema, shader-cache
+ownership and required OS capabilities. Keep writable game/prefix/cache state
+separate from replaceable runtime files. Upgrade with a checked migration and
+rollback path; reject unknown runtime combinations and report missing required
+components before launching. Validate actual installed components rather than
+trusting a success-marker file alone.
+
+Use one qualified combination to reduce the product test matrix. Preserve the
+shared generic OS/runtime architecture: application profiles cannot substitute
+for memory isolation, exception delivery or correct synchronization.
+
+### Inspected recipe and portability disposition
+
+Evidence below is from the locked jonx/D4Mac source, specifically
+[WineProcess and Battle.net launch](https://github.com/jonx/D4Mac/blob/0b5dc10cd3f74696a90e7b8dcee85fdc3c890751/Sources/D4Mac/BNetLauncher.swift),
+[prefix preparation](https://github.com/jonx/D4Mac/blob/0b5dc10cd3f74696a90e7b8dcee85fdc3c890751/Sources/D4Mac/BottleManager.swift)
+and its
+[component inventory](https://github.com/jonx/D4Mac/blob/0b5dc10cd3f74696a90e7b8dcee85fdc3c890751/THIRD_PARTY_LICENSES.md).
+Comments describe intended effects; only future runtime tests can establish
+which settings our port needs. The upstream project's
+[license inventory](https://github.com/MichaelLod/D4Mac/blob/main/THIRD_PARTY_LICENSES.md)
+is a separate moving reference, not a replacement for the locked fork.
+
+| Observed configuration | AROS disposition |
+|---|---|
+| CrossOver 26.1-derived Wine 11.0 | Locate the exact corresponding source and compare needed patches; stock Wine 11.0 is an inspection baseline, not an equivalent runtime |
+| WINE_SIMULATE_WRITECOPY=1, described as CrossOver hack 22996 | Inspect loader/virtual-memory changes and reproduce the CEF failure; an environment variable alone adds no capability |
+| WINEMSYNC=0 and WINEESYNC=0 by default | Use correct server-mediated waits as the initial reference; evaluate AROS optimization with tests rather than copying the macOS failure explanation |
+| Dedicated WINEPREFIX; winemenubuilder.exe, mscoree and mshtml disabled | Candidate application-profile settings; verify installer and launcher behavior |
+| wineboot initialization, font deployment, x86 and x64 VC++ installers | Reuse the setup sequence concept; qualify both architectures and each dependency's install state |
+| --in-process-gpu and --use-gl=swiftshader | Candidate CEF launch settings; measure actual renderer and graphics calls rather than inferring that no GPU backend is needed |
+| WINE_LARGE_ADDRESS_AWARE=1 and WINE_HEAP_ZERO_MEMORY=1 | Locate the implementation in the selected Wine build and test necessity and memory impact |
+| ROSETTA_ADVERTISE_AVX=1 | Replace with truthful translator CPU-feature support; never advertise instructions we cannot execute |
+| DOTNET_EnableWriteXorExecute=0 | Investigate whether it is consumed; do not weaken AROS executable-memory policy merely to reproduce a macOS recipe |
+| CX_* D3DMetal paths, DYLD_FALLBACK_LIBRARY_PATH, Metal HUD and D3DM_* GPU identity | macOS/backend-specific; replace with AROS loader and Vulkan configuration, truthful capabilities and native diagnostics |
+| Prefix-scoped wineserver termination and Battle.net configuration seeding | Validate child lifetime and first-login flow; avoid importing unrelated prefix/user state |
+| Bundled FreeType/GnuTLS dependency chain | Build/provision the dependency closure for the chosen AROS host ABI; macOS dylibs cannot be copied as native providers |
+| Source Han Sans and other font prerequisites | Record the selected font files and notices; distinguish reusable font data from OS-specific libraries |
+
+DXMT and D3DMetal supply different bitness/graphics paths in the reference
+bundle. MoltenVK is described as an optional Vulkan fallback, not a mandatory
+link between D3DMetal and the GPU. The AROS profile substitutes native Vulkan
+providers and qualifies each path separately. Redistribution decisions use the
+actual component terms, not the launcher's MIT license alone.
+
 ## What to investigate from D4Mac
 
 - Battle.net's process tree, bitness and embedded-browser requirements. Include
@@ -52,7 +107,8 @@ tokens or private Wine prefixes belong in source control.
 
 ## Acceptance ladder
 
-1. **Dependency record:** actual PE architectures, imported APIs, CPU features,
+1. **Dependency record:** reproducible application profile and full dependency
+   manifest, actual PE architectures, imported APIs, CPU features,
    D3D/Vulkan requirements, launcher dependencies and memory/storage budget.
 2. **Launcher:** install/import using user-owned files, render the login UI,
    authenticate with the user, download/update and restart without corruption.
