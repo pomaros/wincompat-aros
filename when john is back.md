@@ -88,13 +88,26 @@ native coexistence regression prerequisite, not restricted task acceptance.
 
 ## Pending diagnostic admission build
 
-An APFS clone from `Build/wincompat-iso-entry` to
-`Build/wincompat-iso-admission-diagnostic` is running as session `47135`.
-Poll it before using the destination. Mark it with DEVELOPMENT-DELTA.json,
-record the base `a550b6b4740` and integration source `e132c89e6a8`, relocate its
-generated build paths/configuration to the integration worktree and rebuild the
-whole kernel. Do not change the coherent source SDK or claim a mixed diagnostic
-as qualification. This prepares the first actual restricted-task demo, followed
+The APFS clone to `Build/wincompat-iso-admission-diagnostic` completed.
+It has DEVELOPMENT-DELTA.json with base `a550b6b4740` and integration source
+`e132c89e6a8`. Configure succeeded against the integration worktree; changed
+public headers and dependency paths were updated only in this copy. The first
+kernel build failed on copied MetaMake cache source paths. Removing this copy's
+`mmake.cache` addressed that diagnosed error. Kernel retry session `38970` is
+running; log `diagnostic-kernel-retry.log` is in the diagnostic build. Poll that
+session; `kernel_build_exit` in DEVELOPMENT-DELTA.json is written at completion.
+The two probe programs already link against this SDK in
+`artifacts/w-iso-admission-link`. The runtime driver is
+`tools/restricted-vm-diagnostic.py`; it requires a completed kernel rebuild,
+records the base image separately from the replacement kernel and SDK, and
+owns a profile lock throughout the supervised run. Do not change the coherent source SDK or claim a mixed diagnostic
+as qualification. After the kernel build succeeds, use the retained QEMU distribution resources
+from `pomaros-qemu/artifacts/consolidation-common-reference/PomAROS QEMU.app/Contents/Resources`,
+pass `--build ../Build/wincompat-iso-admission-diagnostic`,
+`--source ../Build/w-iso-integration-source` and
+`--kernel ../Build/wincompat-iso-admission-diagnostic/bin/apple-aarch64/AROS/boot/apple/Devs/kernel.resource`
+to the diagnostic driver with a fresh `--out`. This prepares the first actual
+restricted-task demo, followed
 by service, callbacks/fault-resume and SMP integration.
 
 ## Questions and doubts for later

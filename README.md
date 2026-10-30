@@ -38,6 +38,7 @@ same rule. This keeps each change in one authoritative home.
 - [Diablo IV target](docs/DIABLO-IV.md): launcher/game qualification ladder.
 - [Source inventory](docs/SOURCES.md) and [source lock](sources.lock.json).
 - [Development procedure](docs/DEVELOPMENT.md).
+- [Restricted-task diagnostic driver](tools/restricted-vm-diagnostic.py): explicit mixed SDK/image/kernel identities, locked profile and supervised execution.
 - [Candidate boot regression driver](tools/candidate-boot.py): package a coherent SDK and run supervised native timer/IRQ/platform checks.
 - [Service VM proof driver](tools/service-vm-proof.py) and [goal acceptance](docs/w2/GOAL-ACCEPTANCE.md).
 - [Journal](NOTES.md).
