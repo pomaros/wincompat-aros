@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--efi', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--smp', action='store_true', help='require the two-CPU native Exec proof')
     args = parser.parse_args()
     build, efi, out = args.build.resolve(), args.efi.resolve(), args.out.resolve()
     if out.exists():
@@ -32,6 +33,8 @@ def main():
     metadata = json.loads((build/'vm-build-environment.json').read_text())
     configure = json.loads((build/'vm-configure-command.json').read_text())
     source = Path(configure[0]).parent
+    if args.smp != ('--enable-target-variant=smp' in configure):
+        parser.error('select --smp exactly for a configured SMP SDK')
     revision = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
     if revision != metadata['source_revision']:
         parser.error('configured source revision changed')
@@ -46,15 +49,17 @@ def main():
     out.mkdir(parents=True)
     profile_lock = (out/'profile.lock').open('x')
     fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    result = {'result': 'FAIL', 'scope': 'actual AROS native boot regression; restricted task admission not exercised',
+    result = {'result': 'FAIL', 'scope': ('two-CPU native Exec regression; restricted SMP admission not exercised' if args.smp else 'actual AROS native boot regression; restricted task admission not exercised'),
               'source_commit': revision, 'build_metadata': metadata, 'input_hashes': hashes, 'commands': [],
               'profile_lock': str(out/'profile.lock'), 'isolated_profile': str(out/'runtime/esp')}
     try:
         commands = [
             [sys.executable, str(packager), '--backend', 'qemu', '--build', str(build),
-             '--efi', str(efi), '--output', str(out/'esp')],
+             '--efi', str(efi), '--output', str(out/'esp'),
+             *(['--profile','wanderer','--virtio-gpu','--usb-desktop','--smp-exec','--desktop-session','12'] if args.smp else [])],
             [sys.executable, str(runner), '--esp', str(out/'esp'), '--output', str(out/'runtime'),
-             '--accel', 'tcg', '--profile', 'core', '--supervise', '--timeout', '90',
+             '--accel', 'tcg', '--profile', 'wanderer' if args.smp else 'core', '--supervise', '--timeout', '180' if args.smp else '90',
+             *(['--cpus','2','--console','virtio','--virtio-desktop','--require-exec-smp','--require-gpu-irq','--msi-controller','gicv2m'] if args.smp else []),
              '--require-timer', '--require-irq-chain', '--require-platform', '--firmware', str(firmware)],
         ]
         # The runtime runner owns the QEMU deadline, stopped-register failure
@@ -69,9 +74,11 @@ def main():
         verdict = json.loads((out/'runtime/verdict.json').read_text())
         result['runtime'] = verdict
         if (verdict['result'] != 'PASS' or not verdict['supervisor_preflight'] or
-                verdict['backend'] != 'tcg' or verdict['cpus'] != 1 or
+                verdict['backend'] != 'tcg' or verdict['cpus'] != (2 if args.smp else 1) or
                 not all(verdict[k] for k in ('timer_required', 'irq_chain_required', 'platform_required'))):
             raise RuntimeError('native regression qualification incomplete')
+        if args.smp and not (verdict.get('exec_smp_verified') and verdict.get('widget_image_captured')):
+            raise RuntimeError('SMP native execution evidence incomplete')
         if result['package']['source_revision'] != revision:
             raise RuntimeError('package source mismatch')
         if hashes != {str(p): digest(p) for p in inputs}:

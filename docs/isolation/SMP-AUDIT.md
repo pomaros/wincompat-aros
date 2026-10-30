@@ -37,6 +37,23 @@ publication window during a switch, not only a task observed in TS_RUN.
 Ordinary Forbid only excludes local scheduling; native resource publication
 must become safe against the remote remover, without blocking under spinlocks.
 
+## Retirement fence under qualification
+
+The task branch implements a terminal freeze flag that ThawTask(s) cannot
+clear, followed by the existing memory rendezvous. Each participating CPU
+records its current task and whether a dispatch transition is in progress.
+Reclamation is refused until both outgoing references are absent. Successful
+retirement broadcasts TLBI before the rendezvous releases peers. A participant
+paused cooperatively during dispatch is released to finish and retried; failure
+retains task storage. Frozen tasks are removed from the wait list under its lock.
+
+The private Exec/kernel bridge requires version 5 on both sides. The
+[HOST and cross-compilation receipt](retirement-fence-evidence.json) covers
+actual extracted callbacks and semantic mutants, not real CPU rendezvous or
+linked execution. remote_retire_vm supplies a controller on CPU 0 and 24 victims
+on CPU 1, including continuous computation, voluntary switching and Wait.
+Its successful two-CPU runtime is required before integration/promotion.
+
 ## Mapping and executable state
 
 The current private-root operations broadcast TLBI with barriers; exception

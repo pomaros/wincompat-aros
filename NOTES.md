@@ -3,6 +3,23 @@
 
 # Journal
 
+## 2026-10-31 — Remote retirement fence implementation, runtime pending
+
+Task branch 517b60013e7 terminally freezes externally removed tasks, prevents
+thaw, and uses the memory rendezvous to wait for remote dispatch/frame/TLS
+detachment before context deletion. The frozen-state list-removal path also
+acquires the wait-list lock. Paired Exec/kernel API v5 is required.
+[HOST and compilation evidence](docs/isolation/retirement-fence-evidence.json):
+12 actual-body cases pass with seven semantic negative controls; five changed
+SMP objects and the native remote-removal probe compile. These changes are not
+in core main pending real two-CPU runtime qualification.
+
+Native SMP baseline core build 67566 completed; supplemental driver build 9815
+is live. The candidate boot driver accepts explicit --smp and checks the native
+two-CPU runtime contract; it does not claim restricted admission. The remote
+probe pins its controller to CPU 0 and removes 24 CPU-1 victims in compute,
+voluntary-switch and waiting states.
+
 ## 2026-10-31 — Coordinator lock and SMP lifetime audit
 
 Core a0f996de7bd serializes restricted traps and cooperates with mapping

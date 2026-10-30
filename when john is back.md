@@ -23,10 +23,12 @@ hardware-specific code stays private. No upstream submission is authorized.
 - Canonical `../aros-core` and its public review branch are at `a0f996de7bd`:
   restricted execution, worker, callbacks, fault upcalls, cancellation/drain, worker and owner retirement.
 - Active implementation worktree `../Build/w-iso-integration-source`, branch
-  `work/w-iso-integration`, is at `a0f996de7bd`: owned-page fault upcalls inside callbacks, plus negative
-  worker/callback/resume admission tests. Runtime review passed and it is integrated.
+  `work/w-iso-integration`, is at `517b60013e7`: terminal freeze and remote
+  dispatch retirement fence, paired Exec/kernel API v5. HOST and compilation
+  pass; two-CPU runtime and integration into core main are pending.
 - Mixed diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
-  the implementation worktree through `DEVELOPMENT-DELTA.json`. Base SDK is
+  a0f996de7bd through `DEVELOPMENT-DELTA.json`; the implementation worktree
+  has advanced to 517b60013e7, so rebuild before using it with that source. Base SDK is
   a550b6b4740; image base is 9b25c2456d7. Never label this coherent qualification.
   Focused kernel/stage2 builds pass. The retained command script is
   `artifacts/w-iso-entry-candidate/focused-build.py`; exact commands and hashes
@@ -178,12 +180,29 @@ Coordinator locking at a0f996de7bd passes the full UP owner/worker regression
 in `artifacts/w-iso-coordinator-lock` (session 1225 completed).
 
 Frozen source `../Build/w-iso-smp-baseline-source` at c412b0dc159 and isolated
-SDK `../Build/wincompat-iso-smp-baseline` are configured with --smp. Build
-session **67566** is live, six jobs, target apple-wanderer-payloads; log
-`artifacts/w-iso-smp-baseline/build.log`. Poll before further build operations.
-The frozen cohort deliberately keeps restricted admission disabled: first
-qualify native SMP substrate, then use a source-identified diagnostic build for
-implementation. Existing product pins and all validated images are unchanged.
+SDK `../Build/wincompat-iso-smp-baseline` are configured with --smp. Core build
+67566 completed exit 0. Supplemental PCI/virtio/USB driver build **9815** is live;
+log `artifacts/w-iso-smp-baseline/drivers-build.log`. Poll before packaging or
+cloning its SDK. The baseline source deliberately keeps restricted admission
+disabled and does not include the remote retirement fence.
+
+After drivers finish, run `tools/candidate-boot.py --smp --build
+../Build/wincompat-iso-smp-baseline --efi ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI
+--out artifacts/FRESH`. This packages a bounded 12-second SMP desktop and checks
+native compute/wake/teardown, register state, timer/IRQ and widget evidence.
+Then prepare a distinctly marked diagnostic SMP SDK for worktree 517b60013e7,
+rebuilding BOTH Exec and kernel (private bridge v5), and paired stage2. Do not
+patch only the kernel against baseline Exec v4. Native test sources are
+`developer/debug/test/kernel/remote_retire_vm/{RemoteRetire,RemoteRun}.c`.
+Use a locked fresh profile with two CPUs and require both RETIRE markers.
+
+[Retirement fence evidence](docs/isolation/retirement-fence-evidence.json):
+12 HOST actual-body cases pass (seven negative controls), plus five modified
+kernel/Exec objects and RemoteRetire compile with SMP headers. Artifacts:
+`artifacts/w-iso-retirement-fence-host-committed` and
+`artifacts/w-iso-retirement-fence-objects`. No linked runtime claim. Changes are
+committed locally on the task branch only; core main/review remain a0f996de7bd.
+No QEMU is live. The task branch and all source-bound builds remain active.
 
 ## Reported Ferail overlap on M1
 
@@ -195,5 +214,5 @@ no window-stack visibility check. If the existing owner does not redraw after
 Preferences opens, its hardware plane can persist above the framebuffer.
 This is not evidence of a one-GPU-window rendering limit. Confirm against the
 installed binary and observe overlay release when opening/raising another window.
-Fix belongs to visibility/composition invalidation, not window priority hacks or
-continuous redraw. No M1 access or GPU source edits were made; John owns that work.
+John clarified this discussion belongs to another thread; no GPU work is
+part of the active W-ISO goal. No M1 access or GPU source edits were made; John owns that work.

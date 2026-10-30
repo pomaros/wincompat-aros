@@ -70,3 +70,11 @@ deltas, mismatched source revisions and changed packaged inputs, and uses the
 complete candidate disk without component overrides. Select `--service-proof`
 or `--callback-proof` / `--fault-proof` / `--lifetime-proof` / `--retirement-proof` / `--owner-proof` only for a source cohort implementing that workload.
 The single-CPU coherent result is distinct from full W-ISO acceptance.
+
+## Native SMP prerequisite
+
+Configure a separate frozen SDK with `configure-core.py --smp`; never reuse an
+UP build for the different Exec ABI. After the core and selected desktop-driver
+targets complete, `tools/candidate-boot.py --smp` packages and supervises the
+native two-CPU compute/wake/teardown and CPU-widget gates. It refuses the wrong
+configured ABI. Passing this gate does not enable or qualify restricted SMP.
