@@ -3,6 +3,31 @@
 
 # Journal
 
+## 2026-10-30 — W2 real-MMU diagnostic
+
+Implemented a freestanding QEMU diagnostic in canonical aros-core, committed
+as 40608fb1e90a93de237f63fcc39fa037a3add9d2 (local, not published).
+The committed-input run passed: two roots, 2,000 context switches, independent
+backing, RO fault/retry, denied raw services, bounded synchronous byte service,
+kernel read/write denial, NX and guard faults. All four semantic mutations
+failed at their expected assertions. QMP entry preflight and timeout capture
+are part of the runner. This is not an AROS boot or full W2 acceptance.
+
+The first kernel-exposure mutation changed the entire privileged code block
+and hung before READY. Independent QMP captured EL1 vector recursion; that
+run was classified FAIL, not accepted as a semantic negative control. Replaced
+the mutation with exposure of one aligned secret-data page, preserving kernel
+instruction access; it then failed at the intended guest assertion.
+
+Reviewed the production service dispatcher and dispatch/TLS path. Restricted
+admission must precede both legacy scheduler dispatch and platform service
+fallback. Native TLS anchors reside in saved context storage and require an
+explicit restricted-task alternative. No production code, product pins, SDKs
+or physical hardware were changed. No processes from the diagnostic remain.
+
+[Evidence](docs/w2/README.md) · [Integration sequence](docs/w2/INTEGRATION.md) ·
+[John's handover](when%20john%20is%20back.md)
+
 ## 2026-10-30 — W1 capability audit and W2 specification
 
 Selected the retained 9b25c245 VM SDK/reference and audited clean canonical
