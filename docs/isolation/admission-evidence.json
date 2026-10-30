@@ -1,0 +1,21 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification",
+  "probe_source_commit": "06ca9a527f8f85d30278601daed749e62d3c3396",
+  "base_image_commit": "9b25c2456d74a3970dd8c3829849a0f9064bf056",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=6 faulted=1 survived=1 heartbeat=2082 after_fault=1041 joined=3",
+  "accel": "tcg",
+  "cpus": 1,
+  "runtime_seconds": 20.3,
+  "source_receipt": "artifacts/w-iso-admission-live-nesting/result.json",
+  "source_receipt_sha256": "47f3b91b980c158c0dc082b1843e5a39970b6c4b24a8599f4d37c8f4c91f08d5",
+  "kernel_sha256": "2d399437b29f5e8e062d361a7540d46b90484e702800963bf2add7b0193e39b5",
+  "stage2_sha256": "1bfbd5370ed599f74658026aa9bc90950c2c0a92caf10cc9220d9d98d7e6b3b1",
+  "limits": [
+    "Mixed SDK/image: coherent qualification pending",
+    "One CPU; no SMP admission",
+    "No native worker connection, callbacks or resumable fault upcall",
+    "No Wine execution"
+  ],
+  "sdk_base_commit": "a550b6b474081de23c2a411e48f6b32fef52bc1e"
+}

@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-31 — Admission failure localized with independent debugger
+
+Paired kernel/stage2 focused builds pass. The first diagnostic exposed an ABI
+guard mismatch with the old stage2; replacing both components reaches the
+AROS desktop. GDB checkpoints then show successful privileged-root cloning
+and refusal to overwrite the existing PCI leaf at guest code VA `0x10000000`.
+Captures: `artifacts/w-iso-admission-debug` and `artifacts/w-iso-mapping-debug`.
+Core candidate a905c7e9ff1 relocates the experimental mappings to 4 GiB and
+cleans code through its owned native alias while constructing the inactive root.
+A second independent capture shows stale task nesting bytes `00 00` while
+active Exec nesting is `ff ff` and CPU IRQ depth is zero. Candidate 06ca9a527f8
+uses active UP Exec counters for admission; the restricted payload had not run
+before this correction. The driver validates both rebuilt components and supports bounded exploratory
+GDB scripts. The corrected real AROS diagnostic passes 3,072 yields, six refused SVCs,
+a contained fault, surviving payload, continuing heartbeat, three joined threads
+and parent exit zero. [Receipt](docs/isolation/admission-evidence.json).
+Fast-forwarded canonical core and its existing public review branch to
+06ca9a527f8. Product pins remain unchanged. This is mixed-build diagnostic work,
+not full W-ISO acceptance. A detached source freezes coherent qualification.
+
 ## 2026-10-30 — Native transition boot passed; admission prototype compiled
 
 The a550b6b4740 coherent candidate build completed. Locked supervised TCG boot

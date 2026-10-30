@@ -19,7 +19,7 @@ drained teardown. The parent observed exit code 0. See the
 The diagnostic passed 2,000 context switches with private backing, checked
 fault/retry and forbidden memory accesses. Four deliberately broken variants
 failed at their expected assertions. The production exception path and native dispatch/idle now carry root/TLS
-return state; restricted task admission is not connected. POSIX is unchanged. The generic diagnostic and coordinator are committed in canonical `../aros-core`
+return state; restricted task admission passes the mixed-build demonstration. POSIX is unchanged. The generic diagnostic and coordinator are committed in canonical `../aros-core`
 and published on our [review branch](https://github.com/pomaros/aros-core/tree/review/restricted-domain-services).
 The branch changes no product pins and is not an AROS upstream submission. The private project records the evidence, without copying a
 second OS source tree into this repository.
@@ -41,10 +41,10 @@ The coherent build at `../Build/wincompat-iso-entry` completed successfully
 (session `91418`, exit 0). Its source was canonical `../aros-core` at
 `a550b6b4740`. The supervised native boot passed in 8.19 seconds. The next
 implementation worktree is `../Build/w-iso-integration-source`, branch
-`work/w-iso-integration`, in the same `aros-core` Git repository. It contains local commit `e132c89e6a8`, an experimental restricted admission
+`work/w-iso-integration`, in the same `aros-core` Git repository. It contains local candidate `06ca9a527f8`, an experimental restricted admission
 API, saved root/TLS metadata, fault-to-native return and a three-task demo.
 Five changed kernel objects and the demo compile; the context HOST gate passes.
-Admission has not run in AROS yet. SMP admission is disabled pending its
+The corrected two-task admission demonstration passes in actual AROS on the mixed diagnostic SDK; details are below. SMP admission is disabled pending its
 quiescence/teardown implementation. Integrate its reviewed work
 before removing it; do not create a separately maintained core clone.
 Future coherent qualification builds should read a detached candidate snapshot
@@ -61,8 +61,8 @@ This ordering does not reduce the full goal acceptance.
 Core commit `a550b6b4740` adds the actual vector root/TLS transition and native
 dispatch/idle return selection. [Entry evidence](docs/isolation/entry-evidence.json)
 passes 2,000 switches and three intentional faults in the implementation.
-The C scheduler in that proof is a fixture. Restricted admission, trap policy,
-worker integration and production boot qualification are pending.
+The C scheduler in that proof is a fixture. Restricted admission and trap policy have a diagnostic PASS;
+worker integration is pending; the coherent native boot regression passed.
 
 A fresh single-CPU candidate configured successfully in
 `../Build/wincompat-iso-entry`, using the experimental lock at
@@ -86,29 +86,64 @@ It packages only the candidate SDK and checks native boot, dispatch masks,
 timer waits, IRQ chain and platform under supervised TCG. A PASS there is a
 native coexistence regression prerequisite, not restricted task acceptance.
 
-## Pending diagnostic admission build
+## Diagnostic admission and debugger state
 
-The APFS clone to `Build/wincompat-iso-admission-diagnostic` completed.
-It has DEVELOPMENT-DELTA.json with base `a550b6b4740` and integration source
-`e132c89e6a8`. Configure succeeded against the integration worktree; changed
-public headers and dependency paths were updated only in this copy. The first
-kernel build failed on copied MetaMake cache source paths. Removing this copy's
-`mmake.cache` addressed that diagnosed error. Kernel retry session `38970` is
-running; log `diagnostic-kernel-retry.log` is in the diagnostic build. Poll that
-session; `kernel_build_exit` in DEVELOPMENT-DELTA.json is written at completion.
-The two probe programs already link against this SDK in
-`artifacts/w-iso-admission-link`. The runtime driver is
-`tools/restricted-vm-diagnostic.py`; it requires a completed kernel rebuild,
-records the base image separately from the replacement kernel and SDK, and
-owns a profile lock throughout the supervised run. Do not change the coherent source SDK or claim a mixed diagnostic
-as qualification. After the kernel build succeeds, use the retained QEMU distribution resources
-from `pomaros-qemu/artifacts/consolidation-common-reference/PomAROS QEMU.app/Contents/Resources`,
-pass `--build ../Build/wincompat-iso-admission-diagnostic`,
-`--source ../Build/w-iso-integration-source` and
-`--kernel ../Build/wincompat-iso-admission-diagnostic/bin/apple-aarch64/AROS/boot/apple/Devs/kernel.resource`
-to the diagnostic driver with a fresh `--out`. This prepares the first actual
-restricted-task demo, followed
-by service, callbacks/fault-resume and SMP integration.
+The isolated APFS diagnostic build has base `a550b6b4740` and active source
+`06ca9a527f8`. The broad retry `38970` was deliberately stopped because its
+regenerated dependency graph rebuilt the full SDK. No such build is live.
+Focused kernel and paired stage2 builds pass, using the retained script
+`artifacts/w-iso-entry-candidate/focused-build.py`. Exact commands and component
+hashes are in `Build/wincompat-iso-admission-diagnostic/DEVELOPMENT-DELTA.json`.
+This is a mixed SDK/image diagnostic, never coherent qualification.
+
+The first kernel-only run stopped on the stage2 frame ABI guard (864 versus
+848 bytes); `artifacts/w-iso-admission-runtime/startup-debugger.json` retains
+inspection. Rebuilding and replacing stage2 with the kernel fixes that mismatch.
+The paired run booted the desktop but both restricted API calls failed.
+Independent GDB checkpoints in `artifacts/w-iso-admission-debug` and
+`artifacts/w-iso-mapping-debug` establish that privileged-root cloning succeeds,
+then mapping CODE at `0x10000000` fails because the PCI mapping already exists.
+The actual leaf is `0x6000001000060f`; the map helper correctly refuses overwrite.
+
+Candidate `a905c7e9ff1` moves experimental guest mappings to `0x100000000`
+and synchronizes executable backing through its native alias while the new
+root is inactive. The focused rebuild passes. Its runtime receipt is
+`artifacts/w-iso-admission-relocated/result.json` (consult its verdict).
+The relocated run still refused entry. The independent checkpoint in
+`artifacts/w-iso-nesting-debug` records task nesting bytes `00 00`, live Exec
+nesting `ff ff`, and CPU IRQ depth zero. These saved task snapshots do not
+represent the running task's active state. Candidate `06ca9a527f8` uses the live
+UP Exec counters. The next runtime receipt is
+`artifacts/w-iso-admission-live-nesting/result.json`.
+
+The live-nesting run passed: 2 restricted tasks, 3,072 yields, 6 forbidden SVCs
+refused, 1 contained fault, 1 surviving payload, heartbeat 2,082 (1,041 after the
+fault), 3 threads joined and parent exit 0. Checked-in receipt:
+[admission evidence](docs/isolation/admission-evidence.json). This is actual
+AROS execution on a mixed SDK/image, not full W-ISO qualification or Wine.
+
+A detached qualification source at `Build/w-iso-admission-qualified-source`
+freezes `06ca9a527f8`; the fresh coherent SDK target is
+`Build/wincompat-iso-admission-qualified`. Configure completed (exit 0).
+Coherent build session `54950` is running with six jobs and target
+`apple-wanderer-payloads`; log: `artifacts/w-iso-admission-candidate/build.log`.
+Poll that session before packaging/testing; no QEMU guest remains live.
+Retain the passing older coherent
+entry SDK and image. Continue with coherent image/SDK proof, the worker bridge,
+callbacks/fault resumption and SMP retirement.
+
+Candidate `2b213609b87` also corrected the context-size allocation assertion.
+The canonical checkout was fast-forwarded to `06ca9a527f8`, published on the
+existing public review branch after the diagnostic PASS. Product pins remain
+unchanged. The integration worktree and mixed SDK are retained as the active
+diagnostic pair, not obsolete copies.
+
+The diagnostic driver requires both `--kernel` and matching `--stage2`, validates
+their build hashes, and locks the fresh profile. Optional `--debugger-script`
+receives the GDB port and output path, runs with a 65-second bound, and cannot
+produce acceptance. Debug scripts and captures are retained in ignored artifacts.
+No hardware access or Wine execution. Continue from the live-nesting runtime
+verdict, then connect the worker, callbacks/fault resume and SMP retirement.
 
 ## Questions and doubts for later
 
@@ -250,24 +285,16 @@ shared/file-backed/faulting buffers, SMP and full address-space teardown remain
 outside this qualified mechanism.
 
 
-## W-ISO continuation: production entry audit and root snapshots
+## Retained W-ISO prerequisite evidence
 
-Started the production vector/scheduler/TLS audit and implemented the generic
-privileged-root snapshot prerequisite. See [entry audit](docs/isolation/ENTRY-AUDIT.md).
-The key remaining issue is dynamic kernel mappings: a snapshot cannot safely
-act as the kernel's live root indefinitely. Recommendation: retain a fixed
-EL1 entry/return region in private roots, switch to the trusted root/TLS before
-C handlers, and restore validated destination state only on return. This is an
-implementation proposal, not an enabled production path.
-
-No restricted task API/admission flag is enabled, and production context/frame
-layouts are unchanged. Next code work belongs in the actual vector/dispatch
-transition, with native/idle regression coverage and a separate candidate SDK.
-The retained SDK and installed images remain untouched.
-
+The production exception path switches to the trusted root/TLS before C
+handlers and restores the validated destination root/TLS on return. The
+restricted API and context metadata are integrated at the revision above.
+See [entry audit](docs/isolation/ENTRY-AUDIT.md) and the diagnostic admission
+receipt. Full service, lifetime and SMP acceptance remain open.
 
 Root prerequisite receipts: `artifacts/w-iso-root-host-final/result.json` and
-`artifacts/w-iso-root-buffer-final/result.json`; the existing mapping regression
-is `artifacts/w-iso-mapping-regression/result.json`. The checked-in bundle is
-`docs/isolation/root-evidence.json`. Generic source is committed and published
-on the existing review branch; there are no live proof processes.
+`artifacts/w-iso-root-buffer-final/result.json`; mapping regression:
+`artifacts/w-iso-mapping-regression/result.json`. The checked-in bundle is
+`docs/isolation/root-evidence.json`. Retained references and installed images
+are unchanged. Live build state belongs in the continuation section above.

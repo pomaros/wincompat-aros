@@ -30,6 +30,8 @@ def main():
     p.add_argument('--resources', type=Path, required=True)
     p.add_argument('--source', type=Path, required=True)
     p.add_argument('--kernel', type=Path, required=True)
+    p.add_argument('--stage2', type=Path, required=True)
+    p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     a = p.parse_args()
     out = a.out.resolve(); build = a.build.resolve(); res = a.resources.resolve()
     if out.exists(): p.error('use a fresh output directory')
@@ -49,6 +51,11 @@ def main():
     kernel=a.kernel.resolve(strict=True)
     if kernel != (build/'bin/apple-aarch64/AROS/boot/apple/Devs/kernel.resource').resolve():
         p.error('kernel override must be the rebuilt diagnostic kernel')
+    stage2=a.stage2.resolve(strict=True)
+    if stage2 != (build/'bin/apple-aarch64/gen/arch/aarch64-apple/bootstrap/aros-apple-stage2-test.bin').resolve():
+        p.error('stage2 must match the diagnostic kernel build')
+    if sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
+        p.error('rebuilt component identities differ from the diagnostic receipt')
     if meta['source_lock']['CORE_X18_POLICY'] != 'unrestricted': p.error('guest x18 ABI required')
     if subprocess.check_output(['git','status','--porcelain','--','arch/aarch64-apple','developer/debug/test/kernel/restricted_vm'],cwd=core):
         p.error('commit core inputs first')
@@ -57,12 +64,13 @@ def main():
     fcntl.flock(profile_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     result = {'result':'FAIL', 'scope':'single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification',
         'probe_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip(),
-        'base_image_commit':provenance['guest']['source_revision'], 'kernel_override':str(kernel),
+        'base_image_commit':provenance['guest']['source_revision'], 'kernel_override':str(kernel), 'stage2_override':str(stage2),
         'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':json.loads((build/'DEVELOPMENT-DELTA.json').read_text()), 'accel':'tcg', 'cpus':1}
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
-    inputs = [kernel,source/'RestrictedTasks.c',source/'RestrictedRun.c',source/'payload.S',build/'DEVELOPMENT-DELTA.json',
+    inputs = [kernel,stage2,source/'RestrictedTasks.c',source/'RestrictedRun.c',source/'payload.S',build/'DEVELOPMENT-DELTA.json',
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
+    if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
@@ -91,7 +99,7 @@ def main():
         runtime = out/'runtime'
         expected = r'\[ISOVM\] PASS restricted=2 yields=3072 denied=6 faulted=1 survived=1 heartbeat=[0-9]+ after_fault=[0-9]+ joined=3'
         cmd = [str(harness),str(runtime),'--image',str(res/'System.img'),'--firmware',str(res/'edk2-aarch64-code.fd'),
-            '--component','kernel.resource='+str(kernel),
+            '--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2),
             '--accel','tcg','--timeout','90','--gdb',str(port),'--gdb-wait',
             '--file','System/C/RestrictedTasks='+str(out/'RestrictedTasks'),
             '--file','System/C/RestrictedRun='+str(out/'RestrictedRun'),
@@ -114,6 +122,13 @@ def main():
         if status['running'] or 'PC=' not in regs: raise RuntimeError('stopped debugger preflight failed')
         result['independent_preflight'] = {'status':status,'registers':regs,'ready_before_guest':True}
         (out/'preflight.json').write_text(json.dumps(result['independent_preflight'],indent=2)+'\n')
+        if a.debugger_script:
+            monitor.close(); monitor = None
+            debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
+                capture_output=True, text=True, timeout=65)
+            (out/'debugger.log').write_text(debug.stdout+debug.stderr)
+            result['debugger_exit'] = debug.returncode
+            raise RuntimeError('exploratory debugger session; inspect debugger capture')
         monitor.execute('cont'); monitor.close(); monitor = None
         if process.wait(timeout=120): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
         verdict = json.loads((runtime/'verdict.json').read_text())
