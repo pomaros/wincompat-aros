@@ -305,3 +305,15 @@ return NOT_SUPPORTED; Wine proceeds to its section creation path.
 [Read-file evidence](read-file-evidence.json) confirms the actual kernel32.dll
 open and subsequent NtCreateSection request, not DLL mapping or file reads in
 the guest. HOST tests cover data reads and retained-reference lifetime.
+
+## Image section objects
+
+The process provider validates the actual file snapshot with the PE parser.
+Wine section objects own that snapshot and a retained file reference; section
+metadata is derived from those bytes. Creation admits anonymous read-only
+SEC_IMAGE sections up to64 MiB; unsupported shapes fail explicitly. Protocol11
+copies MaximumSize in the guest and returns a typed section handle. Query copies
+SECTION_IMAGE_INFORMATION and an optional64-bit SIZE_T return length.
+[Section evidence](section-evidence.json) verifies successful creation/query,
+metadata against the raw DLL, original file-handle close and Wine's subsequent
+NtMapViewOfSection call. This does not establish a mapped DLL or console entry.

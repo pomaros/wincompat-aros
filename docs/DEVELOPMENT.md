@@ -382,3 +382,7 @@ The driver creates windows/system32 on a disposable staged copy of the pinned
 image, records its hash and directory commands, and removes that staging copy
 after the harness terminates. The runtime copy is separately disposable.
 This changes workload files only; the qualified OS image stays intact.
+
+Process exploration links the Wine section backend. Its image validator uses
+the shared PE parser; image-section create/query tests and actual loader
+observations are recorded in [section evidence](console/section-evidence.json).

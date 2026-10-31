@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Image section created; Wine requests mapping
+
+Patch0014 implements anonymous SEC_IMAGE object creation and image metadata
+query with protocol11. Native DOS reads supply the full snapshot; the existing
+MIT PE parser validates it and Wine owns its retained backing. HOST sanitizer
+object/lifetime/refusal tests and AROS compilation pass;14-patch replay matches
+source4080130 treecd1448cfd1408eba267ba69197fddbf3ee2f1471.
+QEMU debugger_exit0 verifies create status0/section24, query status0, metadata
+matching raw kernel32.dll, file20 close status0, then NtMapViewOfSection on24.
+Mapping is pending. Overall exploratory result remains FAIL; no console claim.
+Legacy heap/query regression passes coherent AROS, checked rc0 and zero retained
+pages. Sessions31829/79563 terminal; runtime disks removed (debugger disk under
+locked no-consumer check);
+staging image and replay worktree removed. Core/SDK/product pins unchanged.
+[Evidence](docs/console/section-evidence.json). W-CON active.
+
 ## 2026-10-31 — Real DLL open reaches SEC_IMAGE request
 
 Wine patch0013 retains real read-only file backing independently of NT handles.

@@ -12,7 +12,25 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: actual kernel32.dll open verified; section implementation next
+## Latest: real SEC_IMAGE object/query verified; mapping next
+
+Wine source4080130695395fcde4c57de70c9ad17f96828940 implements section.c/h,
+protocol11 NtCreateSection0x4a/NtQuerySection0x51. Snapshot validation callback
+uses the existing MIT PE parser; objects retain native file backing.
+HOST tests and14-patch replay pass. AROS debugger verifies create handle24,
+query metadata from real DLL, file20 close, then NtMapViewOfSection0x28.
+See docs/console/section-evidence.json and artifacts/w-con-section-loader-debug.
+Map arguments: section24,currentprocess-1,base pointer initiallyNULL,ZeroBits0,
+CommitSize0,SectionOffsetNULL,size pointer initially0,ViewShare1,allocation0,
+protection0x20 (read stack arguments as32-bit values, not64-bit padding).
+Next implement actual image mapping/publication and view ownership surviving
+section-handle close; no fake imports. Wine loader.c build_module calls
+perform_relocations, so mapping must use unrelocated copy_image, not materialize. Existing section snapshot getter is
+borrowed only until handle close. Ensure map owns bytes or its own reference.
+Legacy heap/query regression PASS_COHERENT_AROS with rc0 and retained_pages0.
+Sessions31829/79563 terminal, disks removed; no question for John.
+
+## Previous: actual kernel32.dll open verified; section implementation next
 
 See docs/console/read-file-evidence.json and artifacts/w-con-read-file-loader-ready.
 Debugger exit0 verifies NtOpenFile success/handle20/FILE_OPENED1, optional

@@ -19,6 +19,7 @@
 #include "token.h"
 #include "namespace.h"
 #include "image_info.h"
+#include "section.h"
 #include <unistd.h>
 #include <sys/utsname.h>
 APTR KernelBase;
@@ -36,6 +37,7 @@ static struct wine_aros_system system_info;
 static struct wine_aros_token token;
 static struct wine_aros_namespace object_namespace;
 static struct wine_aros_image_info image_info;
+static struct wine_aros_sections sections;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -105,6 +107,12 @@ static uint32_t read_file(void *unused,uint64_t native,uint64_t offset,void *buf
     *read=(size_t)actual;return 0;
 }
 static void close_file(void *unused,uint64_t native) {(void)unused;CHECK(Close((BPTR)native));}
+static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
+{
+    struct wcon_pe pe;
+    if(wcon_pe_open(bytes,length,&pe)!=WCON_PE_OK)return 0;
+    *base=pe.preferred_base;*size=pe.image_size;return 1;
+}
 static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
 {
     if(page<pe->headers_size) return 1;
@@ -189,6 +197,7 @@ int main(void)
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
+    sections.files=&files;sections.validate=validate_section;
     CHECK(wine_aros_registry_init(&registry,&handles));
     /* Explicit volatile profile configuration, not per-call canned answers. */
     const char *session_key="\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
@@ -233,6 +242,10 @@ int main(void)
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
+            } else if((words[1]==0x4a || words[1]==0x51) && words[2]==11) {
+                wine_aros_sections_dispatch(&sections,work.bytes);
+                bug("[WCONPROCESS] section service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
             } else if(words[1]==0x19 && words[2]==9) {
                 wine_aros_image_info_dispatch(&image_info,work.bytes);
                 bug("[WCONPROCESS] process image query status=%lx\n",(unsigned long)le32(work.bytes));
@@ -268,6 +281,7 @@ int main(void)
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; startup not qualified\n",(long)result.status,(unsigned long)result.value,nt_count);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
+    wine_aros_sections_destroy(&sections);
     wine_aros_files_destroy(&files);wine_aros_registry_destroy(&registry);
     wine_aros_namespace_destroy(&object_namespace);
     wine_aros_handles_destroy(&handles);CHECK(!handles.objects);

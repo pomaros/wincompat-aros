@@ -1,0 +1,69 @@
+{
+  "scope": "Actual Wine SEC_IMAGE creation/query and file-handle close on AROS/QEMU; no image mapping or Windows console execution",
+  "result": "DEBUGGER_OBSERVATION_CONFIRMED",
+  "runtime_result": "FAIL",
+  "debugger_exit": 0,
+  "source": {
+    "version": "11.0",
+    "build": "wine-11.0-aros-408013069539",
+    "backend_commit": "4080130695395fcde4c57de70c9ad17f96828940"
+  },
+  "capture": {
+    "create_stop": "T05thread:p01.01;",
+    "create_args": {
+      "x0": 4295240136,
+      "x1": 983053,
+      "x2": 0,
+      "x3": 4295239040,
+      "x4": 32,
+      "x5": 16777216,
+      "x6": 20
+    },
+    "create_return": "T05thread:p01.01;",
+    "create_status": 0,
+    "section_handle": 24,
+    "query_status": 0,
+    "image_info": "04a70380010000000000000000000000000010000000000000100000000000000300000000000600060000002220600164aa0104000000000000200000000000",
+    "file_close_status": 0,
+    "map_stop": "T05thread:p01.01;",
+    "map_args": {
+      "pc": 8590347232,
+      "sp": 4295240032,
+      "x0": 24,
+      "x1": 18446744073709551615,
+      "x2": 4295240272,
+      "x3": 0,
+      "x4": 0,
+      "x5": 0,
+      "x6": 4295240264,
+      "x7": 1
+    },
+    "map_stack_args": "00000000000000002000000002000000"
+  },
+  "raw_dll_comparison": [
+    "TransferAddress = preferred base + entry RVA",
+    "Machine = ARM64",
+    "ImageFileSize = actual DLL length"
+  ],
+  "artifacts": {
+    "artifacts/w-con-section-loader-debug/result.json": "56ce9f59e3c0dd498e9b4cca124ab9ea2480770db4da3d219f6fa86b70c24d9d",
+    "artifacts/w-con-section-loader-debug/section-capture.json": "e67058ee18986a58499dba85f81f87cbddf6f07bc8ccb098be6f26a470af0dae",
+    "artifacts/w-con-section-loader-debug/debugger.log": "f499c6cbecee730e18575f1ff379f3560a1869700a6afda3b59357cfc53b16df",
+    "artifacts/w-con-section-loader-debug/runtime/serial.log": "405570a88db762e7cf40ff0e0b9432d8ff1d89a5894ae18b3f35255f2ba021f2",
+    "artifacts/w-con-section-backend/result.json": "8e0051faaae5cc9f35cc285404090acbeea250e6cb5b6c663e45e4d45bdf6dc8",
+    "artifacts/w-con-section-backend/replay.json": "fdd416772a33cf9d2b24f07de4e2ed9dd2dfddc183021d8e7f092947d9818a00"
+  },
+  "next": "NtMapViewOfSection: map snapshot into domain, publish permissions and register MEM_IMAGE; preserve view lifetime after handle close",
+  "limitations": [
+    "64 MiB snapshot admission bound",
+    "Only anonymous read-only SEC_IMAGE creation and SectionImageInformation",
+    "No section mapping or general guest file I/O",
+    "No console stdout, Windows threads or full shutdown acceptance"
+  ],
+  "regression": {
+    "result": "PASS_COHERENT_AROS",
+    "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+    "artifact": "artifacts/w-con-section-query-regression/result.json",
+    "sha256": "e7a50b84d56b2787b9256fb2322ab8417d27123be44173b71b928627d6bc7e77"
+  }
+}
