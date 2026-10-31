@@ -415,3 +415,10 @@ Process exploration additionally links event.c/event.h and verifies pinned event
 constants/scalar widths. Protocol17 supports unnamed NtCreateEvent and protocol1
 NtSetEvent. Component tests and linkage do not establish Windows waits or thread
 scheduling; see [event transport evidence](console/event-transport-evidence.json).
+
+Process exploration links thread.c/thread.h and checks the pinned thread ABI.
+Child startup uses a distinct TEB/mailbox/stack and shared PEB; the controller
+waits for actual PARKED|SUSPENDED before returning NtCreateThreadEx outputs.
+The bounded [thread-start evidence](console/thread-start-evidence.json) is
+separate from full waits/join/stdout/process shutdown acceptance. Use a fresh
+output profile for each new debugger capture.

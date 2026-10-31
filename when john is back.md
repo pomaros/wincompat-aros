@@ -15,11 +15,14 @@ pending for John. QEMU only; no M1/GPU/Apple-source work.
 
 The actual console creates its file (FILE_CREATED), writes34 bytes, resets its
 position, reads identical bytes, closes the file and creates an unnamed manual
-reset event. The debugger stops at NtCreateThreadEx, before creation executes.
+reset event. A later debugger capture executes the first creation/resume and follows the
+child through LdrInitializeThunk/NtContinue to its actual worker and event wait.
+See docs/console/thread-start-evidence.json; no wait completion or join is proven.
 [Runtime evidence](docs/console/file-runtime-evidence.json) binds the inputs,
 return values and captures. The harness intentionally reports FAIL for exploratory
 sessions; debugger_exit0 and the capture establish this limited observation.
-Threads, waits, stdout and clean Windows/process shutdown remain unimplemented.
+Wait coordination, two-worker join, stdout and clean Windows/process shutdown
+remain unimplemented. First-thread creation and resume are observed.
 
 The coherent corrected core passes the full memory regression, retained_pages0,
 and native DOS created/truncated outcomes, both exclusive sharing refusals,
@@ -36,11 +39,11 @@ No product CORE.lock/TOOLS.lock was changed; official upstream is fetch-only.
 - Memory receipt: artifacts/w-con-fat-lock-regression/result.json.
 - Build scripts/receipts: artifacts/w-con-fat-lock-build/.
 - Wine source: ../Build/w-con-wine-source, work/w-con, clean at
-  c75f41b2f88d579fc869e25a67a5be9990206e03. Wine11.0 base
-  db11d0fe6a169c457e23d007e20404643d067aa8;23 patches replay to tree
-  c5ecb5cc588698c967edf08fe2b7302a17d11ae2. The actual file/event runtime
-  evidence used patch22; patch23 adds unlinked thread metadata only.
-- Private patch repository: wine-aros mainfb7c2ab, pushed.
+  63f45f4f57f329dce2997d61a8a880f130befc23. Wine11.0 base
+  db11d0fe6a169c457e23d007e20404643d067aa8;24 patches replay to tree
+  72bb455d7c5299282972b3521e82c59c7bdeb4da. The actual file/event runtime
+  evidence used patch22; patch24 is the actual first-thread startup cohort.
+- Private patch repository: wine-aros main79388d3, pushed.
 - Real pinned PE DLLs: ../Build/w-con-wine-tools/dlls/{ntdll,kernel32,kernelbase}/aarch64-windows/.
 - Acceptance PE: artifacts/w-con-pe-relocatable/console.exe; source tests/w-con/console.c.
 - Native integration: src/aros/WineProcess.c and src/aros/process-payload.S.
@@ -54,7 +57,28 @@ The debugger runtime disk was removed under its lock after lsof found no
 consumers; capture and cleanup receipts remain in
 artifacts/w-con-fat-lock-file-event-debug/.
 
-## Next implementation: actual Windows threads and waits
+## Next implementation: actual Windows waits and termination
+
+Latest native run82353 is terminal exit1, expected exploratory harness result;
+debugger_exit0. artifacts/w-con-thread-start-debug/thread-start-capture.json
+records handle44, process1/thread2, TEB0x201020000, actual worker0x20400131c,
+argument0, and event40 wait. Native serial confirms initial channel2 suspension.
+Child stack is0x100053000..0x100093000, distinct from the parent's stack.
+Runtime disk cleanup is complete under lock; no guest/build/push is live.
+
+Patch24 protocol18 parses NtCreateThreadEx0x85, copies only low ULONG fields,
+validates two nonoverlapping output attributes, and returns handle/PID/TID/TEB.
+Protocol1 NtResumeThread0x52 calls actual native counted resume. Native code is
+src/aros/WineProcess.c: native_thread list, create_thread, service_children.
+The parent's creation work remains pending while the child boots. Child seed
+has bit63 plus its Windows ID. process-payload.S skips process-image copying,
+requests configuration(op20), initializes its TEB and context without resetting
+PEB, then reports readiness(op21). The controller suspends the actual channel,
+completes readiness and waits for PARKED|SUSPENDED before binding/publishing.
+Child resumes into real Wine startup. General native failure/termination paths
+are not qualified; current CHECK assertions remain diagnostic failure paths.
+Unknown NT services still hold the whole controller for the debugger; replace
+wait calls with actual queued/wake-aware service logic rather than that stop.
 
 Thread object foundation is integrated in Wine patch23: thread.c/thread.h,
 WINE_AROS_THREAD7, prepare (optional public handle), bind unique channel/TEB,
@@ -63,7 +87,7 @@ live lookups and last-thread query. Registry owns pending/live executions;
 public close does not end them. Pending handles cannot be acquired. Finish and
 abort release a borrowed pointer; do not use it afterward. Destroy refuses
 until all executions are retired. Metadata alone does not suspend/start/stop
-native threads and is not yet linked into WineProcess.
+native threads and is linked into WineProcess with actual native creation/resume.
 Tests: artifacts/w-con-thread-object-checks/result.json and replay.json pass.
 Thread basic/create layout checks and three HOST suites cover lifetime/rollback,
 including valid exit259. Replay worktree is removed; no process is live.
@@ -94,6 +118,13 @@ ThreadBasicInformation. Track live membership independently of handles and
 retained exit records. RtlExitUserProcess makes a null-handle termination call,
 executes LdrShutdownProcess, then terminates current process(-1); preserve this
 ordering and join all native workers before domain teardown.
+
+The acceptance worker currently reaches NtWaitForSingleObject0x4 with event40,
+alertableFALSE and a relative10s timeout. Implement waiting without blocking
+service to the parent, so it can create/resume the second child and SetEvent.
+WaitMultiple0x5b must observe both actual exits. Inspect races/loader alerts with
+the independent debugger; do not bypass DLL thread attachment or serialize
+workers artificially.
 
 Stdout is currently handle0. Supply a real native output binding and verify
 actual bytes. The native controller currently returns20 on incomplete startup;

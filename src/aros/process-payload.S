@@ -7,6 +7,7 @@ WineBootstrap:
  mov x19,x1
  mov x20,x0
  mov x26,sp
+ tbnz x20,#63,Child
  mov x21,#0
 Region:
  mov x9,#10
@@ -35,6 +36,16 @@ Chunk:
  mov x0,x19
  add x1,x19,#512
  bl Request
+ b Initialize
+Child:
+ mov x9,#20
+ stp x9,x26,[x19]
+ and x9,x20,#0x7fffffffffffffff
+ str x9,[x19,#16]
+ mov x0,x19
+ add x1,x19,#512
+ bl Request
+Initialize:
  add x28,x19,#512
  ldr x18,[x28,#8]
  add x9,x18,#4,lsl #12
@@ -56,10 +67,12 @@ Chunk:
  mov sp,x9
  ldr x9,[x28,#64]
  str x9,[x18,#16]
- mov x9,#1
- stp x9,x9,[x18,#0x40]
+ ldp x9,x10,[x28,#72]
+ stp x9,x10,[x18,#0x40]
  ldr x26,[x28,#16]
  str x26,[x18,#0x60]
+ ldr x9,[x28,#88]
+ cbnz x9,Context
  ldr x9,[x28,#56]
  str x9,[x26,#0x10]
  ldr x9,[x28,#48]
@@ -69,6 +82,7 @@ Chunk:
  str w9,[x26,#0x124]
  mov w9,#10
  str w9,[x26,#0x118]
+Context:
  /* Context lives at top of committed Windows stack. Fields are checked
   * against pinned Wine CONTEXT by wine-layout.c before this is compiled. */
  sub sp,sp,#0x390
@@ -78,17 +92,30 @@ Chunk:
  str w9,[x0]
  ldr x9,[x28,#32]
  str x9,[x0,#8]
- str x26,[x0,#16]
+ ldr x9,[x28,#96]
+ str x9,[x0,#16]
  str x18,[x0,#0x98]
  ldr x9,[x28,#24]
  str x9,[x0,#0x100]
  ldr x9,[x28,#40]
  str x9,[x0,#0x108]
+ mov x24,x0
+ ldr x22,[x28]
+ ldr x9,[x28,#88]
+ cbz x9,EnterWine
+ /* TEB and initial context are ready before the parent can activate it.
+  * Controller suspends this actual channel before completing creation. */
+ mov x9,#21
+ stp x9,x18,[x19]
+ mov x0,x19
+ add x1,x19,#512
+ bl Request
+EnterWine:
+ mov x0,x24
  mov x1,#0
  mov x2,#0
  mov x3,#0
- ldr x16,[x28]
- blr x16
+ blr x22
 Failed:
  mov x0,#-9
  svc #0xa541

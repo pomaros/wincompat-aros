@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-10-31 — First actual Windows worker executes through Wine thread startup
+
+The native controller starts a restricted pthread, initializes its separate TEB
+and stack, acknowledges native initial suspension, then returns real Windows
+handle/CLIENT_ID/TEB outputs. The debugger observes NtResumeThread, child
+LdrInitializeThunk, NtContinue and the actual worker entry with argument0. It
+stops at the worker event wait. Five HOST transport/lifetime suites, AROS link
+and24-patch replay pass. The exploratory harness remains FAIL by design;
+debugger_exit0/capture establish only this boundary. The disposable runtime disk
+is cleaned under lock after no-consumer verification. [Evidence](docs/console/thread-start-evidence.json).
+Wait coordination, both workers joining, stdout and full exit remain required.
+
 ## 2026-10-31 — Retained thread metadata foundation integrated
 
 Wine patch23 separates pending/live native ownership from public handles and
