@@ -17,6 +17,9 @@ enum wcon_pe_error { WCON_PE_OK, WCON_PE_FORMAT, WCON_PE_RANGE,
     WCON_PE_ARCH, WCON_PE_RELOCATION, WCON_PE_OVERLAP, WCON_PE_NOT_FOUND, WCON_PE_CAPACITY };
 /* Output is unchanged on failure. Files remain caller-owned and immutable. */
 int wcon_pe_open(const void *, size_t, struct wcon_pe *);
+/* Copy headers/sections without relocation. Wine's process loader owns main
+ * image relocations; the bootstrap must not pre-apply that delta. */
+int wcon_pe_copy_image(const struct wcon_pe *,void *,size_t);
 /* Caller supplies separate fresh writable storage >= image_size. On failure
  * discard it; never publish executable mappings before all fixups succeed. */
 int wcon_pe_materialize(const struct wcon_pe *, void *, size_t, uint64_t);

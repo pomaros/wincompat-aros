@@ -49,6 +49,7 @@ static int reserve_vm(void *p,uint64_t a,uint64_t n) { (void)p;return api->reser
 static int commit_vm(void *p,uint64_t a,unsigned n) { (void)p;return api->commit_memory(domain,a,n); }
 static int decommit_vm(void *p,uint64_t a) { (void)p;return api->decommit_memory(domain,a); }
 static int release_vm(void *p,uint64_t a) { (void)p;return api->release_memory(domain,a); }
+static int protect_vm(void *p,uint64_t a,unsigned n) { (void)p;return api->protect_memory(domain,a,n); }
 /* C: is the actual isolated run volume. NT names have already been checked
  * and converted by the Wine backend; this provider only owns native locks. */
 static uint32_t dos_status(LONG error)
@@ -129,7 +130,8 @@ int main(void)
     struct region regions[3]={{NTDLL,pe[0].image_size,NULL},{EXE,pe[1].image_size,NULL},{0,0,NULL}};
     for(unsigned i=0;i<2;++i) {
         regions[i].bytes=malloc(regions[i].size);CHECK(regions[i].bytes);
-        CHECK(wcon_pe_materialize(&pe[i],regions[i].bytes,regions[i].size,regions[i].base)==WCON_PE_OK);
+        if(i) CHECK(wcon_pe_copy_image(&pe[i],regions[i].bytes,regions[i].size)==WCON_PE_OK);
+        else CHECK(wcon_pe_materialize(&pe[i],regions[i].bytes,regions[i].size,regions[i].base)==WCON_PE_OK);
     }
     CHECK(wine_aros_image_info_init(&image_info,pe[1].file,pe[1].file_size,EXE));
     CHECK(permissions(&pe[1],pe[1].entry)==5);
@@ -140,7 +142,7 @@ int main(void)
     uint64_t ldr=symbol(&pe[0],regions[0].bytes,"LdrInitializeThunk",5);
     uint64_t start=symbol(&pe[0],regions[0].bytes,"RtlUserThreadStart",5);
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
-    const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm};
+    const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm,protect_vm};
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000)));
     for(unsigned i=0;i<2;++i) reserve(regions[i].base,regions[i].size);
     reserve(TEB,5*4096);reserve(PEB,3*4096);
@@ -200,7 +202,7 @@ int main(void)
         } else {
             CHECK(published && words[0]==3 && ++nt_count<1024);
             bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
-            if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23)) {
+            if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
             } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || (words[1]==0xf && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);

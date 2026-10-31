@@ -19,6 +19,9 @@ static void fixture(void)
     s+=40;put(s+8,512,4);put(s+12,8192,4);put(s+16,512,4);put(s+20,1024,4);put(s+36,0x40000000,4);
     put(file+520,0x140001234ULL,8);put(file+1024,4096,4);put(file+1028,12,4);put(file+1032,0xa008,2);
     assert(wcon_pe_open(file,sizeof(file),&p)==WCON_PE_OK);
+    assert(wcon_pe_copy_image(&p,image,sizeof(image))==WCON_PE_OK);
+    assert(get(image+4104)==0x140001234ULL); /* Wine must apply this delta exactly once. */
+    assert(wcon_pe_copy_image(&p,image,sizeof(image)-1)==WCON_PE_RANGE);
     assert(wcon_pe_materialize(&p,image,sizeof(image),0x200000000ULL)==WCON_PE_OK);
     assert(get(image+4104)==0x200001234ULL);
     for(unsigned i=4608;i<8192;++i)assert(image[i]==0);

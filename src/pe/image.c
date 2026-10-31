@@ -59,16 +59,23 @@ int wcon_pe_open(const void *bytes,size_t length,struct wcon_pe *out)
     }
     *out=v;return WCON_PE_OK;
 }
-int wcon_pe_materialize(const struct wcon_pe *p,void *storage,size_t capacity,uint64_t base)
+int wcon_pe_copy_image(const struct wcon_pe *p,void *storage,size_t capacity)
 {
-    if(!p || !storage || capacity<p->image_size || (base&65535) || base>UINT64_MAX-p->image_size)
-        return WCON_PE_RANGE;
+    if(!p || !storage || capacity<p->image_size)return WCON_PE_RANGE;
     unsigned char *image=storage;
     memset(image,0,p->image_size);memcpy(image,p->file,p->headers_size);
     for(unsigned i=0;i<p->sections;++i) {
         const unsigned char *s=p->file+p->section_offset+i*40;
         if(u32(s+16)) memcpy(image+u32(s+12),p->file+u32(s+20),u32(s+16));
     }
+    return WCON_PE_OK;
+}
+int wcon_pe_materialize(const struct wcon_pe *p,void *storage,size_t capacity,uint64_t base)
+{
+    if(!p || !storage || capacity<p->image_size || (base&65535) || base>UINT64_MAX-p->image_size)
+        return WCON_PE_RANGE;
+    int result=wcon_pe_copy_image(p,storage,capacity);if(result)return result;
+    unsigned char *image=storage;
     if(base==p->preferred_base) return WCON_PE_OK;
     uint32_t at=p->directories[5][0],size=p->directories[5][1];
     if(!size) return WCON_PE_RELOCATION;
