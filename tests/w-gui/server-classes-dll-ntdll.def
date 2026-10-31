@@ -36,3 +36,4 @@ NtQueryKey
 NtEnumerateKey
 NtQuerySystemTime
 NtEnumerateValueKey
+NtAllocateLocallyUniqueId

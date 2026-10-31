@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Shared native LUID allocation](docs/desktop/luid-evidence.json): utility51, two native CPUs and genuine Windows thread checks.
 - [Native display UUID entropy](docs/desktop/system-entropy-evidence.json): real AROS provider through the Wine system-information call.
 - [Registry value enumeration](docs/desktop/value-enumeration-evidence.json): genuine Windows full/partial/basic results and immutable snapshots.
 - [Registry key metadata](docs/desktop/key-metadata-evidence.json): actual names, modification times, child statistics and fragmented enumeration.

@@ -613,3 +613,13 @@ as SystemBasic/PEB, times the pinned24-byte structure. Keep provider-failure HOS
 checks separate from actual Windows delivery and from entropy-quality claims.
 [Evidence](desktop/system-entropy-evidence.json) records native read boundaries
 and the subsequent LUID request; no presentation acceptance follows from this.
+
+
+The LUID profile requires utility.library51/GetUniqueID64 from the coherent
+candidate SDK. Protocol28 uses a native boot-wide provider, not a controller-
+local counter. Native tasks pinned to CPU0/1 check8192 identifiers and release
+CPU masks/library references after joining; require WCONLUID native_cpus2,
+native_ids8192,joins2. Actual Windows main/workers additionally verify unique
+LUIDs and output boundaries. [Evidence](desktop/luid-evidence.json) binds the
+qualified source/SDK/image and distinguishes comment-only public integration
+from rebuilding the SDK. Keep old validated cohorts and product pins intact.

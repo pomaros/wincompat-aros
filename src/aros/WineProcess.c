@@ -8,6 +8,7 @@
 #include <proto/exec.h>
 #include <exec/memory.h>
 #include <proto/task.h>
+#include <proto/utility.h>
 #include <resources/task.h>
 #include <proto/dos.h>
 #include <dos/dos.h>
@@ -32,6 +33,7 @@
 #include "wait.h"
 #include "exit.h"
 #include "realtime.h"
+#include "luid.h"
 #ifdef WCON_SERVER_TRANSPORT
 #include "server_channel.h"
 static struct wine_aros_server_channels server_channels;
@@ -70,6 +72,7 @@ _Static_assert(offsetof(struct AROSRestrictedContext,simd)==272,"restore SIMD");
 _Static_assert(offsetof(struct AROSRestrictedContext,fpcr)==784,"restore FPCR");
 _Static_assert(offsetof(struct AROSRestrictedContext,fpsr)==792,"restore FPSR");
 APTR KernelBase,TaskResBase;
+struct UtilityBase *UtilityBase;
 static uint64_t main_affinity;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[];
@@ -515,6 +518,11 @@ static int realtime_snapshot(void *unused,int64_t *seconds,uint32_t *nanoseconds
     if(clock_gettime(CLOCK_REALTIME,&ts) || ts.tv_nsec<0 || ts.tv_nsec>=1000000000)return 0;
     *seconds=(int64_t)ts.tv_sec;*nanoseconds=(uint32_t)ts.tv_nsec;return 1;
 }
+static uint32_t allocate_luid(void *unused,uint64_t *value)
+{
+    (void)unused;if(!UtilityBase)return 0xc00000bbu;
+    *value=GetUniqueID64();return *value?0:0xc0000075u;
+}
 static int system_entropy(void *unused,void *buffer,size_t length)
 {
     (void)unused;return length<=256 && !getentropy(buffer,length);
@@ -587,13 +595,61 @@ static void *client(void *unused)
     CHECK(api->run_domain_stacks(domain,3,STACK_BYTES,4096,&result));
     __atomic_store_n(&finished,1,__ATOMIC_RELEASE);return NULL;
 }
+#ifdef WCON_SERVER_CLASSES
+static uint64_t luid_native_values[2][4096];
+static void *luid_cpu_masks[2];
+static unsigned luid_ready,luid_start;
+static void *luid_native_worker(void *argument)
+{
+    unsigned cpu=(unsigned)(uintptr_t)argument;
+    CHECK(SetTaskAffinity(NULL,luid_cpu_masks[cpu]));
+    while(KrnGetCPUNumber()!=cpu)KrnSwitch();
+    struct UtilityBase *UtilityBase=(struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library",51);CHECK(UtilityBase);
+    __atomic_fetch_add(&luid_ready,1,__ATOMIC_ACQ_REL);
+    while(!__atomic_load_n(&luid_start,__ATOMIC_ACQUIRE))Delay(1);
+    for(unsigned i=0;i<4096;++i) {
+        uint64_t value=GetUniqueID64();CHECK(value>UINT32_MAX);
+        if(i)CHECK(value>luid_native_values[cpu][i-1]);
+        luid_native_values[cpu][i]=value;
+    }
+    CHECK(KrnGetCPUNumber()==cpu);
+    CloseLibrary((struct Library *)UtilityBase);return NULL;
+}
+static void luid_native_proof(void)
+{
+    CHECK(KrnGetCPUCount()==2);uint64_t before=GetUniqueID64();CHECK(before>UINT32_MAX);
+    pthread_t workers[2];
+    for(unsigned cpu=0;cpu<2;++cpu) {
+        luid_cpu_masks[cpu]=KrnAllocCPUMask();CHECK(luid_cpu_masks[cpu]);KrnGetCPUMask(cpu,luid_cpu_masks[cpu]);
+        CHECK(!pthread_create(&workers[cpu],NULL,luid_native_worker,(void *)(uintptr_t)cpu));
+    }
+    unsigned ticks=0;
+    while(__atomic_load_n(&luid_ready,__ATOMIC_ACQUIRE)!=2) {CHECK(++ticks<1000);Delay(1);}
+    __atomic_store_n(&luid_start,1,__ATOMIC_RELEASE);
+    for(unsigned cpu=0;cpu<2;++cpu) {
+        CHECK(!pthread_join(workers[cpu],NULL));CHECK(luid_native_values[cpu][0]>before);
+        KrnFreeCPUMask(luid_cpu_masks[cpu]);luid_cpu_masks[cpu]=NULL;
+    }
+    unsigned a=0,b=0;
+    while(a<4096 && b<4096) {
+        CHECK(luid_native_values[0][a]!=luid_native_values[1][b]);
+        if(luid_native_values[0][a]<luid_native_values[1][b])++a;else ++b;
+    }
+    uint64_t after=GetUniqueID64();CHECK(after>luid_native_values[0][4095] && after>luid_native_values[1][4095]);
+    bug("[WCONLUID] native_cpus=2 native_ids=8192 joins=2 PASS\n");
+}
+#endif
 int main(void)
 {
+    UtilityBase=(struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library",51);CHECK(UtilityBase);
     CHECK(DOSBase->dl_lib.lib_Version>50 ||
           (DOSBase->dl_lib.lib_Version==50 && DOSBase->dl_lib.lib_Revision>=88));
     check_open_info();
     TaskResBase=OpenResource((CONST_STRPTR)"task.resource");CHECK(TaskResBase);
     KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");CHECK(KernelBase);
+#ifdef WCON_SERVER_CLASSES
+    luid_native_proof();
+#endif
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
     api=(const void *)pointer;CHECK((api->version==30 || api->version==31) && api->size==sizeof(*api));
     struct wcon_pe pe[2];
@@ -861,6 +917,9 @@ int main(void)
                 wine_aros_token_dispatch(&token,work.bytes);
                 bug("[WCONPROCESS] token query class=%lu status=%lx\n",(unsigned long)words[5],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
+            } else if(words[1]==0x68 && words[2]==28) {
+                const struct wine_aros_luid_ops ops={NULL,allocate_luid};
+                wine_aros_luid_dispatch(&ops,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x5a && words[2]==20) {
                 const struct wine_aros_realtime_ops realtime_ops={NULL,realtime_snapshot};
                 wine_aros_realtime_dispatch(&realtime_ops,work.bytes);CHECK(complete_work(&work));
@@ -970,6 +1029,7 @@ int main(void)
     struct AROSRestrictedLifetime life;api->lifetime(&life);
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects &&
           !life.metadata_pages && !life.table_pages && !life.waits && !life.timed_waits && !life.suspended_threads);
+    CloseLibrary((struct Library *)UtilityBase);UtilityBase=NULL;
     bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0\n");
     return 0;
 }

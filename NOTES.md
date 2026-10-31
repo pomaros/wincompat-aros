@@ -3,6 +3,21 @@
 
 # Journal
 
+## Shared64 LUIDs qualified on SMP; display initialization reaches registry links
+
+Generic core GetUniqueID64 uses utility51 vector67 and one resident counter,
+serialized by a shared semaphore. It starts above the32-bit range and refuses
+sticky exhaustion instead of reusing IDs. Frozen coherent SDK/source d0110a1e1f
+build/package and actual QEMU pass; public main64fd7804ff differs only in README
+and corrected AROS license comments, verified separately. Old accepted cohort
+and product pins stay intact. Patch0062 uses protocol28 and this native provider.
+HOST/layout/AROS compile,62-patch replay and actual Windows PE/QEMU pass. Native
+workers on CPU0/1 allocate8192 distinct IDs and join; actual Windows main/two
+workers verify48 IDs, an extra unaligned output and null refusal. W-CON and all
+previous GUI gates drain. Actual GUI gets LUID4294975490 and reaches NtCreateKey
+REG_OPTION_CREATE_LINK|VOLATILE(3), refused as unsupported. No visible window,
+two independent applications or translated x64 qualification.
+
 ## Native display UUID entropy qualified; next request is a LUID
 
 Patch0061 implements Wine SystemInterruptInformation entropy using the existing

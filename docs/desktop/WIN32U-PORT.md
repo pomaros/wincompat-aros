@@ -81,8 +81,10 @@ initialization mutex and its acquisition. [Key metadata/enumeration](key-metadat
 state or errors. [Value enumeration](value-enumeration-evidence.json) advances
 Wine into its virtual-adapter metadata. [Native entropy](system-entropy-evidence.json)
 satisfies SystemInterruptInformation for uuid_create. The next actual request
-is NtAllocateLocallyUniqueId0x68. Local identifier allocation, visible windows,
-messages and input/rendering require separate integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+was NtAllocateLocallyUniqueId0x68; [native shared identifiers](luid-evidence.json)
+satisfy it through utility51. The next refusal is NtCreateKey options3 for the
+video registry link. Registry links, visible windows, messages and input/rendering
+require separate integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

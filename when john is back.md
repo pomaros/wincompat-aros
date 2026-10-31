@@ -3,6 +3,100 @@
 
 # When John is back
 
+## Native shared LUIDs accepted; next implement real registry symbolic links
+
+Wine candidate3b26e14 clean,62 patches. Core SDK/source cohortd0110a1e1f is
+qualified with API31/utility51. Fresh SDK ../Build/wincompat-gui-unique-id-candidate,
+frozen source ../Build/w-gui-unique-id-source and image
+artifacts/w-gui-unique-id-distribution/Resources are accepted: docs/desktop/luid-evidence.json.
+Public core main64fd7804ff includes d0110a1e1f plus README and an AROS license-
+header wording correction only. core-integration.json verifies exact comment-
+only equivalence; do not relabel the SDK as built from64fd7804ff. Frozen source
+and SDK metadata remain d0110a1e1f. Accepted older58162 cohort remains intact;
+all product CORE.lock pins unchanged. Generic API source is already pushed.
+
+Native two pthread tasks separately open utility51, pin to CPU0/1, allocate8192
+IDs and join; main checks both disjoint sorted streams and a later allocation.
+Utility resident noexpunge retains one counter; first ID0x100000000 is disjoint
+from all legacy32 IDs, and exhaustion returns0 forever. Actual Windows main and
+two workers check48 unique IDs, per-thread monotonicity, unaligned output and
+null refusal. Full W-CON/prior GUI regressions pass with zero domain resources.
+HOST bridge, core counter boundaries, layout/cross compilation,62-patch replay,
+PE and coherent runtime receipts are indexed in the evidence JSON.
+
+Actual GUI receives LUID4294975490 after native8192 proof, then reaches
+NtCreateKey0x1d options3 (REG_OPTION_CREATE_LINK|REG_OPTION_VOLATILE), returning
+NOT_SUPPORTED. Captured actual OA/name is the video GUID branch under
+\Registry\Machine\System\CurrentControlSet\Control\Video\{...}\0000.
+artifacts/w-gui-after-luid-debug/luid-boundary.json and next-services.json retain
+the exact random Wine-generated GUID/name, handle, arguments and status.
+
+Next implement genuine owned registry links, not empty-success/fabricated
+adapter entries. Inspect pinned unix/registry.c and server/registry.c link
+creation/resolution, SymbolicLinkValue REG_LINK, OPEN_LINK/OBJ_OPENLINK,
+relative roots, access rights, cycles and mutable target semantics. Current
+registry.c supports normal/volatile options0/1 and refuses3. Native cached
+snapshots must preserve ownership while adding link resolution. Keep value,
+key metadata, LUID and W-CON regressions; no new core change is implied.
+
+Commands ready in artifacts/w-gui-luid-final-pe/runtime-command.json and
+.../debug-command.json, selecting ONLY the new diagnostic cohort. Ignored
+inspector artifacts/inspect-direct-win32u-after-luid.py records actual returned
+LUID bytes. All sessions terminal: build23849,package90581,Native97093,GUI87471,
+HOST1914,replay76230,PE98293. Native/debug disks, our pycache/tmp outputs
+and superseded preliminary PE binaries are removed; receipts and final binaries
+remain. Core source is detached at qualified d0110a1e1f, and its merged task
+branch is removed. The frozen SDK/source/image remain active references. No M1/GPU/Apple/product-pin change. Full visible
+editor/two-instance/x64 objective remains active and unqualified.
+
+## LUID implementation in progress; fresh core/SDK build active
+
+The observed NtAllocateLocallyUniqueId0x68 needs a genuinely shared allocator.
+Legacy utility GetUniqueID is32-bit and increments under local Disable(), so it
+is not the selected SMP64 provider. Generic core task worktree:
+../Build/w-gui-unique-id-source, branch work/w-gui-unique-id, clean commitd0110a1e1f.
+Adds utility.library51.0 vector67 GetUniqueID64, a shared SignalSemaphore and
+counter starting UINT32_MAX. First value0x100000000 is disjoint from legacy32;
+UINT64_MAX is returned once and subsequent calls return0 permanently. Utility
+resident noexpunge keeps state across caller exit/closes. Original32 API untouched.
+Before public integration, correct the new files' license header: APL-1.1 is
+not a verified SPDX identifier. Use the repository's ordinary AROS copyright/
+license wording (or a verified custom LicenseRef), preserving AROS Public License1.1.
+Do not mutate the frozen source while its build is active. Record any final
+source-only header correction separately from the current SDK/cohort identity.
+Pure helper boundaries pass ASan/UBSan (artifacts/w-gui-unique-id-build/counter-boundary.json),
+not a native semaphore/SMP result. Core main/origin and product pins unchanged.
+
+Fresh coherent SDK ../Build/wincompat-gui-unique-id-candidate is configured from
+that frozen source, SMP/API31; explicit lock in artifacts/w-gui-unique-id-build/CORE.lock.
+Maintained distribution.py build --backend qemu --jobs8 --smp-exec is ACTIVE,
+exec session23849; log at the SDK/vm-distribution.log. Revalidate the same handle
+before assuming completion. An earlier make all attempt was refused by the
+Apple full-build guard before compilation; maintained explicit distribution
+build is the selected route. No override of that guard was used.
+
+Wine candidate3b26e14 is clean,62 patches. Local wine-aros0062 and test-luid.py
+are pending integration. HOST/layout/AROS object (using accepted old SDK for this
+pure backend only),62-patch replay and Windows PE pass in artifacts/w-gui-luid-host
+and artifacts/w-gui-luid-pe. Protocol28 marshals actual8-byte LUID output and calls
+native provider; invalid pointers/exhaustion/zero-provider outputs refuse.
+No native LUID/Wine acceptance yet. Owning wincompat files are intentionally dirty
+while the lot is active: WineProcess uses utility51 and GetUniqueID64, runs8192
+native allocations in two joined pthread tasks pinned to CPU0/1, and requires
+WCONLUID native_cpus2/native_ids8192/joins2. Actual Windows main/workers allocate
+48 unique IDs with per-thread monotonic checks. Native WineProcess .o compiles
+against the generated new SDK headers; full native link/run remains pending.
+Native library opens are explicitly cast to CONST_STRPTR for the AROS ABI.
+
+Next: finish fresh SDK, package a NEW coherent isolated distribution with
+package-restricted-candidate.py --smp, switch only the new diagnostic commands
+to source/core/SDK/image cohortd0110a1e1f, run the Windows LUID fixture and actual
+GUI debugger with0x68 whitelisted. Keep accepted core58162/API31 image/SDK and
+frontend Win32u DLL intact. Diagnose Native failures independently before fixes.
+Then integrate pure core changes without private ancestry, publish private Wine/
+integration lots, record evidence and remove only obsolete owned artifacts.
+Full visible editor/two-instance/x64 goal remains active; no visible window yet.
+
 ## Display UUID entropy accepted; next implement local unique identifiers
 
 Candidateee56784 clean,61 patches. HOST/layout/AROS compilation,61-patch replay,

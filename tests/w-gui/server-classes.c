@@ -590,6 +590,22 @@ static void system_basic_checks(void)
     if(NtQuerySystemInformation(SystemInterruptInformation,NULL,length,&required)!=STATUS_ACCESS_VIOLATION || required!=0xa5a5a5a5)fail(375);
 
 }
+static LUID allocated_luids[3][16];
+static void luid_checks(unsigned slot)
+{
+    if(!slot) {
+        unsigned char bytes[10];memset(bytes,0xa5,sizeof(bytes));
+        if(NtAllocateLocallyUniqueId((LUID *)(bytes+1)) || bytes[0]!=0xa5 || bytes[9]!=0xa5)fail(380);
+        LUID copy;memcpy(&copy,bytes+1,sizeof(copy));if(copy.HighPart<1)fail(381);
+    }
+
+    for(unsigned i=0;i<16;++i) {
+        if(NtAllocateLocallyUniqueId(&allocated_luids[slot][i]) || allocated_luids[slot][i].HighPart<1)fail(376);
+        if(i && ((ULONGLONG)allocated_luids[slot][i].HighPart<<32|allocated_luids[slot][i].LowPart)<=
+                ((ULONGLONG)allocated_luids[slot][i-1].HighPart<<32|allocated_luids[slot][i-1].LowPart))fail(377);
+    }
+    if(NtAllocateLocallyUniqueId(NULL)!=STATUS_ACCESS_VIOLATION)fail(378);
+}
 static HANDLE shared_mutant,mutant_owned,mutant_attempt,mutant_pause;
 static unsigned mutant_launch_count;
 struct mutant_launch {LPTHREAD_START_ROUTINE start;void *arg;};
@@ -616,7 +632,7 @@ static void mutant_worker_finish(ULONG_PTR role)
 static DWORD WINAPI mutant_worker_entry(void *arg)
 {
     struct mutant_launch *launch=arg;DWORD result=launch->start(launch->arg);
-    if(!result)mutant_worker_finish((ULONG_PTR)launch->arg);return result;
+    if(!result) {luid_checks((unsigned)(ULONG_PTR)launch->arg+1);mutant_worker_finish((ULONG_PTR)launch->arg);}return result;
 }
 static HANDLE WINAPI mutant_create_thread(LPSECURITY_ATTRIBUTES attr,SIZE_T stack,LPTHREAD_START_ROUTINE start,LPVOID arg,DWORD flags,LPDWORD tid)
 {
@@ -747,6 +763,9 @@ static DWORD WINAPI class_wait(HANDLE event,DWORD timeout)
 static void WINAPI class_exit(UINT code)
 {
     if(!code) {
+        for(unsigned i=0;i<48;++i)for(unsigned j=0;j<i;++j)
+            if(allocated_luids[i/16][i%16].LowPart==allocated_luids[j/16][j%16].LowPart &&
+               allocated_luids[i/16][i%16].HighPart==allocated_luids[j/16][j%16].HighPart)fail(379);
 #ifdef WGUI_TLS_PROOF
         tls_cleanup();
 #endif
@@ -784,5 +803,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();desktop_checks();mutant_init();registry_value_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

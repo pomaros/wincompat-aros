@@ -1,0 +1,66 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native boot-wide64 LUID provider on two CPUs and genuine Windows ARM64/Wine; no visible-window acceptance",
+  "wine_backend_commit": "3b26e148d9830233a337ae3f67932d9482205580",
+  "patch_count": 62,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "integrated_core_commit": "64fd7804ff5e47efa9d278643870a6b4c03cf61e",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "utility_vector": 67,
+  "host": {
+    "receipt": "artifacts/w-gui-luid-host/result.json",
+    "sha256": "9edaf4806249098e9d1c05c3b7b5447fef50950315a09eec386b3e9d86429ea7"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-luid-final-pe/result.json",
+    "sha256": "31313e1b101095dcd877a12ad72d8200c6165cd39a41ca2ea020758430ced560"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-luid-host/replay.json",
+    "sha256": "ab46521f2ce2c8040d9282e35c9bf4b3f083514be18e1d82f957217089ff6f19"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-luid-runtime/result.json",
+    "sha256": "23467c2ee5765c25bc23d5ef92d8064b926553c179631daf708e4108fff45e5a"
+  },
+  "native_verdict": {
+    "receipt": "artifacts/w-gui-luid-runtime/runtime/verdict.json",
+    "sha256": "8150f33fa9d6a356d4ff1b71305d1d482304972e53df0cc7c41ece5b3258b5ff"
+  },
+  "sdk_build": {
+    "receipt": "artifacts/w-gui-unique-id-build/distribution-build.json",
+    "sha256": "aa016beee560c5410e535396bcfb064d918bd21784ffc70a88d7f72de60460cb"
+  },
+  "package": {
+    "receipt": "artifacts/w-gui-unique-id-distribution/result.json",
+    "sha256": "a6d4311133b23b816ff5bd4c58e1d84b2cee8ca33ed0475c8aa656b9f0498906"
+  },
+  "counter_boundary": {
+    "receipt": "artifacts/w-gui-unique-id-build/counter-boundary.json",
+    "sha256": "c88bda2182afccf970820005b2a2c0caadbd37d84dd6f20b1668b957983abab3"
+  },
+  "core_integration": {
+    "receipt": "artifacts/w-gui-unique-id-build/core-integration.json",
+    "sha256": "7a255091b375c941c81f79a9aa8a5c23eb55e5bec9ad4aae9861a820f59d1ff3"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-luid-debug/luid-boundary.json",
+    "sha256": "e41a9097e75e03b56916e9ba46a338ea882855b6a7e14edeff239d2c13bcd05d"
+  },
+  "replay_tree": "a306166ba5563b8f694ea108ba7da11fcc5965f0",
+  "checks": [
+    "Actual core counter helper HOST boundaries verify first value0x100000000,64-bit carry and sticky exhaustion without wrap/reuse",
+    "Fresh coherent SMP SDK and isolated distribution built from frozen public-source candidate d0110a1e1f; public integration adds only README and corrected AROS license comments, verified byte-for-byte apart from those comments",
+    "Native two tasks independently open utility51, pin to distinct CPUs, each allocate4096 identifiers, join and verify sorted/disjoint sequences plus a later main-thread allocation",
+    "Genuine Windows main and two workers allocate48 identifiers, check pairwise uniqueness/per-thread monotonicity, plus unaligned delivery and null-pointer refusal through actual NtAllocateLocallyUniqueId",
+    "Complete W-CON and prior GUI prerequisites pass under new coherent QEMU cohort; caller masks, native threads, library references, domains and requests drain",
+    "Independent actual GUI capture receives LUID4294975490 and advances to NtCreateKey options3 at video GUID branch, which returns NOT_SUPPORTED"
+  ],
+  "limits": [
+    "Native SMP tasks and Windows threads exercised; two independent interactive applications remain unqualified",
+    "Public main differs from qualified SDK commit only in README and license comments; SDK identity remains d0110a1e1f",
+    "New GUI integration requires utility51; older accepted core58162/SDK/image are preserved, and product CORE.lock pins are unchanged",
+    "Registry symbolic links pending; no visible window/editor/two-instance/x64 acceptance"
+  ]
+}
