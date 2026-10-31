@@ -18,6 +18,7 @@
 #include "system.h"
 #include "token.h"
 #include "namespace.h"
+#include "image_info.h"
 #include <unistd.h>
 #include <sys/utsname.h>
 APTR KernelBase;
@@ -34,6 +35,7 @@ static struct wine_aros_registry registry;
 static struct wine_aros_system system_info;
 static struct wine_aros_token token;
 static struct wine_aros_namespace object_namespace;
+static struct wine_aros_image_info image_info;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -129,6 +131,7 @@ int main(void)
         regions[i].bytes=malloc(regions[i].size);CHECK(regions[i].bytes);
         CHECK(wcon_pe_materialize(&pe[i],regions[i].bytes,regions[i].size,regions[i].base)==WCON_PE_OK);
     }
+    CHECK(wine_aros_image_info_init(&image_info,pe[1].file,pe[1].file_size,EXE));
     CHECK(permissions(&pe[1],pe[1].entry)==5);
     uint64_t dispatcher=symbol(&pe[0],regions[0].bytes,"__wine_syscall_dispatcher",3);
     uint64_t dispatcher_va=UINT64_C(0x400000000)+(__wine_aros_dispatcher-WineBootstrap);
@@ -202,6 +205,10 @@ int main(void)
             } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || (words[1]==0xf && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
+            } else if(words[1]==0x19 && words[2]==9) {
+                wine_aros_image_info_dispatch(&image_info,work.bytes);
+                bug("[WCONPROCESS] process image query status=%lx\n",(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
             } else if(words[1]==0x21 && words[2]==8) {
                 wine_aros_token_dispatch(&token,work.bytes);
