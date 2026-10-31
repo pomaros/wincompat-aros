@@ -3,6 +3,32 @@
 
 # When John is back
 
+## Class window references ready; patch53 QEMU regression accepted
+
+Candidate82ed53a (53 patches) is clean. Class acquire/release now holds metadata
+for native window owners; copied view contains actual id/offset, base atom,
+window-extra bytes and local flag. Retain lookup takes the registered version
+atom, not necessarily the returned base atom. Two HOST refs block destroy with
+ERROR_CLASS_HAS_WINDOWS and preserve atoms/backing/client pointer; manager
+teardown preflights live refs. All HOST/layout/AROS-object tests and53-patch
+replay pass. Coherent API31 QEMU regressions pass and drain every resource:
+docs/desktop/class-window-evidence.json. Class window retention itself is HOST
+qualified; no Windows HWND exists yet and the USER manager remains unlinked.
+
+Next implement desktop-owned roots. Pinned server/winstation.c:desktop_destroy
+frees top/msg HWNDs before desktop shared payload; window.c detaches root windows
+from creator threads. Do not create an unbreakable desktop/window ref cycle.
+The native desktop object should own its root records and invoke their ordered
+cleanup before its own shared invalidation; roots borrow desktop identity after
+detaching. Child windows must hold a desktop/thread user appropriately. Class
+refs must drain before classes_destroy, including failure teardown. USER revoke
+must precede payload/class release, and shared poison must prevent guest resume.
+Use the source-audited sequence in docs/desktop/WIN32U-PORT.md for request144.
+
+No new debugger failure or blocker. Native session51170 and replay79377 are
+terminal success; replay worktree and disposable workload/runtime disks removed.
+Validated PE/DLL/OS cohorts remain intact. No M1, GPU, core or product-pin change.
+
 ## USER handle mechanism ready for window integration
 
 Wine candidate is clean at `af7d26c`,52 patches. New server_user.c/.h owns

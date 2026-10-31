@@ -1,0 +1,34 @@
+{
+  "status": "PASS_COHERENT_AROS_REGRESSION",
+  "scope": "Window-owned class references qualify on HOST; actual existing desktop/class/registry/TLS/DLL/W-CON profile qualifies under AROS/QEMU. No window created.",
+  "wine_backend_commit": "82ed53a1c15e531c1664825c12e1a60fa3f7ca4f",
+  "patch_count": 53,
+  "host": {
+    "receipt": "artifacts/w-gui-class-retain-host/result.json",
+    "sha256": "d82500fff0f2d2f0f3def7e640d4bb1db19269074253d26a4ac3fcb9d17c37a2"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-class-retain-runtime/result.json",
+    "sha256": "709bbbf56139d890dbe34a6f58a1e74099c91ac171b377fbc5cf47ee9eedec37"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-class-retain-host/replay.json",
+    "sha256": "5040f2a388b75cd6c618ec41ba16cd0ce07854e24a644b2d46f55bd1e33972c0"
+  },
+  "tree": "56fa88a6f549acf4c97d9ec00780035f4e14d84c",
+  "checks": [
+    "HOST two retained windows block class removal until both references released",
+    "HOST busy removal preserves shared bytes, atoms and client-pointer ownership",
+    "HOST class manager teardown refuses before any mutation while references remain",
+    "HOST acquisition uses versioned registered atom and returns actual shared locator/base atom/window extras",
+    "Windows PE checks pinned ERROR_CLASS_HAS_WINDOWS encoding",
+    "Native coherent API31 regression passes desktop metadata/default/current/thread lifecycle, class RO bytes, registry65534 bytes, TLS73, Win32u load/unload and W-CON",
+    "Native teardown reports zero desktop bindings, shared slots and domain resources"
+  ],
+  "limits": [
+    "new retained-window reference branch not exercised by an actual Windows window yet",
+    "USER table component remains unlinked; patch53 regression does not qualify USER guest consumption",
+    "no root windows, drawing, message input, interactive editor or x64 acceptance"
+  ],
+  "runtime_images_removed": true
+}

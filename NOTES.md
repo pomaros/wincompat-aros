@@ -3,6 +3,17 @@
 
 # Journal
 
+## Window-owned class metadata and coherent regression
+
+Patch0053 adds retained class references and copied real locators/window-extra
+metadata. HOST tests prove two references block destroy without changing atoms,
+shared bytes or the client pointer; manager teardown refuses before mutation.
+Class acquisition resolves the versioned registered atom, distinct from its
+returned base atom. Windows layouts, AROS compilation and53-patch replay pass.
+Coherent API31 QEMU preserves desktop/class/registry/TLS/DLL/W-CON and zero
+ownership at exit. No actual window exercises the new retention branch yet.
+[Evidence](docs/desktop/class-window-evidence.json).
+
 ## USER identity mechanism prepared for real windows
 
 The52-patch source adds USER ownership/publication in the actual Wine session
