@@ -27,3 +27,7 @@ memcmp
 NtWaitForSingleObject
 NtSetEvent
 NtQueryInformationAtom
+NtCreateMutant
+NtOpenMutant
+NtReleaseMutant
+NtQueryMutant

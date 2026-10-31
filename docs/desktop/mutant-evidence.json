@@ -1,0 +1,52 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native NT mutants, ownership-aware waits and actual Windows two-worker abandonment; no visible-window acceptance",
+  "wine_backend_commit": "549b5c6baed9b4aed64521fbaa8722f70a7f4099",
+  "patch_count": 58,
+  "host": {
+    "receipt": "artifacts/w-gui-mutants-host/result.json",
+    "sha256": "5d0723cab93ef713fe3c0445a2c071a94e696a1d36aee604c1da1e118396ffef"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-mutants-pe/result.json",
+    "sha256": "7101e93544d711dfb8c0c12781a366e398cf088c1dc50743b25026848c27cea1"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-mutants-host/replay.json",
+    "sha256": "926e551bc96daafe228857b8cd3dca5ee519668ee7263a5af383193aa3b24f34"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-mutants-runtime/result.json",
+    "sha256": "8f306f0484d04dbe5f76b891cc095ebd9adf1ece3a39cf089ca66cf0e691c7b7"
+  },
+  "wait_regression": {
+    "receipt": "artifacts/w-gui-mutants-wait-regression/result.json",
+    "sha256": "83d974d0cb9e7590609db90a3a7967263ab20dfe27f0a1f02944f3496924090a"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-mutants-queues-regression/result.json",
+    "sha256": "1a634c5e2dd4a7bfcdc3316b796c20ab4176898d8d3feb2a7dd68109429784a3"
+  },
+  "mutant_request": {
+    "receipt": "artifacts/w-gui-mutant-request-debug/mutant-request.json",
+    "sha256": "9be90a030edc108a9944dc4f0f37790b051dbc249dde629e5e9e6482c44d160b"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-mutants-debug/mutant-boundary.json",
+    "sha256": "fdeb0ca5d012badfcebad9a01da17f67fb3340f51210967dc8a700a8178fd3a5"
+  },
+  "replay_tree": "b6503484a5d0b1add04c57801671efa7014ffc65",
+  "checks": [
+    "Genuine Windows NtCreateMutant/NtOpenMutant/NtReleaseMutant/NtQueryMutant verify Unicode names, informational existing handles, recursion and output preservation",
+    "Two actual Windows workers verify nonowner refusal and abandoned ownership transfer after owner thread exits",
+    "HOST sanitizers deterministically verify retained waits, atomic WaitAll with auto event, duplicate aliases, abandonment and rundown",
+    "Complete W-CON and prior GUI prerequisite regressions pass with zero mutant and domain resources",
+    "Independent debugger observes real display_device_init creation and successful acquisition, followed by NtEnumerateKey service50 with handle0"
+  ],
+  "limits": [
+    "Process-local named objects; no cross-process synchronization or ACL qualification",
+    "No visible window, message delivery, input, fonts or editor acceptance",
+    "NtEnumerateKey is pending implementation; capture stopped before execution, not a returned NT status",
+    "Windows x64 execution remains unqualified"
+  ]
+}

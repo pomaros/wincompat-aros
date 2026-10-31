@@ -38,6 +38,8 @@ static struct wine_aros_server_channels server_channels;
 #ifdef WCON_SERVER_ATOMS
 #include "server_atoms.h"
 #include "atom_query.h"
+#include "mutant.h"
+static struct wine_aros_mutants mutants;
 static struct wine_aros_atom_queries atom_queries;
 static struct wine_aros_atoms server_atoms;
 #ifdef WCON_SERVER_CLASSES
@@ -97,6 +99,16 @@ static struct wine_aros_sections sections;
 static struct wine_aros_views views;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
+#ifdef WCON_SERVER_ATOMS
+static uint32_t acquire_extra_wait(void *unused,uint64_t handle,struct wine_aros_waitable *out)
+{
+    (void)unused;uint32_t status=wine_aros_mutant_wait(&mutants,handle,out);
+#ifdef WCON_SERVER_CLASSES
+    if(status==0xc0000008u)status=wine_aros_queue_wait(&server_queues,handle,out);
+#endif
+    return status;
+}
+#endif
 static int complete_work(struct AROSRestrictedWork *work)
 {
 #ifdef WCON_SERVER_CLASSES
@@ -522,6 +534,7 @@ static void service_children(void)
                 wine_aros_registry_cancel(&registry,t->channel);
 #ifdef WCON_SERVER_ATOMS
                 wine_aros_atom_queries_cancel(&atom_queries,t->channel);
+                wine_aros_mutants_abandon(&mutants,t->channel);
 #endif
 #ifdef WCON_SERVER_CLASSES
                 CHECK(wine_aros_queues_forget(&server_queues,t->channel));
@@ -678,9 +691,14 @@ int main(void)
     CHECK(!read_file(NULL,nls_file,0,nls_bytes,(size_t)nls_size,&nls_read) && nls_read==nls_size);
     close_file(NULL,nls_file);CHECK(wine_aros_atoms_init(&server_atoms,nls_bytes,(size_t)nls_size));free(nls_bytes);
     CHECK(wine_aros_atom_queries_init(&atom_queries,&server_atoms));
+    const char *object_dirs[]={"\\Sessions","\\Sessions\\0","\\Sessions\\0\\BaseNamedObjects"};
+    for(unsigned i=0;i<sizeof(object_dirs)/sizeof(object_dirs[0]);++i)
+        CHECK(wine_aros_namespace_directory(&object_namespace,object_dirs[i],0xf000f));
+    CHECK(wine_aros_mutants_init(&mutants,&threads,&object_namespace,&server_atoms));
+    waits.extra_opaque=NULL;waits.extra_acquire=acquire_extra_wait;
 #ifdef WCON_SERVER_CLASSES
-    const char *station_dirs[]={"\\Sessions","\\Sessions\\0","\\Sessions\\0\\Windows",WINE_AROS_WINSTATIONS_DIRECTORY};
-    for(unsigned i=0;i<4;++i)CHECK(wine_aros_namespace_directory(&object_namespace,station_dirs[i],0xf000f));
+    const char *station_dirs[]={"\\Sessions\\0\\Windows",WINE_AROS_WINSTATIONS_DIRECTORY};
+    for(unsigned i=0;i<sizeof(station_dirs)/sizeof(station_dirs[0]);++i)CHECK(wine_aros_namespace_directory(&object_namespace,station_dirs[i],0xf000f));
     CHECK(wine_aros_winstations_init(&server_winstations,&object_namespace,&server_atoms));
     CHECK(wine_aros_shared_init(&shared_objects,&shared_session_backing,write_session_backing,WINE_AROS_SESSION_INITIAL_SIZE));
     CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_objects));
@@ -688,7 +706,7 @@ int main(void)
     CHECK(wine_aros_users_init(&server_users,&shared_objects));
     CHECK(wine_aros_desktops_roots(&server_desktops,&server_users,&server_classes));
     CHECK(wine_aros_queues_init(&server_queues,&server_desktops,NULL,wait_clock));
-    waits.extra_opaque=&server_queues;waits.extra_acquire=wine_aros_queue_wait;
+
 #endif
 #endif
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
@@ -770,7 +788,9 @@ int main(void)
             if(!view_chunk && !tls_chunk && !registry_chunk)CHECK(++nt_count);
             if(!view_chunk && !tls_chunk && !registry_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
 #ifdef WCON_SERVER_ATOMS
-            if(words[1]==0xbf && (words[2]==23 || words[2]==24)) {
+            if((words[1]==0x20 && words[2]==25) || (words[1]==0xc5 && words[2]==26)) {
+                wine_aros_mutants_dispatch(&mutants,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==0xbf && (words[2]==23 || words[2]==24)) {
                 CHECK(wine_aros_thread_by_channel(&threads,work.channel));
                 wine_aros_atom_query_dispatch(&atom_queries,work.channel,work.bytes);CHECK(complete_work(&work));
             } else
@@ -839,12 +859,16 @@ int main(void)
                 CHECK(complete_work(&work));
             } else if(words[1]==0x17 && words[2]==22) {
                 wine_aros_registry_fetch(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
-            } else if(words[2]==6 && (words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37)) {
+            } else if(words[2]==6 && (words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37 || words[1]==0x7e || words[1]==0xb4)) {
                 struct wine_aros_name name={0};
                 uint64_t status=wine_aros_name_push(&names,work.channel,work.bytes,&name);
                 if(!status) {
                     if(words[1]==0x58 || words[1]==0x37)
                         wine_aros_namespace_dispatch(&object_namespace,&name,work.bytes);
+#ifdef WCON_SERVER_ATOMS
+                    else if(words[1]==0x7e || words[1]==0xb4)
+                        wine_aros_mutants_named(&mutants,work.channel,&name,work.bytes);
+#endif
                     else wine_aros_registry_dispatch_channel(&registry,work.channel,&name,work.bytes);
                     free(name.bytes);
                 } else { memset(work.bytes,0,256);memcpy(work.bytes,&status,8); }
@@ -897,6 +921,9 @@ int main(void)
     bug("[WCONSHARED] live=0 slots=0 PASS\n");
     bug("[WCONCLASS] live=0 poisoned=0 PASS\n");
 #endif
+    CHECK(wine_aros_mutants_destroy(&mutants));
+    CHECK(!mutants.head && !mutants.live && !mutants.name_bytes);
+    bug("[WCONMUTANT] live=0 names=0 PASS\n");
     CHECK(!atom_queries.count && !atom_queries.head);
     wine_aros_atom_queries_destroy(&atom_queries);
     bug("[WCONATOM] pending=0 PASS\n");

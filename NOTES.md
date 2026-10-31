@@ -3,6 +3,19 @@
 
 # Journal
 
+## Native mutants qualified; display initialization reaches key enumeration
+
+Patch0058 provides typed native mutex ownership, Unicode names, recursive waits,
+nonowner refusal and abandonment on thread retirement. HOST sanitizers, Windows
+layout/AROS compilation,58-patch replay and base wait/queue regressions pass.
+Actual Windows workers under coherent QEMU verify one thread exiting while
+holding a mutex and its peer receiving abandoned ownership, then releasing it.
+W-CON and prior regressions pass with zero retained mutant/domain resources.
+Independent debugger captures the actual display_device_init name, successful
+creation and acquisition. The next genuine GUI boundary is NtEnumerateKey0x32,
+handle0/index0/class1; it is stopped before the unimplemented call returns.
+No visible window, cross-process mutex or x64 execution is claimed.
+
 ## NT atom query qualified; display metadata permission denial diagnosed
 
 Patch0057 adds real AtomBasicInformation via immutable224-byte copied fragments.

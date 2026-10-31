@@ -76,9 +76,10 @@ then consumes a real [queue locator](queue-evidence.json). The
 [property lookup](properties-evidence.json) for __wine_display_device_guid
 returns the ordinary absent value. [NT atom queries](atom-query-evidence.json) now return their real errors/data.
 The display manager's Enum creation denial is corrected by explicit private
-registry grants; the next actual NT boundary is NtCreateMutant0x7e. Named
-mutants, visible windows, message delivery and input/rendering require separate
-integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+registry grants. [Native mutants](mutant-evidence.json) supply the actual display
+initialization mutex and its acquisition. The next observed NT boundary is
+NtEnumerateKey0x32 with handle0. Key enumeration, visible windows, message
+delivery and input/rendering require separate integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

@@ -578,3 +578,12 @@ private registry grants allow Wine to populate display metadata under
 CurrentControlSet, CurrentControlSet/Control and Hardware/DeviceMap, without
 staging device values. [Evidence](desktop/atom-query-evidence.json) records
 both the independent assertion diagnosis and subsequent named-mutant boundary.
+
+
+The mutant profile links the typed ownership manager and ownership-aware wait
+capabilities. Actual Windows workers test abandoned-owner handoff after thread
+exit; HOST fixtures additionally exercise atomic WaitAll and retained aliases.
+Retirement abandons owned mutants before thread removal. The final gate requires
+WCONMUTANT live0/names0 before namespace/thread destruction. Preserve the base
+wait/queue regression gates. [Evidence](desktop/mutant-evidence.json) includes
+real display-mutex arguments and the subsequent key-enumeration boundary.

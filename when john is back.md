@@ -3,6 +3,29 @@
 
 # When John is back
 
+## Mutants qualified; next implement native registry key enumeration
+
+Wine candidate549b5c6 is clean,58 patches. HOST sanitizers/layout/AROS compilation,
+full replay, base wait/queue regressions and coherent QEMU pass; receipts are
+indexed and hashed in docs/desktop/mutant-evidence.json. Native Windows workers
+exercise nonowner refusal and abandoned ownership after owner exit. Full W-CON
+and previous GUI prerequisites pass; WCONMUTANT live0/names0 and domains drain.
+
+The actual GUI creates and acquires display_device_init successfully. Captures:
+artifacts/w-gui-mutant-request-debug/mutant-request.json and
+artifacts/w-gui-after-mutants-debug/mutant-boundary.json. The next real call is
+NtEnumerateKey0x32, args [0,0,1,4295213936,4096,4295213932,0,0]. No status returned:
+the debugger stops before the unimplemented request. Implement faithful invalid-
+handle behavior plus real owned-key enumeration, not fabricated device entries.
+Inspect pinned unix/registry.c/tests and native registry.c before choosing key
+metadata/name/timestamp semantics. Preserve immutable copied reply boundaries.
+
+Reproduce with artifacts/w-gui-mutants-pe/debug-command.json; successful console
+qualification uses artifacts/w-gui-mutants-pe/runtime-command.json. Accepted
+core58162b6/API31, SDK, image and frontend Win32u DLL remain unchanged. GUI debug
+runs are exploratory FAIL by design, distinct from accepted native regressions.
+No visible window/editor/two-instance/x64 execution yet. Full goal stays active.
+
 ## NT atom query accepted; next real service is the display initialization mutant
 
 Candidate317b632 (57 patches) is clean. HOST/layout/native compile,57-patch

@@ -10,15 +10,18 @@
 #include <wine/unixlib.h>
 #include <pthread.h>
 static DWORD WINAPI class_wait(HANDLE,DWORD);
+static HANDLE WINAPI mutant_create_thread(LPSECURITY_ATTRIBUTES,SIZE_T,LPTHREAD_START_ROUTINE,LPVOID,DWORD,LPDWORD);
 static void WINAPI class_exit(UINT);
 #ifdef WGUI_TLS_PROOF
 static BOOL WINAPI tls_start_event(HANDLE);
 #define SetEvent tls_start_event
 #endif
+#define CreateThread mutant_create_thread
 #define ExitProcess class_exit
 #define WaitForSingleObject class_wait
 #define mainCRTStartup wcon_mainCRTStartup
 #include "../w-con/console.c"
+#undef CreateThread
 #undef mainCRTStartup
 #undef WaitForSingleObject
 #undef ExitProcess
@@ -495,6 +498,60 @@ static void system_basic_checks(void)
     if(!count || count!=info.NumberOfProcessors || count!=NtCurrentTeb()->Peb->NumberOfProcessors)fail(200);
     if(NtQuerySystemInformation(SystemBasicInformation,NULL,64,&required)!=STATUS_ACCESS_VIOLATION)fail(201);
 }
+static HANDLE shared_mutant,mutant_owned,mutant_attempt,mutant_pause;
+static unsigned mutant_launch_count;
+struct mutant_launch {LPTHREAD_START_ROUTINE start;void *arg;};
+static struct mutant_launch mutant_launches[2];
+static void mutant_worker_finish(ULONG_PTR role)
+{
+    LARGE_INTEGER timeout;timeout.QuadPart=-100000000;
+    if(!role) {
+        if(NtWaitForSingleObject(shared_mutant,FALSE,&timeout) || !SetEvent(mutant_owned) ||
+           NtWaitForSingleObject(mutant_attempt,FALSE,&timeout))fail(322);
+        timeout.QuadPart=-1000000;
+        if(NtWaitForSingleObject(mutant_pause,FALSE,&timeout)!=STATUS_TIMEOUT)fail(323);
+        /* Actual thread retirement must abandon this owned mutant. */
+    } else {
+        if(NtWaitForSingleObject(mutant_owned,FALSE,&timeout))fail(324);
+        LONG previous=99;
+        if(NtReleaseMutant(shared_mutant,&previous)!=STATUS_MUTANT_NOT_OWNED || previous!=0 || !SetEvent(mutant_attempt))fail(325);
+        if(NtWaitForSingleObject(shared_mutant,FALSE,&timeout)!=STATUS_ABANDONED_WAIT_0)fail(326);
+        MUTANT_BASIC_INFORMATION info;ULONG size=0;
+        if(NtQueryMutant(shared_mutant,MutantBasicInformation,&info,sizeof(info),&size) || size!=sizeof(info) ||
+           info.CurrentCount || !info.OwnedByCaller || info.AbandonedState || NtReleaseMutant(shared_mutant,NULL))fail(327);
+    }
+}
+static DWORD WINAPI mutant_worker_entry(void *arg)
+{
+    struct mutant_launch *launch=arg;DWORD result=launch->start(launch->arg);
+    if(!result)mutant_worker_finish((ULONG_PTR)launch->arg);return result;
+}
+static HANDLE WINAPI mutant_create_thread(LPSECURITY_ATTRIBUTES attr,SIZE_T stack,LPTHREAD_START_ROUTINE start,LPVOID arg,DWORD flags,LPDWORD tid)
+{
+    unsigned i=mutant_launch_count++;if(i>=2)fail(328);
+    mutant_launches[i].start=start;mutant_launches[i].arg=arg;
+    return CreateThread(attr,stack,mutant_worker_entry,&mutant_launches[i],flags,tid);
+}
+static void mutant_init(void)
+{
+    WCHAR text[]=L"\\Sessions\\0\\BaseNamedObjects\\WineFixtureÉ",alias[]=L"\\Sessions\\0\\BaseNamedObjects\\winefixtureé";
+    UNICODE_STRING name={sizeof(text)-2,sizeof(text),text};OBJECT_ATTRIBUTES attr={sizeof(attr),0,&name,OBJ_CASE_INSENSITIVE|OBJ_OPENIF,0,0};
+    HANDLE first=0,second=0,third=0;MUTANT_BASIC_INFORMATION info;ULONG size=0;LONG previous=99;LARGE_INTEGER poll;poll.QuadPart=0;
+    if(NtCreateMutant(&first,MUTANT_ALL_ACCESS,&attr,TRUE) || !first || NtWaitForSingleObject(first,FALSE,&poll) ||
+       NtQueryMutant(first,MutantBasicInformation,&info,sizeof(info),&size) || info.CurrentCount!=-1 || !info.OwnedByCaller || size!=sizeof(info))fail(329);
+    if(NtReleaseMutant(first,&previous) || previous!=-1 || NtReleaseMutant(first,&previous) || previous)fail(330);
+    name.Buffer=alias;
+    if(NtCreateMutant(&second,MUTANT_ALL_ACCESS,&attr,TRUE)!=STATUS_OBJECT_NAME_EXISTS || !second || second==first ||
+       NtQueryMutant(second,MutantBasicInformation,&info,sizeof(info),NULL) || info.CurrentCount!=1 || info.OwnedByCaller)fail(331);
+    attr.Attributes=OBJ_CASE_INSENSITIVE;
+    if(NtOpenMutant(&third,SYNCHRONIZE|MUTANT_QUERY_STATE,&attr) || !third || NtWaitForSingleObject(third,FALSE,&poll) || NtReleaseMutant(third,NULL))fail(332);
+    size=0xdeadbeef;
+    if(NtQueryMutant(first,MutantBasicInformation,&info,7,&size)!=STATUS_INFO_LENGTH_MISMATCH || size!=0xdeadbeef ||
+       NtClose(first) || NtClose(second) || NtClose(third))fail(333);
+    if(NtCreateMutant(&shared_mutant,MUTANT_ALL_ACCESS,NULL,FALSE))fail(334);
+    mutant_owned=CreateEventW(NULL,TRUE,FALSE,NULL);mutant_attempt=CreateEventW(NULL,TRUE,FALSE,NULL);mutant_pause=CreateEventW(NULL,TRUE,FALSE,NULL);
+    if(!mutant_owned || !mutant_attempt || !mutant_pause)fail(335);
+}
 static void atom_query_checks(void)
 {
     WCHAR profile_path[]=L"\\Registry\\Machine\\System\\CurrentControlSet\\WineGuiProfile";
@@ -601,6 +658,7 @@ static void WINAPI class_exit(UINT code)
 #ifdef WGUI_TLS_PROOF
         tls_cleanup();
 #endif
+        if(mutant_launch_count!=2 || NtClose(shared_mutant) || !CloseHandle(mutant_owned) || !CloseHandle(mutant_attempt) || !CloseHandle(mutant_pause))fail(336);
         if(readers!=2 || pthread_rwlock_wrlock(&rwlock))fail(170);
         if(pthread_rwlock_tryrdlock(&rwlock)!=16 || pthread_rwlock_destroy(&rwlock)!=16)fail(171);
         if(pthread_rwlock_unlock(&rwlock) || pthread_rwlock_destroy(&rwlock))fail(172);
@@ -634,5 +692,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();desktop_checks();registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();mutant_init();registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }
