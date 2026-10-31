@@ -19,7 +19,7 @@ recorded receipt text retain their original names and identities.
 | W-SVC | Trusted AROS service path | W-AUD | Two native client tasks, actual coordinator and worker, exact replies, cancellation before/during work, stale-token refusal, continued heartbeat and drained/joined teardown in a supervised VM | PASS — 200 replies, four cancellations, four distinct tasks, parent-observed exit 0; [acceptance](w2/GOAL-ACCEPTANCE.md) |
 | W-BUF | Owned buffer access boundary | W-SVC | Actual generic copy/admission code validates domain ownership, bounds, permissions and lifetime; valid copies and deterministic rejection/no-late-write cases pass sanitized HOST and real-MMU QEMU checks | PASS — nine HOST and seven real-MMU negative controls; [evidence](buffers/README.md) |
 | W-ISO | Isolated execution and service bridge proof | W-BUF | Two processes map different bytes at the same VA; isolation, invalid-pointer rejection, callback/reentry, cleanup and native-process coexistence pass in generic AArch64 runtime | PASS — [coherent two-CPU AROS evidence](isolation/coherent-smp-evidence.json), [acceptance](isolation/ACCEPTANCE.md), [P0–P8 audit](isolation/EXPERIMENT-AUDIT.md); 33 semantic controls, no Wine execution |
-| W-MEM | Memory, faults and thread substrate | W-ISO | Reserve/commit/decommit, private/shared mappings, guards, resumable faults, TLS/x18, thread contexts, waits and teardown pass with negative controls and SMP coverage | IN PROGRESS — [implementation and acceptance](memory/README.md); reservation/commit/decommit components pass sanitized HOST tests; space/channel split and alternate fault stacks/private TLS pass coherent two-CPU AROS regression; two domains/four migrating threads and close/orphan cleanup pass coherent AROS; dynamic domain/context/table allocation passes [coherent v19 AROS](memory/tables-runtime-evidence.json); explicit stack sizing and task-list churn pass [coherent v20 AROS](memory/stacks-runtime-evidence.json) after an unexplained firmware timeout; private executable publication and multi-page images pass [coherent v22 AROS](memory/publication-runtime-evidence.json); dynamic continuation identities and shared executable views pass [coherent v24 AROS](memory/shared-code-runtime-evidence.json); reserved-page repair, wait/wake and counted suspension pass [coherent v27 AROS](memory/suspend-runtime-evidence.json); [timed waits, waiter retirement and full wait contexts](memory/timeout-runtime-evidence.json) pass coherent API28 AROS; private/shared regions and fault repair pass one coherent v16 run; historical intermittent firmware/task-list issues and final W-MEM acceptance remain open; the [expanded combined/context/code-revisit probe](memory/combined-runtime-evidence.json) passes coherent API28 after debugger-guided test corrections; final requirement/configuration review and cleanup remain |
+| W-MEM | Memory, faults and thread substrate | W-ISO | Reserve/commit/decommit, private/shared mappings, guards, resumable faults, TLS/x18, thread contexts, waits and teardown pass with negative controls and SMP coverage | DONE — [final coherent API28 runtime](memory/final-runtime-evidence.json), [requirement audit](memory/ACCEPTANCE-AUDIT.md) and [W-CON contract](memory/W-CON-CONTRACT.md); two domains/four threads, complete context checks, executable rewrite/revisit and zero-resource close under held work; QEMU only, no Wine PE |
 | W-CON | Minimal ARM64 Wine console | W-MEM | Pinned build loads an ARM64 PE, writes/reads a file, runs and joins two threads, returns checked output/exit status; Wine server exits without leaks | TODO |
 | W-GUI | ARM64 desktop integration | W-CON | Native window, input/focus, resize, clipboard and clean close pass; targeted Wine tests have a recorded result inventory | TODO |
 | W-CPU | x64 CPU translation | W-CON and translator audit | Select and port translator; x64 PE exceptions, atomics, SIMD, JIT invalidation, callbacks and multithreaded execution pass | TODO |
@@ -53,16 +53,17 @@ W-ISO retains its full acceptance, including restricted service admission,
 callback/reentry, native coexistence and SMP teardown.
 
 The [W-MEM requirement audit](memory/ACCEPTANCE-AUDIT.md) distinguishes
-qualified requirements, compiled assertions and missing final proof.
+the final coherent runtime, negative controls and explicit scope boundaries.
 
-## Next work package: W-MEM
+## Qualified work package: W-MEM
 
-W-ISO qualifies the bounded restricted execution and service experiment on a
-coherent two-CPU QEMU distribution. Extend that substrate into the general
-memory/fault/thread contracts needed by Wine: reserve/commit/decommit, views,
-guards, alternate fault stacks, TLS/context operations and synchronization.
-Keep its broader acceptance separate from W-ISO's fixed resident mappings.
-No Wine PE has run; W-CON remains downstream of that work.
+W-MEM extends W-ISO with managed memory, alternate fault stacks, threads,
+full context preservation and synchronization. The final coherent two-CPU
+regression passes with source-bound SDK/image and test-only probe identities.
+See the completion audit and final receipt above.
+
+W-CON is next: implement the minimal Wine ARM64 backend against this contract
+and qualify a real PE with file I/O and two threads. No Wine PE has run.
 
 ## Early parallel assessments (no extra agents required)
 
@@ -77,8 +78,9 @@ No Wine PE has run; W-CON remains downstream of that work.
 
 ## Upstream review opportunities
 
-The [W-MEM review classification](memory/UPSTREAM-REVIEW.md) records a preliminary
-source-group disposition; qualification and submission review remain open. The
+The [W-MEM review classification](memory/UPSTREAM-REVIEW.md) records the
+source-group and changed-hunk/configuration review. W-MEM QEMU qualification
+is complete; any upstream submission still needs separate review and approval. The
 [W-CON consumer contract](memory/W-CON-CONTRACT.md) records the API boundary and
 unsupported Windows semantics.
 

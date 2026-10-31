@@ -45,3 +45,55 @@ source provenance or platform dependencies have already been audited.
 No upstream action is authorized by this classification. Obtain John's explicit
 instruction for a concrete submission after review; the port can continue
 against PomAROS regardless of the maintainer's response.
+
+## Changed-hunk and configuration review
+
+The reviewed range is the qualified W-ISO baseline through the API28 combined
+probe. Production input identity is recorded in combined-runtime-evidence.json;
+the later suspension probe changes only guest assertions. These findings classify
+candidate changes; they do not claim builds of every upstream configuration.
+
+- `rom/kernel/mapping` remains allocation-free and architecture-neutral. Exact
+  reservation preflights overlap before insertion; decommit refuses live pins
+  and returns physical ownership only after the remove callback acknowledges it.
+  Anonymous eager RW commit avoids depending on a prior user write fault.
+  Buffer registry storage is caller-owned and generations refuse exhaustion;
+  service requester identity is separate from the domain's buffer principal.
+  These are source/API changes, so consumers must move together.
+- `arch/aarch64-all/kernel/mapping` contains no Apple register or device access.
+  Executable admission requires a readonly user leaf with UXN clear. Privileged
+  alias remapping rejects EL0 aliases and keeps physical identity validation.
+  Root preflight uses the same descriptor walk as cloning and counts repeated
+  source subtrees separately. Snapshot locking and backing retention remain
+  caller obligations, not properties supplied by this helper alone.
+- The native scheduler additions are guarded by `CORE_SCHEDULER_PARK`; its only
+  definition is the existing AArch64 restricted adapter. Without that macro the
+  extra selection/park path is absent. The adapter has explicit SMP and UP list
+  operations. Task lock precedes list locks; incoming selection releases the
+  ready-list lock before parking. No domain coordinator is acquired by the
+  scheduler hook. Only the SMP QEMU configuration is qualified by this cohort.
+- `rom/task` uses a common Disable/spinlock/Enable critical section, with the
+  spinlock conditional on SMP. `TASKRES_ENABLE` is defined by task_intern.h.
+  Allocation/free happens outside the list lock; removal marks entries while
+  readers hold list leases. Initialization now initializes TaskListSpinLock.
+  This can be reviewed separately from isolated domains. Returned Task pointers
+  are not a newly introduced reference-counted public lifetime guarantee.
+- The legacy `arch/aarch64-apple` changes reviewed here add generic restricted
+  state, allocator-arena membership, alias coordination and dispatch validation.
+  The task execution record reuses reserved space and retains its size assertion.
+  The timer changes add the restricted expiry callback at existing interrupt
+  exits; the VM hook runs after IRQ handling. The hardware timer hook is not a
+  hardware qualification claim and should be excluded from an initial generic
+  upstream series until its owning platform integration is reviewed.
+- `setprotection` couples privileged alias updates to the page-map/coordinator
+  protocol. It cannot be offered independently of backing retention and root
+  registration: partial multi-root failure must retain the page for retry.
+  Restricted code publication similarly needs the rendezvous/cache operations;
+  QEMU validates results and ordering contracts, not physical M1 cache behavior.
+
+The restricted subsystem and its public experimental function table remain a
+PomAROS unit. Separate generic mapping and task-list patches are candidates for
+review, not an automatic proposal to upstream the entire subsystem. No firmware,
+Apple device driver or private repository ancestry was added by this range.
+Non-AArch64, UP, Hosted and hardware timer integration need their own builds and
+review if those configurations are proposed for deployment or upstream delivery.

@@ -103,10 +103,17 @@ accepted only with the expected generation transition; replacement cycles fail
 closed. These rules do not implement arbitrary NT `SetContextThread` or an SEH
 handler changing PC/registers. Such an API needs a separately validated design.
 
-The implementation saves GP/SIMD and system context, including x18. Existing
-wait/suspend guest checks cover selected registers and FP state; they must not
-be cited as an exhaustive all-register/context-transition audit. Full W-MEM
-context acceptance remains a separate requirement.
+The implementation saves GP/SIMD and system context, including x18. Coherent
+guest checks compare complete preserved state across yield, callback/fault
+return and indefinite/finite waits. The asynchronous suspension probe compares
+all thirty stable GP registers, both lanes of every SIMD register, FP/NZCV,
+TLS and SP after acknowledged parking and CPU migration. Its loop-written x10
+is checked for the expected exit value instead of an invariant intermediate
+value. See [context evidence](suspend-context-runtime-evidence.json).
+[Final native-return checks](final-runtime-evidence.json) separately verify
+x19–x29, low d8–d15, FPCR, native x18/TPIDR and SP across three normal calls
+and one cancellation. Caller-clobbered registers need not retain their values
+across the native function call.
 
 ## Waiting, suspension and cancellation
 

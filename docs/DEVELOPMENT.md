@@ -270,3 +270,19 @@ Private and shared executable clients return to CPU1 after rewriting and
 executing on CPU0. That fourth request changes affinity without publishing again,
 so the original execution CPU must observe the rewritten result. The qualified
 older publication phase alone does not assert this revisit.
+
+For the strengthened asynchronous-suspension probe add `--suspend-context-proof`
+after `--context-proof`. Before publishing readiness, the reader snapshots all
+GP, both lanes of every SIMD register, FP/NZCV/TLS and SP. Its no-SVC loop only
+loads x10; the exit value must be one, while the other thirty GP registers must
+match their snapshots after controller suspension and CPU migration. The writer
+publishes the exit flag while the reader is acknowledged PARKED. Qualification
+requires the dedicated marker as well as the full existing runtime gates.
+
+Add `--native-context-proof` to that workload for the native caller ABI probe.
+An assembly wrapper outside the copied restricted images checks x19–x29, the
+preserved low halves of d8–d15, native x18/TPIDR_EL0, FPCR and SP after four
+run_domain calls: three normal returns and one controller cancellation. The
+wrapper restores its own caller state and returns failure on a mismatch. This
+is distinct from the complete restricted GP/SIMD snapshot and makes no promise
+about registers that the native C ABI permits a callee to clobber.

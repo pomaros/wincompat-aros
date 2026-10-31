@@ -3,16 +3,24 @@
 
 # W-MEM: memory, faults and threads
 
-W-MEM is active. Its prerequisite is the qualified W-ISO SDK/image, retained
-unchanged. Completion requires the entire integrated scenario below; component
-tests and partial VM demonstrations are intermediate evidence only.
+The complete two-domain/four-thread scenario passes coherent AROS on two QEMU
+CPUs, with zero residual resources. The later asynchronous-suspension probe
+also passes the full regression. The final native-return probe passes too; W-MEM is qualified for its QEMU
+scope. Wine PE and games belong to later milestones.
+
+The authoritative receipt is [final W-MEM qualification](final-runtime-evidence.json).
+Earlier qualified evidence includes [combined execution](combined-runtime-evidence.json)
+and [asynchronous context preservation](suspend-context-runtime-evidence.json).
+Production inputs remain the API28 SDK/image; test-only probe overrides verify
+identical production trees. Earlier component/compile receipts below retain
+their original narrower scope and are not the current milestone status.
 
 The [W-CON consumer contract](W-CON-CONTRACT.md) describes the native table,
 scalar service boundary, ownership and unsupported Windows semantics.
 The [review classification](UPSTREAM-REVIEW.md) separates generic candidates,
 experimental PomAROS facilities and private integration without submitting them.
 
-The [requirement audit](ACCEPTANCE-AUDIT.md) records remaining acceptance work;
+The [requirement audit](ACCEPTANCE-AUDIT.md) records the requirement-by-requirement completion audit;
 [current-source control evidence](final-controls-evidence.json) binds refreshed
 HOST and freestanding regressions independently of coherent AROS results.
 
@@ -25,11 +33,10 @@ second POSIX memory subsystem. The AArch64 mapping helpers supply descriptor
 operations; the production coordinator owns locking, allocation, publication,
 CPU acknowledgements and reclamation.
 
-W-ISO's `Restricted` record combines one owner/context, a root, three pages,
+The former W-ISO `Restricted` record combined one owner/context, a root, three pages,
 callback/fault frames and a service. `AROSRestrictedService` embeds its own domain,
-single creator and one-page arena. Those assumptions prevent multiple execution
-threads from sharing a separately owned address space. Separating domain,
-thread and mapping lifetimes is the central integration change.
+single creator and one-page arena. W-MEM separates these lifetimes: managed domains own address spaces, while
+execution contexts own stacks, TLS, register state and service channels.
 
 Generic OS work belongs in aros-core. Compatibility-specific adapters and
 qualification tools belong here; Wine-specific integration remains wine-aros.

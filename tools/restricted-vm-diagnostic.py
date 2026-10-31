@@ -64,7 +64,13 @@ def main():
     p.add_argument('--callback-proof', action='store_true', help='require worker callback and reentry results')
     p.add_argument('--service-proof', action='store_true', help='require native worker and owned-buffer results')
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
+    p.add_argument('--suspend-context-proof', action='store_true', help='require complete stable context across asynchronous CPU-bound suspension')
+    p.add_argument('--native-context-proof', action='store_true', help='require native caller ABI preservation on normal and cancelled returns')
     a = p.parse_args()
+    if a.native_context_proof and not a.suspend_context_proof:
+        p.error('--native-context-proof requires --suspend-context-proof')
+    if a.suspend_context_proof and not a.context_proof:
+        p.error('--suspend-context-proof requires --context-proof')
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
@@ -258,6 +264,8 @@ def main():
         result['timeout_proof']=a.timeout_proof
         result['combined_proof']=a.combined_proof
         result['context_proof']=a.context_proof
+        result['suspend_context_proof']=a.suspend_context_proof
+        result['native_context_proof']=a.native_context_proof
         result['shared_code_proof']=a.shared_code_proof
         result['continuation_proof']=a.continuation_proof
         result['dynamic_code_proof']=a.dynamic_code_proof
@@ -282,6 +290,8 @@ def main():
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
             *(['--expect',r'\[ISOVM\] reserved-fault cases=4 read=1 write=1 premature=4 extra_commit=1 re_reserved=1 stale_refused=2 retained_pages=0 PASS'] if a.reserved_fault_proof else []),
+            *(['--expect',r'\[ISOVM\] native-return calls=4 normal=3 cancelled=1 gp=11 simd_low=8 fpcr=1 tls=1 stack=1 PASS'] if a.native_context_proof else []),
+            *(['--expect',r'\[ISOVM\] suspend-context stable_gp=30 loop_result=1 simd=32 fp=1 nzcv=1 tls=1 stack=1 migrated=1 PASS'] if a.suspend_context_proof else []),
             *(['--expect',r'\[ISOVM\] context-transitions gp=30 fault_gp=31 simd=32 yields=3072 callbacks=200 faults=2 fp=1 nzcv=1 tls=1 stack=1 PASS',
                '--expect',r'\[ISOVM\] code-revisit private=2 shared=2 original_cpu=1 rewritten_values=4 PASS'] if a.context_proof else []),
             *(['--expect',r'\[ISOVM\] combined domains=2 threads=4 private_values=4 shared_slots=4 repaired=8 premature=8 waits=4 recommit_zero=4 held_workers=4 snapshots=2 no_late_write=4 retained_pages=0 PASS'] if a.combined_proof else []),

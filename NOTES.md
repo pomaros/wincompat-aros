@@ -3,6 +3,22 @@
 
 # Journal
 
+
+## W-MEM final QEMU qualification
+
+Coherent API28 production ab1924adc2e with test-only probeb6cdf4c32eb passes
+all W-MEM and W-ISO runtime gates on two QEMU CPUs. Final supervisor PASS in
+64.3 seconds, no failures, native rc=0 and disposable disk removed.
+[Receipt](docs/memory/final-runtime-evidence.json),
+[requirement audit](docs/memory/ACCEPTANCE-AUDIT.md),
+[consumer contract](docs/memory/W-CON-CONTRACT.md).
+
+The completion audit added full asynchronous suspension context checks and a
+native ABI wrapper for normal/cancelled returns; each passed a full coherent
+regression before integration. Core changes are on the authorized review branch;
+product pins and validated references remain intact. No upstream submission,
+physical M1 run, Wine PE or game execution is claimed.
+
 ## 2026-10-31 — Acceptance audit binds controls and exposes a publication gap
 
 Nine suites reran against frozen API28 sources: 73 semantic negative controls

@@ -3,73 +3,54 @@
 
 # When John is back
 
-## Active goal: W-MEM
+## W-MEM qualified
 
-**Latest qualified and integrated candidate: 1f25e259751.**
-The expanded acceptance runtime `artifacts/w-mem-combined-drain-regression`
-passed PASS_COHERENT_AROS: supervisor PASS, 62.3 seconds, two CPUs, no failures,
-command rc=0 and disposable image removed. Session12127 is terminal success.
-[Evidence](docs/memory/combined-runtime-evidence.json).
-Production source/SDK/image remain ab1924adc2e; the clean test-only probe is
-`../Build/w-mem-combined-drain-probe` at1f25e259751. Production-tree equality is
-verified by the driver. Editable branch `work/w-mem-commit` lives in
-`../Build/w-mem-commit-source`, same commit. Canonical core fast-forwarded;
-authorized publication targets only origin review/memory-domain-substrate.
-No product pins changed; no M1/GPU work; no Wine PE or game has run.
+Canonical aros-core and origin review/memory-domain-substrate are at
+**b6cdf4c32ebd5151ad9100d14fe30a83e11db997**. Final runtime
+`artifacts/w-mem-native-context-regression/result.json` is PASS_COHERENT_AROS:
+two CPUs,64.3 seconds, supervisor PASS/no failures, native rc=0, disposable disk
+removed. Session47443 is terminal success. No QEMU/build remains live.
+[Final evidence](docs/memory/final-runtime-evidence.json) and
+[requirement audit](docs/memory/ACCEPTANCE-AUDIT.md).
 
-The full run passes combined two-domain/four-thread execution, eight repaired
-faults, shared slots, private same-VA values, migrations, recommit-zero, four
-held worker leases, two final snapshots, no late writes and zero resources.
-It also passes full wait/yield/callback/fault context checks, private/shared
-code revisit on CPU1 after rewrite on CPU0, task-list churn and W-ISO regression.
+Production source/SDK/image stay **ab1924adc2e**; final test-only probe
+`../Build/w-mem-native-context-probe` is b6cdf4c32eb. The driver verifies
+production-tree equality and records17,918 inputs. Keep source
+`../Build/w-mem-timeout-source`, SDK `../Build/wincompat-mem-timeout-candidate`
+and image `artifacts/w-mem-timeout-distribution/Resources` immutable.
+Earlier qualified combined, suspension-context, full-wait and W-ISO references
+are retained. Failed acceptance/close-ack worktrees were removed; their commits,
+receipts and debugger captures remain. Product pins are unchanged. The clean integrated editing worktree
+`w-mem-commit-source` and branch `work/w-mem-commit` were removed after
+ancestry and live-consumer checks; the final frozen probe remains.
 
-## Debugger findings
+The full scenario covers two domains/four threads, separate values at the same
+private addresses, shared slots, eight repaired faults, migrations, zero after
+recommit, four cancelled worker leases, unchanged outputs and zero resources.
+Full restricted context preservation includes asynchronous no-SVC suspension.
+A native wrapper additionally checks preserved ABI state after three normal
+returns and one cancellation. Every existing runtime phase passes together.
 
-Two failed test assumptions were corrected without changing production code.
-The first capture showed state(work)=RUNNING immediately after domain close;
-commit684bdaf05e1 waits boundedly for cancellation acknowledgement. Its next
-runtime passed cancellation/snapshots but found two retained pages. The second
-capture showed shared_objects=1, metadata_pages=1, all other ownership counters
-zero. close_shared stops admission but requires retry after views drain when
-the controller remains alive. Commit1f25e259751 explicitly closes that object
-and verifies stale-close refusal. [Diagnostic evidence](docs/memory/combined-close-debug-evidence.json).
-Both debugger sessions35732/48424 and failed runtime44523 are terminal.
+The close test failures were diagnosed independently before correction:
+close_domain needs cancellation acknowledgement; close_shared needs retry once
+views drain. Production code was unchanged by those test corrections.
+[Debugger evidence](docs/memory/combined-close-debug-evidence.json).
 
-## Remaining work before completing the goal
+## Next work
 
-- Reconcile every row of [the acceptance audit](docs/memory/ACCEPTANCE-AUDIT.md)
-  against the final receipt and actual assertions. Some rows retain earlier
-  cohort wording; do not infer completion from this successful run alone.
-- Complete changed-hunk/configuration review and refine
-  [upstream classification](docs/memory/UPSTREAM-REVIEW.md). No upstream submission.
-- Review complete native-return/asynchronous-suspension context evidence at its
-  actual scope. Full guest wait/yield/callback/fault checks do not replace it.
-- Normalize stale phase documentation and roadmap, verify links, commit/push
-  private evidence and verify authorized core review publication.
-- Remove only our superseded clean test worktrees after checking consumers and
-  ancestry. Keep final probe, production source/SDK/image and validated references.
+W-CON is the next roadmap package: use the
+[native consumer contract](docs/memory/W-CON-CONTRACT.md) to implement the
+minimal Wine ARM64 backend and qualify an actual PE, file I/O and two threads.
+No Windows program or game has run. Native APIs do not yet promise arbitrary
+Windows context editing, WoW64 low addresses, file-backed COW or NT alertable
+multi-wait semantics; preserve those explicit boundaries in adapter design.
 
-## Preserved resources
-
-- Production: `../Build/w-mem-timeout-source`,
-  `../Build/wincompat-mem-timeout-candidate`,
-  `artifacts/w-mem-timeout-distribution/Resources`.
-- Final probe: `../Build/w-mem-combined-drain-probe`.
-- Earlier qualified API28 full-wait probe: `../Build/w-mem-full-context-probe`.
-- Superseded failed probes `w-mem-acceptance-probe` and `w-mem-close-ack-probe`
-  were removed after clean-state, ancestry and consumer checks (session58648
-  terminal success). Their commits, captures and receipts remain.
-- Earlier qualified suspend/shared-code/publication/stacks/tables/regions/
-  managed/context/domain/W-ISO cohorts remain intact; see their evidence JSON
-  files under docs/memory and docs/isolation for exact identities.
-
-73 current-source semantic negative controls plus allocation baseline are
-recorded in [the control inventory](docs/memory/final-controls-evidence.json).
-Timer/wait/lifecycle/dispatch/admission controls are additional evidence.
-The independent relocated layout walk is recorded in layout-evidence.json;
-its exploratory outer failure is not a runtime failure or full acceptance.
+[Upstream classification](docs/memory/UPSTREAM-REVIEW.md) separates generic
+mapping/task-list candidates from the experimental PomAROS adapter. It includes
+changed-hunk/configuration review; no upstream submission is authorized or done.
+The previous POSIX refusal does not block our maintained core/library path.
+Physical M1/GPU validation remains John's work; this qualification is QEMU TCG.
 Historical intermittent firmware/task-list stalls are not claimed fixed.
 
-No question currently requires John. Ferail Preferences overlap belongs to his
-other thread. Continue QEMU only, with fresh locked profiles and debugger
-inspection before speculative fixes.
+No question currently requires John. Quota watcher remains the existing
+aros-watch process; its state must be read before a subsequent work stage.
