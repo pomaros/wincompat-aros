@@ -24,11 +24,18 @@
       "sha256": "0b7f2826e17115c259b71b80c58958566ae27eec33689af854c3ad30612affcc",
       "source_commit": "be937ceb325eaffe004db0dff1b1e0e9fbab91ec",
       "result": "COMPILE_PASS_NOT_EXECUTED"
+    },
+    {
+      "path": "artifacts/w-mem-domain-close-host/result.json",
+      "sha256": "775643c6c2b7b31eec6fbecbdf6623ef579a56be0553fb56184e600a0988453f",
+      "source_commit": "01059346192d250afa50b23e1f1e6be06dc4de1f",
+      "result": "HOST_PASS"
     }
   ],
   "controls": {
     "domain_record": 10,
-    "thread_layout": 11
+    "thread_layout": 11,
+    "actual_domain_close": 13
   },
   "limits": [
     "No shared-root execution is implemented yet.",

@@ -5,6 +5,11 @@
 
 ## 2026-10-31 — Domain allocation and per-context storage separated
 
+Follow-up test commit 01059346192 replaces the lifecycle fixture's close helper
+with extracted production `r_close`. Thirteen sanitized controls pass, including
+shared-domain close refusal and retained mapping drain. This strengthens HOST
+ownership evidence without claiming shared-root guest execution.
+
 Candidate 0a4f901730d separates domain allocation records from execution slots,
 retains table callbacks by domain identity and counts common backing once. Its
 HOST checks cover independent pool exhaustion, retained release and shared-page

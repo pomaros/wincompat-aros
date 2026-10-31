@@ -6,14 +6,17 @@
 ## Active goal: W-MEM
 
 **Follow-on component:** clean `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, **be937ceb325**, contains anonymous-memory lot ffac1545b75 and descends
+work/w-mem-commit, **01059346192**, contains production lot be937ceb325 and anonymous-memory lot ffac1545b75 and descends
 from candidate 8c5673b1e49.
 Later lots: **0a4f901730d** separates domain allocation records from execution
 contexts; **be937ceb325** gives every context distinct stack/fault/TLS VAs and a
 private zeroed TLS page (API v11). Clean HOST checks pass ten then eleven controls;
 clean target object compilation passes. See
 [receipts](docs/memory/thread-layout-evidence.json). No coherent v11 SDK exists.
-Session 19868/82669 completed. The wrapper still creates one domain per run;
+Session 19868/82669 completed. Latest test-only commit 01059346192 extracts
+actual `r_close` as well: thirteen HOST controls pass, including refusal to close
+a shared domain or an undrained space. Receipt `artifacts/w-mem-domain-close-host`;
+session 96120 completed. No production change after be937ceb325. The wrapper still creates one domain per run;
 next implement generation-tagged create/attach/close plus per-context detach,
 with stack/TLS unmap acknowledgement before release. Do not infer shared-root
 execution from these component checks.
