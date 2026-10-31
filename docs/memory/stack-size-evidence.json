@@ -1,0 +1,16 @@
+{
+  "source_commit": "f4bb4241fb6b7653ed17a52b364c0840da62cf4e",
+  "api_version": 20,
+  "mapping_receipt": "artifacts/w-mem-stacks-mapping-clean/result.json",
+  "mapping_result": "HOST_PASS",
+  "lifecycle_receipt": "artifacts/w-mem-stacks-lifecycle-clean/result.json",
+  "compile_receipt": "artifacts/w-mem-stacks-compile-clean/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "native_execution": "NOT_EXECUTED",
+  "implementation": "Explicit page-aligned normal/alternate stack sizes, eager zero backing, per-domain nonoverlapping guarded intervals retained through release ACK, variable mapping/preflight/unmapping and lifetime accounting.",
+  "checks": "Actual mapping helpers simulate all 21 partial mapping failure positions, shortage before mutation, physical identity mismatch and unmap refusal/retry. Lifecycle model covers larger intervals, reaping retention, size rejection, stack bounds and page accounting.",
+  "guest_phase": "17 normal pages, 3 alternate pages, yield on both, one repaired data fault, four terminal guard accesses, invalid-size refusals and five drained runs.",
+  "limits": "HOST checks and target objects only. No coherent v20 SDK/runtime yet; frozen live v19 build excludes this change. Eager contiguous backing may fail under memory pressure. No automatic stack growth. Code allocation remains one page; dynamic executable publication and synchronization remain unimplemented.",
+  "lifecycle_result": "HOST_PASS",
+  "semantic_controls": 34
+}

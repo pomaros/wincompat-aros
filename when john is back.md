@@ -50,12 +50,12 @@ contain the observed path; frozen v16 has FreeMem inside its critical section.
 source `../Build/w-mem-tables-source`, SDK `../Build/wincompat-mem-tables-candidate`.
 Configuration **74199** passed. Script, lock and receipts are in
 `artifacts/w-mem-tables-build`. It excludes test-only e586573e947 and task-list candidate ae5a854781e; future runtime
-must select a clean test-only probe at that commit. Do not change the frozen
+must select the clean detached `../Build/w-mem-tables-probe` at e586573e947. Do not change the frozen
 source or restart its live build. Current kernel debugging is on the earlier
 v16 source/image, not this unqualified SDK.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **57a0d0f3813**, API v19 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **f4bb4241fb6**, API v20 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
@@ -78,7 +78,15 @@ is terminal HOST_PASS in `artifacts/w-mem-tables-lifecycle-clean/result.json`:
 31 controls and a 2051-table model.
 The guest sparse-commit growth phase is compiled but unexecuted. Add
 `--dynamic-table-proof` to the preceding flags for a future v19 cohort.
-Next replace fixed code/stack capacities and implement executable publication,
+Candidate f4bb4241fb6 removes the one-page stack limit through native
+`run_domain_stacks`: explicit page-aligned normal/alternate sizes, guarded VA
+intervals retained until release ACK, table replenishment and partial unmapping.
+HOST lifecycle/mapping checks and target compilation are recorded in
+[stack evidence](docs/memory/stack-size-evidence.json). Its guest 17/3-page
+repair/four-guard phase is compiled but not executed. The v19 live build excludes
+this change; a future coherent v20 cohort requires `--large-stack-proof` and
+`--task-list-proof`. Code allocation is still one page.
+Next replace fixed code capacity and implement executable publication,
 suspend/resume and wait/wake/cancel. Keep full W-MEM scope.
 
 

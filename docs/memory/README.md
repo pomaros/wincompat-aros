@@ -354,7 +354,7 @@ unmaps. The release acknowledgement unlinks and clears the domain; native code
 then frees its metadata page using the saved size. Accounting retains metadata
 until that acknowledgement. The original v17 cohort retains 1027
 pages per idle domain with its fixed table slab. Replenishable tables below
-replace that layout; code and stack sizing still need replacement. Thirty-two domains pass the HOST lifecycle model; the
+replace that layout; explicit stack sizing is described below. Thirty-two domains pass the HOST lifecycle model; the
 compiled twelve-domain AROS phase is a pending runtime assertion.
 
 [Dynamic domain evidence](dynamic-domain-evidence.json) separates the HOST
@@ -380,8 +380,8 @@ acknowledgement. Its callbacks model backing; it is not an SMP execution proof.
 The guest phase holds 32 native worker requests before completing any, checks
 32 live contexts, then replies, joins and closes the domain with zero retained
 pages. Payloads check private TLS/x18 and vector sentinels across scheduling.
-This phase is compiled, not runtime-qualified. The candidate retains fixed-size
-code and stacks and lacks the full W-MEM synchronization interface.
+This phase is compiled, not runtime-qualified. This context cohort retains fixed-size code and stacks. The explicit stack-size
+API below supersedes its stack limit; full W-MEM synchronization is separate.
 [Dynamic context evidence](dynamic-thread-evidence.json) binds the checks.
 
 
@@ -465,3 +465,21 @@ the observed intermittent stall remains unproven: the corrected all-CPU debugger
 capture did not reproduce it. Coherent native task churn/iteration and W-MEM
 coexistence qualification are required before closing this issue. The frozen
 v19 build predates these task-list changes.
+
+## Explicit guarded stack sizes
+
+`run_domain_stacks` accepts nonzero page-aligned normal and alternate stack
+sizes. Each invocation owns eager zeroed backing, a private TLS page and
+unmapped guards. The per-domain address allocator excludes the full interval
+of every retained context, including contexts whose native release is in
+progress. Stack bounds, fault entry/resume and lifetime totals use those sizes.
+
+Preparation preflights table capacity for every range and maps each page.
+Partial failure and close unmap only matching physical identities before any
+backing release; refusal preserves the context for retry. The allocation arena
+can refuse contiguous backing under memory pressure. This API does not provide
+automatic stack growth or dynamic code publication.
+
+[Component evidence](stack-size-evidence.json) distinguishes sanitized HOST
+checks and target compilation from the unexecuted guest scenario. The latter
+requires a coherent API v20 cohort and `--large-stack-proof`.

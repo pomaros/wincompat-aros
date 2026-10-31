@@ -162,3 +162,9 @@ For the task-list critical-section candidate, add `--task-list-proof` to the
 SMP API v19 workload. It requires both pinned task-list readers to progress
 during 128 native thread creations and joins. Use a coherent SDK containing
 the task-list changes; the frozen table-allocation SDK predates them.
+
+For API v20 add `--large-stack-proof` after `--dynamic-table-proof`. The guest
+uses 17-page normal and three-page alternate stacks, yields from both, repairs
+a data fault, rejects malformed sizes and terminates on each of four guards.
+All five invocations must drain. This requires the matching coherent v20 SDK;
+a compiled probe or a v19 image does not qualify the feature.

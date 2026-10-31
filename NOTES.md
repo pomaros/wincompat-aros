@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Explicit normal and alternate stack sizes
+
+Core candidate f4bb4241fb6, API v20, adds `run_domain_stacks` with explicit
+page-aligned sizes, guarded per-domain intervals and release acknowledgement.
+It updates table preflight, every-page mapping/unmapping, fault continuation
+bounds, native release lengths and lifetime accounting.
+
+Clean sanitized HOST lifecycle checks pass 34 negative controls. The separate
+mapping harness passes every partial construction point, physical mismatch,
+unmap refusal/retry and shortage before mutation. Kernel, probe and payload
+objects compile. The guest 17/3-page repair and four-guard scenario is not yet
+executed; `--large-stack-proof` requires a future coherent v20 cohort.
+[Evidence](docs/memory/stack-size-evidence.json). Frozen v19 build 66058 continues
+unchanged; test-only probe e586 is prepared at `../Build/w-mem-tables-probe`.
+
 ## 2026-10-31 — Task-list churn acceptance probe
 
 Core candidate 57a0d0f3813 adds two CPU-pinned readers alongside 128 native
