@@ -12,5 +12,6 @@
     "[0x200000000,0x400000000)"
   ],
   "build": "artifacts/w-con-low-va-build/build-result.json",
-  "guest": "pending coherent SDK/image build"
+  "guest": "pending coherent SDK/image build",
+  "core_build": "PASS exit0; distribution build active; use build record for terminal state"
 }

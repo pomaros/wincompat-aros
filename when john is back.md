@@ -15,8 +15,9 @@ channel data page at its exact existing address. HOST ASan/UBSan baseline plus
 36 semantic controls pass; all recorded source hashes match the committed
 candidate. [Evidence](docs/console/low-address-evidence.json).
 
-Build session33225 runs artifacts/w-con-low-va-build/build.py; configure passed,
-core build is active. Poll the existing session/process before any restart.
+Build session33225 runs artifacts/w-con-low-va-build/build.py; configure and core build passed (exit0). The distribution build is active;
+read build-result.json for its phase/verdict and poll the existing session/process
+before any restart.
 SDK: ../Build/wincompat-con-low-va-candidate. Build record/logs live in
 artifacts/w-con-low-va-build. Never edit the frozen source while consumed.
 No low-address guest claim yet. After core/distribution build passes, package
