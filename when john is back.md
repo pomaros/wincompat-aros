@@ -17,8 +17,25 @@ artifacts/w-gui-after-mutants-debug/mutant-boundary.json. The next real call is
 NtEnumerateKey0x32, args [0,0,1,4295213936,4096,4295213932,0,0]. No status returned:
 the debugger stops before the unimplemented request. Implement faithful invalid-
 handle behavior plus real owned-key enumeration, not fabricated device entries.
-Inspect pinned unix/registry.c/tests and native registry.c before choosing key
-metadata/name/timestamp semantics. Preserve immutable copied reply boundaries.
+Pinned source audit completed: unix/registry.c enumerate_key accepts Basic,
+Node, Full, Name and Cached classes; other classes return INVALID_PARAMETER.
+NtEnumerateKey indexUINT32_MAX returns NO_MORE_ENTRIES before handle validation.
+Server enum_key requires KEY_ENUMERATE_SUB_KEYS8 for enumeration, no additional
+rights for query. Invalid handle and no-more/error paths leave guest outputs
+untouched. Successful data selection writes the prefix and required length,
+then returns BUFFER_TOO_SMALL below the fixed header, BUFFER_OVERFLOW below the
+full record. Pinned header sizes must be checked with actual Windows layout;
+Cached uses sizeof(struct), including padding. Case-preserving leaf/full names,
+child/value statistics and real last-write time must come from owned storage.
+Native registry currently folds names on input and stores no timestamps, so
+those need actual storage/provider changes rather than fabricated metadata.
+
+sysparams.c reg_empty_key uses the observed shape (index0/Node/4096) and does
+not guard its opened handle before enumeration; hKey0 alone is not evidence of
+a kernel bug. Other display paths enumerate nested PCI keys. After key enumeration,
+NtEnumerateValueKey/NtDeleteValueKey/NtDeleteKey may be required; inspect actual
+next calls rather than claiming this one bridge completes display initialization.
+Preserve immutable copied reply boundaries and W-CON/65534-byte value checks.
 
 Reproduce with artifacts/w-gui-mutants-pe/debug-command.json; successful console
 qualification uses artifacts/w-gui-mutants-pe/runtime-command.json. Accepted
