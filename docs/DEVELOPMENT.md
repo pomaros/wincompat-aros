@@ -410,3 +410,8 @@ process profile. The directory must belong to the clean Wine source used for
 the backend. The driver records the four selected input hashes, injects files
 into the disposable system32 directory and compile-checks NLS output/PEB layouts.
 This supplies actual Wine data; it is not a general language-pack installer.
+
+Process exploration additionally links event.c/event.h and verifies pinned event
+constants/scalar widths. Protocol17 supports unnamed NtCreateEvent and protocol1
+NtSetEvent. Component tests and linkage do not establish Windows waits or thread
+scheduling; see [event transport evidence](console/event-transport-evidence.json).

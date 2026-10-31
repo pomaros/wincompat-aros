@@ -275,7 +275,7 @@ def main():
     if a.wine_process:
         inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
-        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c']]
+        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c']]
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
@@ -298,6 +298,11 @@ def main():
             result['wine_layout_check']={'command':layout_cmd,'exit':layout.returncode}
             if layout.returncode or layout.stderr: raise RuntimeError('Wine layout check failed')
         if a.wine_process:
+            event_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/event-layout.c')]
+            event_layout=subprocess.run(event_layout_cmd,capture_output=True,text=True,timeout=60)
+            (out/'event-layout-check.log').write_text(event_layout.stdout+event_layout.stderr)
+            result['event_layout_check']={'command':event_layout_cmd,'exit':event_layout.returncode}
+            if event_layout.returncode or event_layout.stderr:raise RuntimeError('event layout check failed')
             context_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/context-layout.c')]
             context_layout=subprocess.run(context_layout_cmd,capture_output=True,text=True,timeout=60)
             (out/'context-layout-check.log').write_text(context_layout.stdout+context_layout.stderr)
@@ -352,7 +357,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),

@@ -23,6 +23,7 @@
 #include "section.h"
 #include "view.h"
 #include "context.h"
+#include "event.h"
 #include <unistd.h>
 #include <sys/utsname.h>
 /* Fail compilation if the generic restore record drifts from Wine's transport. */
@@ -43,6 +44,7 @@ static uint64_t domain;
 static struct AROSRestrictedResult result;
 static struct wine_aros_vm vm;
 static struct wine_aros_files files;
+static struct wine_aros_events events;
 static struct wine_aros_handles handles;
 static struct wine_aros_names names;
 static struct wine_aros_registry registry;
@@ -354,6 +356,7 @@ int main(void)
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
+    CHECK(wine_aros_events_init(&events,&handles));
     sections.files=&files;sections.validate=validate_section;
     views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data};
     views.lcid=0x0409; /* deterministic initial en-US application profile */
@@ -399,6 +402,9 @@ int main(void)
             if(!view_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
+            } else if((words[1]==0x48 && words[2]==17) || (words[1]==0xe && words[2]==1)) {
+                wine_aros_events_dispatch(&events,work.bytes);
+                CHECK(api->complete(&work));
             } else if(words[1]==0x43 && words[2]==14) {
                 const struct wine_aros_context_ops context_ops={NULL,test_user_apcs};
                 wine_aros_context_dispatch(&context_ops,work.channel,work.bytes);
@@ -460,6 +466,7 @@ int main(void)
     CHECK(wine_aros_views_destroy(&views));
     wine_aros_sections_destroy(&sections);
     wine_aros_files_destroy(&files);wine_aros_registry_destroy(&registry);
+    wine_aros_events_destroy(&events);
     wine_aros_namespace_destroy(&object_namespace);
     wine_aros_handles_destroy(&handles);CHECK(!handles.objects);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);

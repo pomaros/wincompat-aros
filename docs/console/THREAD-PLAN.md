@@ -6,9 +6,10 @@
 This is planned work, not a runtime capability claim. The acceptance workload
 remains [the complete console program](../../tests/w-con/console.c), including
 file roundtrip, two synchronized/joined Windows threads, stdout and clean exit.
-The retained event object layer is implemented and HOST-tested separately;
-[its evidence](event-object-evidence.json) does not establish event transport
-or waits. Connect the runtime after inspecting the file-roundtrip boundary.
+The retained event object layer and unnamed create/set transport pass HOST
+checks and native compilation; [transport evidence](event-transport-evidence.json)
+is separate from runtime execution and waits. Inspect the file/event boundary
+in the coherent guest before connecting thread creation and the wait coordinator.
 
 ## Pinned Wine consumer requirements
 

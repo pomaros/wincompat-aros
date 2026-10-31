@@ -3,6 +3,28 @@
 
 # Journal
 
+## 2026-10-31 — FAT exclusive-lock defect diagnosed before Windows entry
+
+The coherent DOS50.88 memory regression passes with zero retained pages. Native
+preflight then fails at its readonly sharing check. An independent debugger
+captures two distinct successful handles: FAT admitted a reader while an
+exclusive lock was held. Generic candidate93305c7a54e rejects conflicts in both
+directions. The extracted production admission passes HOST sanitizer checks;
+the previous implementation fails the added assertion. A fresh frozen SMP SDK
+is building in session54099. Both exploratory disks were removed under their
+profile locks after confirming no consumers. No Windows file/event success is
+claimed. [Evidence](docs/console/native-open-evidence.json).
+
+## 2026-10-31 — Event transport linked; coherent runtime qualification started
+
+The DOS50.88 SMP SDK and full distribution finish successfully. Packaging passes
+and the complete memory regression is running in session87911. Wine patch0022
+passes HOST object/transport/layout tests, ARM64 compilation and22-patch replay;
+WineProcess links with event creation/signaling. The prepared debugger now also
+checks NtCreateEvent return and captures the first NtCreateThreadEx request.
+No native Windows file/event result is claimed until that run completes.
+[Event transport evidence](docs/console/event-transport-evidence.json).
+
 ## 2026-10-31 — Event state foundation and loader wait dependency
 
 Wine patch0021 passes HOST sanitizer/layout and AROS object checks for retained

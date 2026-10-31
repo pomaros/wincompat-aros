@@ -15,7 +15,8 @@ John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
 ## Active candidate: native atomic open result
 
-The previous lot is integrated (wine-aros c3463a1, wincompat-aros68ce833).
+The event transport is committed in wine-aros157a2d9; its runtime qualification
+is pending. wincompat-aros integrates the event hook and diagnostic evidence.
 Generic core candidate a58239cae6d is on work/w-con-file-info in
 ../Build/w-con-file-info-work; it is NOT merged/pushed/qualified yet.
 Frozen source ../Build/w-con-file-info-source has that production commit.
@@ -36,19 +37,47 @@ a new kernel diagnosis. The unused UP SDK was removed after lsof +D returned
 exit1/no consumers; artifacts/w-con-file-info-build retains failure/cleanup
 receipts. No source fix was made for this failure.
 
-The replacement coherent build is LIVE in exec session65707 (last poll returned
-the same running handle). Command: python3 artifacts/w-con-file-info-smp-build/build.py.
-Poll that exact handle; do not restart merely because time elapsed. Source/SDK:
-../Build/w-con-file-info-source -> ../Build/wincompat-con-file-info-smp-candidate.
-It runs core then full distribution, with logs and terminal build-result.json
-in artifacts/w-con-file-info-smp-build. Configure --smp succeeded. The core step finished with exit0; the current stage is distribution. No QEMU run has started, and no new runtime disk exists yet.
+The replacement build session65707 finished with exit0: core and distribution
+both pass at a58239cae6d. Frozen source ../Build/w-con-file-info-source and SDK
+../Build/wincompat-con-file-info-smp-candidate remain paired. Packaging result
+artifacts/w-con-file-info-distribution/result.json is PACKAGED_NOT_EXECUTED.
+The complete coherent memory regression finished: session87911 exit0,
+artifacts/w-con-file-info-regression/result.json PASS_COHERENT_AROS;
+retained_pages=0. No live build or regression process remains.
 
-After a verified BUILD_PASS_NOT_EXECUTED run
-python3 artifacts/w-con-file-info-smp-build/qualify.py (package plus full memory
-regression), then execute the argv in console-create-command.json from the same
-directory. The fresh debugger inspector artifacts/inspect-create-return.py
-checks real NtCreateFile return status, handle, IOSB/FILE_CREATED and the actual
-NtWriteFile input bytes. It never changes guest context/data.
+The first file/event debugger run (session39778, terminal exit1) is preserved in
+artifacts/w-con-file-event-thread-debug. Native preflight failed at
+WineProcess.c line174: !Open(path,MODE_OLDFILE) && IoErr()==ERROR_OBJECT_IN_USE.
+Earlier assertions passed: created outcome, initial write, second destructive
+open refusal and its OBJECT_IN_USE/zero outcome. The debugger never reached
+NtCreateFile and timed out; file-event-thread-partial.json is empty. This is
+NOT evidence of a Windows file/event success. Determine whether readonly Open
+succeeded or returned a different error via a targeted independent debugger
+capture before changing code. Do not rerun the same output directory. The next
+run needs a fresh inspector targeting the native preflight call/return, rather
+than the unreachable Windows entry. Preserve frozen SDK/source; do not merge
+core a58239 until this defect is resolved and native semantics qualified.
+The independent follow-up debugger (session63016, terminal exit1; debugger0)
+actually captured readonly Open returning handle1084566832 while the exclusive
+handle1084565856 was live. Evidence: artifacts/w-con-native-open-debug/
+native-open-capture.json. FAT LockFile checked only requested exclusive mode;
+it failed to check existing gl->access. Candidate93305c7a54e on the same task
+branch fixes both conflict directions, with extracted real admission tests.
+HOST receipt artifacts/w-con-fat-lock-host/result.json passes; prior-source
+negative control artifacts/w-con-fat-lock-negative/result.json fails as expected.
+Both exploratory runtime disks were removed under locks after lsof confirmed
+no consumers. Captures and cleanup receipts are retained.
+
+Fresh frozen source ../Build/w-con-fat-lock-source at93305c7a54e and SDK
+../Build/wincompat-con-fat-lock-candidate are building in LIVE session54099.
+Poll the same handle. Configuration includes --smp and succeeded. Script and
+receipts: artifacts/w-con-fat-lock-build/build.py and build-result.json.
+After build PASS, run python3 artifacts/w-con-fat-lock-build/qualify.py for
+packaging plus full memory regression; then execute argv from that directory's
+file-event-thread-command.json. Output is fresh w-con-fat-lock-file-event-debug.
+The Windows inspector retains valid pinned DLL addresses; no native DOS address
+assumption is needed for that run. Do not edit the frozen source. Do not merge
+or publish core until native OpenWithInfo/share behavior is qualified.
 
 src/aros/WineProcess.c has native overwrite_file/write_file providers and
 DOS50.88 runtime guard. Its native preflight writes a separate disposable probe,
@@ -59,18 +88,21 @@ compile/link against the new SMP SDK passes (integration-build.json); execution
 remains unverified. The active goal still requires actual
 Windows read/write, stdout, two Windows threads and complete teardown.
 
-## Event object foundation (not connected to runtime)
+## Event transport candidate
 
-Wine source c04938a621504894225c89864f6c180a9a09ba71, patch0021,21-patch replay
-tree6c37cee53f788f79a285fdfe39bb3b89913126be. The new event.[ch] object layer
-passes sanitized HOST and AROS object/layout checks. It provides unnamed state,
-rights, retained wait references and manual/auto consumption; no syscall
-transport, scheduling or wait coordinator. Runtime file code is unchanged.
-The replay worktree is removed. See docs/console/event-object-evidence.json.
+Wine source a13bf1491dcdbcdc74f8bf509cbbd6938ec6c7dd, patch0022,22-patch replay
+treecb54d2a68920887b918258669f4429711c616c69. It adds protocol17 unnamed
+NtCreateEvent and protocol1 NtSetEvent on top of retained event objects.
+HOST object/transport/layout and ARM64/AROS compilation pass; native WineProcess
+linkage passes. No wait coordinator or thread execution is implemented.
+See docs/console/event-transport-evidence.json. The replay worktree is removed.
 
-The distribution's detailed live log is
-../Build/wincompat-con-file-info-smp-candidate/vm-distribution.log; the outer
-build log can stay quiet while this file advances. Poll session65707 first.
+The selected read-only debugger is artifacts/inspect-file-event-thread.py.
+It checks file create/write/position/read, unnamed event OPENIF attributes and
+creation return, then captures NtCreateThreadEx registers, stack and the72-byte
+attribute list. Partial observations are retained even if an assertion fails.
+No native Windows success is claimed yet. Its command/output paths are in
+artifacts/w-con-file-info-smp-build/file-event-thread-command.json.
 
 ## Thread consumer finding
 

@@ -11,9 +11,14 @@ register-pattern test from the unmodified console path. File creation/I/O,
 stdout, two Windows threads and complete process shutdown are not qualified.
 The [create transport/provider contract](create-contract-evidence.json) passes
 HOST tests and AROS compilation. The DOS50.88 native provider candidate is
-implemented; its coherent SDK qualification is pending. The
+implemented; its first coherent memory regression passes, but a native debugger
+capture exposes a FAT sharing defect before Windows entry. The
+[generic correction](native-open-evidence.json) passes HOST checks and awaits
+its rebuilt coherent image. The
 [file data/position contract](file-io-contract-evidence.json) passes six HOST
 suites and ARM64 compilation, with a128-byte per-call limit.
+[Unnamed event creation/signaling](event-transport-evidence.json) is also linked
+into the candidate; waits and native event qualification are pending.
 
 The acceptance image's ARM64 machine, console subsystem and thirteen kernel32
 imports are verified. Wine11.0 is pinned at

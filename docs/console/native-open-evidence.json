@@ -1,0 +1,20 @@
+{
+  "scope": "Native DOS exclusive-open diagnosis and generic FAT candidate; not Windows I/O qualification",
+  "observed_core": "a58239cae6dd3da0d0fc6879a0097de4877b4ad2",
+  "memory_regression": "PASS_COHERENT_AROS",
+  "native_debugger": "NATIVE_READONLY_OPEN_RETURN_CAPTURED",
+  "observed_first_handle": 1084565856,
+  "observed_readonly_handle": 1084566832,
+  "diagnosis": "FAT LockFile refused a requested exclusive lock but admitted shared requests against an existing exclusive lock",
+  "candidate_core": "93305c7a54eb563c13b40663d2fdc77f008d6c2a",
+  "host_result": "HOST_PASS_NOT_EXECUTED",
+  "negative_control": "Prior production admission fails the shared-against-exclusive assertion",
+  "candidate_native_qualified": false,
+  "windows_file_io_qualified": false,
+  "receipts": {
+    "artifacts/w-con-file-info-regression/result.json": "0bda10748251eeecb856f12069d9d1deccbed3ad6932fc776bc6046512267651",
+    "artifacts/w-con-native-open-debug/native-open-capture.json": "efa2632bccf745c467a1fae39e8ef77d69bc9da5e139bb52ef3ff74f584579b8",
+    "artifacts/w-con-fat-lock-host/result.json": "4dfd548fb977f031ba444984e547c163c5e14e001acbdaa0ec704a589c2f2551",
+    "artifacts/w-con-fat-lock-negative/result.json": "1dce85dc8a83c6b90555ccfaea551e8711ed540959a8e2e9d579463053f6bce9"
+  }
+}
