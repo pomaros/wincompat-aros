@@ -1,0 +1,16 @@
+{
+  "result": "PASS_HOST_ONLY",
+  "scope": "HOST portable mapping object engine with PTE callbacks, no actual platform/ABI/scheduler/pager/guest acceptance",
+  "source_commit": "9777796652d508db32b8e23e3e489c52bbadf9be",
+  "receipt": "artifacts/w-mem-fixed-reservation/result.json",
+  "sha256": "e464ccbbad5d0848a4efb90f3767277e7bbeb1aede3183f0433fbbd6805093bb",
+  "controls": 17,
+  "new_controls": [
+    "fixed-overlap",
+    "fixed-outside"
+  ],
+  "limits": [
+    "No W-MEM guest integration or physical backing qualification",
+    "W-ISO reference SDK/image and product pins unchanged"
+  ]
+}

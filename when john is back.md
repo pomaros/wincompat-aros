@@ -3,12 +3,38 @@
 
 # When John is back
 
+## Active goal: W-MEM
+
+W-MEM is active and incomplete. [Implementation/acceptance](docs/memory/README.md)
+preserves the full objective: two multi-thread domains, dynamic private/shared
+memory, guarded alternate fault stacks, context/wait operations and teardown
+under in-flight work, qualified in coherent two-CPU AROS with W-ISO regression.
+
+First integrated lot: core main and origin review/memory-domain-substrate at
+**9777796652d** add KrnMappingReserveAt. Clean sanitized HOST receipt
+`artifacts/w-mem-fixed-reservation/result.json` passes 17 semantic controls,
+including overlap and range refusal. No W-MEM guest or physical-backing result
+is claimed. Session 19787 completed; work/w-mem-map and its temporary worktree
+were removed after integration. No builds or VMs are running for W-MEM.
+
+Next: design the production domain/thread split, reusing existing mapping,
+domain and W-BUF primitives. Restricted currently owns one context/root/service;
+the service embeds a single-member domain and one-page arena. Resolve domain
+control ownership versus last-member close, shared-view validation in W-BUF,
+and allocation/publication lock ordering before adding shared-domain threads.
+The full remaining acceptance is in the W-MEM document; do not stop at the
+reservation helper or report HOST results as guest support.
+
+Core main has advanced beyond the W-ISO probe revision. For the W-ISO replay
+below, use a clean detached checkout of 833972704cc as `--probe-source`, not
+current main. The frozen SDK/image remains unchanged.
+
 ## Result and limits
 
 W-ISO's bounded experiment passes on a coherent two-CPU AROS QEMU distribution.
 [Acceptance](docs/isolation/ACCEPTANCE.md), [P0–P8 audit](docs/isolation/EXPERIMENT-AUDIT.md)
 and [bound receipt](docs/isolation/coherent-smp-evidence.json) contain the evidence.
-Wine has not run. W-MEM is the next roadmap package; no new goal is silently set.
+Wine has not run. W-MEM is now active following John's explicit new-goal request.
 John owns Ferail/Zed/M1; no physical hardware or GPU work occurred here.
 
 ## Exact candidate
@@ -17,8 +43,8 @@ John owns Ferail/Zed/M1; no physical hardware or GPU work occurred here.
   `4ce0003ac32b50851c172353172850ba5ffc2ecb`.
 - Coherent SMP SDK: `../Build/wincompat-iso-smp-qualified`.
 - Image: `artifacts/w-iso-coherent-smp-distribution/Resources`.
-- Test source: core `833972704ccb0f6493083b066dab869eca8419b7`, also canonical
-  main and origin review/restricted-domain-services. Only the probe directory
+- Test source: core `833972704ccb0f6493083b066dab869eca8419b7`, retained at
+  origin review/restricted-domain-services. Only the probe directory
   differs from the production commit (SIMD checks and probe documentation).
 - Runtime: `artifacts/w-iso-coherent-smp/result.json`, PASS_COHERENT_AROS;
   supervisor PASS, no failures, command return zero, 62.4 seconds. Session 86554

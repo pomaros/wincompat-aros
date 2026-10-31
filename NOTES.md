@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-10-31 — W-MEM begins with exact-address reservations
+
+The active [W-MEM goal](docs/memory/README.md) covers general domains, memory,
+alternate fault stacks and multiple threads, with coherent SMP qualification.
+The source audit identifies the existing mapping/domain mechanisms to reuse and
+W-ISO's single-owner/service assumptions that must be removed for shared domains.
+
+Core 9777796652d adds KrnMappingReserveAt without changing first-fit behavior.
+The [clean HOST suite](docs/memory/fixed-reservation-evidence.json) passes under
+ASan/UBSan with 17 semantic controls, including new overlap and out-of-arena
+mutations. Positive checks cover independent arenas, insertion order, metadata
+preservation, reuse, alignment, capacity, permissions and arithmetic boundaries.
+This does not qualify backing allocation or W-MEM in AROS.
+
+The change is integrated in core main and origin review/memory-domain-substrate.
+Its task branch/worktree were removed after validation; no SDK/image was changed.
+W-ISO's frozen reference and historical review branch remain intact.
+
 ## 2026-10-31 — W-ISO coherent two-CPU qualification passes
 
 [Final evidence](docs/isolation/coherent-smp-evidence.json) binds frozen production
