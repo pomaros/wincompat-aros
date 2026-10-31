@@ -1,0 +1,46 @@
+{
+  "result": "ACTUAL_WINDOWS_REALTIME_CALL_VERIFIED",
+  "scope": "One actual NtQuerySystemTime after GUI CRT startup; not graphical acceptance",
+  "wine_backend": "c0c935e3bae77aa4bae3dc088197e0827920cec4",
+  "integration_commit": "99db4af",
+  "native_clock": "Existing AROS shared POSIX clock_gettime(CLOCK_REALTIME)",
+  "native_capture": {
+    "entry": "T05thread:p01.01;",
+    "output_address": 4295239720,
+    "before_hex": "9c6e0b4102000000",
+    "host_before": 1793463901.9993842,
+    "return": "T05thread:p01.01;",
+    "status": 0,
+    "host_after": 1793463902.002985,
+    "ticks": 134379375012470490,
+    "unix_seconds": 1793463901.2470493,
+    "result": "ACTUAL_WINDOWS_REALTIME_FROM_AROS"
+  },
+  "host_tests": "Two sanitized conversion and refusal suites PASS",
+  "patch_replay": {
+    "result": "PATCH_REPLAY_PASS",
+    "patch_count": 31,
+    "tree": "45f49812bc42cdcf7ccd52af9e9f622bfeb0d2b6"
+  },
+  "runtime_harness": "FAIL",
+  "debugger_exit": 0,
+  "receipts": {
+    "artifacts/w-gui-realtime-debug/result.json": "cacbb1e446d37e52bbdf9f2a3a37b47303f3b2d625a76c3119361d4eafd4fb0c",
+    "artifacts/w-gui-realtime-debug/realtime-capture.json": "4ca21fd0d7130b529d4a72cd05455a51f1201e656c1582b66a19c1da9de14603",
+    "artifacts/w-gui-realtime-debug/runtime/serial.log": "19b30890b2f3eaafcb48700ee4fe81281a477d9fd6529fe47c5cd366f2f609e3",
+    "artifacts/w-gui-realtime-host/result.json": "ed43d3c3bf0d7d86a821398e324b11b2eb4c95e6ad7aff867fd674c78b31d95c",
+    "artifacts/w-gui-realtime-replay/result.json": "028cf625ac7fd365e79a736d73a00b092731d2734b271a4be19373f581f79a9b",
+    "artifacts/w-gui-pe-dlls/realtime-before.json": "c34dd32574dfb821d8c89e71c0e8ceec32c6e5b7866c681c05e2383970975379",
+    "artifacts/w-con-realtime-regression/result.json": "26954cfa0c20e803b19030c88be5e49b704ab9f9acece9a67d414ea23d439abd"
+  },
+  "limits": [
+    "The units are100ns; precision is inherited from AROS realtime.",
+    "Clock setting, performance counter and complete GUI initialization are not qualified.",
+    "Unmapped guest pointer conversion to NTSTATUS remains separate exception work."
+  ],
+  "console_regression": {
+    "result": "PASS_COHERENT_AROS",
+    "receipt": "artifacts/w-con-realtime-regression/result.json",
+    "scope": "Original unchanged W-CON PE with baseline NLS profile and no debugger"
+  }
+}

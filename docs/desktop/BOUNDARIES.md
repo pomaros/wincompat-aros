@@ -63,3 +63,30 @@ for ASCII after successful case/1252/437 queries. The integration exposes
 missing data without manufacturing a codepage or changing kernel behavior;
 a fresh AROS debugger capture verifies all66082 bytes, page padding and success.
 Subsequent GUI initialization must be observed separately.
+
+## Box64 alternative: inspect implementation, not the option label
+
+The comparison clone is pinned in sources.lock.json and has a fetch-only remote.
+The top-level README describes Linux userspace emulation, but the actual
+wine/box64ec/CMakeLists.txt defines a distinct PE DLL plus a C interpreter target,
+with Wine OS adapters instead of the default ELF/Linux frontend. It links an
+ntdll import library and compiler runtime, and disables SVE state for ARM64EC.
+box64ec_dispatch.c contains guest-context construction and exception delivery
+through NtRaiseException; box64ec_transition.c handles hybrid code transitions.
+
+The top-level ARM64EC option still says “no emulation yet” and docs/WINE.md calls
+it future work; those labels are insufficient to reject the implementation or
+claim it works. Treat it as a second concrete source candidate requiring build
+and runtime evidence. Its C interpreter path may reduce the initial integration
+surface, but exception/context metadata and NT memory semantics are still required.
+This comparison does not select an emulator or count as x64 execution. Preserve
+both candidates until their toolchain and minimum NT dependencies are measured.
+
+## Realtime initialization service
+
+After ASCII data is present, startup reaches NtQuerySystemTime0x5a. The native
+controller originally held it for debugger inspection. Patch0031 and integration
+99db4af supply a copied protocol20 request backed by shared AROS CLOCK_REALTIME.
+[Native evidence](realtime-evidence.json) verifies actual Wine return status and
+Windows epoch output. Keep system wall time distinct from the counter epoch
+used for waits; this change does not implement arbitrary system-information classes.

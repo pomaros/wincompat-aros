@@ -3,6 +3,24 @@
 
 # Journal
 
+## GUI realtime service and preserved console baseline
+
+The next real GUI initialization stop was NtQuerySystemTime0x5a. Wine patch0031
+adds validated realtime conversion and copied output; integration99db4af uses
+the existing shared POSIX CLOCK_REALTIME provider. Two sanitized HOST suites,
+31-patch exact replay and AROS compilation pass. The debugger reads a successful
+Windows return and the correct epoch timestamp from guest memory.
+[Evidence](docs/desktop/realtime-evidence.json) also binds the complete unchanged
+W-CON no-debugger regression: PASS_COHERENT_AROS, verified file/two threads/stdout,
+exit0 and zero domain resources. No generic kernel change; no GUI window claim.
+All guest/build sessions are terminal, disposable diagnostic disks removed and
+replay worktree retired. Private patch/integration commits preserve source ownership.
+
+A fetch-only Box64 comparison clone is pinned in sources.lock.json. Source
+inspection identifies a dedicated Wine ARM64EC PE/interpreter target despite
+stale “no emulation yet” option documentation. The boundary audit records actual
+NT/context dependencies alongside FEX; selection and x64 execution remain open.
+
 ## GUI CRT ASCII profile dependency corrected
 
 A longer coherent QEMU observation reached DLL initialization and

@@ -44,3 +44,11 @@ locked commit.
 Apple's [GPTK repository](https://github.com/apple/game-porting-toolkit) is a
 reference, not a runtime dependency. No GPTK/D3DMetal/Rosetta binaries are cloned
 or redistributed by this project.
+
+## Additional translator comparison
+
+The pinned Box64 inspection clone supplies a second candidate alongside FEX.
+Inspect its dedicated wine/box64ec target separately from the Linux executable;
+the README/CMake option labels lag the source implementation. The
+[boundary audit](desktop/BOUNDARIES.md) records this discrepancy and remaining
+ABI/runtime requirements. No translator is selected by a successful clone.

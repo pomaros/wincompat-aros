@@ -28,6 +28,15 @@
       "local_path": "../references/d4mac-wincompat",
       "purpose": "Diablo IV/Battle.net macOS reference; no binary downloads",
       "clone": "shallow partial; inspection only"
+    },
+    {
+      "name": "box64",
+      "url": "https://github.com/ptitSeb/box64.git",
+      "ref": "main",
+      "commit": "e86a766cbe1e147fd90ff8248e2bf9beb007ff8e",
+      "local_path": "../references/box64-wincompat",
+      "purpose": "Compare Wine ARM64EC and WOW64 translator integration against FEX; inspection only, not selected or built",
+      "clone": "shallow partial; inspection only"
     }
   ],
   "runtime_core_sdk": {

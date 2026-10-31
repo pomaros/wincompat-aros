@@ -118,3 +118,26 @@ artifacts/w-gui-pe-dlls/ascii-success-command.json; inspect its result and exact
 byte capture before claiming success. No graphical window is qualified yet.
 The two earlier diagnostic runs are terminal and their disposable disks removed
 under locks; logs/captures remain. No generic OS or Wine backend changes.
+
+### Realtime service and translator comparison
+
+The ASCII correction is verified: actual NT success,66082 matching file bytes
+and zero padding. The subsequent GUI run stops on NtQuerySystemTime0x5a.
+Wine backend c0c935e adds realtime.c/h and protocol20; integration99db4af uses
+shared AROS POSIX CLOCK_REALTIME. Two sanitized HOST suites and31-patch replay
+pass (tree45f49812bc42cdcf7ccd52af9e9f622bfeb0d2b6); replay worktree removed.
+Native artifacts/w-gui-realtime-debug verifies actual Windows status0/time output.
+Its exploratory verdict remains FAIL by policy. All GUI diagnostic disks through
+that run were removed after terminal status, locks and lsof checks.
+
+The baseline console regression is artifacts/w-con-realtime-regression, command
+artifacts/w-gui-pe-dlls/console-regression-command.json. Its terminal receipt is PASS_COHERENT_AROS (session52313 exit0), including
+file/thread/output/exit checks and zero domain resources. It uses the original
+console and no extra NLS. No guest or build remains live.
+Next GUI observation should reuse post-ascii-command.json with a fresh --out,
+current backend and bounded debugger; the next unsupported call is not diagnosed.
+
+Box64 is cloned for comparison, pinned at e86a766cbe1e147fd90ff8248e2bf9beb007ff8e
+in sources.lock.json with upstream push disabled. Inspect wine/box64ec's actual
+PE/interpreter target: top-level “no emulation yet” labels lag implementation.
+FEX remains another candidate; no translator selection/build/runtime is claimed.

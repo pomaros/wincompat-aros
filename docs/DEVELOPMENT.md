@@ -459,3 +459,10 @@ The controller checks both phases, native joins and drained wait/name/service
 state before freeing objects/domain. A debugger detach can leave QEMU stopped:
 query QMP status and explicitly resume before observing native cleanup. That
 observation remains exploratory; acceptance runs omit --debugger-script.
+
+Process integration links realtime.c/realtime.h for protocol20 NtQuerySystemTime.
+The native provider uses shared POSIX CLOCK_REALTIME, not the counter used by
+wait deadlines. The backend converts Unix UTC to signed Windows100ns ticks and
+the guest stores output only after success. See [runtime evidence](desktop/realtime-evidence.json)
+and wine-aros/tools/test-realtime.py for overflow/provider checks. A debugger
+capture does not replace the no-debugger W-CON regression or GUI acceptance.
