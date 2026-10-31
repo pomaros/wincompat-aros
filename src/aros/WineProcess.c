@@ -14,6 +14,7 @@
 #include "virtual.h"
 #include "process.h"
 #include "file.h"
+#include "registry.h"
 APTR KernelBase;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[];
@@ -22,6 +23,9 @@ static uint64_t domain;
 static struct AROSRestrictedResult result;
 static struct wine_aros_vm vm;
 static struct wine_aros_files files;
+static struct wine_aros_handles handles;
+static struct wine_aros_names names;
+static struct wine_aros_registry registry;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -146,7 +150,13 @@ int main(void)
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory};
-    CHECK(wine_aros_files_init(&files,&file_ops));
+    CHECK(wine_aros_files_init(&files,&file_ops,&handles));
+    CHECK(wine_aros_registry_init(&registry,&handles));
+    /* Explicit volatile profile configuration, not per-call canned answers. */
+    const char *session_key="\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
+    CHECK(wine_aros_registry_key(&registry,session_key));
+    CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
+    CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE)) {
@@ -176,6 +186,14 @@ int main(void)
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
+            } else if(words[2]==6 && (words[1]==0x12 || words[1]==0x17)) {
+                struct wine_aros_name name={0};
+                uint64_t status=wine_aros_name_push(&names,work.channel,work.bytes,&name);
+                if(!status) {
+                    wine_aros_registry_dispatch(&registry,&name,work.bytes);free(name.bytes);
+                } else { memset(work.bytes,0,256);memcpy(work.bytes,&status,8); }
+                bug("[WCONPROCESS] registry service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
+                CHECK(api->complete(&work));
             } else {
                 /* Exploration stop: leave the actual call pending for debugger
                  * inspection. Supervisor bounds the run; no synthetic NT success. */
@@ -187,7 +205,9 @@ int main(void)
     CHECK(!pthread_join(thread,NULL));
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; startup not qualified\n",(long)result.status,(unsigned long)result.value,nt_count);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
-    wine_aros_files_destroy(&files);CHECK(!files.objects);
+    wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
+    wine_aros_files_destroy(&files);wine_aros_registry_destroy(&registry);
+    wine_aros_handles_destroy(&handles);CHECK(!handles.objects);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);
     return 20;
