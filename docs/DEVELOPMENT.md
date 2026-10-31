@@ -477,9 +477,9 @@ validates refusal, not a Wine server operation. Thread retirement cancels pendin
 channel storage; process shutdown drains the manager. See
 [transport evidence](desktop/server-channel-evidence.json).
 
-Add `--wine-server-atoms` with `--wine-nls-dir` to enable the global atom provider.
+Add `--wine-server-atoms` with `--wine-nls-dir` to enable the global and user atom provider.
 The driver hashes its source and verifies its request/reply layouts against Wine
-before compiling. The controller reads the same staged l_intl.nls and owns one
-table across admitted threads. Use the global-atom fixture; the earlier refusal
-fixture deliberately expects no provider. This profile does not enable user
-atoms, shared multi-process server state or window creation.
+before compiling. The controller reads the same staged l_intl.nls and owns two distinct
+atom tables across admitted threads. Use the global-atom fixture; the earlier refusal
+fixture deliberately expects no provider. This profile does not enable
+shared multi-process server state or window creation.

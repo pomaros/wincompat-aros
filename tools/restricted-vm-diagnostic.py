@@ -75,7 +75,7 @@ def main():
     p.add_argument('--wine-dispatcher', type=Path, help='Wine AROS ARM64 dispatcher source; extends the DLL diagnostic with NT transport')
     p.add_argument('--low-address-proof', action='store_true', help='require API29 low fixed-address isolation, protection and lifecycle coverage')
     p.add_argument('--wine-virtual', type=Path, help='Wine AROS virtual.c backend; requires dispatcher and exercises real NT VM calls')
-    p.add_argument('--wine-server-atoms', action='store_true', help='enable native global atom operations; requires server transport and pinned NLS data')
+    p.add_argument('--wine-server-atoms', action='store_true', help='enable native global and user atom operations; requires server transport and pinned NLS data')
     p.add_argument('--wine-server-transport', action='store_true', help='enable copied Wine server transactions; no server provider yet')
     p.add_argument('--wine-heap', action='store_true', help='execute real Wine heap create/zero allocation/free; requires virtual backend')
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
-"""Build the real global atom server fixture; no GUI qualification."""
+"""Build the real global/user atom server fixture; no GUI qualification."""
 import argparse, hashlib, json, subprocess
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent

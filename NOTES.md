@@ -3,6 +3,21 @@
 
 # Journal
 
+## Separate user atoms qualified under AROS
+
+Patch0038 adds Wine's separate user atom namespace and28 standard names, sharing
+one validated case map with the global table. Four HOST sanitizer suites,
+real protocol layout checks and38-patch replay pass. Coherent AROS/QEMU verifies
+predefined overlapping numeric IDs with different names,500-byte Unicode user
+names, partial replies, shared identity across three Windows threads and user
+atom survival after global deletion. Existing global-atom and console workload
+checks pass, followed by table/case-map cleanup and zero domain resources.
+Evidence: wincompat-aros/docs/desktop/user-atoms-evidence.json. No window/class
+objects, shared multi-process session, GUI or x64 claim. Class source inspection
+identifies real shared session objects as the next dependency; no fake locators
+or successful initialization replies were introduced.
+
+
 ## First successful native Wine server operations
 
 Patch0037 implements global add/find/query/delete atom requests using validated

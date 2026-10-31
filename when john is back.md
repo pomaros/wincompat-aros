@@ -297,3 +297,28 @@ Next: user atom table/class and window-station/session objects; preserve origina
 Wine initialization rather than canned successful startup. Full desktop/x64 goal
 stays active. Sessions17898/45855 are terminal, runtime disk/replay worktree removed.
 No live QEMU/build, no physical hardware changes and no question for John.
+
+### Separate user atom namespace and shared session prerequisite
+
+Candidate Wine898b92c2f0937467b77a9e952b17c77e6719b356,38 patches;
+replay08520270c41ebd279112f9fd777edfb663a35dbf. The atom provider owns distinct
+global/user arrays and counts with one shared Unicode map. User predefined
+names28 and global names23 match Wine order. Add_user_atom/get_user_atom_name
+are enabled by the existing --wine-server-atoms profile. Global deletion cannot
+remove a user entry. User lifetime is session-wide pending class-owned references.
+
+Artifacts w-gui-user-atoms-host, w-gui-user-atoms-pe and w-gui-user-atoms-runtime
+record HOST/PE/command/replay and PASS_COHERENT_AROS. The extended existing atom
+fixture retains the global regression plus overlapping IDs, Unicode user names,
+partial replies and both workers. Native teardown checks both arrays/counts.
+Sessions57913/85219 are terminal; runtime disk and replay worktree removed.
+
+Next dependency is genuine shared session memory: server/class.c allocates
+class_shm_t/shared_object_t and Win32u reads seqlock-protected metadata from
+\KernelObjects\__wine_session mapped read-only. Frozen core API30 has shared
+create/attach/commit/close but no controller read/write entry in the public API.
+Inspect CURRENT aros-core and its instructions before deciding whether to add
+a generic ownership-checked shared-backing copy facility. Do not duplicate the
+kernel or change the current frozen reference. Per-process compatibility service
+and cross-process session ownership remain distinct work. Full desktop/x64 goal
+is active, no physical hardware work, no pending question for John.

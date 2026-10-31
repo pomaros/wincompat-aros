@@ -695,7 +695,7 @@ int main(void)
     wine_aros_server_destroy(&server_channels);
     CHECK(!server_channels.head && !server_channels.count);
 #ifdef WCON_SERVER_ATOMS
-    wine_aros_atoms_destroy(&server_atoms);CHECK(!server_atoms.entries && !server_atoms.lower && !server_atoms.live);
+    wine_aros_atoms_destroy(&server_atoms);CHECK(!server_atoms.entries && !server_atoms.user_entries && !server_atoms.lower && !server_atoms.live && !server_atoms.user_live);
 #endif
 #endif
     struct AROSRestrictedWork orphan;CHECK(!api->take(&orphan));

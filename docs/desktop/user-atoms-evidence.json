@@ -1,0 +1,29 @@
+{
+  "scope": "Separate global/user atom namespaces through actual Wine requests and native provider",
+  "runtime_result": "PASS_COHERENT_AROS",
+  "wine_commit": "898b92c2f0937467b77a9e952b17c77e6719b356",
+  "patches": 38,
+  "tree": "08520270c41ebd279112f9fd777edfb663a35dbf",
+  "checks": [
+    "23 global and28 user predefined names",
+    "Same numeric ID0xc001 resolves to StdExit or USER32 by namespace",
+    "Unicode user add identity and original spelling",
+    "500-byte and5-byte user name replies",
+    "Both workers add/query the same user atom",
+    "Global deletion leaves user atom readable",
+    "Previous global atom and console checks remain active",
+    "Both tables and case map destroyed before zero-resource domain close"
+  ],
+  "limits": [
+    "No window/class objects or class-owned reference release",
+    "One controller shared across threads, no shared multi-process session",
+    "No GUI or x64 qualification"
+  ],
+  "receipts": {
+    "artifacts/w-gui-user-atoms-host/result.json": "b221f631c1321f62416bc8a68e85d5f1e1427a6de3f4eca2d7296323631d20b4",
+    "artifacts/w-gui-user-atoms-pe/result.json": "55ecb8603ca2667db20e608842af869abf97773f74b7c184a334c8d077605ac6",
+    "artifacts/w-gui-user-atoms-pe/runtime-command.json": "14fb2a56f74ab8a1dc3b81350b116744319a452e3dab0d0e1a174381e89cf69d",
+    "artifacts/w-gui-user-atoms-pe/replay.json": "1130cafdb7df3ffff03a1047b81ad3bd6dd3a6ccc052e0d6e6ae3dfccbc64312",
+    "artifacts/w-gui-user-atoms-runtime/result.json": "7c21cb9de7428bbe575a89ce5884008cc73dcb0b1d2f1a0995918eb99f1e35e7"
+  }
+}

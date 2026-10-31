@@ -98,5 +98,15 @@ acknowledgement as successful GUI initialization.
 The [global atom provider](server-atoms-evidence.json) supplies add/find/query/delete
 for real Wine requests, using pinned Unicode case data and reference counts.
 It is explicitly enabled and shared across threads of one controller. Extending
-server state to multiple processes, adding user atoms/classes and mapping the
+server state to multiple processes, adding classes and mapping the
 shared session remain required before desktop initialization can succeed.
+
+The [user atom namespace](user-atoms-evidence.json) adds Wine's28 predefined user
+names plus add/name queries, separately from global atoms while sharing the case
+map. This supplies name identity, not window class ownership or shared metadata.
+Wine server/class.c allocates class_shm_t in the session's shared-object store;
+Win32u maps \KernelObjects\__wine_session read-only and consumes seqlock-protected
+objects directly. A class reply containing invented locators would not satisfy
+that contract. The frozen restricted API30 offers create/attach/commit/close of
+shared backing but no controller buffer read/write entry. Inspect the current
+canonical core before deciding whether a generic owned-backing copy API is needed.
