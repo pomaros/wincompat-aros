@@ -29,6 +29,8 @@
 #include "thread.h"
 #include "wait.h"
 #include "exit.h"
+#include "realtime.h"
+#include <time.h>
 #include <unistd.h>
 #include <sys/utsname.h>
 /* Fail compilation if the generic restore record drifts from Wine's transport. */
@@ -404,6 +406,13 @@ static uint64_t wait_clock(void *unused)
     if(UINT64_MAX-whole<=fraction)return UINT64_MAX;
     return whole+fraction;
 }
+static int realtime_snapshot(void *unused,int64_t *seconds,uint32_t *nanoseconds)
+{
+    (void)unused;struct timespec ts;
+    _Static_assert(sizeof(time_t)<=sizeof(int64_t),"native time_t conversion");
+    if(clock_gettime(CLOCK_REALTIME,&ts) || ts.tv_nsec<0 || ts.tv_nsec>=1000000000)return 0;
+    *seconds=(int64_t)ts.tv_sec;*nanoseconds=(uint32_t)ts.tv_nsec;return 1;
+}
 static int wake_waiter(void *unused,uint64_t channel)
 {(void)unused;return api->wake_thread(domain,channel);}
 static int64_t resume_thread(void *unused,uint64_t channel)
@@ -622,6 +631,9 @@ int main(void)
                 wine_aros_token_dispatch(&token,work.bytes);
                 bug("[WCONPROCESS] token query class=%lu status=%lx\n",(unsigned long)words[5],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
+            } else if(words[1]==0x5a && words[2]==20) {
+                const struct wine_aros_realtime_ops realtime_ops={NULL,realtime_snapshot};
+                wine_aros_realtime_dispatch(&realtime_ops,work.bytes);CHECK(api->complete(&work));
             } else if(words[1]==0x36 && words[2]==7) {
                 wine_aros_system_dispatch(&system_info,work.bytes);
                 bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
