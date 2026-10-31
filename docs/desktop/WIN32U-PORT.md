@@ -140,3 +140,36 @@ teardown. The initial extent is checked against pinned session/object layouts.
 The [shared-view path](shared-view-evidence.json) maps the backing read-only,
 and [class objects](class-evidence.json) publish actual locators and metadata.
 These services do not supply native window objects or desktop input.
+
+
+## Desktop-root implementation sequence
+
+The pinned server/window.c:get_desktop_window requires real per-desktop root
+objects. A force0 request returns existing roots or zero; force1 creates the
+Desktop and Message roots. Win32u's corresponding caller attempts Explorer
+between these requests and has a genuine failure fallback. Unsupported process
+creation must remain a failure rather than inventing a child process.
+
+Implement and verify these dependencies in order:
+
+1. A native USER table separate from NT handles, publishing the pinned session
+   user_entry layout. Preserve generation checks, Wine's truncated-handle lookup,
+   object type, process/thread identity and shared locator. Publish uniq last;
+   revoke it before freeing the referenced object. Check write failures and
+   stale reuse against the real read-only guest mapping.
+2. Window-owned class references and desktop lifetime. Unregistering a class
+   with live windows must fail; root windows detach from the creator thread
+   while remaining owned by their desktop. Process rundown destroys windows
+   before desktop/class/shared storage.
+3. Root window records with actual shared window_shm_t, class locator, DPI,
+   styles, geometry and valid USER handles. Implement request144 and exercise
+   force0, force1, repeated calls, separate desktops and complete teardown.
+4. Continue the actual Windows probe under the independent debugger, then
+   integrate the observed message-queue and native presentation requirements.
+   Root creation alone does not qualify drawing, text, input or the editor.
+
+The existing common object store owns object payload slots; the USER table
+occupies the fixed session header. Both must share the same fail-stop policy.
+The class provider currently needs retained-window references; the desktop
+provider needs explicit root ownership in addition to its thread-user counter.
+These are implementation prerequisites, not completed runtime capabilities.

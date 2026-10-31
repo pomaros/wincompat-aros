@@ -39,8 +39,8 @@ Read server/window.c:get_desktop_window around2314 and
 win32u/winstation.c:get_desktop_window around791. With force0 and no root, Wine
 tries explorer.exe /desktop via NtCreateUserProcess, then retries force1 if it
 cannot start Explorer. An older untraced continuation hit unsupported NT89;
-that is this bootstrap path, not proof that full child-process launch must be
-implemented before root objects. Keep Wine's truthful fallback/capability errors;
+the source suggests this bootstrap path, but its arguments were not captured.
+It is not proof that full child-process launch must precede root objects. Keep Wine's truthful fallback/capability errors;
 do not fabricate a successful process or HWND, and do not pretend WinSta0 is a
 service station to skip the path. Force1 must create actual owned desktop and
 Message windows with real USER handles, class references, geometry and shared
