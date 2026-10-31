@@ -243,7 +243,7 @@
     "base": "0x204001000",
     "size": "0x400",
     "new_protection": 4,
-    "old_protection_output": "0x220010200"
+    "old_protection_output": "0x220010e00"
   },
   "limits": [
     "NtProtectVirtualMemory not implemented",

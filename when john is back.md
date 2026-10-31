@@ -27,7 +27,7 @@ Session68900 terminal: second debugger capture dereferences the next NT call.
 NtProtectVirtualMemory syscall0x50 from Wine perform_relocations (caller
 0x200047308, upstream DLL address0x180047308, loader.c:2200): current process-1,
 *base=0x204001000, *size=0x400, newprotection4 (PAGE_READWRITE), oldprotection
-output pointer0x220010200. Existing x4 contents are uninitialized, not a result.
+output pointer0x220010e00. Existing x4 contents are uninitialized, not a result.
 Both exploration verdicts FAIL by design, debugger_exit0, disks removed under
 exclusive locks after no-consumer checks. No Windows console entry has run.
 
