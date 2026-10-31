@@ -87,13 +87,15 @@ Accounting counts common pages once and context pages individually. Allocation
 and release hold exclusive claims in both pools; exhaustion does not partially
 claim a domain. Whole-domain release refuses a remaining second context.
 
-The API v12 candidate adds explicit native `create_domain`, `run_domain` and
+The API v13 candidate adds explicit native `create_domain`, `run_domain` and
 `close_domain`. The handle is the buffer registry's generation-tagged space
 handle; lookup requires a live managed domain. Attachment retains a context
 before allocation/publication, and validates its native owner. A thread closes
 only its channel and unmaps its stack/TLS before physical release; its domain
 stays retained even after the last thread exits. Bulk result snapshots are omitted
-while peers may write; the exit result retains its scalar observation.
+while peers may write. Snapshot permission is decided under the coordinator for
+the last context of a closing domain, after worker drain; `snapshot_valid`
+identifies the resulting stable copy. Other exits retain a scalar observation.
 
 Only the creating native context may close the domain. Close stops admission and
 requests cancellation; active payloads return at the next trap or scheduler
@@ -109,9 +111,13 @@ handle generation reuse, and target compilation. The compiled guest workload
 creates two domains with two pthread callers each, checks same-domain rendezvous,
 separate domain data at identical VA, TLS/SIMD, native replies, join, idle-domain
 retention and explicit close. It also rejects stale and foreign-controller
-handles. Its two-CPU clients are pinned; it does not prove migration or cancellation
-of CPU-bound shared payloads. No v12 guest result exists yet. Use `--domain-proof`
-with the full fault/lifecycle workload to require its marker and 46 denials.
+handles. The SMP probe requires all four contexts to migrate. Two further cases hold
+worker leases while a client spins without syscalls: explicit close and creator
+retirement must cancel it, retain backing until worker acknowledgement, preserve
+a cancelled output sentinel and leave no domain/context pages. A positive spin
+counter is mandatory. These scenarios are compiled assertions; no v13 guest
+result exists yet. Use `--domain-proof` with the full fault/lifecycle workload
+to require all three markers and 46 denials.
 
 Shared backing needs explicit object/view retention and an alias ledger before
 relaxing the buffer adapter's current refusal of shared mappings. An available

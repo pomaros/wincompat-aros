@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — Shared-domain migration and cancellation scenarios compiled
+
+Candidate 5c95317a722 (API v13) publishes bulk snapshot permission under the
+coordinator only after the last closing context and worker leases drain. Open
+managed domains cannot expose a racing snapshot. Twenty extracted HOST controls
+pass, including open-domain/peer snapshot refusals; clean target compilation passes.
+
+The guest probe now requires all four shared contexts to migrate. Two additional
+cases explicitly close or orphan a domain while its client spins without syscalls
+and a native worker holds a request. Assertions require a positive spin counter,
+retained backing until acknowledgement, cancellation with no late output write,
+and final zero domain/context pages. These are compiled tests, not guest results.
+The driver `--domain-proof` requires migration, shared-domain and close markers.
+
+Frozen v11 build session 25992 has completed core and is building the distribution.
+The implementation worktree remains separate at 5c95317a722. No v13 runtime
+cohort or integration is claimed; the last integrated coherent core is still 8c.
+
+
 ## 2026-10-31 — Explicit managed domains and shared attachment candidate
 
 Core candidate 8a3184266b9 adds native API v12 domain create/run/close, deriving

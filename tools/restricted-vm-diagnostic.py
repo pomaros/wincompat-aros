@@ -35,7 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
-    p.add_argument('--domain-proof', action='store_true', help='require API v12 two shared domains, four attached threads, native replies and explicit close')
+    p.add_argument('--domain-proof', action='store_true', help='require API v13 shared domains, migration, CPU-bound cancellation and controller retirement')
     p.add_argument('--fault-stack-proof', action='store_true', help='require API v10+ alternate fault stack, guards, nested fault and handler lifetime workload')
     p.add_argument('--lifecycle-proof', action='store_true', help='require denial of native slot lifecycle SVCs with the owner/stack workload')
     p.add_argument('--smp-restricted', action='store_true', help='require actual two-CPU restricted migration and full service/lifetime workload')
@@ -210,6 +210,8 @@ def main():
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
             *(['--expect',r'\[ISOVM\] shared-domains domains=2 threads=4 joins=4 replies=4 tls=4 stale=1 retained_pages=0 PASS'] if a.domain_proof else []),
+            *(['--expect',r'\[ISOVM\] domain-close cpu_bound=2 held_workers=2 cancelled=2 no_late_write=2 orphan=1 retained_pages=0 PASS'] if a.domain_proof else []),
+            *(['--expect',r'\[ISOVM\] shared-migration threads=4 moves0=[1-9][0-9]* moves1=[1-9][0-9]* moves2=[1-9][0-9]* moves3=[1-9][0-9]* PASS'] if a.domain_proof and a.smp_restricted else []),
             *(['--expect',r'\[SMP\] Exec two-core tasks PASS'] if smp else []),
             *(['--expect',r'\[ISOVM\] migration cpus0=3 cpus1=3 moves0=[1-9][0-9]* moves1=[1-9][0-9]* PASS',
                '--expect',r'\[ISOVM\] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=[1-9][0-9]* PASS'] if a.smp_restricted else [])]

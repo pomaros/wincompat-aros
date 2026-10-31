@@ -22,14 +22,14 @@ integration; its source stays frozen for the retained SDK. No VM is live.
 Original W-ISO validated source/SDK/image and all product pins stay unchanged.
 
 **Active next build:** session **25992**, `artifacts/w-mem-context-build/build.py`,
-core then full distribution. State/logs: `artifacts/w-mem-context-build`.
+core passed; full distribution remains live. State/logs: `artifacts/w-mem-context-build`.
 Frozen detached source **01059346192** at `../Build/w-mem-context-source`; SDK
 `../Build/wincompat-mem-context-candidate`. Configure session 44452 passed.
 Do not edit this source. Poll the same build handle; an observation timeout is
 not a failure and does not authorize a replacement build.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **8a3184266b9**, available for the next changes.
+work/w-mem-commit, clean **5c95317a722**, available for the next changes.
 This candidate is not integrated or publicly published yet. It contains:
 
 - ffac1545b75: anonymous reserve/commit/decommit, distinct RESERVED state, actual
@@ -50,6 +50,13 @@ This candidate is not integrated or publicly published yet. It contains:
   domains/four pthreads and four replies; it is unexecuted. Frozen build 25992 is
   still the earlier v11 cohort, not this code.
 
+- 5c95317a722: API v13 adds coordinator-authorized last-closing-context
+  snapshots (`snapshot_valid`). Guest tests require four shared-context migrations
+  plus explicit-close and orphan cases with non-cooperative spinning clients,
+  held workers, cancelled output sentinels and final zero backing. Twenty HOST
+  controls and clean target objects pass; guest cases are not executed. Session
+  51390 completed. `--domain-proof` now requires all those markers, and 46 denials.
+
 [Memory design and evidence](docs/memory/README.md) records the exact component
 limits. No v11 guest result exists. After build 25992 passes, package a fresh
 `--smp` image, then use `restricted-vm-diagnostic.py --coherent --smp-restricted
@@ -58,11 +65,11 @@ SDK, its frozen source, matching kernel/stage2 and Resources. Inspect an actual
 failure via the retained independent debugger before fixes. Never relabel the
 8c runtime result as qualification of these later sources.
 
-**Next implementation/qualification:** API v12 needs its own coherent cohort
+**Next implementation/qualification:** API v13 needs its own coherent cohort
 and driver `--domain-proof` in addition to `--fault-stack-proof`; expected legacy
-denials are 46. Test shared-context migration, controller close while CPU-bound,
-controller retirement and cancellation with service work held. The implemented
-scheduler-save cancellation path has component/compile evidence only. Continue
+denials are 46. The compiled probe now contains shared-context migration, CPU-bound close,
+controller retirement and held-service cancellation; these must pass in the guest.
+The implemented scheduler-save cancellation path has component/compile evidence only. Continue
 with dynamic guest allocation/shared views, wait/suspend operations and scalable
 record storage (current cap four domains/sixteen contexts). `RestrictedDomain`
 owns tables/code/data/space; `Restricted` owns continuation/frames/stacks/TLS/channel.

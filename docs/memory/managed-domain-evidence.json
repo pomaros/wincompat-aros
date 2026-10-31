@@ -1,6 +1,6 @@
 {
   "result": "PASS_COMPONENT_ONLY",
-  "source_commit": "8a3184266b9c2a8081755c071752d28c00fcef5c",
+  "source_commit": "5c95317a722998fda30a11e072374528761744f6",
   "receipts": [
     {
       "path": "artifacts/w-mem-managed-lifecycle-host/result.json",
@@ -19,15 +19,28 @@
       "sha256": "804f340529d2ab5e43b2e3032d7c39d639c17f976ff87d216cd0f1f5a5f075a4",
       "source_commit": "8a3184266b9c2a8081755c071752d28c00fcef5c",
       "result": "COMPILE_PASS_NOT_EXECUTED"
+    },
+    {
+      "path": "artifacts/w-mem-managed-close-host/result.json",
+      "sha256": "2167da569901ff268507db59fcbfe05121d8c2d156ae4988555b9d76246cf668",
+      "source_commit": "5c95317a722998fda30a11e072374528761744f6",
+      "result": "HOST_PASS"
+    },
+    {
+      "path": "artifacts/w-mem-managed-close-compile/result.json",
+      "sha256": "82dfe67379223e662ffeaed35856f095897faef071b69d26c73c4b26185121ef",
+      "source_commit": "5c95317a722998fda30a11e072374528761744f6",
+      "result": "COMPILE_PASS_NOT_EXECUTED"
     }
   ],
-  "lifecycle_controls": 18,
+  "lifecycle_controls": 20,
   "adapter_controls": 3,
   "limits": [
-    "Lifecycle HOST test extracts actual native-control helpers but models allocator/table preparation and mapping acknowledgement; not privileged execution.",
-    "Actual space/channel adapter checks use synthetic PTE memory, including buffer-space generation reuse.",
-    "Four-thread/two-domain guest proof is compiled, not executed.",
-    "Shared clients are pinned across CPUs; shared-context migration and CPU-bound cancellation scenarios remain to qualify.",
-    "Static capacity is four domains and sixteen execution contexts; dynamic allocations, shared views and wait/suspend operations remain incomplete."
-  ]
+    "Lifecycle HOST extracts actual control helpers but models allocation/table preparation and mapping acknowledgement.",
+    "Actual adapter generation checks use synthetic PTE memory.",
+    "API v13 migration of four shared contexts and two CPU-bound close/orphan cases are compiled guest assertions, not runtime results.",
+    "Native kernel/probe/payload object compilation is not coherent linkage or execution.",
+    "Dynamic guest mappings/shared views, wait/suspend and scalable domain/context storage remain incomplete."
+  ],
+  "previous_source_commit": "8a3184266b9c2a8081755c071752d28c00fcef5c"
 }

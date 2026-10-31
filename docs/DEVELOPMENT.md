@@ -116,8 +116,11 @@ an alternate-stack assertion plus idle unregister, active-handler refusal,
 nested-fault termination and both guard faults, with all five invocations drained.
 The flag does not turn compilation or HOST checks into guest qualification.
 
-For API v12, add `--domain-proof` as well. It requires 46 native-call denials and
+For API v13, add `--domain-proof` as well. It requires 46 native-call denials and
 a separate two-domain/four-thread marker covering peer rendezvous, private TLS,
 native service replies, join, retained idle domains, explicit close and stale
-handles. Shared clients are pinned across both CPUs; their migration and
-CPU-bound cancellation are separate unqualified scenarios at this stage.
+handles. The SMP workload additionally requires all four shared contexts to
+migrate across both CPUs. Two CPU-bound cancellation cases hold worker leases
+through explicit close and controller retirement, require delayed release, check
+that late replies do not change data, and drain all domain/context backing.
+These markers are required assertions, not evidence until the guest run passes.
