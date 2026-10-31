@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Extended registry opens](docs/desktop/open-key-ex-evidence.json): genuine NtOpenKeyEx and maximum profile rights.
 - [Native system basic information](docs/desktop/system-basic-evidence.json): memory, CPU mask and PEB consistency.
 - [Process TLS and DLL lifecycle](docs/desktop/tls-evidence.json): complete Win32u load/unload; [direct init_user capture](docs/desktop/direct-init-evidence.json).
 - [Shared class objects](docs/desktop/class-evidence.json): genuine Wine class requests and native metadata publication.

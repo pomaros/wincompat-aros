@@ -3,6 +3,22 @@
 
 # When John is back
 
+## Extended key open qualified; next GUI capture running
+
+Wine candidate is clean at `21ae948` (46 patches). Both native
+SystemBasicInformation and NtOpenKeyEx are qualified on coherent API31 QEMU,
+including original TLS/class/DLL/W-CON regressions and zero retained resources.
+See `docs/desktop/open-key-ex-evidence.json` for exact commits and receipts.
+`MAXIMUM_ALLOWED` uses provisioned per-key rights, not a fabricated full ACL.
+The captured trigger is the current user's existing key, attributes0/options0.
+
+The follow-through command is
+`artifacts/w-gui-open-key-ex-pe/direct-debug-command.json`, using
+`artifacts/inspect-direct-win32u-after-key.py`. It resumes real NtOpenKeyEx,
+then captures the next service before choosing another implementation.
+Only the fresh isolated QEMU profile is involved; no kernel, product pin or
+Apple source changed. The full editor/two-instance/x64 goal remains active.
+
 ## Basic system information qualified; GUI follow-through active
 
 John's explicit quota override remains in force. Wine candidate is clean at

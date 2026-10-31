@@ -18,3 +18,5 @@ RtlReleaseSRWLockShared
 RtlReleaseSRWLockExclusive
 NtQueryVirtualMemory
 NtQuerySystemInformation
+NtOpenKeyEx
+NtQueryValueKey

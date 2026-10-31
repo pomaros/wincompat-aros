@@ -3,6 +3,16 @@
 
 # Journal
 
+## Extended registry opens qualified
+
+Patch0046 admits normal NtOpenKeyEx through the existing owned-name transport,
+resolves MAXIMUM_ALLOWED against real provisioned rights and clears failed
+output handles. Independent GUI capture identified the current-user-key open
+with zero attributes/options. HOST/native compilation,46-patch replay and
+coherent AROS/QEMU pass, including granted query rights, denied extra write,
+relative missing lookup, TLS, Win32u lifecycle, classes and complete W-CON.
+Evidence: wincompat-aros/docs/desktop/open-key-ex-evidence.json.
+
 ## Native basic system profile qualified
 
 Patch0045 supplies exact64-byte SystemBasicInformation from AROS-managed memory,

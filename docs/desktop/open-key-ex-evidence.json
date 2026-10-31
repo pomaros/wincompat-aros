@@ -1,0 +1,47 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "NtOpenKeyEx through genuine Wine ARM64 and the existing native volatile registry; class/TLS/DLL/W-CON regression.",
+  "wine_backend_commit": "21ae948f04a09687ac75d451c62006ded41574eb",
+  "patch_count": 46,
+  "replay_tree": "7bb41cf92d61d35c50eb5aec5a0a81c0140a60fe",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-open-key-ex-host/result.json",
+    "sha256": "bcb2af4a891fe55034dcc467c660f899f4cac256a3d7d0e14afc7ab3ad4c4d8c"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-open-key-ex-pe/result.json",
+    "sha256": "5930d55209666ead0102da423b98ce3b5da3e9d8a3ae7f6262474c599de49bd2"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-open-key-ex-pe/replay.json",
+    "sha256": "95c529ef162508ef82705627884c3e9fad6484af42fc9770d38101cd3748446e"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-open-key-ex-runtime/result.json",
+    "sha256": "b0d8d5f0a2b3e9c64e1d1316a63a7823dcf5ec9d347ecde7c04802ed82214a3f"
+  },
+  "trigger": {
+    "receipt": "artifacts/w-gui-open-key-ex-debug/next-services.json",
+    "name": "\\Registry\\User\\S-1-5-21-0-0-0-1000",
+    "access": "MAXIMUM_ALLOWED",
+    "attributes": 0,
+    "options": 0
+  },
+  "assertions": [
+    "same owned fragmented names and typed key handles as NtOpenKey",
+    "MAXIMUM_ALLOWED resolves actual profile rights; granted handle queries real DWORD",
+    "explicit additional ungranted write right denied",
+    "normal options and absent OBJ_CASE_INSENSITIVE accepted as pinned Wine",
+    "unsupported options refused and output handle cleared",
+    "relative missing-key lookup returns OBJECT_NAME_NOT_FOUND and null handle",
+    "73 TLS clears, Win32u lifecycle, classes, W-CON and zero-resource shutdown"
+  ],
+  "limits": [
+    "provisioned per-key rights, not a Windows security-descriptor or ACL evaluator",
+    "ASCII case folding only; Unicode names explicitly unsupported",
+    "link/backup options and registry mutation/persistence not implemented",
+    "no GUI window or translated x64 acceptance"
+  ],
+  "runtime_image_removed": true
+}

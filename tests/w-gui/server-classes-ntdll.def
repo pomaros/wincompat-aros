@@ -17,3 +17,5 @@ RtlTryAcquireSRWLockExclusive
 RtlReleaseSRWLockShared
 RtlReleaseSRWLockExclusive
 NtQuerySystemInformation
+NtOpenKeyEx
+NtQueryValueKey

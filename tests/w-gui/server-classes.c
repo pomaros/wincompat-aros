@@ -178,6 +178,27 @@ static void utf8_checks(void)
     if(ntdll_wcstoumbs(text,0,NULL,0,TRUE) || ntdll_wcstoumbs(text,6,NULL,0,FALSE) ||
        ntdll_wcstoumbs(text,0xffffffffu,output,sizeof(output),FALSE)!=-1)fail(161);
 }
+static void registry_open_ex_checks(void)
+{
+    WCHAR text[]=L"\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
+    UNICODE_STRING path={sizeof(text)-2,sizeof(text),text};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&path,0,0,0};
+    HANDLE key=(HANDLE)0xdead;ULONG result=0;unsigned char value[16];
+    WCHAR value_text[]=L"SafeDllSearchMode";
+    UNICODE_STRING name={sizeof(value_text)-2,sizeof(value_text),value_text};
+    if(NtOpenKeyEx(&key,MAXIMUM_ALLOWED,&attr,0) || !key)fail(202);
+    if(NtQueryValueKey(key,&name,KeyValuePartialInformation,value,sizeof(value),&result) || result!=16 ||
+       *(ULONG *)(value+4)!=REG_DWORD || *(ULONG *)(value+8)!=4 || *(ULONG *)(value+12)!=1 || NtClose(key))fail(203);
+    key=(HANDLE)0xdead;
+    if(NtOpenKeyEx(&key,MAXIMUM_ALLOWED|KEY_SET_VALUE,&attr,0)!=STATUS_ACCESS_DENIED || key)fail(204);
+    key=(HANDLE)0xdead;
+    if(NtOpenKeyEx(&key,KEY_READ,&attr,REG_OPTION_BACKUP_RESTORE)!=STATUS_NOT_SUPPORTED || key)fail(205);
+    WCHAR missing[]=L"Missing-Wine-GUI-Key";
+    UNICODE_STRING missing_name={sizeof(missing)-2,sizeof(missing),missing};
+    if(NtOpenKeyEx(&key,KEY_READ,&attr,0))fail(206);
+    attr.RootDirectory=key;attr.ObjectName=&missing_name;HANDLE absent=(HANDLE)0xdead;
+    if(NtOpenKeyEx(&absent,KEY_READ,&attr,0)!=STATUS_OBJECT_NAME_NOT_FOUND || absent || NtClose(key))fail(207);
+}
 static void system_basic_checks(void)
 {
     SYSTEM_BASIC_INFORMATION info={0};ULONG required=0;
@@ -196,6 +217,7 @@ static void system_basic_checks(void)
 }
 static void class_checks(void)
 {
+    registry_open_ex_checks();
     system_basic_checks();
     utf8_checks();
     WCHAR section_name[]=L"\\KernelObjects\\__wine_session";

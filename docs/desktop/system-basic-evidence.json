@@ -45,5 +45,6 @@
     "sha256": "0831d37700176a5088f9f43ee62e6aadc68f074a119785189493fa855c2c81b6",
     "result": "REAL_WIN32U_SYSTEM_BASIC_RETURN_SUCCESS",
     "next_missing_service": "NtOpenKeyEx (0xb0); native controller holds it for debugger"
-  }
+  },
+  "runtime_image_removed": true
 }
