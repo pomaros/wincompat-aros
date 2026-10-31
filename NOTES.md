@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-31 — Production space/channel split enters coherent build
+
+Candidate core 8c5673b1e49 separates AROSRestrictedSpace from per-thread service
+channels. Work handles use persistent channel generations independent of domain
+handles; channel close preserves the shared domain, while space close waits for
+all channels before removing mappings. The native test API is v9. The old run
+wrapper still owns one space per invocation, so this is not yet multi-thread
+execution in one root.
+
+[Actual-adapter HOST checks](docs/memory/space-channel-evidence.json) pass with
+ASan/UBSan and three semantic controls: domain stopped by channel close, stale
+channel accepted after slot reuse, and backing unmapped before channels detach.
+Slot lifecycle regression also passes. The candidate remains on work/w-mem-domain
+until full AROS regression; canonical main is unchanged at 0ab4863efd4.
+
+Fresh SMP SDK `../Build/wincompat-mem-domain-candidate` is configured from the
+clean candidate. Session 65800 runs core then full distribution build through
+`artifacts/w-mem-domain-build/build.py`; exact stage/logs are in that directory.
+The source checkout must stay unchanged while this process consumes it.
+
 ## 2026-10-31 — Domain memory authority separated from thread requests
 
 Core 0ab4863efd4 separates the domain principal used by W-BUF from the requester

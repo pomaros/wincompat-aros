@@ -1,0 +1,17 @@
+{
+  "result": "PASS_HOST_ONLY",
+  "scope": "Actual production space/channel adapter with synthetic PTE memory; HOST only.",
+  "source_commit": "8c5673b1e490a5db94766136045a8d9530335c05",
+  "receipt": "artifacts/w-mem-space-channel-host/result.json",
+  "sha256": "2d760b4798b41d0150d5585f14738e0822f9fa9721e1c1129a396a878056d46b",
+  "controls": [
+    "channel-stops-domain",
+    "stale-channel",
+    "early-space-unmap"
+  ],
+  "limits": [
+    "Actual production adapter with synthetic page-table memory, not privileged execution",
+    "Candidate is on work/w-mem-domain pending coherent AROS W-ISO regression",
+    "Multiple execution threads sharing a root still require implementation"
+  ]
+}

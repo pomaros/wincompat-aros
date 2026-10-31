@@ -61,14 +61,23 @@ two requesters sharing a domain/queue, one leaving after cancellation while the
 other collects, foreign-request refusal and final drain. Production thread/root
 sharing is not yet implemented by this component change.
 
-The production adapter must replace its per-thread embedded domain/arena with
-a reference to a domain-owned address-space record. Keep fault/callback frames,
-TLS, stack, native continuation and request records per thread. Native worker
-lookup needs a generation-tagged request/channel identity distinct from the
-domain handle: two threads in one space cannot both occupy `active[domain_slot]`.
-Channel generations must survive record reuse and delayed worker completion.
-Thread retirement cancels only that thread's requests; it must not call the
-domain-wide buffer close operation.
+The production adapter candidate replaces its embedded domain/arena with an
+`AROSRestrictedSpace` reference. Each service channel has its own membership,
+queue/request, requester identity, worker lease and persistent channel generation.
+Native work identifies the channel separately from the buffer-space handle.
+Channel close cancels only its own request and detaches after acknowledgement;
+it does not call `KrnServiceClose`, which stops the entire domain. Explicit space
+close stops admission and waits for every channel before unmapping. The internal
+native control API is v9; all its probe consumers are updated together.
+
+[HOST evidence](space-channel-evidence.json) executes this actual adapter and
+the AArch64 table helpers with synthetic PTE memory, including stale-channel and
+early-unmap controls. A fresh coherent SMP build is underway for the W-ISO
+regression before integration. This is not multi-thread root execution yet:
+the run wrapper still embeds one space per invocation. The next production step
+must give the address space its own allocation/lifetime record and attach
+multiple execution contexts, each with private native continuation, TLS, guarded
+stack and callback/fault frames.
 
 Shared backing needs explicit object/view retention and an alias ledger before
 relaxing the buffer adapter's current refusal of shared mappings. An available
