@@ -97,3 +97,16 @@ review, not an automatic proposal to upstream the entire subsystem. No firmware,
 Apple device driver or private repository ancestry was added by this range.
 Non-AArch64, UP, Hosted and hardware timer integration need their own builds and
 review if those configurations are proposed for deployment or upstream delivery.
+
+## Low-address extension review
+
+The API29 extension adds a second reservation window and an exact privileged-leaf
+unmap primitive. The native adapter retains the loaded kernel image and the
+validated allocation containing the boot EL1 stack, then removes inherited low
+leaves only in domain-private table clones. This is generic isolation work in
+existing public sources, with no imported native overlay or hardware driver.
+The primitive covers4K/16K and39/48-bit HOST tables; actual execution is qualified
+only on the4K QEMU cohort. Full memory regression and the Wine heap consumer
+pass in [the extension evidence](../console/low-address-evidence.json). The
+conservative retained ranges and unsupported block mappings remain review
+limitations. No external upstream submission is implied.

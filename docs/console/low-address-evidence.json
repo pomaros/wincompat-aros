@@ -1,105 +1,43 @@
 {
-  "result": "HOST_PASS_AROS_LOW_COMMIT_FAIL",
-  "scope": "Low fixed-address reservation policy, synthetic AArch64 PTEs, ownership/protection/recommit; not AROS execution",
-  "source_commit": "0e5b2104bde7fe16acb1c3fae03c0105c8e940ac",
-  "host_receipt": "artifacts/w-con-low-va-host/result.json",
-  "host_receipt_sha256": "abb4a8e7d69d2b8940403de4618809ee0c0461fd304c78fa1e3440dff412ea37",
-  "host_records": 37,
-  "source_binding": "All recorded HOST inputs match the frozen committed candidate; diagnostic ran before commit",
+  "result": "PASS_COHERENT_AROS",
+  "scope": "API29 low-address mapping with full W-MEM regression and real Wine heap consumer; not full W-CON",
+  "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+  "probe_source_commit": "f50c2bca0eff6e948e3570729bd6c24574c4aa99",
+  "integrated_core_commit": "f50c2bca0eff6e948e3570729bd6c24574c4aa99",
+  "core_publication": "origin/review/memory-domain-substrate; local main fast-forwarded, product pins unchanged",
   "api_version": 29,
   "windows": [
     "[0x10000,0x100000000)",
     "[0x200000000,0x400000000)"
   ],
-  "build": "artifacts/w-con-low-va-build/build-result.json",
-  "guest": "artifacts/w-con-low-va-regression/result.json",
-  "core_build": "BUILD_PASS_NOT_EXECUTED: core and distribution exit0; session33225 terminal",
-  "package": "artifacts/w-con-low-va-distribution/result.json",
-  "debugger": {
-    "capture": "artifacts/w-con-low-va-debug-geometry/low-commit-capture.json",
-    "sha256": "b198931a4e07c8ffab18f88f1780051b71bc9673b97ab4d8488ec1946bb3b1ca",
-    "entry": {
-      "label": "low-commit-entry",
-      "skipped": 6,
-      "registers": {
-        "x0": 1947258888,
-        "x1": 0,
-        "x2": 1947262976,
-        "x3": 3,
-        "x4": 4096,
-        "x5": 4096,
-        "x6": 1088570880,
-        "x7": 0,
-        "x8": 0,
-        "x9": 1088570664,
-        "x10": 1930448640,
-        "x11": 1947243096,
-        "x12": 1,
-        "x13": 3,
-        "x14": 8192,
-        "x15": 18446744073642442752,
-        "x16": 1088021632,
-        "x17": 1931292656,
-        "x18": 1088025296,
-        "x19": 1947242496,
-        "x20": 1947258880,
-        "x21": 1930448640,
-        "x22": 42348,
-        "x23": 21,
-        "x24": 1,
-        "x25": 1088575128,
-        "x26": 1088575496,
-        "x27": 70368746356776,
-        "x28": 70368746356808,
-        "x29": 1930448400,
-        "x30": 1930601220,
-        "sp": 1930448384,
-        "pc": 1930613164
-      },
-      "region": 1947258888,
-      "space": 1947242640,
-      "root": 2003648512,
-      "tcr": 17188271376,
-      "walk": [
-        {
-          "shift": 39,
-          "slot": 2003648512,
-          "descriptor": 2003652611
-        },
-        {
-          "shift": 30,
-          "slot": 2003652616,
-          "descriptor": 2003668995
-        },
-        {
-          "shift": 21,
-          "slot": 2003673080,
-          "descriptor": 2003853315
-        },
-        {
-          "shift": 12,
-          "slot": 2003857152,
-          "descriptor": 27021599911577351
-        }
-      ]
-    },
-    "returned": 0,
-    "finding": "Low VA 0x7ffe0000 already has privileged identity leaf 0x6000007ffe0707 (EL0 access clear), inherited from native root; requested new backing is0x7410e000. Commit returns0. Exact-address reservation alone does not make inherited low mappings replaceable.",
-    "limits": "No fix qualified. Must preserve exception-entry/return code, EL1 stacks and CPU metadata while making low guest mappings independent.",
-    "debugger_corrections": [
-      "Hardware breakpoint must be stepped past before rearming",
-      "Native TCR uses48-bit VA; derive walk geometry instead of assuming39-bit HOST fixture"
-    ]
+  "receipt": "artifacts/w-con-low-map-fix-regression/result.json",
+  "receipt_sha256": "12748dff0bffa4fa3558cd7c705929fe082bf94c6d794a6e060fd0a4e484cd05",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 64.4,
+    "cpus": 2,
+    "failures": [],
+    "image_kept": false
   },
-  "cleaned_debug_disks": [
-    "w-con-low-va-debug",
-    "w-con-low-va-debug-stepped",
-    "w-con-low-va-debug-geometry"
-  ],
-  "fix_candidate": {
+  "required_expectations": 36,
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=3887 after_fault=2057 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "low_marker": "[ISOVM] low-address fixed=0x7ffe0000 domains=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 exclusions=4 kernel_exclusions=2 retained_pages=0 PASS",
+  "wine_consumer": {
+    "receipt": "artifacts/w-con-low-map-wine-heap/result.json",
+    "receipt_sha256": "632418d00c5546ef26a25632ed6a237c9949b2c42012d655fc9ec08f1b0f3c01",
+    "result": "PASS_COHERENT_AROS",
+    "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+    "supervisor": {
+      "result": "PASS",
+      "seconds": 62.4,
+      "cpus": 2,
+      "failures": [],
+      "image_kept": false
+    }
+  },
+  "candidate_diagnostics": {
     "source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
-    "worktree": "../Build/w-con-low-map-fix",
-    "branch": "work/w-con-low-map-fix",
+    "worktree": "../Build/w-con-low-map-fix (frozen detached)",
     "result": "HOST_PRIMITIVE_PASS_NATIVE_OBJECTS_COMPILED_GUEST_NOT_RUN",
     "host_receipt": "artifacts/w-con-low-map-eviction-controls/result.json",
     "host_sha256": "a1a01c22c9d9a152310bf368cac7a28ef43d33231a5c2a5bdb7fa54341255ea2",
@@ -115,7 +53,7 @@
       "Full W-CON still incomplete"
     ],
     "build": "artifacts/w-con-low-map-fix-build/build-result.json",
-    "build_state": "RUNNING: session32131, core then distribution",
+    "build_state": "BUILD_PASS_NOT_EXECUTED: core and distribution exit0, session32131 terminal",
     "probe_source": "f50c2bca0ef",
     "probe_compile": "artifacts/w-con-low-map-fix-build/probe-compile.json",
     "guest_command": "artifacts/w-con-low-map-fix-build/guest-command.json",
@@ -125,6 +63,124 @@
       "sha256": "6b2cc052dece3bf3bbe74f4aae7f59e2d1da909768a31390db6a1877343a0cce",
       "records": 37,
       "scope": "HOST production space/channel adapter with synthetic PTEs; no native eviction execution"
-    }
+    },
+    "package": "artifacts/w-con-low-map-fix-distribution/result.json"
+  },
+  "initial_failed_candidate": {
+    "result": "HOST_PASS_AROS_LOW_COMMIT_FAIL",
+    "scope": "Low fixed-address reservation policy, synthetic AArch64 PTEs, ownership/protection/recommit; not AROS execution",
+    "source_commit": "0e5b2104bde7fe16acb1c3fae03c0105c8e940ac",
+    "host_receipt": "artifacts/w-con-low-va-host/result.json",
+    "host_receipt_sha256": "abb4a8e7d69d2b8940403de4618809ee0c0461fd304c78fa1e3440dff412ea37",
+    "host_records": 37,
+    "source_binding": "All recorded HOST inputs match the frozen committed candidate; diagnostic ran before commit",
+    "api_version": 29,
+    "windows": [
+      "[0x10000,0x100000000)",
+      "[0x200000000,0x400000000)"
+    ],
+    "build": "artifacts/w-con-low-va-build/build-result.json",
+    "guest": "artifacts/w-con-low-va-regression/result.json",
+    "core_build": "BUILD_PASS_NOT_EXECUTED: core and distribution exit0; session33225 terminal",
+    "package": "artifacts/w-con-low-va-distribution/result.json",
+    "debugger": {
+      "capture": "artifacts/w-con-low-va-debug-geometry/low-commit-capture.json",
+      "sha256": "b198931a4e07c8ffab18f88f1780051b71bc9673b97ab4d8488ec1946bb3b1ca",
+      "entry": {
+        "label": "low-commit-entry",
+        "skipped": 6,
+        "registers": {
+          "x0": 1947258888,
+          "x1": 0,
+          "x2": 1947262976,
+          "x3": 3,
+          "x4": 4096,
+          "x5": 4096,
+          "x6": 1088570880,
+          "x7": 0,
+          "x8": 0,
+          "x9": 1088570664,
+          "x10": 1930448640,
+          "x11": 1947243096,
+          "x12": 1,
+          "x13": 3,
+          "x14": 8192,
+          "x15": 18446744073642442752,
+          "x16": 1088021632,
+          "x17": 1931292656,
+          "x18": 1088025296,
+          "x19": 1947242496,
+          "x20": 1947258880,
+          "x21": 1930448640,
+          "x22": 42348,
+          "x23": 21,
+          "x24": 1,
+          "x25": 1088575128,
+          "x26": 1088575496,
+          "x27": 70368746356776,
+          "x28": 70368746356808,
+          "x29": 1930448400,
+          "x30": 1930601220,
+          "sp": 1930448384,
+          "pc": 1930613164
+        },
+        "region": 1947258888,
+        "space": 1947242640,
+        "root": 2003648512,
+        "tcr": 17188271376,
+        "walk": [
+          {
+            "shift": 39,
+            "slot": 2003648512,
+            "descriptor": 2003652611
+          },
+          {
+            "shift": 30,
+            "slot": 2003652616,
+            "descriptor": 2003668995
+          },
+          {
+            "shift": 21,
+            "slot": 2003673080,
+            "descriptor": 2003853315
+          },
+          {
+            "shift": 12,
+            "slot": 2003857152,
+            "descriptor": 27021599911577351
+          }
+        ]
+      },
+      "returned": 0,
+      "finding": "Low VA 0x7ffe0000 already has privileged identity leaf 0x6000007ffe0707 (EL0 access clear), inherited from native root; requested new backing is0x7410e000. Commit returns0. Exact-address reservation alone does not make inherited low mappings replaceable.",
+      "limits": "No fix qualified. Must preserve exception-entry/return code, EL1 stacks and CPU metadata while making low guest mappings independent.",
+      "debugger_corrections": [
+        "Hardware breakpoint must be stepped past before rearming",
+        "Native TCR uses48-bit VA; derive walk geometry instead of assuming39-bit HOST fixture"
+      ]
+    },
+    "cleaned_debug_disks": [
+      "w-con-low-va-debug",
+      "w-con-low-va-debug-stepped",
+      "w-con-low-va-debug-geometry"
+    ]
+  },
+  "limits": [
+    "Kernel image and retained boot stack allocation remain unavailable for low reservations",
+    "Unsupported block descriptors are not split; commit can refuse them",
+    "Only QEMU qualified; no M1/Hosted result",
+    "KUSER_SHARED_DATA contents and full Wine process startup remain unimplemented",
+    "No console PE entry, Windows files or Windows threads yet"
+  ],
+  "cleanup": {
+    "receipt": "artifacts/w-con-low-va-retired/cleanup.json",
+    "removed": [
+      "../Build/w-con-low-va",
+      "../Build/wincompat-con-low-va-candidate",
+      "artifacts/w-con-low-va-distribution/Resources",
+      "artifacts/w-con-low-va-distribution/distribution"
+    ],
+    "merged_task_branches_deleted": true,
+    "qualified_references_retained": true
   }
 }

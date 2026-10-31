@@ -51,5 +51,13 @@
     "Heap debug options disabled through zero terminator at PEB+8192",
     "Initial firmware timeout retained, not fixed",
     "Invalid guest parameter exceptions not converted to NTSTATUS"
-  ]
+  ],
+  "api29_consumer": {
+    "receipt": "artifacts/w-con-low-map-wine-heap/result.json",
+    "receipt_sha256": "632418d00c5546ef26a25632ed6a237c9949b2c42012d655fc9ec08f1b0f3c01",
+    "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+    "result": "PASS_COHERENT_AROS",
+    "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+    "seconds": 62.4
+  }
 }

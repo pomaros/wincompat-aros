@@ -3,6 +3,18 @@
 
 # Journal
 
+## API29 low mappings qualified and integrated
+
+Production3fd6fde6b281 and test-only f50c2bca0ef pass the complete coherent
+2CPU QEMU memory regression:36 expected markers,64.4s, normal exit and zero
+residual resources. The same SDK also passes actual Wine heap/NT memory calls.
+Core main and authorized review/memory-domain-substrate are f50c2bca0ef;
+product pins remain unchanged. [Evidence](docs/console/low-address-evidence.json).
+Merged task branches and superseded failing source/SDK/package were removed
+after clean-state/ancestry/consumer checks. Exact failed debugger binaries and
+receipts remain; all qualified references are retained. No live processes.
+Full W-CON process startup, Windows files and two threads remain outstanding.
+
 ## Wine heap executes through the NT memory backend
 
 Actual ntdll heap exports create, allocate512 zero bytes, accept writes and free

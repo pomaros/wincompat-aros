@@ -51,13 +51,19 @@ that AROS's native x18 convention implements the Windows ABI.
 | `commit_shared` | Map an owned shared page with that view's permissions. Decommit/recommit preserves the shared object's contents. |
 | `close_shared` | Stop new admission; retry after every view is released. A live controller still owns the object after a zero return: releasing the final view does not itself close that handle. Zero also covers invalid/foreign handles. |
 
-The immutable image window is `[0x400000000,0x500000000)`. Dynamic reservations
-use `[0x200000000,0x400000000)`. Fixed domain data and per-thread layouts occupy
-separate addresses declared in the header. These are restricted-runtime layout
-choices, not a general Windows VA layout. Low-address WoW64 mappings, arbitrary
-PE preferred bases, file-backed sections, copy-on-write and large pages are not
-provided by this table. The PE loader must be designed against real mapping
-capabilities; no successful reserve should be fabricated for unsupported ranges.
+The immutable image window is `[0x400000000,0x500000000)`. API28 dynamic
+reservations use `[0x200000000,0x400000000)`. API29 additionally admits
+`[0x10000,0x100000000)`, with each reservation wholly inside one window. It
+excludes the loaded kernel image and retained allocation containing the boot
+EL1 stack: vectors, CPU anchors and exception stacks must survive private-root
+entry and return. Unknown transition bounds disable low reservations. Private
+commits may remove an inherited privileged UXN leaf in the private clone only;
+unsupported block descriptors are not split, and a commit can still refuse.
+Fixed domain data and per-thread layouts occupy separate addresses declared in
+the header. No general Windows VA compatibility follows from these windows.
+Arbitrary preferred bases, file-backed sections, copy-on-write and large pages
+are not provided by this table. The PE loader must use real mapping capabilities;
+no successful reserve should be fabricated for unsupported ranges.
 
 Shared execution requires revoking writable peers before publication; an
 executable peer prevents reopening any view for writing. Native aliases obey

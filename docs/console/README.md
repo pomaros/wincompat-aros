@@ -165,18 +165,21 @@ and waits remain necessary for the acceptance console. The original W-CON
 criteria are unchanged.
 
 
-## Low-address prerequisite candidate
+## Low-address prerequisite
 
 Wine's SharedUserData mapping requires a fixed low address. The generic core
 candidate adds [64KiB,4GiB) beside [8GiB,16GiB), with reservations confined to
 one window. Null addresses, the entire bootstrap/thread region and the code
 window remain excluded. Channel data uses an exact reservation rather than
 first-fit in the expanded arena. API29 identifies the additional capability.
-[Evidence and qualification state](low-address-evidence.json) record HOST success
-but an actual AROS commit failure. The coherent build completes; the low address
-already has an inherited privileged identity mapping, confirmed independently
-by the debugger. Safe replacement must preserve the exception transition
-footprint. The candidate is not qualified or integrated into core main.
+[Qualified evidence](low-address-evidence.json) covers two isolated domains at
+0x7ffe0000, zero/recommit, guard handling, foreign refusals, kernel code/data
+exclusions and the complete W-MEM regression. Private roots remove inherited
+privileged leaves only outside the retained transition ranges; the trusted root
+is unchanged. The kernel image and retained boot stack allocation remain
+excluded, and unsupported block descriptors are not split. The same coherent
+SDK also passes the real Wine heap diagnostic. The earlier failing cohort and
+its independent debugger finding are retained in that evidence record.
 This adds mapping capability; populating KUSER_SHARED_DATA and initializing the
 Wine process remain separate backend work.
 
