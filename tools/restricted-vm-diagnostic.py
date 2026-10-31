@@ -69,6 +69,7 @@ def main():
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     p.add_argument('--suspend-context-proof', action='store_true', help='require complete stable context across asynchronous CPU-bound suspension')
     p.add_argument('--native-context-proof', action='store_true', help='require native caller ABI preservation on normal and cancelled returns')
+    p.add_argument('--restore-context-proof', action='store_true', help='require API30 complete caller-supplied ARM64 context restoration and refusal')
     p.add_argument('--wine-bootstrap-dll', type=Path, help='coherent two-CPU diagnostic executing RtlCompareMemory in a relocated Wine ARM64 ntdll PE')
     p.add_argument('--wine-dispatcher', type=Path, help='Wine AROS ARM64 dispatcher source; extends the DLL diagnostic with NT transport')
     p.add_argument('--low-address-proof', action='store_true', help='require API29 low fixed-address isolation, protection and lifecycle coverage')
@@ -95,6 +96,8 @@ def main():
     if a.wine_dispatcher and not a.wine_bootstrap_dll: p.error('--wine-dispatcher requires --wine-bootstrap-dll')
     if a.wine_bootstrap_dll and (not a.coherent or a.probe_source or a.smp_restricted or any(value for key,value in vars(a).items() if key.endswith('_proof'))):
         p.error('--wine-bootstrap-dll requires coherent mode and is separate from restricted proof flags')
+    if a.restore_context_proof and not a.native_context_proof:
+        p.error('--restore-context-proof requires --native-context-proof')
     if a.native_context_proof and not a.suspend_context_proof:
         p.error('--native-context-proof requires --suspend-context-proof')
     if a.suspend_context_proof and not a.context_proof:
@@ -272,7 +275,7 @@ def main():
     if a.wine_process:
         inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
-        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c']]
+        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c']]
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
@@ -295,6 +298,11 @@ def main():
             result['wine_layout_check']={'command':layout_cmd,'exit':layout.returncode}
             if layout.returncode or layout.stderr: raise RuntimeError('Wine layout check failed')
         if a.wine_process:
+            context_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/context-layout.c')]
+            context_layout=subprocess.run(context_layout_cmd,capture_output=True,text=True,timeout=60)
+            (out/'context-layout-check.log').write_text(context_layout.stdout+context_layout.stderr)
+            result['context_layout_check']={'command':context_layout_cmd,'exit':context_layout.returncode}
+            if context_layout.returncode or context_layout.stderr:raise RuntimeError('context layout check failed')
             nls_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/nls-layout.c')]
             nls_layout=subprocess.run(nls_layout_cmd,capture_output=True,text=True,timeout=60)
             (out/'nls-layout-check.log').write_text(nls_layout.stdout+nls_layout.stderr)
@@ -344,7 +352,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),
@@ -400,6 +408,7 @@ def main():
         result['context_proof']=a.context_proof
         result['suspend_context_proof']=a.suspend_context_proof
         result['native_context_proof']=a.native_context_proof
+        result['restore_context_proof']=a.restore_context_proof
         result['shared_code_proof']=a.shared_code_proof
         result['continuation_proof']=a.continuation_proof
         result['dynamic_code_proof']=a.dynamic_code_proof
@@ -446,6 +455,7 @@ def main():
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
             *(['--expect',r'\[ISOVM\] reserved-fault cases=4 read=1 write=1 premature=4 extra_commit=1 re_reserved=1 stale_refused=2 retained_pages=0 PASS'] if a.reserved_fault_proof else []),
+            *(['--expect',r'\[ISOVM\] restore-context gp=31 simd=32 fp=1 nzcv=1 stack=1 size_refused=1 retained_pages=0 PASS'] if a.restore_context_proof else []),
             *(['--expect',r'\[ISOVM\] native-return calls=4 normal=3 cancelled=1 gp=11 simd_low=8 fpcr=1 tls=1 stack=1 PASS'] if a.native_context_proof else []),
             *(['--expect',r'\[ISOVM\] suspend-context stable_gp=30 loop_result=1 simd=32 fp=1 nzcv=1 tls=1 stack=1 migrated=1 PASS'] if a.suspend_context_proof else []),
             *(['--expect',r'\[ISOVM\] context-transitions gp=30 fault_gp=31 simd=32 yields=3072 callbacks=200 faults=2 fp=1 nzcv=1 tls=1 stack=1 PASS',

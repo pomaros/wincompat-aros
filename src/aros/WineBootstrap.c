@@ -61,7 +61,7 @@ int main(void)
 {
     KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");CHECK(KernelBase);
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
-    api=(const void *)pointer;CHECK((api->version==28 || api->version==29) && api->size==sizeof(*api));
+    api=(const void *)pointer;CHECK((api->version==28 || api->version==29 || api->version==30) && api->size==sizeof(*api));
     struct wcon_pe pe;CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe)==WCON_PE_OK);
     unsigned char *image=malloc(pe.image_size);CHECK(image);
     CHECK(wcon_pe_materialize(&pe,image,pe.image_size,IMAGE_BASE)==WCON_PE_OK);

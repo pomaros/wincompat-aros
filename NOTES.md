@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-10-31 — Wine context adapter prepared against API30
+
+Patch0018 adds full-context conversion and an explicit alert-provider admission
+check. FULL preserves x18; partial/debug contexts and APC delivery are not
+implemented. The initial native provider admits no APC producers and checks
+that the service channel names a live native thread. HOST sanitizer admission,
+pinned Windows layout and AROS object tests pass; the eighteen-patch replay
+matches tree1ff6f0ea95a63b5199e6ff8fec26f11c2ad09196. The native integration
+binary links against the API30 SDK. Core construction passes; distribution
+construction is running in session41723. QEMU restoration and console execution
+remain unqualified. The driver adds the required restore-context runtime marker.
+
 ## 2026-10-31 — NtContinue boundary and context restoration candidate
 
 The independent debugger captures the actual loader's NtContinue context,

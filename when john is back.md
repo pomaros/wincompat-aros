@@ -35,8 +35,29 @@ configuration session26429 completed successfully. Core/distribution build is
 running in session41723; poll that handle, do not restart on an observation
 timeout. Logs/explicit lock/receipt: artifacts/w-con-context-build.
 Command: python3 artifacts/w-con-context-build/build.py.
-Then package matching SDK/image and run full W-MEM regression plus the new
-restore-context marker before adapting Wine. Preserve API29 references.
+Core build has finished exit0; distribution build remains live in session41723.
+Wine source8fe6a9b9947f4a7e1bcfeb728fc9cb95bd332619 adds patch0018: protocol14
+admission, explicit alert-provider callback, generic context conversion and
+SVC0xa550. FULL preserves x18 unless X18 selected. Native process requiresAPI30;
+its empty-APC profile admits no APC producers and checks the live native channel.
+HOST context admission/layout and AROS object checks pass in
+artifacts/w-con-context-backend.18-patch replay matches tree
+1ff6f0ea95a63b5199e6ff8fec26f11c2ad09196; replay worktree removed.
+WineProcess/dispatcher link against the newSDK passes; receipt
+artifacts/w-con-context-build/wine-integration-compile.json (build-only).
+
+After41723 actually finishes successfully, run
+python3 artifacts/w-con-context-build/qualify.py
+It packages the matching SDK/image, then runs the full W-MEM suite with
+--restore-context-proof. The driver requires its actual register/cleanup marker.
+Only after that gate, run the argv in
+artifacts/w-con-context-build/wine-debug-command.json.
+Its inspector artifacts/inspect-wine-restore.py deliberately supplies distinct
+GP/SIMD/FP/NZCV values at the genuine NtContinue boundary and checks them at
+RtlUserThreadStart; requested X18 differs from current TEB and must be ignored
+for FULL. This debugger workload is exploratory, not console acceptance.
+Then run the unmodified loader to the real console entry and inspect next NT.
+Preserve API29 references. No generic/QEMU or Wine context runtime pass yet.
 No product locks changed; no question for John. Goal remains active.
 
 ## Previous: actual NLS data consumed by Wine locale_init

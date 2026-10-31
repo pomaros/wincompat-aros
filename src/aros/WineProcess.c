@@ -21,8 +21,19 @@
 #include "image_info.h"
 #include "section.h"
 #include "view.h"
+#include "context.h"
 #include <unistd.h>
 #include <sys/utsname.h>
+/* Fail compilation if the generic restore record drifts from Wine's transport. */
+_Static_assert(AROS_RESTRICTED_RESTORE_CONTEXT==0xa550,"restore trap ABI");
+_Static_assert(sizeof(struct AROSRestrictedContext)==800,"restore record size");
+_Static_assert(offsetof(struct AROSRestrictedContext,x)==0,"restore GP");
+_Static_assert(offsetof(struct AROSRestrictedContext,sp)==248,"restore SP");
+_Static_assert(offsetof(struct AROSRestrictedContext,pc)==256,"restore PC");
+_Static_assert(offsetof(struct AROSRestrictedContext,nzcv)==264,"restore NZCV");
+_Static_assert(offsetof(struct AROSRestrictedContext,simd)==272,"restore SIMD");
+_Static_assert(offsetof(struct AROSRestrictedContext,fpcr)==784,"restore FPCR");
+_Static_assert(offsetof(struct AROSRestrictedContext,fpsr)==792,"restore FPSR");
 APTR KernelBase;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[];
@@ -118,6 +129,15 @@ static uint32_t same_file(void *unused,uint64_t first,uint64_t second)
     if(same==LOCK_SAME)return 0;
     if(same==LOCK_DIFFERENT || same==LOCK_SAME_VOLUME)return 0xc00000d4u;
     return 0xc0000001u;
+}
+/* This process profile admits no user-APC producers: NtQueueApcThread*,
+ * alertable asynchronous I/O and timer callbacks remain unsupported. Check the
+ * live native channel explicitly. Adding any producer must replace this empty
+ * queue provider with serialized queue inspection and actual APC delivery. */
+static uint32_t test_user_apcs(void *unused,uint64_t channel)
+{
+    (void)unused;
+    return (api->thread_state(domain,channel)&AROS_RESTRICTED_THREAD_ACTIVE)?0:0xc000004bu;
 }
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
 {
@@ -241,7 +261,7 @@ int main(void)
 {
     KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");CHECK(KernelBase);
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
-    api=(const void *)pointer;CHECK(api->version==29 && api->size==sizeof(*api));
+    api=(const void *)pointer;CHECK(api->version==30 && api->size==sizeof(*api));
     struct wcon_pe pe[2];
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);
@@ -327,6 +347,11 @@ int main(void)
             if(!view_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
+            } else if(words[1]==0x43 && words[2]==14) {
+                const struct wine_aros_context_ops context_ops={NULL,test_user_apcs};
+                wine_aros_context_dispatch(&context_ops,work.channel,work.bytes);
+                bug("[WCONPROCESS] continue admission status=%lx\n",(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
             } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));

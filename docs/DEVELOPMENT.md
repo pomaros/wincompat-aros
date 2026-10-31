@@ -287,6 +287,14 @@ wrapper restores its own caller state and returns failure on a mismatch. This
 is distinct from the complete restricted GP/SIMD snapshot and makes no promise
 about registers that the native C ABI permits a callee to clobber.
 
+For the API30 cohort add `--restore-context-proof` after `--native-context-proof`.
+It requires a caller-supplied context to survive the actual kernel exception
+return:31 GP registers, both lanes of32 SIMD registers, SP/PC, NZCV and FP state
+match all100 words of the source snapshot. A wrong-size call must refuse and
+the controller must observe normal exit and no retained backing. HOST context
+validation tests are separate from this runtime gate. Use the complete W-MEM
+regression against the coherent API30 source/SDK/image.
+
 ## W-CON Wine DLL bootstrap diagnostic
 
 `--wine-bootstrap-dll /absolute/path/ntdll.dll` selects a separate coherent
@@ -351,6 +359,12 @@ the native controller registers copied image protections with the VM backend.
 The guest checks allocation bases, current protections and image/private types,
 with48-byte output on its stack and optional length present/null. This extends
 the heap diagnostic; it is not the full process-loader acceptance.
+
+The context-continuation process candidate requires API30. Its protocol14
+provider admits no user-APC producers and checks the live native thread before
+an alertable restore; APC delivery is unsupported. The process compile verifies
+both pinned Windows CONTEXT layout and the generic kernel record offsets. This
+requirement does not upgrade API29 runtime evidence to context restoration.
 
 For real loader exploration add `--wine-process /path/to/console.exe` to the
 virtual backend plus heap-layout-check flags, excluding query mode. See
