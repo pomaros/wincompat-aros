@@ -50,8 +50,17 @@
   ],
   "runtime_image_removed": true,
   "direct_init": {
-    "receipt": "artifacts/w-gui-registry-values-qualified-debug/next-services.json",
-    "result": "REAL_WIN32U_CODEPAGES_AND_LOGPIXELS_WRITES_SUCCEEDED",
-    "scope": "Independent debugger observation; no window or GUI acceptance. Trace stopped before the existing NtQueryDefaultLocale service."
+    "receipt": "artifacts/w-gui-registry-full-debug/next-services.json",
+    "sha256": "cbf86419fa83d7df638cfa57fdfbc1c4565cbeaa8ecd475ae7545063d5f2da08",
+    "server_receipt": "artifacts/w-gui-registry-full-debug/server-services.json",
+    "server_sha256": "10d9879ea1a669eb68e94357cbe4d0295952856dbd03d1f91dd9734d22f0e134",
+    "result": "REAL_WIN32U_PROCESS_WINSTATION_REQUEST",
+    "nt_calls_traced": 266,
+    "next_missing_request": {
+      "opcode": 174,
+      "name": "get_process_winstation",
+      "transport_status": "0xc00000bb"
+    },
+    "scope": "Independent debugger observation; Codepages/LogPixels and further user settings writes succeed. No window or font rasterization acceptance."
   }
 }

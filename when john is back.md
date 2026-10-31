@@ -21,15 +21,31 @@ and64 snapshots. The controller never reads guest value pointers. Partial name
 uploads and queries cancel on worker retirement. Native call metrics exclude
 packet fragments; supervisor timeouts replace the arbitrary1024-API ceiling.
 
-Actual GUI init writes Codepages and LogPixels successfully, then populates
-user settings. The256-call trace ends normally at its debugger trace capacity,
-not at an OS failure. Follow-through uses
-`artifacts/w-gui-registry-values-qualified-pe/full-debug-command.json`, output
-`artifacts/w-gui-registry-full-debug`, inspector
-`artifacts/inspect-direct-win32u-registry-full.py`. It traces up to1024 NT/server
-calls and records explicit trace exhaustion. The server helper RVA0xf5810 is a
-unique match to its complete COFF object text in the validated frontend DLL;
-provenance: `artifacts/w-gui-registry-values-qualified-pe/server-packet-symbol.json`.
+Actual GUI init writes Codepages and LogPixels and populates user settings.
+Full trace stops at the first genuine Wine server request: opcode174
+`get_process_winstation`, transported with real request header `ae000000...`.
+Native transport returns NOT_SUPPORTED on execute, independently captured at
+the actual Win32u server_packet helper.266 NT calls precede it. Receipts:
+`artifacts/w-gui-registry-full-debug/next-services.json` and server-services.json.
+The256-call earlier trace stopped at its inspection capacity, not an OS fault.
+
+Next implementation batch should own real window-station/desktop objects and
+process/thread bindings, not just return a made-up handle. Read Wine
+`dlls/win32u/winstation.c:winstation_init` line971 and
+`server/winstation.c` handlers starting606. `get_process_winstation` truthfully
+returns0 before assignment; Win32u then creates WinSta0, assigns the process,
+sets visible flags and creates/assigns a desktop. Check directory namespace
+requirements in get_winstations_dir_handle as well as actual shared desktop
+metadata/locators before promising full initialization.
+
+Reproduce with `artifacts/w-gui-registry-values-qualified-pe/full-debug-command.json`,
+inspector `artifacts/inspect-direct-win32u-registry-full.py`. It traces both NT
+and copied Wine server packets. The server helper RVA0xf5810 is a unique match
+to its complete COFF object text in the validated frontend DLL; provenance:
+`artifacts/w-gui-registry-values-qualified-pe/server-packet-symbol.json`.
+All sessions are terminal; no live QEMU/build remains. Replay worktrees and
+our workload disks are removed; final PE and accepted references stay intact.
+Wine queue main49d835c and integration main72b1dad are pushed.
 
 Keep font rasterization and x64 goal limits below. No window is qualified.
 
