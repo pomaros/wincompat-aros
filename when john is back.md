@@ -212,3 +212,19 @@ Final callback runtime verdict: PASS_COHERENT_AROS. Session59967 is terminal;
 initial session48995 and build/replay sessions36256/78471 are terminal too.
 Supervisor removed the final runtime System.img; replay worktree removed.
 Both source worktrees remain useful. No new generic core revision or product pin.
+
+### Server wire boundary
+
+Candidate Wine source 7cdce0f360e1ab26e4574a70241b0fea25407772,34 patches; replay tree
+4d01b2bebaa2db259c1079a8ee6dda4badc3c609. New server_wire.c/.h and server_guest.h
+serialize the real64-byte Wine unions plus up to five payload descriptors.
+Tests: artifacts/w-gui-server-wire-verified/result.json, HOST ASan/UBSan and
+real Wine PE layouts, not runtime. Reproduction: wine-aros/tools/test-server-wire.py.
+Next: connect a per-channel copied/fragmented exchange to wine_server_call and
+native service ownership, then actual server/session semantics. Do not treat
+codec success as a successful Wine operation or fake startup completion.
+Win32u also needs SystemBasicInformation and \KernelObjects\__wine_session
+mapping. Callback runtime qualification remains at33 patches; console baseline
+source remains31 patches. No QEMU run was required for the unconnected codec.
+Replay/build session88581 is terminal and its replay worktree is removed.
+No live processes or questions require John. Full desktop/x64 goal remains active.

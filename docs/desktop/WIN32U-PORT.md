@@ -79,3 +79,10 @@ Exception unwinding and native-initiated callbacks are separate work. Simply cal
 cannot replace this contract. GetStockObject also has an internal definition
 and imported call sites under this profile; resolve that declaration boundary
 without introducing a circular gdi32 bootstrap dependency.
+
+The [checked server wire codec](server-wire-evidence.json) serializes Wine's
+fixed64-byte unions and five data descriptors into copied bytes, preserving
+server failure status and validating replies before writes. HOST sanitizers
+and real Wine PE layout compilation cover this component; native transport
+and server operations are not connected. Shared session initialization also
+requires the actual named session section and valid system allocation metadata.

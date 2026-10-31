@@ -1,0 +1,21 @@
+{
+  "result": "HOST_PASS_PE_OBJECTS_NOT_EXECUTED",
+  "wine_commit": "7cdce0f360e1ab26e4574a70241b0fea25407772",
+  "patches": 34,
+  "scope": "Wine server fixed/variable payload codec, real Wine PE layout compilation",
+  "tests": [
+    "five ordered iovecs and exact payload",
+    "malformed and overlapping requests preserve destination",
+    "reply bounds/error status and unchanged output after rejection",
+    "empty variable payload"
+  ],
+  "receipts": {
+    "artifacts/w-gui-server-wire-verified/result.json": "c04129cbdc68382170ed6282b6607e6cf5abf754423ad73255b688d5017b0ca0",
+    "artifacts/w-gui-server-wire-host/replay.json": "f768dfd5e4423142ccc118860a3110da91039f156061c7596af33144279510ae"
+  },
+  "limits": [
+    "Not connected to wine_server_call",
+    "No native service exchange or server object semantics",
+    "No new QEMU or GUI qualification"
+  ]
+}

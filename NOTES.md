@@ -3,6 +3,17 @@
 
 # Journal
 
+## Checked Wine server request/reply codec
+
+Patch0034 adds the pointer-descriptor to copied-buffer boundary needed for
+Wine server transport. Four HOST ASan/UBSan suites and ARM64 COFF compilation
+against genuine Wine layouts pass, including malformed/overlap refusals with
+unchanged outputs and preservation of failing server status. All34 patches
+replay to the recorded tree. No live runtime code consumes the codec yet;
+no additional QEMU, GUI or x64 qualification is claimed. Evidence lives in
+wincompat-aros/docs/desktop/server-wire-evidence.json.
+
+
 ## Nested ARM64 guest callbacks qualified under QEMU
 
 Patch0033 supplies a per-thread guest callback chain and NtCallbackReturn
