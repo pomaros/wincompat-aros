@@ -1,0 +1,28 @@
+{
+  "result": "COMPONENT_PASS_NOT_GUEST_QUALIFIED",
+  "source_commit": "89825d543f939a1df3d990f37e9dd363a5f0adb2",
+  "api_version": 27,
+  "host_receipt": "artifacts/w-mem-suspend-final-host/result.json",
+  "host_sha256": "34cab955b9cd20e38669533385eafeecc456bacd860c6a4eb3806831366fcd62",
+  "committed_inputs_match_host": true,
+  "semantic_controls": 15,
+  "compile_receipt": "artifacts/w-mem-suspend-compile/result.json",
+  "compile_sha256": "f94be5290e3a6199a88a1379aa87ec0634409265061adbb25a66ff7b2d90893b",
+  "scope": [
+    "Actual scheduler park-control and outgoing/incoming hooks with modeled locks and lists",
+    "Actual counted suspend/resume coordinator helper",
+    "Running suspension requests preemption; PARKED acknowledges complete saved context",
+    "Ready suspension parks an already saved context atomically",
+    "Nested counts and resume-before-save; no wrap on exhaustion",
+    "Wake preserves suspension and resume preserves independent waiting",
+    "Domain close cancels both reasons; external native freeze stays owned by Exec",
+    "Three kernel objects plus probe/payload compile for AArch64"
+  ],
+  "remaining": [
+    "Guest CPU-bound remote preemption and stable PARKED observation",
+    "Guest nested resume, wait/suspend ordering and parked-close scenarios",
+    "Timeout implementation and tests",
+    "Full integrated W-MEM and updated independent layout audit"
+  ],
+  "excluded_from_live_build": "API26 frozen 641e38fb7a9 build94838 excludes this candidate"
+}

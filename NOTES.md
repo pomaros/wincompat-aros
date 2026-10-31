@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Counted suspension component implemented
+
+Core candidate 89825d543f9/API27 separates suspend and wait reasons under the
+scheduler task lock. Running suspension requests an IPI and reports pending
+until PARKED; ready tasks already have saved contexts and park atomically.
+Nested suspension, early resume, counter exhaustion, independent wake/wait,
+close cancellation and native freeze ownership pass fifteen semantic controls.
+Five AArch64 objects compile. [Evidence](docs/memory/suspend-evidence.json).
+
+The wake-only fixture mutation was narrowed to its owning helper after adding
+a second legitimate domain comparison; the test refuses ambiguous mutations.
+No guest suspension proof yet. Frozen API26 build94838 is still live and excludes
+this change; main remains qualified API24. Timeouts and full W-MEM remain open.
+
+
 ## 2026-10-31 — Coherent shared executable code and continuations pass
 
 Runtime 25812 qualifies f83999044ef/API24: supervisor PASS, no failures,

@@ -717,3 +717,24 @@ The retained source, SDK and image are a qualified reference. API25 reserved
 fault repair, API26 dispatch cancellation and wait/wake require their own
 coherent runtime proof. Timeout, suspend/resume and the complete W-MEM contract
 remain open; this result does not run Wine.
+
+## Counted suspension and independent wait reasons
+
+API27 adds controller-owned suspend_thread/resume_thread, returning the prior
+suspend count or -1 for refusal. The first suspension marks a running member
+for scheduler preemption; `thread_state` SUSPENDED reports the request and
+PARKED acknowledges a completely saved context on the wait list. A ready
+member can be parked immediately because its context is already saved.
+
+Every suspension requires a corresponding resume; counter exhaustion fails
+without wrap. Wake satisfies only the waiting reason, while resume removes
+only the suspension reason. Either remaining reason prevents user dispatch.
+Close cancels both restricted reasons so dispatch can restore the retained
+native return. An external native Exec freeze retains ownership; only the
+state restored by its eventual thaw changes after all restricted reasons clear.
+
+[Component evidence](suspend-evidence.json) covers these extracted production
+transitions and fifteen semantic controls under modeled locks/lists, plus target
+compilation. It does not establish remote CPU preemption, stopped user execution
+or suspend/resume correctness in a coherent guest. Those scenarios and timeout
+support remain required for W-MEM completion.
