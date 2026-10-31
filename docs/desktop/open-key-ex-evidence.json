@@ -43,5 +43,18 @@
     "link/backup options and registry mutation/persistence not implemented",
     "no GUI window or translated x64 acceptance"
   ],
-  "runtime_image_removed": true
+  "runtime_image_removed": true,
+  "direct_init": {
+    "receipt": "artifacts/w-gui-after-open-key-ex-debug/next-services.json",
+    "sha256": "8835e526698573da490004da7a6718bd3ddf12818a44555646834b966f40e399",
+    "result": "REAL_WIN32U_OPEN_CURRENT_USER_SUCCESS",
+    "next_request": {
+      "service": "NtCreateKey (0x1d)",
+      "relative_name": "Software\\Wine\\Fonts",
+      "root_handle": 104,
+      "attributes": 0,
+      "options": 0
+    },
+    "scope": "Debugger observation, not GUI acceptance"
+  }
 }

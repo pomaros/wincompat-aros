@@ -3,7 +3,7 @@
 
 # When John is back
 
-## Extended key open qualified; next GUI capture running
+## Extended key open qualified; font-registry creation next
 
 Wine candidate is clean at `21ae948` (46 patches). Both native
 SystemBasicInformation and NtOpenKeyEx are qualified on coherent API31 QEMU,
@@ -14,8 +14,15 @@ The captured trigger is the current user's existing key, attributes0/options0.
 
 The follow-through command is
 `artifacts/w-gui-open-key-ex-pe/direct-debug-command.json`, using
-`artifacts/inspect-direct-win32u-after-key.py`. It resumes real NtOpenKeyEx,
-then captures the next service before choosing another implementation.
+`artifacts/inspect-direct-win32u-after-key.py`. It confirms real NtOpenKeyEx STATUS_SUCCESS. The next request is NtCreateKey
+for `Software\Wine\Fonts`, relative to the current-user handle104, object
+attributes0 and options0. The font helper recursively creates intermediate keys
+if OBJECT_PATH_NOT_FOUND, so implement actual bounded volatile creation, correct
+parent/missing semantics and rights; do not pre-provision invented success.
+Pinned source: win32u/font.c reg_create_key (line538), server/registry.c create_key.
+Both debugger sessions are terminal exploratory FAIL by design; all qualification
+runs pass. No live QEMU/build remains; accepted and exploratory workload disks
+are removed. Wine queue main25a12a6 and integration main395f21f are pushed.
 Only the fresh isolated QEMU profile is involved; no kernel, product pin or
 Apple source changed. The full editor/two-instance/x64 goal remains active.
 
