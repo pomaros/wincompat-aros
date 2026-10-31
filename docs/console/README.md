@@ -294,3 +294,14 @@ and the function's own STATUS_SXS_KEY_NOT_FOUND result. Wine proceeds through
 KnownDlls section lookup (actual absent-name result) to NtOpenFile for
 C:\windows\system32\kernel32.dll. Opening/mapping that file, full manifest
 handling and Windows thread creation remain separate work.
+
+## Read-only DLL backing
+
+The native file provider opens existing DLLs on the isolated VMWORK0: volume.
+Wine file objects retain native backing independently of the public handle,
+so section ownership can outlive NtClose. The provider bounds DOS reads to
+signed 32-bit offsets and refuses unsupported shapes. File object-ID requests
+return NOT_SUPPORTED; Wine proceeds to its section creation path.
+[Read-file evidence](read-file-evidence.json) confirms the actual kernel32.dll
+open and subsequent NtCreateSection request, not DLL mapping or file reads in
+the guest. HOST tests cover data reads and retained-reference lifetime.

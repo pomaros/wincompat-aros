@@ -1,0 +1,102 @@
+{
+  "scope": "Actual Wine NtOpenFile under AROS/QEMU; not DLL mapping or console acceptance",
+  "result": "DEBUGGER_OBSERVATION_CONFIRMED",
+  "run_result": "FAIL",
+  "debugger_exit": 0,
+  "wine_source": {
+    "version": "11.0",
+    "build": "wine-11.0-aros-ee33b7a6baa2",
+    "backend_commit": "ee33b7a6baa22509b058ad3809599e1a42720699"
+  },
+  "capture": {
+    "open_stop": "T05thread:p01.01;",
+    "open_registers": {
+      "pc": 8590347584,
+      "sp": 4295238944,
+      "x0": 4295238968,
+      "x1": 2148532224,
+      "x2": 4295239064,
+      "x3": 4295239048,
+      "x4": 5,
+      "x5": 96,
+      "x30": 8590224524,
+      "x18": 8606711808
+    },
+    "name": "\\??\\C:\\windows\\system32\\kernel32.dll",
+    "open_return_stop": "T05thread:p01.01;",
+    "open_status": 0,
+    "handle": 20,
+    "iosb": "00000000000000000100000000000000",
+    "fsctl_stop": "T05thread:p01.01;",
+    "fsctl_code": 589980,
+    "fsctl_return_stop": "T05thread:p01.01;",
+    "fsctl_status": 3221225659,
+    "section_stop": "T05thread:p01.01;",
+    "section_registers": {
+      "pc": 8590348320,
+      "sp": 4295238944,
+      "x0": 4295240136,
+      "x1": 983053,
+      "x2": 0,
+      "x3": 4295239040,
+      "x4": 32,
+      "x5": 16777216,
+      "x6": 20,
+      "x18": 8606711808
+    },
+    "section_size": 0
+  },
+  "workload_image": {
+    "base_sha256": "383ec1c5ee2d2c9b142b6b1ba9e9871fb448aa41c16d95d80e37c41244664203",
+    "work_offset": 67108864,
+    "commands": [
+      {
+        "command": [
+          "mmd",
+          "-i",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-read-file-loader-ready/workload-System.img@@67108864",
+          "::/windows"
+        ],
+        "exit": 0,
+        "output": ""
+      },
+      {
+        "command": [
+          "mmd",
+          "-i",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-read-file-loader-ready/workload-System.img@@67108864",
+          "::/windows/system32"
+        ],
+        "exit": 0,
+        "output": ""
+      }
+    ],
+    "scope": "workload directories only; OS components unchanged",
+    "sha256": "0789593860ab174aa4dce84f07238e9d7881688be85ad202297a4a172f08455b"
+  },
+  "dlls": {
+    "kernel32.dll": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/kernel32/aarch64-windows/kernel32.dll",
+      "sha256": "5c3e87e6ff67ceb923019f0251f1d9c2bf782fa2c22719d7df828c519c7cd96e"
+    },
+    "kernelbase.dll": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/kernelbase/aarch64-windows/kernelbase.dll",
+      "sha256": "c6317f93b239624cfe8855b23bb37fa33e3ac8b364d688717f6e245418ce51f1"
+    }
+  },
+  "artifacts": {
+    "artifacts/w-con-read-file-loader-ready/result.json": "a11486a2f38b40b58e8fb8d5904a3eb65f254d2216ced156804edc17982751b6",
+    "artifacts/w-con-read-file-loader-ready/file-open-capture.json": "e44ec39076d850f99a49ad66bde004786d8ef0a8de03d485ba02249496ddec91",
+    "artifacts/w-con-read-file-loader-ready/debugger.log": "7efc8621b8c098bff0788f7a47e02dd0bbfeccdd040bd964d3df652431c9289b",
+    "artifacts/w-con-read-file-loader-ready/runtime/serial.log": "1cfb4e13e0438c293fa3c1139413005623f6791733fb47c1b3c64a7a20c0d3b3",
+    "artifacts/w-con-read-file-backend/result.json": "712cc1c6a3a3c8a7cb31f89adbf106dfc063fe2cbe033676a4480342b10ad361",
+    "artifacts/w-con-read-file-backend/replay.json": "43925c13a19643a114499601342599a9227e90baa912b32e6e84c3663415882e",
+    "artifacts/w-con-read-file-directory-regression/result.json": "172688384e4b889e082a3e836864e4d7b84c2c7a36150e62a3383e1a4a174512"
+  },
+  "limits": [
+    "Section creation/query/map not implemented",
+    "Native file-read callback only HOST tested",
+    "No Windows console entry, stdout, file writes, threads or full shutdown acceptance"
+  ],
+  "next": "Implement retained SEC_IMAGE section, image information and mapping from the real DLL bytes."
+}

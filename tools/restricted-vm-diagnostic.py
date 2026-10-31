@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import shutil
 import socket
 import subprocess
 import time
@@ -26,6 +27,7 @@ def sha(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--wine-system-dll',type=Path,action='append',default=[],help='inject a pinned DLL into the disposable C:windows/system32 directory; repeat per DLL')
     p.add_argument('--build', type=Path, default=BASE/'Build/pomaros-vm-common-reference')
     p.add_argument('--resources', type=Path, required=True)
     p.add_argument('--source', type=Path, required=True)
@@ -74,6 +76,14 @@ def main():
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     a = p.parse_args()
+    wine_modules={}
+    if a.wine_system_dll and not a.wine_process:p.error('--wine-system-dll requires --wine-process')
+    for item in a.wine_system_dll:
+        module=item.resolve(strict=True);name=module.name.lower()
+        if not re.fullmatch(r'[a-z0-9_.-]+\.dll',name) or name in wine_modules:p.error('invalid or duplicate system DLL name')
+        if module.read_bytes()[:2]!=b'MZ':p.error('system DLL must be a PE file')
+        wine_modules[name]=module
+
     if a.wine_process and (not a.wine_virtual or not a.wine_heap or a.wine_query): p.error('--wine-process requires virtual/heap layout checks and excludes query diagnostic')
     if a.wine_query and not a.wine_heap: p.error('--wine-query requires --wine-heap')
     if a.wine_heap and not a.wine_virtual: p.error('--wine-heap requires --wine-virtual')
@@ -238,11 +248,12 @@ def main():
     if a.wine_process:
         result['scope']='EXPLORATORY real Wine LdrInitializeThunk with console image and tracked parameters; not full W-CON acceptance'
         result['wine_metadata']={'version':wine_version,'build':wine_build,'backend_commit':wine_backend_commit}
+        result['wine_system_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_modules.items()}
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
-    inputs += list(paired.values())
+    inputs += list(paired.values())+list(wine_modules.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
@@ -263,6 +274,7 @@ def main():
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
     process = None; monitor = None; log = None
+    staged_image = out/'workload-System.img'
     try:
         frozen = {str(x):sha(x) for x in inputs}
         result['input_hashes'] = frozen
@@ -389,12 +401,32 @@ def main():
         result['owner_proof']=a.owner_proof
         result['retirement_proof']=a.retirement_proof or a.owner_proof
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
-        cmd = [str(harness),str(runtime),'--image',str(res/'System.img'),'--firmware',str(res/'edk2-aarch64-code.fd'),
+        run_image = res/'System.img'
+        if wine_modules:
+            # This is workload preparation, never a mutation of the qualified OS image.
+            # The pinned qemu-product-check disk contract places WORK at 64 MiB.
+            work_offset = 64 * 1024 * 1024
+            shutil.copyfile(run_image, staged_image)
+            fixture = {'base_sha256':sha(run_image), 'work_offset':work_offset,
+                       'commands':[], 'scope':'workload directories only; OS components unchanged'}
+            result['workload_image'] = fixture
+            env = {**os.environ, 'TZ':'UTC', 'LC_ALL':'en_US.UTF-8'}
+            for directory in ('windows', 'windows/system32'):
+                command = ['mmd','-i',str(staged_image)+'@@'+str(work_offset),'::/'+directory]
+                check = subprocess.run(['mdir',*command[1:]],env=env,capture_output=True,text=True,timeout=30)
+                if check.returncode:
+                    made = subprocess.run(command,env=env,capture_output=True,text=True,timeout=30)
+                    fixture['commands'].append({'command':command,'exit':made.returncode,'output':made.stdout+made.stderr})
+                    if made.returncode: raise RuntimeError('could not prepare DLL workload directory')
+            fixture['sha256'] = sha(staged_image)
+            run_image = staged_image
+        cmd = [str(harness),str(runtime),'--image',str(run_image),'--firmware',str(res/'edk2-aarch64-code.fd'),
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
             '--accel','tcg','--cpus',str(cpus),'--timeout','90','--gdb',str(port),'--gdb-wait',
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
+            *[arg for name,path in wine_modules.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
             *(['--linger','45'] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
@@ -490,6 +522,9 @@ def main():
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid,signal.SIGKILL); process.wait(timeout=5)
         if log is not None: log.close()
+        if staged_image.exists():
+            staged_image.unlink()
+            result['workload_image_removed'] = True
         fcntl.flock(profile_lock,fcntl.LOCK_UN); profile_lock.close()
         (out/'result.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps({k:result[k] for k in ('result','error','guest_result') if k in result}))

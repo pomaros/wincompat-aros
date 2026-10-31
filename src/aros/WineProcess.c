@@ -51,7 +51,7 @@ static int decommit_vm(void *p,uint64_t a) { (void)p;return api->decommit_memory
 static int release_vm(void *p,uint64_t a) { (void)p;return api->release_memory(domain,a); }
 static int protect_vm(void *p,uint64_t a,unsigned n) { (void)p;return api->protect_memory(domain,a,n); }
 /* C: is the actual isolated run volume. NT names have already been checked
- * and converted by the Wine backend; this provider only owns native locks. */
+ * and converted by the Wine backend; this provider owns native DOS resources. */
 static uint32_t dos_status(LONG error)
 {
     switch(error) {
@@ -80,6 +80,31 @@ static void close_directory(void *unused,uint64_t native)
 {
     (void)unused;UnLock((BPTR)native);
 }
+static uint32_t open_file(void *unused,const char *relative,uint64_t *native,uint64_t *size)
+{
+    (void)unused;char name[272];struct FileInfoBlock info;
+    size_t length=strlen(relative);if(length>256)return 0xc0000033u;
+    memcpy(name,"VMWORK0:",8);memcpy(name+8,relative,length+1);
+    BPTR file=Open((CONST_STRPTR)name,MODE_OLDFILE);
+    if(!file)return dos_status(IoErr());
+    if(!ExamineFH(file,&info)) {uint32_t status=dos_status(IoErr());Close(file);return status;}
+    if(info.fib_DirEntryType>=0) {Close(file);return 0xc00000bau;}
+    if(info.fib_Size<0 || (uint64_t)info.fib_Size>INT32_MAX) {Close(file);return 0xc00000bbu;}
+    *native=(uint64_t)file;*size=(uint64_t)info.fib_Size;
+    bug("[WCONPROCESS] real AROS file opened name=%s bytes=%lu\n",name,(unsigned long)*size);
+    return 0;
+}
+static uint32_t read_file(void *unused,uint64_t native,uint64_t offset,void *buffer,size_t length,size_t *read)
+{
+    (void)unused;
+    if(offset>INT32_MAX || length>INT32_MAX || length>(uint64_t)INT32_MAX-offset)return 0xc00000bbu;
+    if(!length) {*read=0;return 0;}
+    if(Seek((BPTR)native,(LONG)offset,OFFSET_BEGINNING)==-1)return dos_status(IoErr());
+    LONG actual=Read((BPTR)native,buffer,(LONG)length);
+    if(actual<0)return dos_status(IoErr());
+    *read=(size_t)actual;return 0;
+}
+static void close_file(void *unused,uint64_t native) {(void)unused;CHECK(Close((BPTR)native));}
 static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
 {
     if(page<pe->headers_size) return 1;
@@ -162,7 +187,7 @@ int main(void)
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
-    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory};
+    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     CHECK(wine_aros_registry_init(&registry,&handles));
     /* Explicit volatile profile configuration, not per-call canned answers. */
@@ -204,7 +229,7 @@ int main(void)
             bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
-            } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || (words[1]==0xf && words[2]==1)) {
+            } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));

@@ -376,3 +376,9 @@ Process exploration requires a clean Wine backend tree for version provenance.
 The driver binds VERSION and the backend commit to generated metadata defines,
 adds the canonical SDK POSIX include path for uname, and checks the Wine-only
 system-information class. [Metadata evidence](console/system-evidence.json).
+
+Use repeated `--wine-system-dll PATH` in process exploration to install DLLs.
+The driver creates windows/system32 on a disposable staged copy of the pinned
+image, records its hash and directory commands, and removes that staging copy
+after the harness terminates. The runtime copy is separately disposable.
+This changes workload files only; the qualified OS image stays intact.

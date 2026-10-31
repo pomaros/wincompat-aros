@@ -12,7 +12,20 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: initial TEB fixed; real kernel32 file request observed
+## Latest: actual kernel32.dll open verified; section implementation next
+
+See docs/console/read-file-evidence.json and artifacts/w-con-read-file-loader-ready.
+Debugger exit0 verifies NtOpenFile success/handle20/FILE_OPENED1, optional
+FSCTL refusal, then NtCreateSection access0xf000d, protection0x20,
+SEC_IMAGE0x1000000, size0, filehandle20. No section created or mapped yet.
+Wine source ee33b7a has retained backing acquire/read/size/release APIs;
+use them for section ownership surviving the original NtClose. Next implement
+section create/query/map from actual PE bytes, with no synthetic imports.
+The packaging issue is fixed in our driver; both disposable disks removed.
+Native read callback is compiled but guest reads are not qualified yet.
+No question for John. Full W-CON remains active; core/product pins unchanged.
+
+## Previous: initial TEB fixed; real kernel32 file request observed
 
 Integration782989c initializes TEB.ActivationContextStackPointer to embedded
 TEB+0x290, circular FrameListCache at+0x298, and StaticUnicodeString with

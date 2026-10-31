@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Real DLL open reaches SEC_IMAGE request
+
+Wine patch0013 retains real read-only file backing independently of NT handles.
+HOST ASan/UBSan read/lifetime and directory regressions pass; 13-patch replay
+matches tree f0a51a0b095f1802d4e228d4c2fd74cf535c61a5. Native code compiles.
+Initial loader-debug failed before QEMU because windows/system32 was absent.
+The owned driver prepares directories in a disposable staged image; reference
+and product pins are unchanged. Loader-ready debugger_exit=0 confirms actual
+kernel32.dll DOS open (2097152 bytes), NT status0, handle20, FILE_OPENED1;
+FSCTL_GET_OBJECT_ID returns NOT_SUPPORTED and Wine reaches NtCreateSection
+with SEC_IMAGE, PAGE_EXECUTE_READ and handle20. That call is not implemented.
+Exploratory overall result remains FAIL, not console acceptance. Both sessions
+are terminal; runtime disks removed under exclusive lock/no-consumer checks.
+[Evidence](docs/console/read-file-evidence.json). W-CON remains active.
+
 ## 2026-10-31 — TEB activation fault fixed; Wine requests kernel32.dll
 
 After the qualified relocation, the debugger confirmed ntdll memory-query
