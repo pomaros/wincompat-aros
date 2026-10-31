@@ -103,10 +103,18 @@ project owns QEMU. No game compatibility is claimed.
 Eight genuine GUI/CRT PE DLLs and tests/w-gui/window.c compile. Reproduce the
 Windows probe with tools/build-wgui-probe.py --wine ../references/wine-wincompat
 --out <fresh-directory>. Build evidence and source findings are in docs/desktop/.
-The first QEMU run artifacts/w-gui-loader-debug has terminal exploratory FAIL,
-debugger_exit 0: 35 seconds showed loading/mapping, not a window or diagnosed
-unsupported service. Use artifacts/w-gui-pe-dlls/diagnostic-command.json with
-a fresh --out and an adapted bounded debugger observation (existing script
-artifacts/inspect-gui-loader.py). Inspect initialization before choosing fixes.
-All builds and guest runs are terminal. Disposable disks removed under lock;
-W-CON binaries and reference image preserved. No open question for John.
+The initial 35-second sample only showed loader progress. The extended run
+w-gui-init-debug reaches DLL initialization and STATUS_DLL_INIT_FAILED.
+Inspection of the pinned kernel32 code shows that SystemBasicInformation's
+refusal is ignored; do not infer it caused this failure. Independent syscall
+entry/return capture w-gui-ascii-debug proves ASCII20127 returns
+STATUS_OBJECT_NAME_NOT_FOUND. CRT C-locale creation requires that codepage.
+
+The integration driver accepts repeated --wine-nls-codepage N, validates1..65535,
+and stages/hashes the real pinned file. The GUI profile uses20127; the default
+W-CON profile retains its four data files. Source commit b1dfd62 owns this fix.
+Native verification is artifacts/w-gui-ascii-success, command in
+artifacts/w-gui-pe-dlls/ascii-success-command.json; inspect its result and exact
+byte capture before claiming success. No graphical window is qualified yet.
+The two earlier diagnostic runs are terminal and their disposable disks removed
+under locks; logs/captures remain. No generic OS or Wine backend changes.

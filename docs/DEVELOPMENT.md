@@ -411,7 +411,12 @@ Add `--wine-nls-dir ../Build/w-con-wine-source/nls` for the initial en-US
 process profile. The directory must belong to the clean Wine source used for
 the backend. The driver records the four selected input hashes, injects files
 into the disposable system32 directory and compile-checks NLS output/PEB layouts.
-This supplies actual Wine data; it is not a general language-pack installer.
+This supplies actual Wine data; it is not a general language-pack installer. Repeat
+`--wine-nls-codepage N` to stage additional pinned `c_NNN.nls` files for an
+application profile. Values must be 1..65535, the file must exist in the same
+clean Wine tree, and its bytes enter the existing input hash/staging receipt.
+The GUI CRT profile requires `--wine-nls-codepage 20127` for the C locale.
+The default console profile retains its original four files.
 
 Process exploration additionally links event.c/event.h and verifies pinned event
 constants/scalar widths. Protocol17 supports unnamed NtCreateEvent and protocol1

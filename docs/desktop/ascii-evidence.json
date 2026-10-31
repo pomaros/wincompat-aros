@@ -1,0 +1,41 @@
+{
+  "result": "ACTUAL_ASCII_DATA_FIX_VERIFIED_NOT_GUI_ACCEPTANCE",
+  "scope": "Debugger diagnosis, not GUI qualification",
+  "query": {
+    "type": 11,
+    "codepage": 20127,
+    "status": "0xc0000034 STATUS_OBJECT_NAME_NOT_FOUND"
+  },
+  "preceding_queries": {
+    "case_table": 0,
+    "cp1252": 0,
+    "cp437": 0
+  },
+  "source_findings": {
+    "kernel32/kernel_main.c": "SystemBasicInformation refusal is ignored by process_attach; no causal claim from its proximity",
+    "msvcrt/mbcs.c": "C locale selects ASCII20127; GetCPInfo failure rejects mbcinfo creation",
+    "msvcrt/main.c": "Failed locale setup rejects DLL process attachment"
+  },
+  "correction": "Explicit --wine-nls-codepage 20127 stages genuine pinned c_20127.nls; default W-CON data unchanged",
+  "receipts": {
+    "artifacts/w-gui-init-debug/result.json": "2b2859e88158cf1d054a53d7698a431a219f45b9e68fe888e49e5b6e6f373e8a",
+    "artifacts/w-gui-init-debug/gui-loader-capture.json": "00416624f5a8d9233efa8423039f48c6348255f2b8963c108f6c9493dea97861",
+    "artifacts/w-gui-ascii-debug/result.json": "c6fce784920bd29d9dfc846bffd644505b63943fce9d8388b9b07fe9530ed1a6",
+    "artifacts/w-gui-ascii-debug/nls-ascii-capture.json": "865af8d08ddd836cb6663f90fd61cbaa5a547a58077e4a7301a26b3863c7428a",
+    "artifacts/w-gui-ascii-success/result.json": "e59e4c15b89901e0a9983d9bff666e6fe99384bdd6f01aeb08cf82162eb1de06",
+    "artifacts/w-gui-ascii-success/nls-ascii-capture.json": "23aa817a4845cdfb0e32348e09e52ddba33dfaeebe3c9b92b913a1fc579d72fa",
+    "artifacts/w-gui-ascii-success/runtime/serial.log": "63a2ae3ff70800f019d488b31feb5afddd89c6538c3e55afdc7445df5401da6b"
+  },
+  "corrected_query_status": 0,
+  "native_verification": {
+    "base": 9688580096,
+    "extent": 69632,
+    "file_bytes": 66082,
+    "sha256": "951a19ce0d3c785d12ea94cb28ce5c2c096d302e35b3fb3e8b35248a006435ba",
+    "all_bytes_and_zero_padding_match": true
+  },
+  "runtime_result": "FAIL",
+  "debugger_exit": 0,
+  "integration_commit": "b1dfd62",
+  "limits": "This capture verifies the missing codepage fix, not complete CRT or GUI initialization."
+}

@@ -3,6 +3,24 @@
 
 # Journal
 
+## GUI CRT ASCII profile dependency corrected
+
+A longer coherent QEMU observation reached DLL initialization and
+STATUS_DLL_INIT_FAILED. Pinned source review rejected the initial suspicion
+that the preceding SystemBasicInformation refusal caused it: kernel32 ignores
+that result. A separate entry/return debugger capture instead proved
+NtGetNlsSectionPtr(type11,20127) returned STATUS_OBJECT_NAME_NOT_FOUND.
+Wine CRT C-locale initialization requires that actual codepage.
+
+Integration commit b1dfd62 adds --wine-nls-codepage with range/dependency checks,
+clean-tree file resolution and existing input hashes. The default four-file
+W-CON profile is preserved. A fresh native capture verifies successful ASCII
+mapping, all66082 source bytes and zero padding through the69632-byte mapping.
+[Evidence](docs/desktop/ascii-evidence.json) retains both failing and corrected
+calls; exploratory harness FAIL is not relabelled GUI PASS. Earlier diagnostic
+disks were removed under locks after lsof checks. No kernel or Wine backend
+change was needed. The next run observes initialization beyond this fix.
+
 ## First GUI PE build and loader exploration
 
 Built eight genuine ARM64 Wine GUI/CRT DLLs and a Windows GUI diagnostic with

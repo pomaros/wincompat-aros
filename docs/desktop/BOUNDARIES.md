@@ -47,3 +47,19 @@ memory model must be accounted for. Compare a direct FEXCore host integration
 and other translator candidates before selecting an approach. Neither the GUI
 build nor these findings establish x64 execution. W-XLT still requires a real
 translated Windows PE using Wine services under AROS/QEMU.
+
+## CRT initialization dependency
+
+The extended loader exploration reaches actual DLL initialization and exits with
+STATUS_DLL_INIT_FAILED. The observed SystemBasicInformation refusal is not by
+itself a diagnosis: kernel32/kernel_main.c process_attach ignores that return.
+The final NLS request before failure is type11/codepage20127. Wine's
+msvcrt/mbcs.c create_mbcinfo selects ASCII for the C locale and fails if GetCPInfo
+cannot load it; msvcrt/main.c rejects process attachment when locale setup fails.
+The maintained integration stages 1252 and437 but not the pinned c_20127.nls.
+The [entry/return capture](ascii-evidence.json) confirms STATUS_OBJECT_NAME_NOT_FOUND
+for ASCII after successful case/1252/437 queries. The integration exposes
+--wine-nls-codepage 20127 to stage the genuine pinned file. This corrects the
+missing data without manufacturing a codepage or changing kernel behavior;
+a fresh AROS debugger capture verifies all66082 bytes, page padding and success.
+Subsequent GUI initialization must be observed separately.
