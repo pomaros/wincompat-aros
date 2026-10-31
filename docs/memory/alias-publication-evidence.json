@@ -1,0 +1,23 @@
+{
+  "source_commit": "f4bb4241fb6b7653ed17a52b364c0840da62cf4e",
+  "result": "CONFIRMED_ALIAS_PROPAGATION_GAP",
+  "receipt": "artifacts/w-mem-alias-audit/result.json",
+  "scope": "Sanitized HOST execution of production clone/protect engines on synthetic 4K and 16K roots. Explicit per-root correction is performed by the diagnostic only; no production propagation implemented. Not native/SMP evidence.",
+  "observations": [
+    "After cloning a writable native leaf, changing the native root to RX leaves the clone writable.",
+    "After explicitly updating the clone to privileged RX, restoring the native root to RW leaves the clone read-only.",
+    "Explicitly protecting each cloned leaf with supervisor-only permissions restores the expected policy while retaining EL0 denial and NX for RW."
+  ],
+  "limits": [
+    "Synthetic page tables; no cache, CPU rendezvous or runtime proof.",
+    "The stale cloned mappings deny EL0 access; this does not demonstrate a direct payload write through the privileged alias.",
+    "No production fix is included. Dynamic executable region permissions remain refused."
+  ],
+  "next_contract": [
+    "Serialize source-root protection and clone publication under PageMapLock.",
+    "Quiesce remote users before acquiring the restricted coordinator for clone iteration; never begin rendezvous while holding that coordinator.",
+    "Retain roots/backing through propagation, skip roots whose execution has fully drained, and preserve EL0 denial of native aliases.",
+    "Handle partial propagation without returning or reusing backing; preflight any table splits outside mutation locks.",
+    "Clean modified physical backing and invalidate instruction caches before execute admission, with remote context synchronization before release."
+  ]
+}

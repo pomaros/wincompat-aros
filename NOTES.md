@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Confirmed executable-alias propagation gap
+
+A sanitized HOST diagnostic runs the actual clone and protection engines with
+4K/16K synthetic roots. Native RW→RX leaves an earlier clone writable; native
+RX→RW leaves an explicitly protected clone read-only. Explicit per-root updates
+restore policy without granting EL0 access. This is a confirmed prerequisite
+gap, not a production fix or native/SMP result.
+[Evidence and propagation contract](docs/memory/alias-publication-evidence.json).
+The coherent v19 build remains live and unchanged.
+
 ## 2026-10-31 — Explicit normal and alternate stack sizes
 
 Core candidate f4bb4241fb6, API v20, adds `run_domain_stacks` with explicit

@@ -86,6 +86,12 @@ HOST lifecycle/mapping checks and target compilation are recorded in
 repair/four-guard phase is compiled but not executed. The v19 live build excludes
 this change; a future coherent v20 cohort requires `--large-stack-proof` and
 `--task-list-proof`. Code allocation is still one page.
+Executable publication prerequisite: sanitized HOST diagnostic
+`artifacts/w-mem-alias-audit/result.json` confirms that native protection changes
+do not propagate into existing privileged cloned roots. Explicit per-root
+updates preserve EL0 denial and correct the sequential model, but production
+propagation is not implemented. See [alias audit](docs/memory/alias-publication-evidence.json)
+for lock order, lifetime and cache obligations; do not simply enable EXEC bits.
 Next replace fixed code capacity and implement executable publication,
 suspend/resume and wait/wake/cancel. Keep full W-MEM scope.
 

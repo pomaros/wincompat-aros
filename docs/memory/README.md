@@ -483,3 +483,18 @@ automatic stack growth or dynamic code publication.
 [Component evidence](stack-size-evidence.json) distinguishes sanitized HOST
 checks and target compilation from the unexecuted guest scenario. The latter
 requires a coherent API v20 cohort and `--large-stack-proof`.
+
+## Executable alias publication prerequisite
+
+The native protection adapter changes the active trusted root. Restricted roots
+contain independent privileged copies, so subsequent native protection changes
+do not update those copies. A HOST diagnostic confirms both stale writable
+permissions after RX publication and stale read-only permissions after RW
+restoration. The privileged aliases deny EL0; this observation alone does not
+show a payload-accessible writable alias.
+
+[Alias evidence](alias-publication-evidence.json) records the production-walker
+reproduction and the required synchronization/ownership contract. Updating each
+copy explicitly works in the sequential model. Production propagation, partial
+failure policy and SMP executable publication are required before enabling
+dynamic executable regions. No such support is claimed by the diagnostic.
