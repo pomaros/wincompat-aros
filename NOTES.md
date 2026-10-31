@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-10-31 — Initial Wine process parameter serializer
+
+Added normalized Windows ARM64 process parameters with explicit guest addresses,
+UTF-16 strings/environment, real-handle inputs and failure-atomic native staging.
+ASan/UBSan tests, pinned Wine layout assertions and AROS object compilation pass.
+Five patches replay to tree 7b204ffc2fbda2ee2746471dadd1f368e5cc3736.
+Source ddafcb6427be56833fc1ab89e9e721ff7f6fa583. No guest startup claim:
+tracked NT allocation, transfer and LdrInitializeThunk integration are next.
+Evidence: wincompat-aros/artifacts/w-con-process-params/{result,replay}.json.
+Temporary replay worktree removed cleanly; qualified runtime cohorts unchanged.
+
+
 ## Actual Wine memory queries cover loader images and heap
 
 Wine backend fdbe5f4e975 extends the copied dispatcher with MemoryBasicInformation.

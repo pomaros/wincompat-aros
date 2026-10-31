@@ -12,9 +12,33 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: actual NT memory queries
+## Latest: process parameter preparation (HOST only)
 
-Wine source work/w-con is now clean at fdbe5f4e975e0696ad8d16bf15a8b7ab1f72db47.
+Wine work/w-con is clean at ddafcb6427be56833fc1ab89e9e721ff7f6fa583.
+Patch0005 provides process.[ch]: size and build functions serialize normalized
+Windows ARM64 parameters with explicit guest pointers, UTF-16/environment and
+caller-provided real handles. HOST sanitizers, actual Wine layout assertions
+and API29 SDK AROS object compilation pass: artifacts/w-con-process-params/result.json.
+Five-patch replay matches tree 7b204ffc2fbda2ee2746471dadd1f368e5cc3736;
+replay cb33fc233c616020e22bea0f1d57292d14961769, temporary worktree removed.
+This helper is not wired into WineBootstrap yet. No new QEMU run was needed
+for an unlinked helper; the latest guest reference remains the query run below.
+No live process/session remains from this batch.
+
+Next: add a real process bootstrap mode, using the actual console.exe and ntdll
+images rather than the query workload's export-call sequence. Allocate initial
+parameters via wine_aros_vm_allocate (not raw reserve), then build using its
+returned base and transfer via the copied service boundary. Wine env.c frees
+this allocation during loader init. Set PEB.ImageBaseAddress to the console
+image and PEB.ProcessParameters to those parameters, initialize TEB/context and
+shared user data, then enter real LdrInitializeThunk under the debugger. NT
+services absent from this traversal must fail honestly and be implemented from
+observed calls; do not replace loader_init with synthetic success.
+See ../wine-aros/docs/AROS-PROCESS.md and process-evidence.json for contract.
+
+## Qualified reference: actual NT memory queries
+
+The qualified query source is fdbe5f4e975e0696ad8d16bf15a8b7ab1f72db47.
 Patch0004 adds MemoryBasicInformation with protocol3 and controller-registered
 image metadata. --wine-query extends --wine-heap. Actual ntdll queries for code
 and heap pass under the qualified API29 SDK, with allocation-base/type/access
@@ -69,10 +93,10 @@ it is not a promise of arbitrary Windows preferred bases or WoW64 compatibility.
 
 ## Wine integration and remaining implementation
 
-Private wine-aros carries patches0001–0004, replayed against Wine11.0
+Private wine-aros carries patches0001–0005, replayed against Wine11.0
 base db11d0fe6a169c457e23d007e20404643d067aa8. Wine source worktree
 ../Build/w-con-wine-source, branch work/w-con, clean at
-fdbe5f4e975e0696ad8d16bf15a8b7ab1f72db47. Four-patch replay tree
+ddafcb6427be56833fc1ab89e9e721ff7f6fa583. Historical four-patch replay tree
 03004260b4d2719cbeca3a862b195a054e245fd3 matches. Tools/DLL build stays
 ../Build/w-con-wine-tools; genuine ntdll/kernel32/kernelbase PEs are available.
 No DLL rebuild was needed for the heap: the controller patches its dispatcher
