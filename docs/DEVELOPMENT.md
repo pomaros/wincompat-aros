@@ -344,3 +344,10 @@ all headers are hashed with the run. It requires seven NT memory calls,
 512 initially zero bytes, successful free and process cleanup after join.
 Minimal TEB/PEB state and disabled debug options do not demonstrate full Wine
 loader initialization. API28 is sufficient.
+
+Add `--wine-query` to `--wine-heap` to query the actual ntdll code and heap through
+NtQueryVirtualMemory. Apply wine-aros patch0004 first. After section publication,
+the native controller registers copied image protections with the VM backend.
+The guest checks allocation bases, current protections and image/private types,
+with48-byte output on its stack and optional length present/null. This extends
+the heap diagnostic; it is not the full process-loader acceptance.

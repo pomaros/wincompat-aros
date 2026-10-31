@@ -12,6 +12,25 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
+## Latest: actual NT memory queries
+
+Wine source work/w-con is now clean at fdbe5f4e975e0696ad8d16bf15a8b7ab1f72db47.
+Patch0004 adds MemoryBasicInformation with protocol3 and controller-registered
+image metadata. --wine-query extends --wine-heap. Actual ntdll queries for code
+and heap pass under the qualified API29 SDK, with allocation-base/type/access
+checks, output on guest stack, optional length both present and null, existing
+heap/NT tests and zero resources. Session34077 terminalPASS; receipt
+artifacts/w-con-query-guest/result.json. [Evidence](docs/console/query-runtime-evidence.json).
+
+HOST sanitizer and AROS object checks: artifacts/w-con-query-backend/result.json,
+session4428 terminalPASS. Four patches replay to identical tree
+03004260b4d2719cbeca3a862b195a054e245fd3; replay6c042552a767ab5e367817b21b313d834d0acb2d.
+Replay worktree removed after clean/tree checks. Native core unchanged.
+Unknown addresses outside the private pool or registered images are unsupported,
+not fabricated free ranges. Image metadata must be unregistered before native
+permission/mapping changes. Query supports current-process basic info only;
+mapped filenames, sections, protect and guest fault-to-NTSTATUS conversion remain.
+
 ## Qualified API29 low mappings
 
 Core local main and origin/review/memory-domain-substrate are
@@ -50,11 +69,11 @@ it is not a promise of arbitrary Windows preferred bases or WoW64 compatibility.
 
 ## Wine integration and remaining implementation
 
-Private wine-aros main1732287 has patches0001–0003, replayed against Wine11.0
+Private wine-aros carries patches0001–0004, replayed against Wine11.0
 base db11d0fe6a169c457e23d007e20404643d067aa8. Wine source worktree
 ../Build/w-con-wine-source, branch work/w-con, clean at
-2cc37efb9a3559877d7e06ec9b99c31b6b53086f. Full replay tree
-1403828e7f08695b4c4ff9e2e4fb6cbce9b6d01d matches. Tools/DLL build stays
+fdbe5f4e975e0696ad8d16bf15a8b7ab1f72db47. Four-patch replay tree
+03004260b4d2719cbeca3a862b195a054e245fd3 matches. Tools/DLL build stays
 ../Build/w-con-wine-tools; genuine ntdll/kernel32/kernelbase PEs are available.
 No DLL rebuild was needed for the heap: the controller patches its dispatcher
 slot and resolves actual heap exports.
@@ -78,8 +97,8 @@ loader_init. Source audit: loader_init creates its own heap; env.c
 init_user_process_params copies parameters, releases their original NT VM
 allocation, then opens the current directory. Seed parameters must therefore
 belong to the NT VM ledger. Native file/handle/section services must load the
-real DLLs. NtQueryVirtualMemory must also describe loader-owned image ranges,
-not just the heap pool. Initialize real KUSER_SHARED_DATA now that low mapping
+real DLLs. NtQueryVirtualMemory now describes registered loader image ranges as well
+as the heap pool; register each image after publishing its actual protections. Initialize real KUSER_SHARED_DATA now that low mapping
 works. Registry absence must use appropriate NT failure semantics; do not
 replace Wine initialization with a fake success path. Thread creation and NT
 wait semantics remain required for the acceptance program.

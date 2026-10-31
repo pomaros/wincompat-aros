@@ -1,0 +1,46 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+  "wine_dll_sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+  "wine_dispatcher_sha256": "ce378393396282e0ea6aef132a2a7a950f00f9e75f70835f67d743ecc3aa1045",
+  "wine_virtual_sha256": "62465fa23a2be1fce0cce4967f0417155783c066c2806142ff9f600d12830eca",
+  "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+  "wine_layout_check": {
+    "command": [
+      "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang",
+      "--target=aarch64-windows-gnu",
+      "-fsyntax-only",
+      "-Werror",
+      "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include",
+      "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include/msvcrt",
+      "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c"
+    ],
+    "exit": 0
+  },
+  "scope": "Real NtQueryVirtualMemory from ntdll PE for loader image and heap; not full W-CON",
+  "receipt": "artifacts/w-con-query-guest/result.json",
+  "receipt_sha256": "33833042d3497de0108cded1ed5226e856a946e3accd7c6e7873fbf99fbb3cca",
+  "integration_commit": "50714236f623143535fc21991c55b87c976e3c03",
+  "wine_backend_commit": "fdbe5f4e975e0696ad8d16bf15a8b7ab1f72db47",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 62.3,
+    "cpus": 2,
+    "failures": [],
+    "image_kept": false
+  },
+  "covered": [
+    "Two actual NtQueryVirtualMemory calls, MEMORY_BASIC_INFORMATION output on guest stack",
+    "Image AllocationBase and MEM_IMAGE/PAGE_EXECUTE_READ; heap AllocationBase and MEM_PRIVATE/PAGE_READWRITE",
+    "Optional result length populated or null",
+    "Existing heap create/zero allocation/free, seven NT memory calls and16 yields still execute",
+    "Owned image metadata copied after native section publication; cleanup after join"
+  ],
+  "limits": [
+    "Only current-process MemoryBasicInformation supported",
+    "Outside registered images and private allocation pool, unknown addresses return NOT_SUPPORTED rather than fabricated free ranges",
+    "Controller must unregister before image permissions or mappings change",
+    "No mapped-filename/section query, COW, protect, arbitrary stack args or NT exception conversion",
+    "No actual loader_init, console PE entry, Windows file I/O or Windows threads"
+  ]
+}

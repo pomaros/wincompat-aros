@@ -199,3 +199,13 @@ Minimal TEB/PEB fields and a disabled-debug-options terminator are initialized,
 with offsets checked against pinned Wine headers. Full process startup is not
 executed. Arbitrary invalid guest
 pointer exceptions are not converted to NTSTATUS by this dispatcher.
+
+## Loader memory information
+
+The [query runtime](query-runtime-evidence.json) executes NtQueryVirtualMemory
+from the actual ntdll PE. It checks the registered ntdll image's allocation base,
+MEM_IMAGE type and executable section protection, then the heap's allocation
+base, MEM_PRIVATE type and writable protection. Results are copied into a guest
+stack buffer; the optional result length is exercised both present and null.
+The same run retains heap creation/free, seven NT memory calls and complete
+teardown. It does not initialize Wine's full loader or run the console PE.

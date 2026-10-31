@@ -3,6 +3,16 @@
 
 # Journal
 
+## Actual Wine memory queries cover loader images and heap
+
+Wine backend fdbe5f4e975 extends the copied dispatcher with MemoryBasicInformation.
+The real ntdll thunk queries its executable image and a writable heap allocation,
+returning information on the Windows stack, with optional length present/null.
+The coherent API29 QEMU run passes alongside heap and NT memory tests and closes
+without retained resources. [Evidence](docs/console/query-runtime-evidence.json).
+HOST sanitizer checks, AROS object compile and four-patch replay pass; the replay
+worktree is removed. Full process-loader, file and thread work remains.
+
 ## API29 low mappings qualified and integrated
 
 Production3fd6fde6b281 and test-only f50c2bca0ef pass the complete coherent
