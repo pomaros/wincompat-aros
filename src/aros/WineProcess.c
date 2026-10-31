@@ -15,6 +15,8 @@
 #include "process.h"
 #include "file.h"
 #include "registry.h"
+#include "system.h"
+#include <sys/utsname.h>
 APTR KernelBase;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[];
@@ -26,6 +28,7 @@ static struct wine_aros_files files;
 static struct wine_aros_handles handles;
 static struct wine_aros_names names;
 static struct wine_aros_registry registry;
+static struct wine_aros_system system_info;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -157,6 +160,9 @@ int main(void)
     CHECK(wine_aros_registry_key(&registry,session_key));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
+    struct utsname host;CHECK(!uname(&host));
+    CHECK(wine_aros_system_init(&system_info,WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release));
+    bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE)) {
@@ -185,6 +191,10 @@ int main(void)
             } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || (words[1]==0xf && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
+            } else if(words[1]==0x36 && words[2]==7) {
+                wine_aros_system_dispatch(&system_info,work.bytes);
+                bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
             } else if(words[2]==6 && (words[1]==0x12 || words[1]==0x17)) {
                 struct wine_aros_name name={0};
