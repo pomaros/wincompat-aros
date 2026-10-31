@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-10-31 — Real directory backend advances Wine to registry
+
+Added Wine-owned directory identities and copied NtOpenFile/volume-query
+protocols, backed by existing AROS DOS Lock/Examine/UnLock. Actual Wine loader
+opens C: and queries its device, then reaches NtOpenKey; independent GDB capture
+confirms the Session Manager path and retained current-directory handle4.
+The132-byte registry name exceeds the initial128-byte directory wire bound,
+so larger/segmented owned name transfer is next. No complete console startup.
+HOST real-directory tests, sanitizers, layout checks and AROS object compilation
+pass. Six-patch replay matches tree0f51736f175c2b8dd982385a09fe3cbbca0eb44f.
+Memory/heap/query regression with the extended dispatcher passes coherent QEMU,
+62.3s,rc0,zero resources. Held loader runs remain exploratory failures; native
+close and final process teardown are not yet proved by that path.
+Evidence: wincompat-aros/docs/console/directory-evidence.json and
+wine-aros/docs/file-evidence.json. All sessions terminal and run disks removed;
+references untouched. No upstream submission.
+
+
 ## 2026-10-31 — Real Wine loader reaches NtOpenFile
 
 Integrated the actual console image, tracked parameters, TEB/PEB/CONTEXT and

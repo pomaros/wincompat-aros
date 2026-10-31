@@ -12,7 +12,40 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: actual loader reaches current-directory open
+## Latest: real directory services, next registry request
+
+Wine source work/w-con is clean at515cb57b0ab173a6d07429fddca2a3db448764ec.
+Patch0006 adds file.[ch], directory handles, NtOpenFile protocol4, device-volume
+query protocol5 and scalar NtClose. Native provider uses DOS Lock/Examine/UnLock
+on actual VMWORK0: (C:). The real loader successfully opens the root directory
+and queries its volume, then calls NtOpenKey. GDB captures the Session Manager
+key and CurrentDirectory.Handle=4 in Wine's replacement process parameters.
+Integration source5b79829. Evidence: docs/console/directory-evidence.json.
+
+The key is `\Registry\Machine\System\CurrentControlSet\Control\Session Manager`:
+132 UTF16 bytes, versus the directory packet's128-byte name bound. Next extend
+owned name transport (larger/segmented copied buffers), then implement registry
+handles/lookups with real failure semantics. Do not return synthetic successes
+or dereference guest strings in native root. The observed NtOpenKey requests
+KEY_QUERY_VALUE1, OBJ_CASE_INSENSITIVE0x40 and no root handle. Wine loader.c
+load_global_options reads optional SafeProcessSearchMode/SafeDllSearchMode values;
+version_init and known-DLL object directory follow. Ordinary file data/sections,
+context continuation, Windows threads and full console acceptance remain.
+
+Session76105: HOST sanitizers/layout/cross object PASS followed by exploratory
+loader run reaching the unsupported registry call (overall FAIL by design).
+Session78662: late live debugger attachment was closed at supervisor timeout;
+no useful capture claimed. Session7241: preinstalled NtOpenKey breakpoint succeeds,
+registry-open-capture.json retained. Session97207: memory/heap/query dispatcher
+regression PASS_COHERENT_AROS,62.3s,rc0,zero resources. All sessions terminal.
+Six patches replay to tree0f51736f175c2b8dd982385a09fe3cbbca0eb44f,
+replay2307c6bf202239a3bef0ee388bf924048384d809; replay worktree removed.
+All isolated disks removed, including debugger-only disk under exclusive lock
+and no lsof consumers. Core/SDK/image references unchanged. HOST proves native
+provider resource closure; this held loader does not yet qualify AROS NtClose
+or final Wine process teardown. No user question is pending.
+
+## Earlier: actual loader reaches current-directory open
 
 Source b7bf3ca integrates WineProcess.c/process-payload.S and --wine-process.
 The actual LdrInitializeThunk executes under coherent API29 QEMU with the real
@@ -21,7 +54,8 @@ run_domain_stacks(256KiB). It performs three allocation NT calls and one release
 then reaches NtOpenFile for current directory. Independent GDB breakpoint at
 0x200064d40 captures OBJECT_ATTRIBUTES, Unicode name `\??\C:\`, access0x100020,
 share3 and options0x21. Evidence: docs/console/process-entry-evidence.json.
-No console entry, complete loader, file backend or Windows thread execution.
+This earlier capture predates the directory backend; it proves no console entry,
+complete loader or Windows thread execution.
 
 Sessions23339 (first build error),78500 (external-stack refusal),95058 (entry
 capture),20368 (firmware timeout),35133 (corrected stack reaches NtOpenFile),35176
@@ -32,18 +66,12 @@ native thread bounds. Use the existing managed stack API, not a parallel stack
 mapping or weakened kernel validation. One corrected-stack run stalled before
 AROS, PC0x7fdf74ac; identical binaries reached Wine on retry.
 
-Next implement actual NT directory/file services, beginning with NtOpenFile for
-`\??\C:\`. Protocol1 currently transports only numeric pointers; extend the
-Wine dispatcher/backend with bounded copies of OBJECT_ATTRIBUTES/UNICODE_STRING
-and output handle/IO_STATUS_BLOCK. Never dereference guest pointers in native
-root. Use existing AROS DOS/POSIX provider for real backing and explicit handle
-ownership. RtlSetCurrentDirectory_U next queries volume-device info and may close
-handles. Preserve true failures and advance the Wine loader from observed calls.
-No user question is needed. Full W-CON remains the goal.
+Directory open and volume query are implemented in the later lot above. The
+remaining ordinary-file and loader work is listed with the latest registry capture.
 
 ## Process parameter preparation (HOST component)
 
-Wine work/w-con is clean at ddafcb6427be56833fc1ab89e9e721ff7f6fa583.
+The parameter-component source is ddafcb6427be56833fc1ab89e9e721ff7f6fa583.
 Patch0005 provides process.[ch]: size and build functions serialize normalized
 Windows ARM64 parameters with explicit guest pointers, UTF-16/environment and
 caller-provided real handles. HOST sanitizers, actual Wine layout assertions
@@ -51,7 +79,7 @@ and API29 SDK AROS object compilation pass: artifacts/w-con-process-params/resul
 Five-patch replay matches tree 7b204ffc2fbda2ee2746471dadd1f368e5cc3736;
 replay cb33fc233c616020e22bea0f1d57292d14961769, temporary worktree removed.
 The helper is wired into the separate WineProcess bootstrap described above.
-The latest successful component acceptance remains the query run below.
+The query component also passes with patch0006, as recorded above.
 No live process/session remains from this batch.
 
 See ../wine-aros/docs/AROS-PROCESS.md and process-evidence.json for contract.
@@ -113,10 +141,10 @@ it is not a promise of arbitrary Windows preferred bases or WoW64 compatibility.
 
 ## Wine integration and remaining implementation
 
-Private wine-aros carries patches0001–0005, replayed against Wine11.0
+Private wine-aros carries patches0001–0006, replayed against Wine11.0
 base db11d0fe6a169c457e23d007e20404643d067aa8. Wine source worktree
 ../Build/w-con-wine-source, branch work/w-con, clean at
-ddafcb6427be56833fc1ab89e9e721ff7f6fa583. Historical four-patch replay tree
+515cb57b0ab173a6d07429fddca2a3db448764ec. Historical four-patch replay tree
 03004260b4d2719cbeca3a862b195a054e245fd3 matches. Tools/DLL build stays
 ../Build/w-con-wine-tools; genuine ntdll/kernel32/kernelbase PEs are available.
 No DLL rebuild was needed for the heap: the controller patches its dispatcher

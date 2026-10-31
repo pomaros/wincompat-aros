@@ -228,10 +228,18 @@ the pinned headers. Parameters are owned by the NT VM ledger so Wine can release
 the initial block. The initial thread uses run_domain_stacks with256KiB;
 arbitrary replacement SP values are outside the native registered stack contract.
 
-Only implemented allocation/free/query services are dispatched. An unsupported
+Only implemented allocation/free/query and directory/close services are dispatched. An unsupported
 NT call is held for debugger inspection, within the external supervisor deadline.
 The expected acceptance marker is intentionally unavailable: exploratory startup
 must not receive PASS_COHERENT_AROS from an intermediate loader call. Debugger
 captures and failed harness receipts establish observations, not full acceptance.
-Native handles, Windows stdout, shared user data/time, file/section services,
+Standard-stream handles, Windows stdout, shared user data/time, ordinary file
+data/section services,
 NtContinue, thread synchronization and complete loader startup need integration.
+
+The [directory backend exploration](directory-evidence.json) extends this path
+through real AROS directory open and volume query. The provider uses the existing
+DOS implementation; NT names and handles live in the Wine backend. A debugger
+capture confirms the current-directory handle in Wine's copied parameters and
+its next NtOpenKey request. Registry, ordinary file data/sections and complete
+loader/thread/console acceptance are not supplied by directory support.

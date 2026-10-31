@@ -359,3 +359,9 @@ Its receipts remain exploratory/failing until the full console acceptance exists
 unsupported NT services are held for the independent debugger, not acknowledged
 as success. On debugger-only exits verify no disk consumer, hold the profile lock
 and remove the disposable runtime/System.img after preserving captures.
+
+The process mode also links Wine file.c/file.h and compile-checks the pinned
+OBJECT_ATTRIBUTES, UNICODE_STRING, IO_STATUS_BLOCK and device-info layouts.
+The directory provider maps C: to the disposable VMWORK0: volume via native DOS
+locks. This is a real directory open; ordinary NT file data and section mapping
+remain separate work. See [directory evidence](console/directory-evidence.json).

@@ -1,0 +1,113 @@
+{
+  "status": "DIRECTORY_SERVICES_OBSERVED_IN_REAL_LOADER_NOT_WCON_COMPLETE",
+  "integration_commit": "5b79829b09e9cf2105eb0a4fab90ec9f95d619a2",
+  "wine_source": "515cb57b0ab173a6d07429fddca2a3db448764ec",
+  "wine_replay": {
+    "result": "PASS_IDENTICAL_TREE",
+    "source_commit": "515cb57b0ab173a6d07429fddca2a3db448764ec",
+    "replay_commit": "2307c6bf202239a3bef0ee388bf924048384d809",
+    "tree": "0f51736f175c2b8dd982385a09fe3cbbca0eb44f",
+    "patch_sha256": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a"
+    }
+  },
+  "backend_result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "backend_input_hashes": {
+    "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/file.c": "24b2e974f38a58c5108ff80ef1ffb5f547173d1545dffdab6903ce6f7bcf6b48",
+    "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/file.h": "0e763f4a8b8c8d1356a5f6d53d9a2f4afc7e35637c93368603c640ccc650b91b",
+    "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/file.c": "1ae8c20e9e276777a91cec9a1468f4ec0181ca4c1fc5f7a2328ce4afecd898ad",
+    "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/file-layout.c": "a6c4cd6e0fc13c530b1d383f4074bc5f3e41f3ab72e4335e90cbb62b2a99948d"
+  },
+  "backend_receipt_sha256": "e0147514becfd91462f145bcdbe1cfeca36ac768c00c686fd7e787f79595bd23",
+  "core": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+  "sdk": "Build/wincompat-con-low-map-fix-candidate",
+  "runs": {
+    "w-con-directory-loader": {
+      "result": "FAIL",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "receipt_sha256": "891f51814c047a2dec4df0a5d44890d5a45153afd3b90584b1c0796afb9418bd",
+      "binary_sha256": [
+        "88f73a09817ecc03fa9268aeda05652132166abe786dcffc4c4008262272df55",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true
+    },
+    "w-con-directory-registry-debug": {
+      "result": "FAIL",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "receipt_sha256": "9b679b3af19187e61deb46f8d109c58b6071fafe74877800e75f7cc3cb1e46b2",
+      "binary_sha256": [
+        "88f73a09817ecc03fa9268aeda05652132166abe786dcffc4c4008262272df55",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true,
+      "debugger_exit": 0
+    },
+    "w-con-directory-query-regression": {
+      "result": "PASS_COHERENT_AROS",
+      "error": null,
+      "receipt_sha256": "26c71d0e7c8f3ac227b8cea2e5e31e81a3ad79b133b1afc6b98a145c4e3d9817",
+      "binary_sha256": [
+        "9353553d0d2f58399e6a69bdf04a57404fd493d20202a2224c6aea44f05cdf22",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true,
+      "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0"
+    }
+  },
+  "registry_capture": {
+    "stop": "T05thread:p01.01;",
+    "registers": {
+      "pc": 8590346528,
+      "sp": 4295240416,
+      "x0": 4295240456,
+      "x1": 1,
+      "x2": 4295240512,
+      "x3": 60,
+      "x4": 1,
+      "x5": 8606724121,
+      "x18": 8606711808,
+      "x30": 8590211200,
+      "TTBR0_EL1": 2003636224,
+      "cpsr": 1610612800
+    },
+    "object_attributes": "30000000000000000000000000000000202b040001000000400000000000000000000000000000000000000000000000",
+    "unicode_string": "840086000000000010b5080002000000",
+    "path": "\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager",
+    "loader_caller": "00000000000000000000000000000000",
+    "new_parameters": 9126874672,
+    "current_directory_handle": 4
+  },
+  "native_observations": [
+    "Actual Wine NtOpenFile protocol4 calls DOS Lock/Examine on VMWORK0: successfully",
+    "Actual NtQueryVolumeInformationFile protocol5 succeeds for handle4",
+    "Independent GDB breakpoint at NtOpenKey proves loader advanced beyond current-directory setup",
+    "Wine replacement parameters retain current-directory handle4",
+    "Next key has132 UTF16 bytes, exceeding the current file-name packet128-byte bound"
+  ],
+  "host_checks": [
+    "Real OS directories opened and closed",
+    "Missing path returns failure, valid UTF16 name reaches real UTF8 directory",
+    "Malformed paths, overflow/alias/null output, unsupported attributes/access/options and volume-info shapes refused",
+    "Stale handle refused; identities not recycled; all provider resources closed",
+    "Pinned Windows ARM64 layout assertions and AROS object compile",
+    "Six-patch replay identical tree"
+  ],
+  "limits": [
+    "Full loader and console entry not reached",
+    "Only directory traversal opens, mounted-volume device info and close implemented",
+    "Native NtClose and process teardown not yet exercised by this held loader run; HOST close/destroy tested",
+    "No ordinary NT file data/sections, registry implementation, Windows threads or complete service shutdown",
+    "Held loader run is FAIL/exploratory, never full acceptance"
+  ],
+  "next": "Extend owned name transport for the observed132-byte registry key, implement actual registry semantics, then continue the loader; retain full console stdout/file/two-thread/clean-exit goal.",
+  "cleanup": "All three isolated disks removed; debugger cleanup.json retains lock/lsof checks. Temporary replay worktree and host test binary removed. SDK/reference images untouched."
+}
