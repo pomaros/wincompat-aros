@@ -118,6 +118,13 @@
     "build_state": "RUNNING: session32131, core then distribution",
     "probe_source": "f50c2bca0ef",
     "probe_compile": "artifacts/w-con-low-map-fix-build/probe-compile.json",
-    "guest_command": "artifacts/w-con-low-map-fix-build/guest-command.json"
+    "guest_command": "artifacts/w-con-low-map-fix-build/guest-command.json",
+    "service_regression": {
+      "result": "PASS",
+      "receipt": "artifacts/w-con-low-map-space-host/result.json",
+      "sha256": "6b2cc052dece3bf3bbe74f4aae7f59e2d1da909768a31390db6a1877343a0cce",
+      "records": 37,
+      "scope": "HOST production space/channel adapter with synthetic PTEs; no native eviction execution"
+    }
   }
 }

@@ -12,7 +12,8 @@ The fix source ../Build/w-con-low-map-fix is now frozen **detached** at
 3fd6fde6b28; work/w-con-low-map-fix retains it. Fresh SMP SDK configured at
 ../Build/wincompat-con-low-map-fix-candidate. **Build session32131 is live**,
 last polled successfully; it runs artifacts/w-con-low-map-fix-build/build.py
-(core then distribution). Poll that handle; do not restart because observation
+(core then distribution). Re-polled live on the next goal turn; log has
+advanced into libraries/CRT compilation. Poll that handle; do not restart because observation
 expires. Configure session11384 completed0. Logs and build-result.json in the
 same artifact directory; terminal success must say BUILD_PASS_NOT_EXECUTED.
 
@@ -23,7 +24,10 @@ kernel_exclusions=2 in the low-address marker. Probe compiles against the prior
 API29 SDK (session94349 terminal0), not yet executed. Runtime driver will rebuild
 against the new coherent SDK, with --probe-source and identical production-tree
 verification. Prepared full runtime argv: artifacts/w-con-low-map-fix-build/
-guest-command.json. No QEMU is running.
+guest-command.json. No QEMU is running. Additional production service HOST sanitizer regression
+passed all37 records (baseline+36 semantic controls), session74912 terminal0:
+artifacts/w-con-low-map-space-host/result.json. This does not execute the native
+low-page eviction wrapper.
 
 After build success, package with tools/package-restricted-candidate.py --build
 ../Build/wincompat-con-low-map-fix-candidate --efi
