@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — Domain memory authority separated from thread requests
+
+Core 0ab4863efd4 separates the domain principal used by W-BUF from the requester
+used by service queue ownership/cancel/collect. All callers use the new internal
+signature. HOST checks cover two requesters in one domain/queue: cancellation
+and departure of one preserve the other's reply and the domain's retained
+memory. Eleven HOST negative controls pass, including two identity mutations;
+seven real-MMU buffer controls pass with distinct requester/domain identities.
+The production AArch64 adapter passes a target syntax check. These are
+[component results](docs/memory/request-identity-evidence.json), not a full
+AROS kernel or multi-thread execution result.
+
+The [integration contract](docs/memory/README.md#domainthread-integration-contract)
+uses the existing buffer-space retention to keep a domain alive after thread
+departure. The next production change separates the address-space record from
+per-thread contexts and gives worker channels independent generation identities.
+Core main/review branch are integrated; the temporary branch/worktree is removed.
+No SDK, validated image, product pin or physical target changed.
+
 ## 2026-10-31 — W-MEM begins with exact-address reservations
 
 The active [W-MEM goal](docs/memory/README.md) covers general domains, memory,

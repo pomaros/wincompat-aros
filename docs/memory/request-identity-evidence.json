@@ -1,0 +1,23 @@
+{
+  "result": "PASS_COMPONENTS_ONLY",
+  "scope": "Distinct domain memory authority and thread request ownership; HOST and freestanding MMU, not multi-thread AROS",
+  "receipts": {
+    "host": {
+      "path": "artifacts/w-mem-request-identities-host/result.json",
+      "sha256": "ea60c9077e420c254806f1b083c7caec4493f55ac2b2e74ae6dfd28911f49c41",
+      "source_commit": "0ab4863efd4e526f3ca29a199ae3ea13d1fa1764",
+      "controls": 11
+    },
+    "mmu": {
+      "path": "artifacts/w-mem-request-identities-mmu/result.json",
+      "sha256": "54621495251d36bcbfba1d58551d9b8995db6eb787fb97c0911040f1e549545b",
+      "source_commit": "0ab4863efd4e526f3ca29a199ae3ea13d1fa1764",
+      "controls": 7
+    }
+  },
+  "syntax_receipt": "artifacts/w-mem-request-identities-native-syntax.json",
+  "limits": [
+    "Production multi-thread domain lifetime not yet implemented",
+    "No new complete AROS SDK/image or W-ISO regression yet"
+  ]
+}

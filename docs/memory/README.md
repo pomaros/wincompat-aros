@@ -44,11 +44,36 @@ spinlock. Handle lookup and state transitions retain their objects before
 dropping locks. No guest pointer supplies identity, root, native Task or trusted
 continuation. A valid native context remains available for resource retirement.
 
-The integration design must explicitly address the existing domain rule that
-the last member's departure closes admission, and the buffer adapter's refusal
-of shared mappings. Neither rule may be bypassed by silently borrowing a native
-pointer or retaining an untracked object. Resolve ownership contracts before
-connecting additional threads or shared views.
+## Domain/thread integration contract
+
+One registered buffer space owns the domain arena and retains the domain until
+explicit close/unregister. Execution threads join separately. Their departure
+does not close admission while the registered space remains; the existing
+last-member rule needs no bypass. Domain close must stop admission, terminate
+or join execution participants, cancel/drain requests, retire mappings after
+CPU acknowledgement, then unregister and reclaim.
+
+Buffer authority is a kernel-derived domain identity. Request ownership is a
+kernel-derived thread identity. `KrnBufferServiceSubmit` takes both explicitly;
+collection/cancellation validates the requester and copying uses the retained
+buffer authority. [Component evidence](request-identity-evidence.json) verifies
+two requesters sharing a domain/queue, one leaving after cancellation while the
+other collects, foreign-request refusal and final drain. Production thread/root
+sharing is not yet implemented by this component change.
+
+The production adapter must replace its per-thread embedded domain/arena with
+a reference to a domain-owned address-space record. Keep fault/callback frames,
+TLS, stack, native continuation and request records per thread. Native worker
+lookup needs a generation-tagged request/channel identity distinct from the
+domain handle: two threads in one space cannot both occupy `active[domain_slot]`.
+Channel generations must survive record reuse and delayed worker completion.
+Thread retirement cancels only that thread's requests; it must not call the
+domain-wide buffer close operation.
+
+Shared backing needs explicit object/view retention and an alias ledger before
+relaxing the buffer adapter's current refusal of shared mappings. An available
+native alias is not ownership. Allocation and reclamation remain outside the
+coordinator; exclusive publication/reaping claims cover those intervals.
 
 ## Evidence and completion
 
@@ -56,6 +81,10 @@ The first source change adds `KrnMappingReserveAt` to the existing engine. Its
 [sanitized HOST evidence](fixed-reservation-evidence.json) passes. The suite checks ordering, collisions, independent arenas, failure
 atomicity and boundary arithmetic, with deliberate overlap/range mutations.
 It does not establish physical allocation or guest behavior.
+
+The identity split passes sanitized HOST and freestanding real-MMU buffer tests;
+the AArch64 production adapter passes a target syntax check. These results do
+not qualify a new AROS kernel or multi-thread address-space execution.
 
 Final qualification uses a frozen coherent SDK/image, isolated locked QEMU
 profiles and independent debugger preflight/captures. Bind source, binaries,

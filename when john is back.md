@@ -5,6 +5,15 @@
 
 ## Active goal: W-MEM
 
+Latest integrated core main and origin review/memory-domain-substrate:
+**0ab4863efd4**. W-BUF domain authority and service thread requester are separate
+arguments/fields. All native and fixture consumers were updated. Receipts:
+`artifacts/w-mem-request-identities-host` (PASS, eleven controls),
+`artifacts/w-mem-request-identities-mmu` (PASS, seven controls), and
+`artifacts/w-mem-request-identities-native-syntax.json` (syntax only).
+Sessions 53775/68647 completed; work/w-mem-identities and its worktree are gone.
+No new full AROS binary/SDK has been qualified for this source.
+
 W-MEM is active and incomplete. [Implementation/acceptance](docs/memory/README.md)
 preserves the full objective: two multi-thread domains, dynamic private/shared
 memory, guarded alternate fault stacks, context/wait operations and teardown
@@ -17,11 +26,15 @@ including overlap and range refusal. No W-MEM guest or physical-backing result
 is claimed. Session 19787 completed; work/w-mem-map and its temporary worktree
 were removed after integration. No builds or VMs are running for W-MEM.
 
-Next: design the production domain/thread split, reusing existing mapping,
-domain and W-BUF primitives. Restricted currently owns one context/root/service;
-the service embeds a single-member domain and one-page arena. Resolve domain
-control ownership versus last-member close, shared-view validation in W-BUF,
-and allocation/publication lock ordering before adding shared-domain threads.
+Next: implement the production domain/thread split using the documented
+[contract](docs/memory/README.md#domainthread-integration-contract). Restricted
+currently owns one context/root/service; the service embeds a single-member
+domain and one-page arena. Buffer registration already retains the domain
+independently of execution members; thread exit must cancel only its own
+requests, not close that registry entry. Give per-thread worker channels their
+own persistent generations instead of indexing them by the shared domain handle.
+Shared-view validation and backing/alias retention remain to implement. Rebuild
+both restricted and restricted_service consumers together: request layout changed.
 The full remaining acceptance is in the W-MEM document; do not stop at the
 reservation helper or report HOST results as guest support.
 
