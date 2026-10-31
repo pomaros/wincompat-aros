@@ -293,3 +293,20 @@ handler must refuse its old continuation and drain normally.
 
 [Reservation identity evidence](reservation-identity-evidence.json) records the
 reuse control and the pending guest assertions.
+
+## Registry storage
+
+The W-BUF registry stores caller-owned records, unlinks them after their leases
+and mappings drain, and uses a monotonic 64-bit identity across record reuse.
+Registration allocates nothing and has no fixed number of spaces. Each native
+space embeds its registration record; the adapter's physical-ownership list is
+linked rather than indexed by a handle. The model checks 32 simultaneous spaces
+and complete retirement, plus handle reuse and exhaustion refusals.
+
+This removes the registry's four-space limit only. Native execution domains,
+thread slots and channel records still require dynamic allocation; increasing
+constants is not their completion criterion. The freestanding one-CPU MMU proof
+passes with the changed registry; full AROS/SMP qualification remains separate.
+
+[Owned registry evidence](owned-registry-evidence.json) binds HOST, freestanding
+MMU and compilation results separately.

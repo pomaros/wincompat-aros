@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — W-BUF registry no longer caps spaces at four
+
+Candidate 1e71821f54c moves buffer registration storage to its owning space,
+with linked lookup and monotonic 64-bit handles. Thirty-two spaces register and
+retire in the HOST fixture. The freestanding QEMU real-MMU buffer proof passes
+its baseline and seven negative variants; target kernel/service objects compile.
+This removes the registry bottleneck, not the native execution-domain/thread/
+channel limits, and does not qualify production AROS/SMP.
+
 ## 2026-10-31 — Fault continuation rejects reservation reuse
 
 Candidate d33758811e1 fixes a reuse hole: physical address plus page generation

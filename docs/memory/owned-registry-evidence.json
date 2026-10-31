@@ -1,0 +1,33 @@
+{
+  "receipts": [
+    {
+      "receipt": "artifacts/w-mem-owned-registry-host/result.json",
+      "result": "PASS",
+      "scope": "HOST owned-buffer boundary, not hardware translation or production AROS",
+      "source_commit": "1e71821f54c8fa01925bdc0d3ccbc681e8d3330c",
+      "variants": 14
+    },
+    {
+      "receipt": "artifacts/w-mem-owned-registry-adapter-host/result.json",
+      "result": "PASS",
+      "scope": "Actual production space/channel adapter with synthetic PTE memory; HOST only.",
+      "source_commit": "1e71821f54c8fa01925bdc0d3ccbc681e8d3330c",
+      "variants": 20
+    },
+    {
+      "receipt": "artifacts/w-mem-owned-registry-mmu/result.json",
+      "result": "PASS",
+      "scope": "single-CPU freestanding real-MMU owned-buffer/service boundary; not production AROS restricted scheduling",
+      "source_commit": "1e71821f54c8fa01925bdc0d3ccbc681e8d3330c",
+      "variants": 8
+    },
+    {
+      "receipt": "artifacts/w-mem-owned-registry-compile/result.json",
+      "result": "COMPILE_PASS_NOT_EXECUTED",
+      "scope": null,
+      "source_commit": "1e71821f54c8fa01925bdc0d3ccbc681e8d3330c",
+      "variants": 2
+    }
+  ],
+  "limits": "Registry capacity removed; native execution domains, thread slots and channels remain fixed. MMU proof is freestanding single CPU, not production AROS."
+}

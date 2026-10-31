@@ -25,7 +25,19 @@ poll this handle before packaging. Build script and lock under
 changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **d33758811e1** (API v16), following 327272f3737.
+work/w-mem-commit, clean **1e71821f54c** (API v16), following d33758811e1.
+W-BUF uses caller-owned linked registration records and monotonic 64-bit handles;
+the native space adapter is linked as well. No registry capacity remains. Native
+execution domains are explicitly still R_DOMAINS=4 and channels/threads=16:
+next replace their allocation records rather than merely raising constants.
+Clean target kernel/service receipt: `artifacts/w-mem-owned-registry-compile`.
+Freestanding one-CPU real-MMU buffer proof **17937** passed baseline + seven
+negative variants: `artifacts/w-mem-owned-registry-mmu/result.json`. This is not
+an AROS boot or native worker proof. HOST registry suite **47532** and adapter
+suite **85444** passed; their receipts are under `artifacts/w-mem-owned-registry-host` and
+`artifacts/w-mem-owned-registry-adapter-host`. Lifecycle diagnostic **89475**
+passed 24 extracted controls before commit. Frozen v13 distribution build
+**54824** remains live and is independent of these changes.
 Fault identity now includes a monotonic reservation incarnation, preventing
 release/re-reserve from recreating an accepted physical/page-generation pair.
 Adapter session **32251** passed nineteen controls, including deterministic reuse;
