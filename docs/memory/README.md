@@ -199,6 +199,24 @@ the reservation. Detach closes admission and waits for pins; a failed partial
 unmap retains all metadata and backing until retry succeeds. Space close refuses
 attached regions. Native allocation and freeing belong outside the coordinator.
 Shared and executable pages require the separate alias/publication protocol;
-this adapter refuses them. The guest allocation entry points remain pending.
+this adapter refuses them. The API v14 candidate exposes controller-only reserve/commit/decommit/protect/
+release operations; direct restricted-payload allocation syscalls remain pending.
 [Component evidence](private-region-evidence.json) covers eleven adapter controls,
 seventeen mapping regressions, five virtual-memory controls and target objects.
+
+The native controller reserves an aligned fixed range; commit, decommit and
+protection operate on one page. Native memory allocation and release happen
+outside the coordinator, with the controller protected by its existing Forbid
+transaction. The coordinator validates handle generation and controller identity,
+then publishes or detaches backing. Domain retirement detaches all owned regions
+before reclaiming them; failed detach retains the domain and its page accounting.
+A failed region release can have begun draining, so the caller must retain its
+reservation and retry. API version and all probe consumers change together.
+
+The compiled v14 probe exercises private identical VAs, zeroed/reused backing,
+a real guard fault, five foreign-controller refusals, native-packet SVC refusal
+from restricted code, explicit release and automatic region reclamation at close.
+These are pending guest assertions, not runtime evidence.
+
+[Controller memory evidence](controller-memory-evidence.json) binds the clean
+source to lifecycle controls and target compilation.

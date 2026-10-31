@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Controller memory API and guest assertions compiled
+
+Candidate d349fdd2be0 exposes API v14 private reservations, one-page commit/
+decommit/protect and reservation release, with controller ownership and domain
+close reclamation. Native allocations stay outside the coordinator. Target
+kernel/probe/payload compile cleanly. The guest assertions include real guard
+faults, private same-VA data, zeroed recommit, foreign-controller refusals and
+zero backing after close; these have not run in AROS. The driver adds
+`--memory-proof` without changing the frozen v13 workload.
+
 ## 2026-10-31 — Owned private regions pass component checks
 
 Candidate ff99dc1e56d adds fixed reservations, eager zero-backed commit, guards,

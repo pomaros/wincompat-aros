@@ -25,17 +25,21 @@ poll this handle before packaging. Build script and lock under
 adapter changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **ff99dc1e56d**. Owned private-region adapter and eager
-resident commit are committed. Eleven adapter controls, seventeen mapping
-controls and five virtual-memory controls pass from clean sources; native
-restricted/service objects compile. [Evidence](docs/memory/private-region-evidence.json).
-Generation exhaustion and partial detach retain ownership. The virtual runner's
-mutation selector was narrowed after the new commit helper duplicated its old
-search string; both runners resolve their own source paths before hashing.
-These regions are not wired to the native guest allocation API yet. Next: add
-native reserve/commit/decommit/protect/release operations with retained domain
-ownership, allocate/free outside the coordinator, and retire the full region
-list during domain close. Preserve v13 frozen source while build 54824 runs.
+work/w-mem-commit, clean **d349fdd2be0** (API v14), following ff99dc1e56d.
+Private regions are wired into native controller reserve/commit/decommit/protect/
+release operations. Domain close detaches all regions and retains accounting
+until retirement. Allocation/free remain outside the coordinator. Direct payload
+allocation syscalls, shared/executable backing and runtime qualification are pending.
+Clean target kernel/probe/payload compile: `artifacts/w-mem-memory-api-compile`.
+Lifecycle suite session **2061** passed 21 controls including retained regions;
+its receipt is `artifacts/w-mem-memory-api-lifecycle-host/result.json`.
+The compiled guest probe checks identical private VAs, zero/recommit, a guard
+fault, foreign-controller refusals and final region reclaim; run a matching
+v14 cohort with `--memory-proof --domain-proof --fault-stack-proof` and the
+existing full SMP lifecycle flags. No v14 guest result exists.
+Frozen v13 source stays unchanged while build **54824** runs; it uses only
+`--domain-proof`, not `--memory-proof`. Do not replace that live build.
+[Region component evidence](docs/memory/private-region-evidence.json).
 This candidate is not integrated or publicly published yet. It contains:
 
 - ffac1545b75: anonymous reserve/commit/decommit, distinct RESERVED state, actual

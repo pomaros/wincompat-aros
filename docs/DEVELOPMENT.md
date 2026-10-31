@@ -124,3 +124,8 @@ migrate across both CPUs. Two CPU-bound cancellation cases hold worker leases
 through explicit close and controller retirement, require delayed release, check
 that late replies do not change data, and drain all domain/context backing.
 These markers are required assertions, not evidence until the guest run passes.
+
+For API v14 add `--memory-proof` to the domain workload. It requires the private
+memory marker covering fixed reservations, zero/recommit, independent roots,
+a guard fault, foreign-controller refusals and closed-region reclamation.
+The v13 frozen cohort uses `--domain-proof` without this additional flag.

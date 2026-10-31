@@ -1,0 +1,9 @@
+{
+  "source_commit": "d349fdd2be019bb699beadb5def557df5883ed97",
+  "lifecycle_result": "HOST_PASS",
+  "semantic_controls": 21,
+  "lifecycle_receipt": "artifacts/w-mem-memory-api-lifecycle-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-memory-api-compile/result.json",
+  "limits": "Extracted coordinator transitions with fixture callbacks and target compilation; v14 guest assertions are unexecuted. No Wine execution."
+}
