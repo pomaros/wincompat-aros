@@ -353,6 +353,48 @@ static UINT64 publish_monitor(BOOL increment,struct monitor_info *info)
     } SERVER_END_REQ;
     return serial;
 }
+static UINT client_alloc(USHORT type,NTSTATUS expected)
+{
+    UINT handle=0;
+    SERVER_START_REQ(alloc_user_handle) {
+        req->type=type;NTSTATUS status=wine_server_call(req);
+        if(status!=expected)fail(417);handle=reply->handle;
+    } SERVER_END_REQ;
+    return handle;
+}
+static void client_free(USHORT type,UINT handle,NTSTATUS expected)
+{
+    SERVER_START_REQ(free_user_handle) {
+        req->type=type;req->handle=handle;
+        if(wine_server_call(req)!=expected)fail(418);
+    } SERVER_END_REQ;
+}
+static void client_user_checks(const void *view)
+{
+    const USHORT types[]={NTUSER_OBJ_MENU,NTUSER_OBJ_ICON,NTUSER_OBJ_WINPOS,NTUSER_OBJ_ACCEL,NTUSER_OBJ_IMC};
+    UINT handles[5];
+    for(unsigned i=0;i<5;++i) {
+        handles[i]=client_alloc(types[i],0);
+        UINT index=((handles[i]&0xffff)-FIRST_USER_HANDLE)/2;
+        const struct user_entry *entry=(const struct user_entry *)view+index;
+        if(!handles[i] || entry->offset || entry->id || entry->pid!=1 ||
+           entry->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread ||
+           entry->uniq!=(types[i]|((UINT64)(handles[i]>>16)<<16)))fail(419);
+        for(unsigned j=0;j<i;++j)if(handles[i]==handles[j])fail(420);
+    }
+    client_free(NTUSER_OBJ_MENU,handles[1],STATUS_INVALID_HANDLE);
+    client_free(NTUSER_OBJ_ICON,handles[1]|1,0);
+    client_free(NTUSER_OBJ_ICON,handles[1],STATUS_INVALID_HANDLE);
+    UINT next=client_alloc(NTUSER_OBJ_ICON,0);
+    if(next==handles[1])fail(421);
+    client_free(NTUSER_OBJ_ICON,handles[1],STATUS_INVALID_HANDLE);
+    client_free(NTUSER_OBJ_ICON,next,0);
+    for(unsigned i=0;i<5;++i)if(i!=1)client_free(types[i],handles[i],0);
+    if(client_alloc(NTUSER_OBJ_WINDOW,STATUS_INVALID_PARAMETER) ||
+       client_alloc(NTUSER_OBJ_HOOK,STATUS_INVALID_PARAMETER))fail(422);
+    /* Deliberately leave one client identity for native stopped-process rundown. */
+    if(!client_alloc(NTUSER_OBJ_ICON,0))fail(423);
+}
 static void monitor_checks(const void *view)
 {
     struct monitor_info info={{0,0,1024,768},{0,0,1024,768},MONITOR_FLAG_PRIMARY,96};
@@ -413,7 +455,7 @@ static void desktop_checks(void)
     SERVER_START_REQ(set_input_desktop) {req->handle=wine_server_obj_handle(desktop_main_handle);if(wine_server_call(req))fail(269);} SERVER_END_REQ;
     SERVER_START_REQ(open_input_desktop) {req->flags=0;req->access=MAXIMUM_ALLOWED;req->attributes=0;if(wine_server_call(req))fail(270);alias=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
     if(!alias || NtClose(alias))fail(271);
-    desktop_root_checks(view,size);monitor_checks(view);
+    desktop_root_checks(view,size);monitor_checks(view);client_user_checks(view);
     if(NtUnmapViewOfSection((HANDLE)-1,view))fail(271);
     desktop_thread_checks();
 }

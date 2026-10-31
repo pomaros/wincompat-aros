@@ -647,3 +647,10 @@ shared serials, including inheritance by later-created desktops. Preserve
 station/queue regressions and publication-failure HOST coverage. Actual Windows
 checks the read-only shared backing; topology data alone does not qualify
 native presentation. [Evidence](desktop/monitor-topology-evidence.json).
+
+
+The client USER profile dispatches277/278 using the native channel's thread
+identity. Preserve type/generation/alias checks and the stopped-process cleanup
+before the USER live0 gate. The Windows fixture deliberately retains one icon
+identity for that cleanup. [Evidence](desktop/client-user-evidence.json) covers
+identities only; icon pixels and presentation require separate verification.

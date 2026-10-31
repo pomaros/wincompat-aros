@@ -3,6 +3,19 @@
 
 # Journal
 
+## Client USER identities qualified through genuine Windows requests
+
+Patches0066/0067 add owned client tokens for menu/icon/window-position/
+accelerator/input-context objects in the real USER allocator. Generic native
+window/hook allocation is refused. Wire277/278 validates fixed request shape;
+the controller resolves thread identity from its native channel registry.
+Typed free preserves aliases/generation checks. Windows reads real RO entries,
+checks wrong/stale frees and deliberately leaves an icon for native stopped-
+process rundown. HOST sanitizers, layouts/AROS compile,67-patch replay, desktop
+regression, PE and coherent QEMU pass; W-CON/all previous gates drain.
+The accepted core/SDK/image and product pins are unchanged. Icon pixels,
+native presentation, visible editor/two-instance and x64 remain unqualified.
+
 ## Monitor topology qualified; GUI reaches icon USER allocation
 
 Patch0065 owns Wine-supplied monitor arrays per station and publishes their

@@ -295,7 +295,14 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     (void)unused;
     uint32_t op=size>=4?le32(request):UINT32_MAX;
     uint32_t status;
-    if(op==113 || op==114 || op==116 || op==117 || op==188)
+    if(op==277 || op==278) {
+        struct wine_aros_thread *t=wine_aros_thread_by_channel(&threads,channel);
+        if(!t)return 0xc000000bu;
+        uint64_t tid=wine_aros_thread_id(t);
+        if(!tid || tid>UINT32_MAX)return 0xc000000du;
+        status=wine_aros_user_client_execute(&server_users,1,(uint32_t)tid,request,size,reply,capacity,written);
+    }
+    else if(op==113 || op==114 || op==116 || op==117 || op==188)
         status=wine_aros_queues_execute(&server_queues,channel,request,size,reply,capacity,written);
     else if((op>=166 && op<=169) || op==144 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
@@ -978,7 +985,8 @@ int main(void)
     CHECK(server_atoms.live==23);
     bug("[WCONPROP] global_atoms=23 PASS\n");
     bug("[WCONDESKTOP] live=0 bindings=0 default=0 PASS\n");
-    CHECK(!server_desktops.root_count && !server_users.live);
+    CHECK(wine_aros_user_clients_destroy(&server_users));
+    CHECK(!server_users.clients && !server_desktops.root_count && !server_users.live);
     CHECK(wine_aros_users_destroy(&server_users));
     CHECK(!server_users.entries && !server_users.count);
     bug("[WCONUSER] live=0 roots=0 PASS\n");

@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Client USER identities](docs/desktop/client-user-evidence.json): real Windows allocation/free, shared identities and process rundown.
 - [Monitor topology](docs/desktop/monitor-topology-evidence.json): station-owned Wine data and actual desktop shared serials.
 - [Registry value deletion](docs/desktop/value-delete-evidence.json): actual Windows mutations and retained query snapshots.
 - [Owned registry links](docs/desktop/registry-links-evidence.json): real Windows creation, traversal and retargeted-handle semantics.

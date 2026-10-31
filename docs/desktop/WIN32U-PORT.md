@@ -193,7 +193,8 @@ window behavior.
 
 
 Station-owned monitor arrays publish their serial to each desktop shared
-payload, including initialization of later desktops. The actual Wine startup
-boundary after successful publication is generic icon USER allocation
-(server277, type3). [Evidence](monitor-topology-evidence.json) covers data and
-shared publication, separately from pixels, presentation and input.
+payload, including initialization of later desktops. [Monitor evidence](monitor-topology-evidence.json) covers data and shared
+publication. Generic client USER allocation/free (server277/278) uses this same
+session table; [client evidence](client-user-evidence.json) includes actual icon
+allocation during Wine startup, followed by callback return. These identities
+remain separate from pixels, presentation and input.

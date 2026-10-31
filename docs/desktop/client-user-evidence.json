@@ -1,0 +1,46 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native client USER identities via genuine Windows ARM64 server calls; no icon pixels or visible-window acceptance",
+  "wine_backend_commit": "e2c4c9f58a687f28a05d6facf0147f1c488a8375",
+  "patch_count": 67,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-client-user-host/result.json",
+    "sha256": "b64aa766fa78fd05ff9bc77b2f5a058fe50076561f19b8aa47ff3267440cec33"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-client-user-host/replay.json",
+    "sha256": "f70468bdcd132426ffa371e362a46e2538da61df87db491e6f7ea09e33c0c422"
+  },
+  "desktop_regression": {
+    "receipt": "artifacts/w-gui-client-user-desktop-regression/result.json",
+    "sha256": "869b043a63f19c349de774d8bd71dd6f8ccff970b7c00d3f4d64f4528b291935"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-client-user-pe/result.json",
+    "sha256": "82ddfcce101cb72a8fb7ef54e71be255f0e799d837862d30b6d544a2125aa26b"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-client-user-runtime/result.json",
+    "sha256": "74a03233de43527bc90a98ad35d5ff01a59d075b0c5bfb0acb3a9295155a9377"
+  },
+  "checks": [
+    "Client identities for menu/icon/window-position/accelerator/input-context share real USER allocator and generation publication",
+    "Generic window/hook allocation refused; typed free cannot revoke borrowed native objects",
+    "HOST sanitizers check wire dispatch, wrong types, odd aliases, stale generations and stopped-client rundown alongside existing publication failures",
+    "Pinned Windows layout and AROS object compilation pass; all67 patches replay to identical candidate tree",
+    "Actual Windows reads real RO user_entry records: type/generation, native pid/tid and zero payload locators; wrong/stale free refuses",
+    "Actual Windows leaves one icon identity live; native stopped-process rundown revokes it before strict USER live0 gate; W-CON file/two threads/stdout/exit and all prior gates pass"
+  ],
+  "limits": [
+    "Native process profile uses pid1 and channel-resolved native thread ids",
+    "Guest owns icon object/pixel storage; native identity allocation does not render icons",
+    "No visible windows/editor/two-instance or translated x64 acceptance"
+  ],
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-client-user-debug/client-user-boundary.json",
+    "sha256": "bd63d78eb424c57b1b2bac2edf243e33490d1cd3bccf8c4f12849ea341c5ae3f"
+  }
+}

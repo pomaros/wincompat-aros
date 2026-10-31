@@ -3,20 +3,26 @@
 
 # When John is back
 
-## Client USER identities in progress — not runtime qualified
+## Client USER identities accepted; GUI callback observation in progress
 
-Wine candidate Build/w-gui-win32u-source has local commit8619f5f after the
-accepted65-patch cf91ae5 cohort. This commit is not exported to patches/series
-and is not used by the accepted runtime artifacts. It adds client-owned USER
-entries for types2/3/4/8/17, refuses native window/hook types, shares the real
-allocator and supports typed free and stopped-client rundown. Existing entries
-remain borrowed native owners. HOST clang ASan/UBSan tests pass (including
-stale reuse, odd alias, wrong type and complete client rundown). Temporary
-executable /tmp/wine-client-user. No AROS compilation or PE/QEMU claim yet.
-Next wire genuine server277/278 with strict fixed64-byte validation, resolve
-caller tid from native thread registry, add pinned layout checks and actual
-Windows fixture; rundown client identities before the existing live0 gate.
-Then export the complete lot, replay/compile/qualify QEMU and inspect GUI again.
+Candidate e2c4c9f58a687f28a05d6facf0147f1c488a8375 clean,67 patches.
+HOST sanitizers/layout/AROS compile,67-patch replay, desktop regression, PE and
+coherent QEMU PASS: docs/desktop/client-user-evidence.json. Genuine Windows
+checks RO identity bytes, typed/stale/odd free, all five client types and native
+rundown of an intentionally retained icon. W-CON and all prior gates drain.
+No generic OS change; same accepted SDK/image. Window/hook generic allocations
+remain refused to protect native owner integrity. No pixels/UI/x64 acceptance.
+
+Actual GUI successfully allocates an ICON through277 then reaches NtCallbackReturn5,
+already supported. First inspector deliberately stopped before executing5;
+this is not an unsupported service. Updated ignored inspector
+artifacts/inspect-direct-win32u-after-client-user.py resumes nonreturning callback
+transfers to the next watched entry. Active follow-up session12794, output
+artifacts/w-gui-after-client-user-callback-debug; poll this exact handle/result.
+Command artifacts/w-gui-client-user-pe/callback-debug-command.json. Original
+GUI35318 and strict runtime44815, HOST72955/desktop68831/replay21858 terminal.
+Temporary /tmp/wine-client-user and runtime/debug disposable disks await cleanup
+once the follow-up session is terminal; accepted SDK/image/binaries preserved.
 
 ## Monitor topology accepted; next implement client-owned USER handles
 
