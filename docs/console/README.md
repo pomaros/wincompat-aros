@@ -4,21 +4,18 @@
 # W-CON: first Windows ARM64 execution
 
 Status: implementation in progress. The genuine Windows ARM64 acceptance PE
-passes through Wine's loader and NtContinue, enters mainCRTStartup through
-kernel32 BaseThreadInitThunk and calls NtCreateFile for its roundtrip file.
-[Context and console observations](context-evidence.json) distinguish a
-register-pattern test from the unmodified console path. File creation/I/O,
-stdout, two Windows threads and complete process shutdown are not qualified.
-The [create transport/provider contract](create-contract-evidence.json) passes
-HOST tests and AROS compilation. The DOS50.88 native provider candidate is
-implemented; its first coherent memory regression passes, but a native debugger
-capture exposes a FAT sharing defect before Windows entry. The
-[generic correction](native-open-evidence.json) passes HOST checks and awaits
-its rebuilt coherent image. The
-[file data/position contract](file-io-contract-evidence.json) passes six HOST
-suites and ARM64 compilation, with a128-byte per-call limit.
-[Unnamed event creation/signaling](event-transport-evidence.json) is also linked
-into the candidate; waits and native event qualification are pending.
+passes through Wine's loader and NtContinue, writes34 bytes to its actual AROS
+file, resets its position, reads identical bytes, closes the file and creates
+its unnamed manual-reset event. The independent debugger then stops at the
+first NtCreateThreadEx call. [File/event runtime evidence](file-runtime-evidence.json)
+records actual return statuses and output bytes; it is exploratory evidence,
+not full application acceptance. Threads, stdout and shutdown are incomplete.
+
+The coherent DOS50.88/FAT correction passes the complete memory regression and
+native create/truncate/sharing/preservation checks. The file data transport is
+limited to128 bytes per call. [Create contract](create-contract-evidence.json),
+[file I/O contract](file-io-contract-evidence.json) and
+[event transport](event-transport-evidence.json) retain separate component evidence.
 
 The acceptance image's ARM64 machine, console subsystem and thirteen kernel32
 imports are verified. Wine11.0 is pinned at

@@ -8,8 +8,10 @@ remains [the complete console program](../../tests/w-con/console.c), including
 file roundtrip, two synchronized/joined Windows threads, stdout and clean exit.
 The retained event object layer and unnamed create/set transport pass HOST
 checks and native compilation; [transport evidence](event-transport-evidence.json)
-is separate from runtime execution and waits. Inspect the file/event boundary
-in the coherent guest before connecting thread creation and the wait coordinator.
+is separate from the observed native event creation and unimplemented waits. The [actual file/event capture](file-runtime-evidence.json) reaches thread
+creation. Its OBJECT_ATTRIBUTES padding is nonzero: Length and Attributes are
+ULONG fields and must be loaded as32 bits, not compared as padded64-bit words.
+The two output attributes and initial suspension match the consumer below.
 
 ## Pinned Wine consumer requirements
 

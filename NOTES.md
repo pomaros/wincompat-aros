@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-10-31 — Actual Windows file roundtrip and event creation observed
+
+Coherent core93305c7a54e builds and passes the full memory regression with zero
+retained pages. Native DOS creation/truncation and both sharing refusals pass.
+The unchanged Windows console writes34 bytes, repositions, reads identical
+bytes, closes its file and creates a manual-reset event. The independent
+debugger captures the subsequent NtCreateThreadEx inputs and exits0; overall
+exploratory harness FAIL is intentional and not a complete W-CON verdict.
+Generic DOS/FAT changes are integrated/pushed to aros-core; product pins and
+accepted reference images are untouched. Runtime disk cleanup is recorded.
+[Evidence](docs/console/file-runtime-evidence.json). Threads/waits/stdout/shutdown
+remain required. Both build54099 and continuation42694 are terminal.
+
 ## 2026-10-31 — Retired the superseded failing DOS candidate SDK
 
 With the corrected frozen source building in session54099, the older DOS50.88

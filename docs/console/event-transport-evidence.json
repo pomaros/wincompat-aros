@@ -40,5 +40,7 @@
   "integration_receipt": "artifacts/w-con-event-transport/integration-build.json",
   "integration_binary_sha256": "11c9f1f978358e0cfd6d36d962036227004bad3c37bedb4ead43f2610a58ea2d",
   "waits_implemented": false,
-  "native_execution_qualified": false
+  "native_execution_qualified": false,
+  "create_runtime_observation": "file-runtime-evidence.json",
+  "set_runtime_observed": false
 }

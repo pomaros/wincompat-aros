@@ -193,3 +193,18 @@ section handle. Wine performs relocations through the VM protection service.
 These private snapshots do not add file-backed shared/COW semantics to the
 kernel API. See the [Wine image-view contract](https://github.com/pomaros/wine-aros/blob/main/docs/AROS-VIEWS.md)
 and the [console implementation](../console/README.md) for evidence boundaries.
+
+## File-open outcome consumer
+
+The Wine native provider requires DOS50.88 OpenWithInfo for exclusive
+create-or-truncate. The filesystem returns CREATED or TRUNCATED from the actual
+serialized operation; a pre-open existence probe cannot substitute for it.
+Unsupported handlers refuse the packet. FAT must reject both a new exclusive
+request against an existing lock and a shared request against an exclusive
+holder. The provider maps native outcomes to FILE_CREATED/FILE_OVERWRITTEN and
+uses real DOS read/write with checked offset bounds. This is a generic DOS
+facility, separate from the restricted kernel API30.
+
+[Actual file/event evidence](../console/file-runtime-evidence.json) covers the
+coherent memory regression and exploratory Windows file roundtrip. It does not
+qualify Windows thread creation, stdout or complete process shutdown.

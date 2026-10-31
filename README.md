@@ -9,8 +9,9 @@ OS facilities and does not depend on AROS upstream accepting our POSIX work.
 
 Start with the [plan](docs/PLAN.md), then the [roadmap](docs/ROADMAP.md).
 The demanding end-to-end target is [Diablo IV through Battle.net](docs/DIABLO-IV.md).
-The Windows console reaches its first file-creation call through Wine;
-full file/thread/stdout/shutdown acceptance remains incomplete.
+The Windows console writes and reads its file and creates an event through Wine;
+thread/stdout/shutdown acceptance remains incomplete. See the
+[actual file/event capture](docs/console/file-runtime-evidence.json).
 
 ## Repository ownership
 

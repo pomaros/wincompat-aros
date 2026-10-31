@@ -1,0 +1,108 @@
+{
+  "result": "ACTUAL_WINDOWS_FILE_ROUNDTRIP_EVENT_CREATED_REACHES_THREAD",
+  "scope": "Exploratory actual Windows file roundtrip and unnamed event creation, stopping before thread creation; not complete W-CON acceptance",
+  "core": "93305c7a54eb563c13b40663d2fdc77f008d6c2a",
+  "wine_backend": "a13bf1491dcdbcdc74f8bf509cbbd6938ec6c7dd",
+  "native_open_marker": "[WCONPROCESS] native DOS open-info created=1 truncated=1 exclusive=2 preserved=1 cleanup=1",
+  "memory_regression": "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=3986 after_fault=2363 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "file_bytes": 34,
+  "capture": {
+    "create_stop": "T05thread:p01.01;",
+    "create_return_stop": "T05thread:p01.01;",
+    "status": 0,
+    "handle": 36,
+    "iosb_status": 0,
+    "information": 2,
+    "write_stop": "T05thread:p01.01;",
+    "write_args": [
+      36,
+      0,
+      0,
+      0,
+      4295241472,
+      8657051688,
+      34,
+      0
+    ],
+    "write_stack": "00000000000000000000000000000000",
+    "payload": "PomAROS Wine ARM64 file roundtrip\n",
+    "write_return_stop": "T05thread:p01.01;",
+    "write_result": {
+      "status": 0,
+      "iosb_hex": "00000000000000002200000000000000"
+    },
+    "set_position_stop": "T05thread:p01.01;",
+    "position_return_stop": "T05thread:p01.01;",
+    "position_result": {
+      "status": 0,
+      "iosb_hex": "00000000000000000000000000000000"
+    },
+    "read_stop": "T05thread:p01.01;",
+    "read_return_stop": "T05thread:p01.01;",
+    "read_result": {
+      "status": 0,
+      "iosb_hex": "00000000000000002200000000000000",
+      "buffer": 4295241569
+    },
+    "read_bytes": "PomAROS Wine ARM64 file roundtrip\n",
+    "event_stop": "T05thread:p01.01;",
+    "event_arguments": [
+      4295241480,
+      2031619,
+      4295241416,
+      0,
+      0
+    ],
+    "event_object_attributes_hex": "300000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000",
+    "event_object_flags": 128,
+    "event_return_stop": "T05thread:p01.01;",
+    "event_result": {
+      "status": 0,
+      "output_hex": "2800000000000000"
+    },
+    "event_handle": 40,
+    "thread_create_stop": "T05thread:p01.01;",
+    "thread_arguments": [
+      4295241336,
+      2097151,
+      4295241264,
+      18446744073709551615,
+      8657048348,
+      0,
+      1,
+      0
+    ],
+    "thread_stack_arguments": [
+      0,
+      0,
+      4295241352
+    ],
+    "thread_object_attributes_hex": "300000000200000000000000000000000000000000000000000000000100000000000000000000000000000000000000",
+    "thread_attribute_list_hex": "480000000000000003000100000000001000000000000000682e040001000000000000000000000004000100000000000800000000000000602e0400010000000000000000000000",
+    "thread_attributes": [
+      {
+        "attribute": 65539,
+        "size": 16,
+        "pointer": 4295241320,
+        "return_length": 0
+      },
+      {
+        "attribute": 65540,
+        "size": 8,
+        "pointer": 4295241312,
+        "return_length": 0
+      }
+    ],
+    "result": "ACTUAL_WINDOWS_FILE_ROUNDTRIP_EVENT_CREATED_REACHES_THREAD"
+  },
+  "receipts": {
+    "artifacts/w-con-fat-lock-file-event-debug/result.json": "3446b92f625095fbd4f70f84827a54cdad4b51468d7ad1ad39a4d92b50704f53",
+    "artifacts/w-con-fat-lock-file-event-debug/file-event-thread-capture.json": "0c39f06846eb693b71e12ab54edc29bac15e62754fc43f9eaf419a887b36b507",
+    "artifacts/w-con-fat-lock-file-event-debug/runtime/serial.log": "d4bd4f29636ee30d4b9140f0284afc46249a32bf5b0a84126ee4a737e96a4644",
+    "artifacts/w-con-fat-lock-regression/result.json": "ee404d4c6c855d25a318c37cbeeff064fe04004418ebb7faeb43ac47479281d6",
+    "artifacts/w-con-fat-lock-build/build-result.json": "6b66b4ba16babb76eddede464dfbb3351ddeb6321315d2881ca931efb39701b8"
+  },
+  "windows_threads_executed": false,
+  "stdout_verified": false,
+  "process_shutdown_qualified": false
+}
