@@ -56,8 +56,9 @@ Both debugger sessions35732/48424 and failed runtime44523 are terminal.
   `artifacts/w-mem-timeout-distribution/Resources`.
 - Final probe: `../Build/w-mem-combined-drain-probe`.
 - Earlier qualified API28 full-wait probe: `../Build/w-mem-full-context-probe`.
-- Failed probes pending safe cleanup: `../Build/w-mem-acceptance-probe` and
-  `../Build/w-mem-close-ack-probe`; their captures/receipts remain useful.
+- Superseded failed probes `w-mem-acceptance-probe` and `w-mem-close-ack-probe`
+  were removed after clean-state, ancestry and consumer checks (session58648
+  terminal success). Their commits, captures and receipts remain.
 - Earlier qualified suspend/shared-code/publication/stacks/tables/regions/
   managed/context/domain/W-ISO cohorts remain intact; see their evidence JSON
   files under docs/memory and docs/isolation for exact identities.
