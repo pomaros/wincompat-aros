@@ -56,6 +56,7 @@ def main():
     p.add_argument('--dynamic-domain-proof', action='store_true', help='require API v17 twelve-domain allocation and cleanup')
     p.add_argument('--region-fault-proof', action='store_true', help='require API v16 dynamic-region guard/write fault repair')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
+    p.add_argument('--shared-copy-proof', action='store_true', help='require API31 controller copies, read-only guest visibility and owner/executable refusals')
     p.add_argument('--memory-proof', action='store_true', help='require API v14 private memory lifecycle and guard workload')
     p.add_argument('--domain-proof', action='store_true', help='require API v13 shared domains, migration, CPU-bound cancellation and controller retirement')
     p.add_argument('--fault-stack-proof', action='store_true', help='require API v10+ alternate fault stack, guards, nested fault and handler lifetime workload')
@@ -144,6 +145,8 @@ def main():
         p.error('--dynamic-domain-proof requires --region-fault-proof')
     if a.region_fault_proof and not a.shared_memory_proof:
         p.error('--region-fault-proof requires --shared-memory-proof')
+    if a.shared_copy_proof and not a.shared_memory_proof:
+        p.error('--shared-copy-proof requires --shared-memory-proof')
     if a.shared_memory_proof and not a.memory_proof:
         p.error('--shared-memory-proof requires --memory-proof')
     if a.memory_proof and not a.domain_proof:
@@ -448,6 +451,7 @@ def main():
         result['large_code_proof']=a.large_code_proof
         result['region_fault_proof']=a.region_fault_proof
         result['shared_memory_proof']=a.shared_memory_proof
+        result['shared_copy_proof']=a.shared_copy_proof
         result['memory_proof']=a.memory_proof
         result['low_address_proof']=a.low_address_proof
         result['domain_proof']=a.domain_proof
@@ -513,6 +517,7 @@ def main():
             *(['--expect',r'\[ISOVM\] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS'] if a.shared_memory_proof else []),
+            *(['--expect',r'\[ISOVM\] shared-copy cross_page=1 readonly_updates=2 foreign_refused=2 executable_refused=1 closed_refused=3 retained_pages=0 PASS'] if a.shared_copy_proof else []),
             *(['--expect',r'\[ISOVM\] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS'] if a.memory_proof else []),
             *(['--expect',r'\[ISOVM\] shared-domains domains=2 threads=4 joins=4 replies=4 tls=4 stale=1 retained_pages=0 PASS'] if a.domain_proof else []),
             *(['--expect',r'\[ISOVM\] domain-close cpu_bound=2 held_workers=2 cancelled=2 no_late_write=2 orphan=1 retained_pages=0 PASS'] if a.domain_proof else []),

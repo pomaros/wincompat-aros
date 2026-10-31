@@ -108,5 +108,7 @@ Wine server/class.c allocates class_shm_t in the session's shared-object store;
 Win32u maps \KernelObjects\__wine_session read-only and consumes seqlock-protected
 objects directly. A class reply containing invented locators would not satisfy
 that contract. The frozen restricted API30 offers create/attach/commit/close of
-shared backing but no controller buffer read/write entry. Inspect the current
-canonical core before deciding whether a generic owned-backing copy API is needed.
+shared backing but no controller buffer read/write entry. The [qualified API31 primitive](shared-copy-evidence.json) adds bounded controller copies
+through the opaque shared handle, with ownership checks, executable-view refusal
+and atomic eight-byte transfers. Its HOST checks and coherent two-CPU AROS/QEMU regression pass, followed by
+the real Wine console/global-user-atom regression. This primitive does not implement Wine session allocation or classes.

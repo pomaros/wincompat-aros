@@ -477,7 +477,7 @@ int main(void)
     TaskResBase=OpenResource((CONST_STRPTR)"task.resource");CHECK(TaskResBase);
     KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");CHECK(KernelBase);
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
-    api=(const void *)pointer;CHECK(api->version==30 && api->size==sizeof(*api));
+    api=(const void *)pointer;CHECK((api->version==30 || api->version==31) && api->size==sizeof(*api));
     struct wcon_pe pe[2];
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);

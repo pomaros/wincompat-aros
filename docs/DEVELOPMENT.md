@@ -483,3 +483,9 @@ before compiling. The controller reads the same staged l_intl.nls and owns two d
 atom tables across admitted threads. Use the global-atom fixture; the earlier refusal
 fixture deliberately expects no provider. This profile does not enable
 shared multi-process server state or window creation.
+
+For API31, add `--shared-copy-proof` to `--shared-memory-proof` on the coherent
+candidate. It requires controller updates visible to a read-only guest, cross-page
+copies, foreign-owner and executable-view refusal, closing/stale refusal and
+zero retained backing. The fixture uses real native API entry points. Its HOST
+adapter receipt is separate evidence and cannot replace this QEMU gate.

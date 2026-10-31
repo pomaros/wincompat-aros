@@ -3,6 +3,77 @@
 
 # When John is back
 
+## Shared-copy capability qualified for GUI continuation
+
+The active goal remains the interactive ARM64 editor, concurrent instances and
+first translated Windows x64 console. No GUI or x64 completion is claimed.
+
+Generic core API31 is integrated on aros-core/main and origin/main at
+`58162b67894096998745d8a1694a5deb06b104f8`. The frozen detached source is
+`../Build/w-gui-shared-copy-source`; the merged task branch was deleted.
+The coherent SMP SDK is `../Build/wincompat-gui-shared-copy-candidate` and its
+matching base image is `artifacts/w-gui-shared-copy-distribution/Resources`.
+Keep this source/build/image cohort together for subsequent GUI/session work.
+The earlier W-CON reference remains intact; no product pins changed.
+
+The clean40-record HOST suite passes in `../Build/w-gui-shared-copy-host`.
+The two superseded dirty diagnostic directories were removed. The full native
+regression plus shared-copy assertions passes at
+`artifacts/w-gui-shared-copy-runtime/result.json`: controller writes observed
+through a read-only guest mapping, foreign-owner and executable-write refusal,
+closing/stale refusal and zero retained backing. The real Windows console plus
+global/user atom regression also passes at
+`artifacts/w-gui-shared-copy-wine-regression/result.json`.
+Both receipts are PASS_COHERENT_AROS on the same two-CPU cohort, with no harness
+failures and disposable runtime disks removed. See
+`docs/desktop/shared-copy-evidence.json` for identities and limits.
+
+Build8641, continuation40976, core push99408, HOST77338 and configure79343 are
+terminal exit0. No QEMU or build from these lots remains live. The recorded
+scripts/JSON commands in `artifacts/w-gui-shared-copy-build` are historical:
+use fresh output/profile paths for any new run; do not rerun continue.py.
+
+The next implementation is actual Wine session storage, NT section opening and
+read-only shared views, followed by class locators and initialization. The
+primitive does not itself implement Wine session objects or qualify concurrent
+seqlock readers. The Wine candidate remains the clean38-patch cohort in
+`../Build/w-gui-win32u-source`. No decision is currently needed from John.
+The latest sanitized quota check reported21% weekly remaining; watcher JSON
+is stale. The goal remains active, without any user-requested pause.
+
+The real x64 console fixture was integrated in private commit `ec733a8`.
+`tools/build-wcon-probe.py --machine x64` builds it; default ARM64 output remains
+byte-identical to the qualified binary. Its build evidence is
+`docs/desktop/x64-probe-evidence.json`. No translated execution is claimed.
+
+## Box64EC prototype built
+
+The pinned upstream Box64 source is in the detached worktree
+`../Build/w-xlt-box64-source` at `e86a766cbe1e147fd90ff8248e2bf9beb007ff8e`.
+It has no authored changes; the CMake build generates its normal ignored inputs.
+The upstream contribution rules were read; no upstream submission is authorized
+or being prepared. The inspection clone remains untouched.
+
+The official LLVM-MinGW20261020 UCRT macOS universal archive was downloaded into
+`../Build/w-xlt-toolchain`, verified against the release SHA256
+`e9c13e4ede38e715003ffc674d4d00a1088df8235439d1f0c16188ff0704c17e`
+and extracted. `provenance.json` there records the URL/hash; the complete official
+release response is in `artifacts/w-xlt-arm64ec-toolchain/llvm-mingw-release.json`.
+No global PATH or existing toolchain was changed.
+
+CMake configuration passed for NOBOX64=ON, ARM64EC=ON, ARM64=ON,
+ARM_DYNAREC=OFF, Release. Build session19651 is terminal exit0. The ARM64EC DLL linked successfully;
+inspection verifies ten interface exports, CHPE metadata and72 ntdll imports.
+All imported names exist in the plain ARM64 ntdll, not an ABI/runtime proof. Read
+`artifacts/w-xlt-box64-build/{result.json,configure.log,build.log}` and poll19651.
+The build directory is `../Build/w-xlt-box64ec-build`.
+Download session86132 and configuration38507 are terminal exit0.
+Private commit148ae96 integrates the prototype evidence, toolchain pin and
+reproduction procedure; push session91487 is terminal exit0.
+The build and binary inspection receipts pass; do not claim x64 execution
+from this linked DLL. `docs/desktop/box64ec-build-evidence.json` records it. Wine's hybrid loader, CHPE thread areas,
+EC bitmap and native context boundary are separate runtime work.
+
 ## W-CON qualified
 
 The unchanged Windows ARM64 console runs through genuine Wine11.0 on coherent

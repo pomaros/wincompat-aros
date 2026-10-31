@@ -1,0 +1,49 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "scope": "Generic owner-only native copies through restricted shared-backing handles, API31. No Wine GUI or session object implementation is claimed.",
+  "host": {
+    "receipt": "../Build/w-gui-shared-copy-host/result.json",
+    "sha256": "2296ab5d8aa4f7fa554faee79cc352f7980c3546dc3f424a17ed3fb5ca1adc6e",
+    "result": "PASS",
+    "records": 40,
+    "controls": [
+      "executable-view writes",
+      "closing-object copies",
+      "scratch aliases to registered shared backing"
+    ]
+  },
+  "candidate": {
+    "source": "../Build/w-gui-shared-copy-source",
+    "sdk": "../Build/wincompat-gui-shared-copy-candidate",
+    "build_receipt": "artifacts/w-gui-shared-copy-build/build-result.json",
+    "runtime_command": "artifacts/w-gui-shared-copy-build/regression-command.json",
+    "wine_regression_command": "artifacts/w-gui-shared-copy-build/wine-regression-command.json"
+  },
+  "limits": [
+    "Native tests prove owner checks, read-only guest visibility, executable/closing/stale refusals and resource drain; not concurrent seqlock-reader stress.",
+    "Aligned eight-byte copies use atomic operations and full fences; Wine shared-session synchronization remains to be implemented and tested.",
+    "No Wine GUI, class/session objects, translated x64 execution or product CORE.lock change is claimed."
+  ],
+  "integration": "aros-core/main and origin/main at 58162b67894096998745d8a1694a5deb06b104f8",
+  "native": {
+    "receipt": "artifacts/w-gui-shared-copy-runtime/result.json",
+    "sha256": "193ba3fd96d8e20b322344f867bf39e7b445055569214361e3931d328e44b897",
+    "result": "PASS_COHERENT_AROS",
+    "cpus": 2,
+    "runtime_seconds": 62.5,
+    "failures": [],
+    "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=4155 after_fault=2198 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+    "runtime_disk_removed": true
+  },
+  "wine_regression": {
+    "receipt": "artifacts/w-gui-shared-copy-wine-regression/result.json",
+    "sha256": "5d954f5251594d220be286d8a90bf7ad7f7e69787d316678fa23cd325c6c7bb4",
+    "result": "PASS_COHERENT_AROS",
+    "cpus": 2,
+    "runtime_seconds": 62.6,
+    "failures": [],
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0",
+    "runtime_disk_removed": true
+  }
+}

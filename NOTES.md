@@ -3,6 +3,25 @@
 
 # Journal
 
+## Owned shared-backing copies qualified
+
+Generic core API31 adds bounded controller read/write through owned shared
+handles, prevalidating complete ranges and refusing closing/publication states,
+scratch aliases and writes to executable views. Aligned eight-byte transfers
+use atomic operations and full fences. The40-record HOST suite passes. A fresh
+coherent SMP SDK/image passes the full native memory regression plus two
+controller updates observed through a read-only guest mapping, foreign-owner
+refusal, executable-write refusal and zero-resource teardown. Real Wine console
+and global/user atom regression then pass on the same core, with independent
+stdout reread and two joined workers.
+
+Core58162b67894096998745d8a1694a5deb06b104f8 is integrated on aros-core/main and
+origin/main. [Evidence](docs/desktop/shared-copy-evidence.json) records both
+runtime receipts. Disposable runtime disks and superseded HOST diagnostics
+were removed; the source-bound SDK/image and final evidence are retained.
+No product pins, Apple sources or external upstream changed. Wine session
+allocation/class metadata and concurrent seqlock readers remain subsequent work.
+
 ## Box64EC interpreter DLL built
 
 The pinned unmodified Box64 source builds its ARM64EC DLL with the verified
