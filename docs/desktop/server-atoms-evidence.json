@@ -1,0 +1,51 @@
+{
+  "scope": "Successful native global atom operations through real Wine server request/client and AROS packet transport",
+  "wine_commit": "1d4d698e0036df5d6fd578967541bb09fde1f534",
+  "patches": 37,
+  "tree": "84dcd19e4531d91898a483f2bfc26acbb1cf5893",
+  "operations": [
+    "add_atom",
+    "find_atom",
+    "get_atom_information",
+    "delete_atom"
+  ],
+  "host_checks": [
+    "Pinned NLS bounds and all UTF16 lowercase mappings",
+    "23 standard initial atoms",
+    "Unicode identity, first spelling, refcounts and deletion",
+    "Partial names, integer atoms, empty/oversized names, teardown"
+  ],
+  "native_fixture": [
+    "500-byte UTF16 name including accented Latin and Greek",
+    "Case variants resolve to same live atom",
+    "Full500-byte and truncated5-byte name replies preserve spelling",
+    "Main reference retained while both Windows workers add/query/delete same atom",
+    "After workers join: count1, final delete, find NAME_NOT_FOUND and query INVALID_HANDLE",
+    "Console file/thread/stdout/exit checks and domain drain"
+  ],
+  "limits": [
+    "Wine internal server macros/client, not a public GlobalAddAtom API qualification",
+    "One controller session shared across threads, no shared multi-process session",
+    "No user atoms, class/window server objects, GUI or x64 qualification"
+  ],
+  "receipts": {
+    "artifacts/w-gui-server-atoms-host/result.json": "9eb6d3f15602da9e261378758bc013155a94565de58d33f88c2b72d6ef3bb93e",
+    "artifacts/w-gui-server-atoms-pe/result.json": "d602f74edf4e7030dbb5548bd56f9c67f6c395938fce2af7fbe17453db5c911a",
+    "artifacts/w-gui-server-atoms-pe/runtime-command.json": "28f1f02986233af7638647782523edb13f10f78520a2bf0f0ec382558bcd163c",
+    "artifacts/w-gui-server-atoms-pe/replay.json": "1e0c872e98055a0146f8ae751f016896da4bd444830723dc67ccaaa4698146c7",
+    "artifacts/w-gui-server-atoms-runtime/result.json": "f14eee9f2686845f27de8150135cdea8855cdb0ac8a84b447653e44af1290ece"
+  },
+  "runtime_result": "PASS_COHERENT_AROS",
+  "native_layout_gate": {
+    "command": [
+      "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang",
+      "--target=aarch64-windows-gnu",
+      "-fsyntax-only",
+      "-Werror",
+      "-I/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/include",
+      "-I/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/include/msvcrt",
+      "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/tests/server-atoms-layout.c"
+    ],
+    "exit": 0
+  }
+}

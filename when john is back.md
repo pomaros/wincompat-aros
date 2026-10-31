@@ -273,3 +273,27 @@ two-instance and x64 goal remains active. No question blocks the work.
 
 Sessions69149/12117/83944 are terminal, private runtime disk and replay worktree
 removed. Source worktrees are deliberately retained. No live QEMU/build.
+
+### Successful native global atom operations
+
+Candidate Wine source1d4d698e0036df5d6fd578967541bb09fde1f534,37 patches;
+replay tree84dcd19e4531d91898a483f2bfc26acbb1cf5893. server_atoms.c initializes
+one controller-owned table from the pinned l_intl.nls lowercase trie, with Wine's
+23 standard global names. It implements add/find/query/delete, counted Unicode
+names, reference counts, partial replies and actual server errors. All65536 case
+lookups are bounds-checked at initialization. User atoms are not implemented.
+
+Native profile: --wine-server-transport --wine-server-atoms --wine-nls-dir with
+the matching Wine source. Driver binds layout assertions to that tree and stages
+the same NLS file. Artifacts w-gui-server-atoms-host, w-gui-server-atoms-pe and
+w-gui-server-atoms-runtime contain the HOST/PE/command/replay/runtime receipts.
+Runtime PASS_COHERENT_AROS includes500-byte Unicode name replies, shared references
+across the main thread and both Windows workers, final deletion/error checks,
+console file/stdout/exit and cleanup. This is real internal Wine server behavior,
+not public GlobalAddAtom API or GUI acceptance. Multi-process shared session
+ownership remains to implement before two-instance GUI qualification.
+
+Next: user atom table/class and window-station/session objects; preserve original
+Wine initialization rather than canned successful startup. Full desktop/x64 goal
+stays active. Sessions17898/45855 are terminal, runtime disk/replay worktree removed.
+No live QEMU/build, no physical hardware changes and no question for John.

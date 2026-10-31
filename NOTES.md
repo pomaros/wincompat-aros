@@ -3,6 +3,21 @@
 
 # Journal
 
+## First successful native Wine server operations
+
+Patch0037 implements global add/find/query/delete atom requests using validated
+pinned Wine Unicode lowercase data, standard seed names, preserved spelling and
+reference counts. Three HOST sanitizer suites, real Wine layout checks and
+37-patch replay pass. The opt-in native provider passes coherent AROS/QEMU:
+500-byte accented/Greek names, case variants, full and partial reply payloads,
+three Windows threads sharing one atom, reference release and final deletion,
+checked server errors, then console exit0 and zero domain resources. This
+qualifies actual server operations and native reply fragmentation, not public
+GlobalAddAtom, user atoms, shared multi-process session state, windows or x64.
+Evidence: wincompat-aros/docs/desktop/server-atoms-evidence.json. No kernel or
+Apple changes; private profiles without the provider keep their tested refusal.
+
+
 ## Real Wine server call binding reaches AROS
 
 Patch0036 connects the guest Wine server-call header to checked serialization,

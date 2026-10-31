@@ -33,6 +33,10 @@
 #ifdef WCON_SERVER_TRANSPORT
 #include "server_channel.h"
 static struct wine_aros_server_channels server_channels;
+#ifdef WCON_SERVER_ATOMS
+#include "server_atoms.h"
+static struct wine_aros_atoms server_atoms;
+#endif
 #endif
 #include <time.h>
 #include <unistd.h>
@@ -544,6 +548,13 @@ int main(void)
     uint64_t main_handle;CHECK(!wine_aros_thread_prepare(&threads,0x1fffff,0,&main_object,&main_handle) && !main_handle && wine_aros_thread_id(main_object)==1);
     const struct wine_aros_wait_ops wait_ops={NULL,wait_clock,wake_waiter};
     CHECK(wine_aros_waits_init(&waits,&events,&threads,&wait_ops));
+#ifdef WCON_SERVER_ATOMS
+    uint64_t nls_file,nls_size;size_t nls_read;
+    CHECK(!open_file(NULL,"windows/system32/l_intl.nls",&nls_file,&nls_size) && nls_size<=1024*1024);
+    unsigned char *nls_bytes=malloc((size_t)nls_size);CHECK(nls_bytes);
+    CHECK(!read_file(NULL,nls_file,0,nls_bytes,(size_t)nls_size,&nls_read) && nls_read==nls_size);
+    close_file(NULL,nls_file);CHECK(wine_aros_atoms_init(&server_atoms,nls_bytes,(size_t)nls_size));free(nls_bytes);
+#endif
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE) || children) {
@@ -585,7 +596,12 @@ int main(void)
 #ifdef WCON_SERVER_TRANSPORT
         } else if(words[0]==30) {
             CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
+#ifdef WCON_SERVER_ATOMS
+            const struct wine_aros_server_ops server_ops={&server_atoms,wine_aros_atoms_execute};
+            wine_aros_server_dispatch(&server_channels,&server_ops,work.channel,work.bytes);
+#else
             wine_aros_server_dispatch(&server_channels,NULL,work.channel,work.bytes);
+#endif
             CHECK(api->complete(&work));
 #endif
         } else {
@@ -678,6 +694,9 @@ int main(void)
 #ifdef WCON_SERVER_TRANSPORT
     wine_aros_server_destroy(&server_channels);
     CHECK(!server_channels.head && !server_channels.count);
+#ifdef WCON_SERVER_ATOMS
+    wine_aros_atoms_destroy(&server_atoms);CHECK(!server_atoms.entries && !server_atoms.lower && !server_atoms.live);
+#endif
 #endif
     struct AROSRestrictedWork orphan;CHECK(!api->take(&orphan));
     CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.status));

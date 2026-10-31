@@ -89,8 +89,14 @@ requires the actual named session section and valid system allocation metadata.
 
 The [fragmented native channel](server-channel-evidence.json) supplies copied
 packet admission and per-thread transaction ownership behind an explicit runtime
-option. Its provider is absent, so no desktop request succeeds through it.
+option. Without an explicitly enabled provider, it refuses execution.
 The [guest Wine call client](server-client-evidence.json) binds the codec and
 channel for the explicit guest profile. Implement real server/session object
 semantics before expecting successful desktop initialization. Do not treat a transport
 acknowledgement as successful GUI initialization.
+
+The [global atom provider](server-atoms-evidence.json) supplies add/find/query/delete
+for real Wine requests, using pinned Unicode case data and reference counts.
+It is explicitly enabled and shared across threads of one controller. Extending
+server state to multiple processes, adding user atoms/classes and mapping the
+shared session remain required before desktop initialization can succeed.
