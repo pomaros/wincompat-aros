@@ -133,3 +133,8 @@ The v13 frozen cohort uses `--domain-proof` without this additional flag.
 For API v15 add `--shared-memory-proof` to `--memory-proof`. It requires a
 separate shared-memory marker for two views, shared data, independent permissions,
 retained contents on recommit, orphan reclamation and zero residual pages.
+
+For API v16 add `--region-fault-proof` to the shared-memory workload. It requires
+guarded-read and readonly-write repair on the alternate stack, refusal before
+repair, two resumptions and zero retained pages. This flag does not qualify
+uncommitted-page repair or dynamic executable publication.

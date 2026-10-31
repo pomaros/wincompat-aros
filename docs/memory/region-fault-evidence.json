@@ -1,0 +1,9 @@
+{
+  "source_commit": "327272f37379648d9936010c723c536221c857cc",
+  "adapter_result": "PASS",
+  "semantic_controls": 18,
+  "adapter_receipt": "artifacts/w-mem-region-fault-adapter-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-region-fault-compile/result.json",
+  "limits": "Owned-page identity checked with synthetic PTEs; target kernel and guest probe compile. Region fault exception delivery and repair are not yet qualified in AROS."
+}

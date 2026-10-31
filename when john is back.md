@@ -25,7 +25,19 @@ poll this handle before packaging. Build script and lock under
 changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **3502cb36be8** (API v15), following 5f2617c5de7.
+work/w-mem-commit, clean **327272f3737** (API v16), following 3502cb36be8.
+Region faults use owned resident page identity and generation, with live access
+validation on resume. Scalar `PROTECT_MEMORY` repairs an owned page from the
+restricted handler. The guest phase checks guarded read and RO write repair,
+alternate-stack use and unrepaired-resume refusal; it is compiled, not executed.
+Clean target receipt: `artifacts/w-mem-region-fault-compile/result.json`.
+Adapter session **95257**, `artifacts/w-mem-region-fault-adapter-host/result.json`,
+passed eighteen controls including live-PTE mismatch. A matching v16 coherent
+cohort adds `--region-fault-proof` to the complete v15 flags below.
+Executable publication remains blocked by missing implementation, not external
+approval: `r_sync` cleans only fixed code; cloned privileged aliases also need
+coordinated permissions. Do not simply enable EXEC in the region adapter.
+
 Shared objects now have controller-owned monotonic handles, attach/commit/close,
 physical accounting once per object, retained release acknowledgement and orphan
 reaping. Clean target kernel/probe/payload compilation passes at

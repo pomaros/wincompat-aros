@@ -258,3 +258,27 @@ restricted payload. These tests require execution in a matching coherent cohort.
 
 [Shared controller evidence](shared-controller-evidence.json) binds twenty-four
 coordinator semantic controls and target compilation to the API v15 candidate.
+
+## Region fault identity and repair
+
+API v16 admits owned resident data-page permission faults and guarded level-3
+translation faults. The saved continuation records the physical page and mapping
+generation. Resume checks the original read/write access against both ownership
+metadata and the live PTE, rejects an unrepaired or replaced page, and retains the
+existing saved PC/token/stack checks. Nested faults and unsupported exceptions
+terminate the restricted invocation. Fault frames never come from guest memory.
+
+`AROS_RESTRICTED_PROTECT_MEMORY` changes a page in the caller's own domain to
+read/write/no-access; it takes an aligned address and scalar permissions, not a
+native packet. A fault handler can repair a committed region and retry on its
+guarded alternate stack. Missing/uncommitted pages are not supplied implicitly;
+allocation from a restricted payload remains a separate integration requirement.
+
+Executable publication must cover native privileged aliases as well as guest
+views. The existing `r_sync` callback cleans only the fixed code allocation;
+enabling EXEC on region mappings without replacing that callback and coordinating
+alias permissions would be incorrect. Region EXEC remains refused pending that
+protocol and its two-CPU qualification.
+
+[Region fault evidence](region-fault-evidence.json) separates adapter controls
+and compilation from pending guest qualification.

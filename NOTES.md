@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Region fault identity and repair compiled
+
+Candidate 327272f3737 (API v16) generalizes delivery to owned resident region
+guards and permission faults. Resume requires the saved physical identity,
+generation and original access to match current metadata/PTEs. A scalar own-domain
+protection operation lets handlers repair regions. Target objects compile; the
+new guest phase checks two alternate-stack repairs and refusal before repair.
+No guest execution is claimed. Dynamic executable publication remains pending: its
+cache callback and privileged aliases cannot use the fixed-code assumptions.
+
 ## 2026-10-31 — Shared controller handles and orphan reclamation compiled
 
 Candidate 3502cb36be8 (API v15) adds controller-owned shared-object handles,
