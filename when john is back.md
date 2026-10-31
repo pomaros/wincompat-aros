@@ -26,7 +26,7 @@ and `--wait-proof`, with its own matching packaged SDK and probe.
 Includes API25 first-commit faults, dispatch close checking and API26 waiting.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **89825d543f9**, API27. Counted suspension follows the frozen API26 cohort.
+`work/w-mem-commit`, clean **ddfd2b06f03**, API27. Counted suspension follows the frozen API26 cohort.
 The wait scenario covers two domains/four threads, early/controller/peer wake,
 foreign/stale identities, native-SVC refusals, actual parked acknowledgement,
 selected GP/SIMD/FP/TLS state, migration and parked close. Nine HOST controls
@@ -39,13 +39,18 @@ Ready members park under TaskSpin. Wake preserves suspension; resume preserves
 waiting. Close clears both and native FreezeTasks keeps its independent freeze.
 Fifteen HOST controls and five target objects pass:
 [evidence](docs/memory/suspend-evidence.json). This is excluded from live94838.
-No guest suspension workload exists yet. Add CPU-bound remote preemption,
-nested counts, wait/suspend orderings, resume-before-save and parked close.
-One useful guest pattern is a pure-loop reader of a shared flag while a peer
-writes that flag under controller release; PARKED acknowledgement must hold
-until the last resume. Do not equate component IPI stubs with real preemption.
+The guest suspension workload compiles at ddfd2b06f03 but has not executed:
+[evidence](docs/memory/suspend-guest-evidence.json). A CPU1 reader publishes
+ready, then loops without SVC over a shared flag. CPU0 writer publishes the
+exit flag while the reader remains counted-suspended; 256 snapshots must keep
+it parked through partial resume. Normal resume migrates to CPU0 and checks
+selected registers/FP state. Close requires a PC inside the no-SVC region.
+The wait workload also covers both wait/suspend orderings and closing both
+reasons. Driver `--suspend-proof` requires `--wait-proof` and both new markers.
+Next implementation is timeouts; real suspension qualification still requires
+a matching future SDK. Do not pair this probe with the live API26 build.
 
-**Next implementation:** guest suspend/resume and timeouts, then full combined W-MEM
+**Next implementation:** timeouts and guest qualification, then full combined W-MEM
 acceptance, independent layout inspection with CODE=0x400000000, W-CON interface
 and upstream suitability audit. Keep all requirements of the active goal.
 Scheduler lock order is coordinator → TaskSpin → list locks. Never acquire

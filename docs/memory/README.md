@@ -738,3 +738,11 @@ transitions and fifteen semantic controls under modeled locks/lists, plus target
 compilation. It does not establish remote CPU preemption, stopped user execution
 or suspend/resume correctness in a coherent guest. Those scenarios and timeout
 support remain required for W-MEM completion.
+
+The [suspension guest workload](suspend-guest-evidence.json) has a remote reader
+loop without system calls over an explicitly shared flag. A peer writes its
+exit condition while the controller retains counted suspension. The assertions
+require parked state until the last resume, CPU migration and selected register
+preservation; closing the suspended case must retain a PC in the no-SVC region.
+The wait workload also covers both wait/suspend orderings. Compilation supplies
+no runtime qualification; `--suspend-proof` requires both guest markers.

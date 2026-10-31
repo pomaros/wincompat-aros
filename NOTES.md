@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — CPU-bound suspension guest workload compiles
+
+Core ddfd2b06f03 adds a CPU1 reader looping without SVC, a CPU0 shared-flag
+writer, counted suspension and 256 parked-state checks after publication. The
+normal case resumes on CPU0 and checks selected GP/TLS/SP/SIMD/NZCV/FP state;
+the close case requires a native return with saved PC in the no-SVC region.
+The wait scenario also exercises both wait/suspend orderings and closes both
+reasons together. Foreign ownership and native-SVC refusals are asserted.
+[Evidence](docs/memory/suspend-guest-evidence.json). Five objects compile.
+
+The driver adds `--suspend-proof`; no guest run or real IPI timing is claimed.
+Frozen API26 build94838 remains live in core and excludes this change. The
+canonical reference is still qualified API24; timeouts remain unimplemented.
+
+
 ## 2026-10-31 — Counted suspension component implemented
 
 Core candidate 89825d543f9/API27 separates suspend and wait reasons under the

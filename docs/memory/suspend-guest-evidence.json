@@ -1,0 +1,34 @@
+{
+  "result": "GUEST_WORKLOAD_COMPILES_NOT_EXECUTED",
+  "source_commit": "ddfd2b06f03c5ca76f6f487c52a0d37718c9c92f",
+  "api_version": 27,
+  "production_component": "89825d543f9",
+  "compile_receipt": "artifacts/w-mem-suspend-guest-compile/result.json",
+  "compile_sha256": "82561090a5434abc78bc7a22fbfc4c411310fc800bbf5dc85acafab1b6e56987",
+  "guest_sources": {
+    "developer/debug/test/kernel/restricted_vm/RestrictedTasks.c": "eb8f399765e999cd64296250551f5e06e1638a6a8223ccaf3b7245380989c61e",
+    "developer/debug/test/kernel/restricted_vm/payload.S": "fb9ae2f9e0bbdb5647883033dbc5cf1e9d7bf2f272bc1f55e680e5198624721f"
+  },
+  "guest_requirements": [
+    "Reader begins on CPU1 and publishes ready only after preparing checked register/FP state",
+    "Writer observes reader ready before submitting its native service request",
+    "Reader loops without SVC on a shared flag; controller suspends twice and observes PARKED",
+    "Writer on CPU0 publishes loop-exit flag; 256 snapshots require reader to stay parked through nested partial resume",
+    "A wake without outstanding wait cannot clear suspension",
+    "Normal case resumes on CPU0 and checks selected GP/TLS/SP/SIMD/NZCV/FPCR/FPSR",
+    "Close case returns natively and requires saved PC inside the no-SVC region",
+    "Four native-SVC refusals and eight foreign controller/domain refusals",
+    "Existing wait scenario adds both wait/suspend orderings and close with both reasons present",
+    "All threads join and every domain/shared object/backing page drains"
+  ],
+  "runtime_flags": [
+    "--wait-proof",
+    "--suspend-proof"
+  ],
+  "limitations": [
+    "No guest execution or real IPI timing evidence yet",
+    "Selected register checks do not enumerate every register",
+    "Timeouts and full integrated W-MEM acceptance remain open",
+    "Live frozen API26 build94838 excludes this source"
+  ]
+}

@@ -213,3 +213,12 @@ controller and peer wake after actual PARKED acknowledgement, foreign/stale
 identities, native-SVC refusals, selected register/FP state, CPU migration and
 close while parked. It requires its matching SDK; the API24 image cannot run
 this probe. It does not cover timeout or suspend/resume.
+
+For API27 add `--suspend-proof` after `--wait-proof`. A remote reader publishes
+ready and loops without SVC while a peer controls its shared exit flag. The
+controller requires PARKED, exercises counted resume and publishes the exit
+flag before the last resume; 256 state snapshots must still show the reader
+parked. Normal resume migrates to CPU0 and checks selected register/FP state.
+Close requires a native return with its saved PC in the no-SVC region. The
+existing wait scenario separately requires both wait/suspend orderings and
+close with both reasons active. This needs the API27 SDK, not frozen API26.
