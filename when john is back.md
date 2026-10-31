@@ -6,58 +6,43 @@
 ## Active goal: W-MEM
 
 **Integrated core main and origin review/memory-domain-substrate:**
-**a1c105b1e8a**, API v22. Runtime **82034** PASS_COHERENT_AROS, supervisor
-PASS/no failures, 62.3 seconds, 17,918 inputs.
-[Runtime evidence](docs/memory/publication-runtime-evidence.json).
-Three-page images and two-domain private executable publication/rewrite pass,
-with CPU 0→1→0 migration, write/scalar refusals and zero retained pages. All
-v20 and W-ISO phases pass. Build **95918** and package **62580** are terminal.
-Preserve source `../Build/w-mem-publication-source`, SDK
-`../Build/wincompat-mem-publication-candidate`, image
-`artifacts/w-mem-publication-distribution/Resources`. No VM is live.
-Earlier qualified v20, v19, v16, v13, v11, v9 and W-ISO references and pins remain.
-The task branch contains active v25 and dispatch-cancellation work; no obsolete owned branch/build was
-removed. No Wine PE has run. Synchronization, uncommitted-page repair and
-full combined W-MEM acceptance remain open.
+**f83999044ef**, API24. Runtime **25812** PASS_COHERENT_AROS, supervisor
+PASS/no failures, 64.3 seconds, 17,918 inputs.
+[Runtime evidence](docs/memory/shared-code-runtime-evidence.json).
+Ten dynamic-continuation cases and shared executable publication/rewrite in
+two domains/three views pass, alongside every earlier W-MEM/W-ISO phase.
+Build **7933** and package **85264** are terminal PASS. Preserve source
+`../Build/w-mem-shared-code-source`, SDK `../Build/wincompat-mem-shared-code-candidate`,
+image `artifacts/w-mem-shared-code-distribution/Resources`. No VM is live;
+the disposable runtime disk was removed. Earlier validated references and
+product pins remain intact. No Wine PE has run.
 
-**Next coherent candidate:** frozen **f83999044ef**, API v24, source
-`../Build/w-mem-shared-code-source`, SDK `../Build/wincompat-mem-shared-code-candidate`.
-Configuration **83453** passed; build **7933** completed core and distribution successfully. Packaging **85264** is live in `artifacts/w-mem-shared-code-distribution`. Script and lock:
-`artifacts/w-mem-shared-code-build/build.py`, `CORE.lock`. Do not restart the live
-build. Runtime requires all v22 flags plus `--continuation-proof`
-and `--shared-code-proof`; it must use its own probe and matching packaged SDK.
-Includes ten dynamic-continuation cases and two-domain/three-view shared code.
-Do not retarget or edit frozen sources while their build consumes them.
+**Next coherent candidate:** frozen **641e38fb7a9**, API26, source
+`../Build/w-mem-wait-source`, SDK `../Build/wincompat-mem-wait-candidate`.
+Configuration **84923** passed; build **94838** is live (core then distribution).
+Script/lock: `artifacts/w-mem-wait-build/build.py`, `CORE.lock`. Do not restart
+or retarget it. Runtime requires all API24 flags plus `--reserved-fault-proof`
+and `--wait-proof`, with its own matching packaged SDK and probe.
+Includes API25 first-commit faults, dispatch close checking and API26 waiting.
 
-**Native waiting candidate:** editable core is clean at **641e38fb7a9**, API26.
-THREAD_INFO/WAIT/WAKE and controller wake_thread use channel identity and wake
-generation. Scheduler parks after context save; task-lock serialization covers
-wake before/after park; dispatch re-parks native signal wakeups. Close wakes
-parked members; an external freeze stays frozen but remembers a satisfied wait
-for its eventual thaw. Nine HOST controls and five target objects pass:
-[guest workload evidence](docs/memory/wait-guest-evidence.json). Guest source covers peer/controller wake, actual parked acknowledgement, foreign/stale refusal, native-SVC denial and parked close with selected register/TLS/FP assertions. It has not executed. Next: qualify this cohort and implement timeouts and suspend/resume.
-Frozen API24 build7933 is complete and package85264 is live; both exclude this work.
+**Editable candidate:** `../Build/w-mem-commit-source`, branch
+`work/w-mem-commit`, clean **641e38fb7a9**. No newer production change.
+The wait scenario covers two domains/four threads, early/controller/peer wake,
+foreign/stale identities, native-SVC refusals, actual parked acknowledgement,
+selected GP/SIMD/FP/TLS state, migration and parked close. Nine HOST controls
+and five target objects pass; the guest scenario has not run.
+[Guest workload evidence](docs/memory/wait-guest-evidence.json).
 
-**Scheduler prerequisite candidate:** editable `../Build/w-mem-commit-source`
-contains **97f7fc450a1**, following API25 reserved-fault commit 5ecb0379ece.
-`cpu_Dispatch` checks closure/stack validity after restoring registers/SIMD and
-after scheduler task-lock release, before selecting root/TLS. Cancellation
-restores the retained native frame; current masks and SP are applied afterwards.
-Four semantic controls pass and the target CPU object compiles:
-[component evidence](docs/memory/dispatch-close-evidence.json). This is not
-guest-qualified and is excluded from live frozen API24 build 7933.
-
-Scheduler audit: native Wait forbids supervisor callers and carries TaskSpin
-across context save. Restricted save acquires the coordinator, so copying that
-sequence would create a coordinator/task-lock inversion with remote wake.
-Implement parking after saved-frame completion, under TaskSpin, with no
-coordinator acquisition from the scheduler hook. Wake must serialize the flag
-and list transition under the same TaskSpin, including wake-before-park.
-Retirement clears restricted owner identity before freeing context; never
-retain a raw Task pointer beyond the protected operation. Native FreezeTasks
-state is separate and must not be thawed by a compatibility resume.
-Wait-generation and close wake have component implementation above; timeout,
-suspend acknowledgement and coherent two-CPU cancellation/drain still need work; do not claim this fix supplies them.
+**Next implementation:** timeout and suspend/resume, then full combined W-MEM
+acceptance, independent layout inspection with CODE=0x400000000, W-CON interface
+and upstream suitability audit. Keep all requirements of the active goal.
+Scheduler lock order is coordinator → TaskSpin → list locks. Never acquire
+the coordinator from a scheduler hook holding TaskSpin: context save already
+acquires the coordinator. Parking occurs after full save; wake serializes flags
+and list transitions with TaskSpin. Incoming dispatch re-parks a native signal
+wakeup. External FreezeTasks retains its freeze, but wake changes its eventual
+thaw destination so the wake is not lost. Context retirement clears ownership
+before task/context memory is freed; do not keep unprotected raw Task pointers.
 
 **Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
 assertion; debugger **47363** showed a live owner context after pthread_join,

@@ -702,3 +702,18 @@ completed save on the scheduler wait list. Ready and externally frozen tasks
 are not reported PARKED. The [guest workload evidence](wait-guest-evidence.json)
 binds the two-domain/four-thread scenario and nine HOST controls. Compilation
 does not establish runtime behavior; use `--wait-proof` with a matching image.
+
+## Coherent shared-code and continuation qualification
+
+[Runtime evidence](shared-code-runtime-evidence.json) qualifies API24 on two
+QEMU CPUs: supervisor PASS with no failures, 64.3 seconds, 17,918 bound
+inputs. Ten dynamic-continuation cases repair/return correctly or reject stale
+fault, handler, callback-entry and callback-return identities. Two domains and
+three shared views execute generated code, revoke writers/executors before
+rewriting, re-publish it on the other CPU, reject conflicting permissions and
+drain all backing. Every preceding W-MEM/W-ISO workload also passes.
+
+The retained source, SDK and image are a qualified reference. API25 reserved
+fault repair, API26 dispatch cancellation and wait/wake require their own
+coherent runtime proof. Timeout, suspend/resume and the complete W-MEM contract
+remain open; this result does not run Wine.

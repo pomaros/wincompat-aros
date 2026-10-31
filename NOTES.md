@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Coherent shared executable code and continuations pass
+
+Runtime 25812 qualifies f83999044ef/API24: supervisor PASS, no failures,
+64.3 seconds and 17,918 inputs. Ten dynamic-continuation cases, shared
+code publication/rewrite and every earlier guest phase pass with zero retained
+pages. [Evidence](docs/memory/shared-code-runtime-evidence.json). Canonical core
+main and the authorized review branch integrate that exact revision. No product
+pin or official upstream changed; no Wine executable ran.
+
+Build7933/package85264 are terminal. API26 candidate 641e38fb7a9 is frozen
+in w-mem-wait-source; configuration84923 passed and build94838 is live.
+Its reserved-fault and waiting workload is not guest-qualified. The runtime
+disposable disk was removed; validated references and active build/worktree
+remain. Timeout/suspend and full W-MEM acceptance are outstanding.
+
+
 ## 2026-10-31 — Wait guest scenario and parked acknowledgement compile
 
 Candidate 641e38fb7a9 adds a task-lock-protected thread-state snapshot and the
