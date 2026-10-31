@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Native tables replenish outside coordinator locks
+
+Candidate b508b642a61 (API v19) replaces the 1024-table slab with owned chunks.
+Preparation and memory commits request missing capacity, release locks for
+native allocation, validate ownership on transfer and retry. Table backing and
+metadata are accounted separately through release acknowledgement. HOST models
+exercise 2051 table pages, refusals and allocation/publication failure; target
+objects compile. The 32-sparse-commit guest phase is unexecuted. Fixed code and
+stack capacities, executable publication and synchronization remain.
+
 ## 2026-10-31 — Read-only table sizing prerequisite
 
 Core candidate 312ec70efd8 adds a validated table-count preflight sharing the

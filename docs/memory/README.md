@@ -332,9 +332,9 @@ invoke low-memory callbacks that Wait and invalidate a Forbid-only unpublished
 ownership transaction; it is not used by these paths. Metadata page ownership
 transfers on successful publication and rolls back on failure. Domain accounting
 includes reservation metadata, and shared-object accounting includes its own
-metadata once independently of views. Tests with two one-page private regions
-or one shared page/two views therefore both retain 2056 pages under the fixed
-1024-page table-slab layout, including metadata.
+metadata once independently of views. Payload backing, table backing and
+metadata have separate accounting so assertions do not depend on structure
+sizes or a fixed number of tables.
 
 [Metadata allocation evidence](metadata-allocation-evidence.json) injects failure
 at each page allocation and at publication, checks exact cleanup and exclusion,
@@ -352,9 +352,9 @@ there is no domain array or fixed domain-count limit.
 Retirement cancels admission and waits for threads, service pins and region
 unmaps. The release acknowledgement unlinks and clears the domain; native code
 then frees its metadata page using the saved size. Accounting retains metadata
-until that acknowledgement. A domain without execution threads retains 1027
-pages with the existing fixed table slab (1024 tables, code, data, metadata).
-Table/code/stack storage still needs replacement. Thirty-two domains pass the HOST lifecycle model; the
+until that acknowledgement. The original v17 cohort retains 1027
+pages per idle domain with its fixed table slab. Replenishable tables below
+replace that layout; code and stack sizing still need replacement. Thirty-two domains pass the HOST lifecycle model; the
 compiled twelve-domain AROS phase is a pending runtime assertion.
 
 [Dynamic domain evidence](dynamic-domain-evidence.json) separates the HOST
@@ -381,7 +381,7 @@ The guest phase holds 32 native worker requests before completing any, checks
 32 live contexts, then replies, joins and closes the domain with zero retained
 pages. Payloads check private TLS/x18 and vector sentinels across scheduling.
 This phase is compiled, not runtime-qualified. The candidate retains fixed-size
-code, stacks and table slabs and lacks the full W-MEM synchronization interface.
+code and stacks and lacks the full W-MEM synchronization interface.
 [Dynamic context evidence](dynamic-thread-evidence.json) binds the checks.
 
 
@@ -401,5 +401,32 @@ new threads also need replenishment; reducing the initial slab size alone does
 not remove the capacity limit.
 
 [Preflight evidence](root-count-evidence.json) records sanitized HOST checks
-with six exact negative controls and target kernel compilation. The native
-1024-table slab has not been replaced by this prerequisite.
+with six exact negative controls and target kernel compilation. The preflight alone does not replace storage; the native integration follows.
+
+
+## Replenishable table ownership
+
+API v19 replaces the 1024-page slab with a linked chain of owned chunks. Each
+chunk records its backing, capacity and used pages. Clone preflight requests
+its exact table count plus capacity for initial user mappings; thread admission
+and private/shared commits request capacity for their worst-case table walks.
+The coordinator reports missing capacity before those operations consume it.
+Native code drops mapping locks, allocates a chunk and its metadata under
+Forbid, transfers ownership through a privileged SVC, then retries. Domain
+identity, caller context and admission state are revalidated on transfer.
+
+No allocator runs under the coordinator. Rejection leaves chunk ownership with
+the caller for rollback; acceptance charges every retained page, including
+unused capacity and metadata. Cloning is re-counted under PageMapLock after
+native allocation. A successful partial clone or mapping allocation is never
+freed independently of its domain. Domain drain precedes releasing the complete
+chunk chain, including partially used chunks. Lifetime table and metadata
+subtotals remain charged until release acknowledgement.
+
+HOST checks allocate 2051 modeled table pages, reject foreign/overlapping
+transfers, exercise shortages and closing-domain refusal, and verify accounting.
+Extracted native wrappers inject allocation/publication failure and release
+full and partial chunks with exact lengths. The guest scenario commits 32 pages
+at 2 MiB intervals, requires table backing to grow, releases the region and
+closes the domain with zero retained pages. It is compiled, not executed.
+[Table ownership evidence](dynamic-table-evidence.json) records these limits.

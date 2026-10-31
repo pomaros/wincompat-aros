@@ -1,0 +1,12 @@
+{
+  "source_commit": "b508b642a61ee3ae94d3d1632e36e640545d849d",
+  "lifecycle_result": "HOST_PASS",
+  "semantic_controls": 31,
+  "lifecycle_receipt": "artifacts/w-mem-tables-lifecycle-clean/result.json",
+  "allocation_result": "HOST_PASS",
+  "allocation_receipt": "artifacts/w-mem-tables-allocation-clean/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-tables-compile-clean/result.json",
+  "limits": "Actual helpers and allocation/release wrappers with modeled callbacks; 2051 table pages, caller/overlap/closing refusals and full/partial chunk teardown. Sparse-commit guest phase compiled but unexecuted. The earlier frozen API v16 cohort excludes replenishment.",
+  "discarded_diagnostic": "w-mem-tables-lifecycle-host was invalidated by fixture edits while its runner was active; stable transfer diagnostic and clean committed replay replace it."
+}

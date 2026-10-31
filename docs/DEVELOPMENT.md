@@ -152,3 +152,8 @@ For API v18 add `--dynamic-thread-proof` to `--dynamic-domain-proof`. It require
 32 simultaneous contexts held by 32 native requests, complete replies, TLS
 checks, joins and zero retained pages. This probe uses the extended lifetime
 record with metadata accounting and must not run against an older SDK.
+
+For API v19 add `--dynamic-table-proof` after `--dynamic-thread-proof`. Its guest
+phase commits 32 sparse pages to force table replenishment, then releases all
+backing through region and domain close. The lifetime table subtotal is distinct
+from metadata; use the matching probe and SDK. This flag alone is not evidence.

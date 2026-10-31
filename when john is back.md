@@ -32,7 +32,7 @@ assertions, not completed evidence. Inspect failures via the independent
 debugger before speculative fixes.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **312ec70efd8**, API v18 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **b508b642a61**, API v19 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
@@ -44,13 +44,20 @@ requests simultaneously, then replies/joins/closes. Add `--dynamic-thread-proof`
 and `--dynamic-domain-proof` to all v16 flags for the eventual matching cohort.
 These assertions are not guest evidence. The next implementation work is
 scalable table/code/stack storage and the remaining synchronization APIs.
-The generic root-count preflight is committed at 312ec70efd8: clean HOST **8524**
-PASS with six exact negative controls and target kernel compilation PASS.
-[Evidence](docs/memory/root-count-evidence.json). It shares clone validation
-without allocating. The native fixed 1024-table slab is unchanged: next add
-caller-owned replenishable chunks, allocate outside the coordinator, revalidate
-the root sizing under PageMapLock, and retain partial allocation until teardown.
-Runtime commits and thread preparation need the same replenishment protocol.
+The root-count preflight (312ec70efd8) now feeds native replenishable table
+chunks (b508b642a61), replacing R_TABLES=1024. Clone preparation, thread
+attachment and private/shared commits report shortages; native code allocates
+outside mapping/coordinator locks and retries after owner-validated transfer.
+Clean allocation rollback/release tests PASS and target objects compile:
+`artifacts/w-mem-tables-allocation-clean/result.json` and
+`artifacts/w-mem-tables-compile-clean/result.json`. Clean lifecycle run **36074**
+is terminal HOST_PASS in `artifacts/w-mem-tables-lifecycle-clean/result.json`:
+31 controls and a 2051-table model.
+The guest sparse-commit growth phase is compiled but unexecuted. Add
+`--dynamic-table-proof` to the preceding flags for a future v19 cohort.
+Next replace fixed code/stack capacities and implement executable publication,
+suspend/resume and wait/wake/cancel. Keep full W-MEM scope.
+
 
 Frozen build **35472** remains at API v16/2dd3267decf. It excludes the
 non-waiting metadata fix, dynamic domains/contexts and new accounting. Its
@@ -79,7 +86,7 @@ passed 24 extracted controls. None of these component checks qualifies the
 later features in AROS; only the frozen v13 cohort has the runtime PASS above.
 
 **Outstanding full-goal work:** replace
-fixed code/table/stack limitations with managed scalable storage; implement
+fixed code/stack limitations with managed scalable storage; implement
 executable publication including privileged aliases (`r_sync` still cleans only
 fixed code); native suspend/resume and wait/wake/cancel with teardown; broader
 fault/handler lifetime and payload allocation integration; then the complete
