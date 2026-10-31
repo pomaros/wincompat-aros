@@ -68,7 +68,9 @@ def main():
     p.add_argument('--native-context-proof', action='store_true', help='require native caller ABI preservation on normal and cancelled returns')
     p.add_argument('--wine-bootstrap-dll', type=Path, help='coherent two-CPU diagnostic executing RtlCompareMemory in a relocated Wine ARM64 ntdll PE')
     p.add_argument('--wine-dispatcher', type=Path, help='Wine AROS ARM64 dispatcher source; extends the DLL diagnostic with NT transport')
+    p.add_argument('--low-address-proof', action='store_true', help='require API29 low fixed-address isolation, protection and lifecycle coverage')
     a = p.parse_args()
+    if a.low_address_proof and not a.memory_proof: p.error('--low-address-proof requires --memory-proof')
     if a.wine_dispatcher and not a.wine_bootstrap_dll: p.error('--wine-dispatcher requires --wine-bootstrap-dll')
     if a.wine_bootstrap_dll and (not a.coherent or a.probe_source or a.smp_restricted or any(value for key,value in vars(a).items() if key.endswith('_proof'))):
         p.error('--wine-bootstrap-dll requires coherent mode and is separate from restricted proof flags')
@@ -296,6 +298,7 @@ def main():
         result['region_fault_proof']=a.region_fault_proof
         result['shared_memory_proof']=a.shared_memory_proof
         result['memory_proof']=a.memory_proof
+        result['low_address_proof']=a.low_address_proof
         result['domain_proof']=a.domain_proof
         result['fault_stack_proof']=a.fault_stack_proof
         result['owner_proof']=a.owner_proof
@@ -310,6 +313,7 @@ def main():
             *(['--linger','45'] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
+            *(['--expect',r'\[ISOVM\] low-address fixed=0x7ffe0000 domains=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 exclusions=4 retained_pages=0 PASS'] if a.low_address_proof else []),
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
             *(['--expect',r'\[ISOVM\] reserved-fault cases=4 read=1 write=1 premature=4 extra_commit=1 re_reserved=1 stale_refused=2 retained_pages=0 PASS'] if a.reserved_fault_proof else []),

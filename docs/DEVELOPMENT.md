@@ -315,3 +315,11 @@ the immutable bootstrap. This mode requires16 real ntdll yields, an unknown
 service refusal, checked return/SP/x18, native rc0 and zero ownership counters.
 It initializes only the TEB-private mailbox field, not the Wine process loader.
 The previous DLL-only mode remains available without this flag.
+
+
+`--low-address-proof` extends `--memory-proof` for the API29 cohort. It requires
+real guest read/write, zero/recommit, guard fault, foreign-controller refusals
+and closure in two domains at0x7ffe0000, plus null/window-crossing/overflow
+refusals. Retain the complete W-MEM regression flags for a changed core. The
+API28 frozen candidate does not supply this capability; use a fresh coherent
+SDK/image built from the low-address source cohort.

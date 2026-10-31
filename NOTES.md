@@ -1475,3 +1475,20 @@ per-thread admitted mailbox resolves the transport without a core change.
 Wine LGPL patch exported/replayed with identical tree, AROS assembly checked;
 replay worktree and disposable debugger disk cleaned. Full Windows process
 initialization/file/thread acceptance remains open; W-CON stays active.
+
+
+## W-CON low-address prerequisite candidate
+
+Generic core candidate0e5b2104bde adds a distinct [64KiB,4GiB) reservation
+window while retaining [8GiB,16GiB) and excluding all bootstrap/thread addresses.
+API29 identifies the capability. The channel data page uses exact reservation
+inside the expanded arena. HOST baseline plus36 semantic controls pass; recorded
+inputs match the frozen commit. [Evidence](docs/console/low-address-evidence.json).
+
+The full SDK/image build is active in session33225, source Build/w-con-low-va,
+SDK Build/wincompat-con-low-va-candidate. No guest result or core-main integration
+is claimed. The prepared guest workload repeats private-memory isolation,
+zero/recommit, protection and close at0x7ffe0000 alongside the complete W-MEM
+regression. Driver --low-address-proof requires its separate marker. Existing
+qualified API28 references and product pins are unchanged. Next poll this build,
+package, execute/debug, then integrate only after guest qualification.

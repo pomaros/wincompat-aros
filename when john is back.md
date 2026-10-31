@@ -5,6 +5,34 @@
 
 ## Active goal: W-CON
 
+### In-flight low-address prerequisite
+
+Candidate generic core is0e5b2104bde7fe16acb1c3fae03c0105c8e940ac, frozen detached
+in ../Build/w-con-low-va; branch work/w-con-low-va retains it. Canonical core
+main/review and product pins have not moved. API29 admits [64KiB,4GiB) plus the
+existing [8GiB,16GiB), excludes the entire thread/bootstrap gap, and keeps the
+channel data page at its exact existing address. HOST ASan/UBSan baseline plus
+36 semantic controls pass; all recorded source hashes match the committed
+candidate. [Evidence](docs/console/low-address-evidence.json).
+
+Build session33225 runs artifacts/w-con-low-va-build/build.py; configure passed,
+core build is active. Poll the existing session/process before any restart.
+SDK: ../Build/wincompat-con-low-va-candidate. Build record/logs live in
+artifacts/w-con-low-va-build. Never edit the frozen source while consumed.
+No low-address guest claim yet. After core/distribution build passes, package
+with tools/package-restricted-candidate.py --smp, --build that SDK,
+--efi ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI,
+--out artifacts/w-con-low-va-distribution. The exact full W-MEM plus low-address
+regression command is artifacts/w-con-low-va-build/guest-command.json.
+
+Uncommitted private integration adds --low-address-proof, accepts API29 in the
+Wine diagnostic and documents candidate state. Qualify complete W-MEM plus low
+address, then rerun the Wine NT diagnostic with this coherent SDK/image. Only
+then integrate core via authorized review branch/local main, commit/push private
+integration and clean obsolete task resources. Keep old references intact.
+
+### Last qualified Wine execution
+
 **Wine NT transport qualified; full application acceptance remains open.**
 `artifacts/w-con-nt-dispatch-mailbox/result.json` is PASS_COHERENT_AROS:
 62.6 seconds, two CPUs, supervisor PASS/no failures, rc0, disk removed.
@@ -20,7 +48,7 @@ service-buffer regions. No kernel fix: the dispatcher uses a per-thread dynamic
 mailbox referenced by the Wine TEB-private frame pointer at0x378. Only that TEB
 field is initialized; full Windows TEB/PEB/process setup remains missing. The
 native controller detects premature caller exit instead of spinning. Debugger
-disk removed after lock/lsof checks; captures retained. No QEMU/build is live.
+disk removed after lock/lsof checks; captures retained. All NT diagnostic runs are terminal; the low-address build above is separate.
 
 Wine editing worktree `../Build/w-con-wine-source`, branch work/w-con, is clean
 at2ae00e74b5f0ff712d6aa8545cd0d76b4fc1befc. Its single LGPL transport commit is

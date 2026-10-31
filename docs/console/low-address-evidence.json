@@ -1,0 +1,16 @@
+{
+  "result": "HOST_DIAGNOSTIC_PASS_GUEST_PENDING",
+  "scope": "Low fixed-address reservation policy, synthetic AArch64 PTEs, ownership/protection/recommit; not AROS execution",
+  "source_commit": "0e5b2104bde7fe16acb1c3fae03c0105c8e940ac",
+  "host_receipt": "artifacts/w-con-low-va-host/result.json",
+  "host_receipt_sha256": "abb4a8e7d69d2b8940403de4618809ee0c0461fd304c78fa1e3440dff412ea37",
+  "host_records": 37,
+  "source_binding": "All recorded HOST inputs match the frozen committed candidate; diagnostic ran before commit",
+  "api_version": 29,
+  "windows": [
+    "[0x10000,0x100000000)",
+    "[0x200000000,0x400000000)"
+  ],
+  "build": "artifacts/w-con-low-va-build/build-result.json",
+  "guest": "pending coherent SDK/image build"
+}

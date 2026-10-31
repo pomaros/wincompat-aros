@@ -163,3 +163,16 @@ No production core change was required. Full process initialization, pointers
 and stack-argument marshaling, virtual memory, files, handles, Windows threads
 and waits remain necessary for the acceptance console. The original W-CON
 criteria are unchanged.
+
+
+## Low-address prerequisite candidate
+
+Wine's SharedUserData mapping requires a fixed low address. The generic core
+candidate adds [64KiB,4GiB) beside [8GiB,16GiB), with reservations confined to
+one window. Null addresses, the entire bootstrap/thread region and the code
+window remain excluded. Channel data uses an exact reservation rather than
+first-fit in the expanded arena. API29 identifies the additional capability.
+[Evidence and qualification state](low-address-evidence.json) distinguish the
+HOST sanitizer result from the coherent SDK/image and required guest regression.
+This adds mapping capability; populating KUSER_SHARED_DATA and initializing the
+Wine process remain separate backend work.
