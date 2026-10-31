@@ -4,6 +4,16 @@
 # Journal
 
 
+## First Wine ntdll PE code execution under AROS
+
+A coherent two-CPU QEMU guest executes relocated ARM64 ntdll RtlCompareMemory
+with checked equal/unequal results, then joins and drains the owned domain.
+Supervisor PASS in62.3 seconds, rc=0 and no retained resources. The debugger
+identified an invalid test expectation about snapshots from an open domain;
+no production OS fix was needed. [Evidence](docs/console/ntdll-runtime-evidence.json).
+The console EXE and Wine NT process initialization remain W-CON work.
+
+
 ## W-CON eager import graph
 
 The real console/ntdll/kernel32/kernelbase graph resolves1,362 imports before

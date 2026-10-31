@@ -1,0 +1,54 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "Relocated Wine ARM64 ntdll PE pure-function execution only; not console/W-CON acceptance",
+  "receipt": "artifacts/w-con-ntdll-guest-verified/result.json",
+  "receipt_sha256": "46b1c07a0593e6ddc158c396a800119961f5f6b64cb077f9ec607c0cc3e2f846",
+  "production_source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "wine_source_commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
+  "wine_ntdll_sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+  "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 relocated=1 compared=16 mismatch=7 retained_pages=0",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 62.3,
+    "cpus": 2,
+    "failures": [],
+    "image_kept": false
+  },
+  "input_count": 17921,
+  "debugger": {
+    "capture": "artifacts/w-con-ntdll-return-supervised/ntdll-return-capture.json",
+    "sha256": "f633d9a09b5418da6040c3fef5ccd2ff312893784734321b4f1820dd21a25783",
+    "observed_result": {
+      "status": 0,
+      "value": 16,
+      "esr": 1442882881,
+      "far": 0,
+      "pc": 17179869416,
+      "yields": 0,
+      "denied": 0,
+      "replies": 13569,
+      "rejected": 0,
+      "callbacks": 0,
+      "resumed": 0,
+      "cancelled": 0,
+      "close_waits": 0,
+      "drained": 1,
+      "worker_retirements": 0,
+      "cpus": 1,
+      "migrations": 0,
+      "snapshot_valid": 0
+    },
+    "finding": "Managed open domain has no bulk snapshot. Test corrected to ordinary returned value/status and exact copied-service reply count. No kernel change."
+  },
+  "prior_firmware_interruption": "artifacts/w-con-ntdll-return-debug/runtime/firmware.log: watchdog reset before AROS; no claim of firmware fix",
+  "removed_disposable_debug_images": [
+    "artifacts/w-con-ntdll-return-debug/runtime/System.img",
+    "artifacts/w-con-ntdll-return-supervised/runtime/System.img"
+  ],
+  "limits": [
+    "No console EXE entry executed",
+    "No Wine loader_init/TEB/PEB/NT backend initialized",
+    "Two-CPU QEMU guest; this diagnostic does not assert module execution migration",
+    "Full application file/thread acceptance and service teardown remain required"
+  ]
+}

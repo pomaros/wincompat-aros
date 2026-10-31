@@ -286,3 +286,24 @@ run_domain calls: three normal returns and one controller cancellation. The
 wrapper restores its own caller state and returns failure on a mismatch. This
 is distinct from the complete restricted GP/SIMD snapshot and makes no promise
 about registers that the native C ABI permits a callee to clobber.
+
+## W-CON Wine DLL bootstrap diagnostic
+
+`--wine-bootstrap-dll /absolute/path/ntdll.dll` selects a separate coherent
+workload in restricted-vm-diagnostic.py. Use the qualified W-MEM source, SDK,
+image, kernel and stage2 paths, a fresh output and no W-MEM proof flags. It
+compiles src/aros/WineBootstrap.c with the original PE loader and a payload
+embedding the specified DLL bytes; all inputs are hashed with the SDK/image.
+
+The native controller reserves/commits the PE image, serves256-byte copied
+chunks to its isolated bootstrap, publishes section permissions and returns
+the relocated RtlCompareMemory export address. The payload checks equal and
+unequal buffers through the actual DLL code. The controller joins it, checks
+normal return and exact reply count, closes the domain and requires zero
+ownership counters. A managed domain still open does not promise a bulk data
+snapshot; ordinary return status/value remain available.
+
+The scope is deliberately recorded as a Wine DLL execution diagnostic. It does
+not run the console PE, initialize Wine's process loader, implement NT syscalls,
+or replace the full W-CON acceptance gate. Use --debugger-script for bounded
+exploratory captures, which never receive a runtime qualification verdict.

@@ -66,14 +66,17 @@ def main():
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     p.add_argument('--suspend-context-proof', action='store_true', help='require complete stable context across asynchronous CPU-bound suspension')
     p.add_argument('--native-context-proof', action='store_true', help='require native caller ABI preservation on normal and cancelled returns')
+    p.add_argument('--wine-bootstrap-dll', type=Path, help='coherent two-CPU diagnostic executing RtlCompareMemory in a relocated Wine ARM64 ntdll PE')
     a = p.parse_args()
+    if a.wine_bootstrap_dll and (not a.coherent or a.probe_source or a.smp_restricted or any(value for key,value in vars(a).items() if key.endswith('_proof'))):
+        p.error('--wine-bootstrap-dll requires coherent mode and is separate from restricted proof flags')
     if a.native_context_proof and not a.suspend_context_proof:
         p.error('--native-context-proof requires --suspend-context-proof')
     if a.suspend_context_proof and not a.context_proof:
         p.error('--suspend-context-proof requires --context-proof')
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
-    smp = a.remote_retire_proof or a.smp_restricted
+    smp = a.remote_retire_proof or a.smp_restricted or bool(a.wine_bootstrap_dll)
     if a.context_proof and not a.combined_proof:
         p.error('--context-proof requires --combined-proof')
     if a.combined_proof and not a.timeout_proof:
@@ -126,6 +129,9 @@ def main():
     probe_relative = 'developer/debug/test/kernel/'+('remote_retire_vm' if a.remote_retire_proof else 'restricted_vm')
     source = probe_core/probe_relative
     probe, runner = ('RemoteRetire','RemoteRun') if a.remote_retire_proof else ('RestrictedTasks','RestrictedRun')
+    if a.wine_bootstrap_dll:
+        source=ROOT/'src/aros';probe,runner='WineBootstrap','WineRun'
+        wine_dll=a.wine_bootstrap_dll.resolve(strict=True)
     cpus = 2 if smp else 1
     mapping = core/'rom/kernel/mapping'; cross = BASE/'aros-crosstools'
     sdk = build/'bin/apple-aarch64/AROS/Developer'; host = build/'bin/darwin-aarch64/tools'
@@ -197,12 +203,16 @@ def main():
     if a.smp_restricted:
         result['scope'] = ('coherent two-CPU AROS restricted migration and service/lifetime integration'
             if a.coherent else 'two-CPU restricted migration and service/lifetime diagnostic; not coherent qualification')
+    if a.wine_bootstrap_dll:
+        result['scope']='coherent AROS execution of relocated Wine ntdll pure function; not Windows console or full W-CON acceptance'
+        result['wine_dll_sha256']=sha(wine_dll)
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
     inputs += list(paired.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
+    if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
     if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
@@ -219,6 +229,7 @@ def main():
         for name in [probe,runner]:
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
+            if name == 'WineBootstrap': sources += [str(source/'payload.S'),str(ROOT/'src/pe/image.c'),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),
@@ -250,6 +261,9 @@ def main():
         if a.domain_proof: expected=expected.replace('denied=32','denied=46')
         if a.remote_retire_proof:
             expected = r'\[RETIRE\] PASS cpus=2 removed=24 compute=8 switching=8 waiting=8 controller_removed=1'
+        if a.wine_bootstrap_dll:
+            prefix='WCONBOOT'
+            expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 relocated=1 compared=16 mismatch=7 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['fault_proof']=a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof

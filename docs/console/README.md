@@ -4,12 +4,14 @@
 # W-CON: first Windows ARM64 execution
 
 Status: implementation in progress. The acceptance PE compiles and its machine,
-subsystem and thirteen kernel32 imports are verified. No Windows code has run.
+subsystem and thirteen kernel32 imports are verified. A relocated Wine ntdll
+PE routine runs under coherent AROS/QEMU; the console EXE has not run.
 [Bootstrap evidence](bootstrap-evidence.json) records the build-only receipts.
 Wine11.0 is pinned at db11d0fe6a169c457e23d007e20404643d067aa8. Host tools build
 successfully; these are macOS tools, not an AROS Wine runtime. The genuine
 ARM64 ntdll/kernel32/kernelbase DLLs also compile and pass format inspection:
-[DLL evidence](pe-dll-evidence.json). None has executed.
+[DLL build evidence](pe-dll-evidence.json). Only ntdll has guest execution
+evidence at this stage, as described below.
 
 ## Acceptance workload
 
@@ -107,16 +109,28 @@ the isolated root. The original Wine loader_init initializes heaps, process
 parameters, DLL dependencies and thread entry; bypassing that initialization
 would not establish W-CON.
 
-## Next guest integration
+## Guest bootstrap qualification
 
-The first guest integration must create owned module mappings, populate the
-validated images through the copied-service boundary, then publish per-section
-permissions before calling any Wine entry. Native staging buffers and guest
-addresses are different objects. Do not publish partially resolved images or
-pass guest pointers to native services.
+[The ntdll runtime receipt](ntdll-runtime-evidence.json) qualifies actual Wine
+PE code execution in coherent AROS/QEMU: source/SDK/image ab1924adc2e, two guest
+CPUs, supervisor PASS/no failures in62.3 seconds, native rc=0 and zero retained
+pages. The native controller loads the PE at0x200000000, transfers it through
+13,568 copied256-byte requests, publishes section permissions and sends the
+relocated RtlCompareMemory export address in one final reply. The isolated
+payload calls that DLL function twice and checks results16 and7. It exits;
+the controller joins it and closes the domain with every ownership counter zero.
 
-A useful initial diagnostic is an actual relocated ntdll pure-function call,
-which can verify the mapping/transport/executable publication path before full
-process initialization. That would be a Wine DLL diagnostic, not completion of
-W-CON. Completion still requires the existing console PE with its file and
-thread operations, real NT backend state, exit status and clean service teardown.
+The first runtime failed a native assertion requesting a bulk snapshot from
+an open managed domain. An independent debugger captured status0, value16,
+13,569 completed replies, drained1 and snapshot_valid0. The corrected test
+uses the ordinary return status/value and exact reply count. Production OS
+code was unchanged. An intervening firmware watchdog reset occurred before
+AROS during a debugger attempt; it is retained separately and not claimed fixed.
+
+This is a DLL diagnostic, not Windows process initialization or completion of
+W-CON. No console EXE entry, file API or Windows thread has executed. Next wire
+ntdll's real initialization path to the AROS NT backend: TEB/PEB and process
+parameters, guest dispatcher, owned native services, module admission and
+synchronization. Wine's shared-user-data address0x7ffe0000 is also outside the
+current W-MEM dynamic window and requires explicit mapping support. Do not
+fake reserve success or replace the acceptance workload with the DLL test.
