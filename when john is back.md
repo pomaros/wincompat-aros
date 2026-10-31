@@ -3,6 +3,28 @@
 
 # When John is back
 
+## USER handle mechanism ready for window integration
+
+Wine candidate is clean at `af7d26c`,52 patches. New server_user.c/.h owns
+USER handles in the fixed session header, with pinned32-byte entries, native
+owners, shared locators, full/truncated aliases and atomic uniq publication.
+Generations retire at0xfffe rather than reviving stale full handles. HOST
+ASan/UBSan, real Windows layout assertions, AROS object compilation and complete
+52-patch replay pass: docs/desktop/user-handles-evidence.json. Test command:
+wine-aros/tools/test-user-handles.py --wine Build/w-gui-win32u-source --out
+<fresh> --windows-clang aros-crosstools/bin/clang-20 --cross <same> --sdk
+Build/wincompat-gui-shared-copy-candidate/bin/apple-aarch64/AROS/Developer.
+Use appropriate relative paths from the repository running the command.
+
+This manager is not linked into WineProcess yet; no server operation or real
+HWND is claimed. Last qualified QEMU backend is365b23c (patch51); its receipts
+remain authoritative. Next add class-window retain/release and desktop-root
+ownership, then root records/request144 using real USER handles/locators and
+shared window payload. Owner/slot lifetime is borrowed: revoke before freeing.
+The shared header must start zero, and any USER write failure poisons the same
+shared store so clients cannot resume. Keep separate HOST/runtime claims.
+Replay worktree removed; no new QEMU session or disposable disk was created.
+
 ## Desktop ownership qualified; real GUI application entry reached
 
 Wine candidate is clean at `365b23c` (51 patches). HOST/layout/native compilation,

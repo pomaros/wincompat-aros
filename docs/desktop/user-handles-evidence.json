@@ -1,0 +1,32 @@
+{
+  "status": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "scope": "Native USER table mechanism, not HWND/server/window runtime qualification",
+  "wine_backend_commit": "af7d26c8835cd5160743ad45682437ba392635cf",
+  "patch_count": 52,
+  "mechanism": {
+    "receipt": "artifacts/w-gui-user-handles-host/result.json",
+    "sha256": "f56b84854dc95bb1fd872b99843cf11991220d4394e7d151a520bc98ae48843e"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-user-handles-host/replay.json",
+    "sha256": "c461050cc4b039309b09b976ffc92492f8e1dc6e08c2088413ebc36835b99247"
+  },
+  "replay_tree": "c04095871a7df69ed163e779ac9817279a162590",
+  "last_qualified_qemu_backend": "365b23c1911fdc4aa3148e9f50adb2672bd48717",
+  "checks": [
+    "ASan/UBSan exact header bytes and shared locators",
+    "Wine complete/truncated/ffff-generation/odd aliases",
+    "wrong type and stale full handles rejected",
+    "65534 generations then entry retirement without wrap",
+    "foreign and released slots refused",
+    "staging requires revoked uniq; publication occurs last",
+    "injected stage/publish/revoke failures poison store and release native bookkeeping",
+    "Windows layout checks bind entry/session geometry; AROS object compiles"
+  ],
+  "limits": [
+    "not linked into WineProcess yet; no new QEMU claim",
+    "owner/payload borrowed; caller revokes USER handle before freeing either",
+    "linked-list lookup; exhausted entries consume fixed capacity",
+    "desktop/class retained-window ownership and root-window requests pending"
+  ]
+}

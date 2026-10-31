@@ -3,6 +3,14 @@
 
 # Journal
 
+## USER identity mechanism prepared for real windows
+
+The52-patch source adds USER ownership/publication in the actual Wine session
+header. HOST sanitizers, pinned Windows layouts, AROS compilation and full
+patch replay pass, including nonwrapping generation exhaustion and publication
+failure tests. It is not integrated into native requests yet and does not
+advance the QEMU window acceptance claim. [Evidence](docs/desktop/user-handles-evidence.json).
+
 ## Desktop ownership and actual Default binding
 
 Patch0051 implements desktop objects, shared metadata, live thread/default

@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [USER handle mechanism](docs/desktop/user-handles-evidence.json): pinned header publication and identity; HOST evidence only.
 - [Desktop ownership](docs/desktop/desktop-evidence.json): real shared metadata, thread/default bindings and guarded close.
 - [Shared-object ownership](docs/desktop/shared-objects-evidence.json): one allocator and publication owner for class/desktop integration.
 - [Window-station lifecycle](docs/desktop/winstation-evidence.json): genuine WinSta0 creation/assignment and native handle ownership.
