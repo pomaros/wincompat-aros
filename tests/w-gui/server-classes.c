@@ -344,6 +344,28 @@ static void desktop_thread_checks(void)
     UINT roots[2];get_roots(0,roots);UINT *expected_roots=tid==1?root_main:root_default;
     if(roots[0]!=expected_roots[0] || roots[1]!=expected_roots[1])fail(285);
 }
+static UINT64 publish_monitor(BOOL increment,struct monitor_info *info)
+{
+    UINT64 serial=0;
+    SERVER_START_REQ(set_winstation_monitors) {
+        req->increment=increment;wine_server_add_data(req,info,sizeof(*info));
+        if(wine_server_call(req))fail(411);serial=reply->serial;
+    } SERVER_END_REQ;
+    return serial;
+}
+static void monitor_checks(const void *view)
+{
+    struct monitor_info info={{0,0,1024,768},{0,0,1024,768},MONITOR_FLAG_PRIMARY,96};
+    const shared_object_t *first=(const void *)((const char *)view+desktop_default_locator.offset);
+    const shared_object_t *second=(const void *)((const char *)view+desktop_main_locator.offset);
+    if(publish_monitor(FALSE,&info)!=2 || first->shm.desktop.monitor_serial!=2 || second->shm.desktop.monitor_serial!=2 || (first->seq&1) || (second->seq&1))fail(412);
+    if(publish_monitor(FALSE,&info)!=2 || publish_monitor(TRUE,&info)!=3)fail(413);
+    info.dpi=144;if(publish_monitor(FALSE,&info)!=4 || first->shm.desktop.monitor_serial!=4 || second->shm.desktop.monitor_serial!=4)fail(414);
+    WCHAR name[]=L"AfterMonitorChange";HANDLE late=desktop_create(name,sizeof(name)-2);struct obj_locator locator=desktop_set(late);
+    const shared_object_t *shared=(const void *)((const char *)view+locator.offset);
+    if(shared->id!=locator.id || shared->shm.desktop.monitor_serial!=4 || (shared->seq&1))fail(415);
+    desktop_set(desktop_main_handle);if(NtClose(late))fail(416);
+}
 static void desktop_checks(void)
 {
     HANDLE station=0;
@@ -391,7 +413,7 @@ static void desktop_checks(void)
     SERVER_START_REQ(set_input_desktop) {req->handle=wine_server_obj_handle(desktop_main_handle);if(wine_server_call(req))fail(269);} SERVER_END_REQ;
     SERVER_START_REQ(open_input_desktop) {req->flags=0;req->access=MAXIMUM_ALLOWED;req->attributes=0;if(wine_server_call(req))fail(270);alias=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
     if(!alias || NtClose(alias))fail(271);
-    desktop_root_checks(view,size);
+    desktop_root_checks(view,size);monitor_checks(view);
     if(NtUnmapViewOfSection((HANDLE)-1,view))fail(271);
     desktop_thread_checks();
 }

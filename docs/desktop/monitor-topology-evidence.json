@@ -1,0 +1,49 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Wine-supplied monitor topology ownership and desktop shared serial publication; no native presentation acceptance",
+  "wine_backend_commit": "cf91ae5308a307e7eafaa7b51c540e0e931eded9",
+  "patch_count": 65,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-monitor-topology-host/result.json",
+    "sha256": "e66c44794892b02a207051a1f030ee2efd8edb8618c69ce7d9b0287425166be0"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-monitor-topology-pe/result.json",
+    "sha256": "27048228a40f407330369808f5533611911ceb4e179ef205a5db5c326a6df773"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-monitor-topology-host/replay.json",
+    "sha256": "d0e525d8f9ffc59d06029ab07021f09e4d0267796685b3988bc7ee271709ace2"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-monitor-topology-runtime/result.json",
+    "sha256": "aa68a63f61a1b599ba2961370dbe03db0f62c1c11b862290936c74db31932e64"
+  },
+  "station_regression": {
+    "receipt": "artifacts/w-gui-monitor-station-regression/result.json",
+    "sha256": "a4de2db0d420c6034e339012859e8af8f54d93992e2f2b85ba17000a024831da"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-monitor-queue-regression/result.json",
+    "sha256": "96008ac993f77c460f01e1f9b72d95e4b44d19a1d3f1d688d930f5f60e6c58e2"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-monitor-topology-debug/monitor-topology-boundary.json",
+    "sha256": "36f97ecb625141a936eb207a13c952b0a7f332b8850b53b42f1fc5f5f130cdd4"
+  },
+  "checks": [
+    "Owned station topology copies complete 40-byte monitor records before replacing storage; stable content preserves epoch, changes and explicit increment advance it",
+    "Native desktop shared payload publication covers all station desktops; new desktops inherit current epoch; separate stations remain independent",
+    "HOST sanitizers exercise malformed sizes, empty/multiple records, cleanup and six injected publication failures with fail-stop",
+    "Actual Windows reads real read-only session mappings and verifies serials on two existing and one later-created desktop",
+    "Full 65-patch replay, AROS compilation, PE build, station/queue regressions and coherent QEMU pass; W-CON and prior gates drain",
+    "Independent actual Wine GUI executes monitor request173 successfully and reaches request277 alloc_user_handle, type3 ICON, currently unsupported"
+  ],
+  "limits": [
+    "Geometry originates in Wine; native display discovery, pixels and presentation are separate",
+    "No visible window, interactive editor, two-instance or translated x64 acceptance"
+  ]
+}

@@ -190,3 +190,10 @@ Class-window references and explicit desktop-owned roots implement these
 ownership prerequisites. Root detachment releases the creator's class reference,
 as pinned Wine does. Their evidence does not qualify message queues or visible
 window behavior.
+
+
+Station-owned monitor arrays publish their serial to each desktop shared
+payload, including initialization of later desktops. The actual Wine startup
+boundary after successful publication is generic icon USER allocation
+(server277, type3). [Evidence](monitor-topology-evidence.json) covers data and
+shared publication, separately from pixels, presentation and input.

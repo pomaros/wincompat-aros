@@ -640,3 +640,10 @@ another channel's immutable query. Windows tests use260-byte names,513-byte data
 default values and link-target deletion. [Evidence](desktop/value-delete-evidence.json)
 records the actual subsequent40-byte monitor topology request without treating
 it as native presentation or an interactive application.
+
+
+The monitor topology profile checks station-owned copied records and desktop
+shared serials, including inheritance by later-created desktops. Preserve
+station/queue regressions and publication-failure HOST coverage. Actual Windows
+checks the read-only shared backing; topology data alone does not qualify
+native presentation. [Evidence](desktop/monitor-topology-evidence.json).

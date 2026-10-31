@@ -304,7 +304,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     else status=(op==203 || op==204)?
         wine_aros_classes_execute(&server_classes,channel,request,size,reply,capacity,written):
         wine_aros_atoms_execute(&server_atoms,channel,request,size,reply,capacity,written);
-    CHECK(!shared_objects.poisoned); /* never resume clients on an odd failed publication */
+    CHECK(!shared_objects.poisoned && !server_winstations.failed && !server_desktops.failed); /* fail-stop on any partial publication */
     return status;
 }
 #endif

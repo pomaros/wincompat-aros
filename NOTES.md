@@ -3,6 +3,19 @@
 
 # Journal
 
+## Monitor topology qualified; GUI reaches icon USER allocation
+
+Patch0065 owns Wine-supplied monitor arrays per station and publishes their
+64-bit epoch to all associated desktop shared payloads. Identical data keeps
+the epoch; changes/explicit increments advance it; later desktops inherit it.
+Staged allocation and fail-stop shared-write handling preserve ownership.
+HOST sanitizers include six publication failures; pinned layouts/AROS compile,
+65-patch replay, station/queue regressions, PE and coherent QEMU pass. Actual
+Windows checks real RO mappings across existing/later desktops. W-CON and all
+prior resource gates drain. Actual GUI successfully publishes monitor topology,
+then reaches server277 alloc_user_handle, type3 ICON, still unsupported.
+No native presentation, visible window/editor or translated x64 acceptance.
+
 ## Value deletion qualified; GUI reaches monitor topology publication
 
 Patch0064 adds NtDeleteValueKey using owned counted names, KEY_SET_VALUE and
