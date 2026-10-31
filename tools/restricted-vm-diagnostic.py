@@ -67,7 +67,9 @@ def main():
     p.add_argument('--suspend-context-proof', action='store_true', help='require complete stable context across asynchronous CPU-bound suspension')
     p.add_argument('--native-context-proof', action='store_true', help='require native caller ABI preservation on normal and cancelled returns')
     p.add_argument('--wine-bootstrap-dll', type=Path, help='coherent two-CPU diagnostic executing RtlCompareMemory in a relocated Wine ARM64 ntdll PE')
+    p.add_argument('--wine-dispatcher', type=Path, help='Wine AROS ARM64 dispatcher source; extends the DLL diagnostic with NT transport')
     a = p.parse_args()
+    if a.wine_dispatcher and not a.wine_bootstrap_dll: p.error('--wine-dispatcher requires --wine-bootstrap-dll')
     if a.wine_bootstrap_dll and (not a.coherent or a.probe_source or a.smp_restricted or any(value for key,value in vars(a).items() if key.endswith('_proof'))):
         p.error('--wine-bootstrap-dll requires coherent mode and is separate from restricted proof flags')
     if a.native_context_proof and not a.suspend_context_proof:
@@ -132,6 +134,7 @@ def main():
     if a.wine_bootstrap_dll:
         source=ROOT/'src/aros';probe,runner='WineBootstrap','WineRun'
         wine_dll=a.wine_bootstrap_dll.resolve(strict=True)
+        wine_dispatcher=a.wine_dispatcher.resolve(strict=True) if a.wine_dispatcher else None
     cpus = 2 if smp else 1
     mapping = core/'rom/kernel/mapping'; cross = BASE/'aros-crosstools'
     sdk = build/'bin/apple-aarch64/AROS/Developer'; host = build/'bin/darwin-aarch64/tools'
@@ -206,6 +209,9 @@ def main():
     if a.wine_bootstrap_dll:
         result['scope']='coherent AROS execution of relocated Wine ntdll pure function; not Windows console or full W-CON acceptance'
         result['wine_dll_sha256']=sha(wine_dll)
+        if wine_dispatcher:
+            result['scope']='coherent AROS Wine ntdll NT scalar transport and scheduler yield; not Windows console or full W-CON acceptance'
+            result['wine_dispatcher_sha256']=sha(wine_dispatcher)
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
@@ -213,6 +219,7 @@ def main():
     inputs += list(paired.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
+    if a.wine_dispatcher: inputs += [wine_dispatcher]
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
     if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
@@ -230,6 +237,7 @@ def main():
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
             if name == 'WineBootstrap': sources += [str(source/'payload.S'),str(ROOT/'src/pe/image.c'),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"']
+            if name == 'WineBootstrap' and wine_dispatcher: sources += ['-DWCON_WINE_DISPATCHER=\"'+str(wine_dispatcher)+'\"']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),
@@ -264,6 +272,7 @@ def main():
         if a.wine_bootstrap_dll:
             prefix='WCONBOOT'
             expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 relocated=1 compared=16 mismatch=7 retained_pages=0'
+            if wine_dispatcher: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['fault_proof']=a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof

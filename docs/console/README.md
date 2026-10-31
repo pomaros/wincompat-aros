@@ -5,7 +5,8 @@
 
 Status: implementation in progress. The acceptance PE compiles and its machine,
 subsystem and thirteen kernel32 imports are verified. A relocated Wine ntdll
-PE routine runs under coherent AROS/QEMU; the console EXE has not run.
+PE routine and its NtYieldExecution thunk run under coherent AROS/QEMU; the
+console EXE has not run.
 [Bootstrap evidence](bootstrap-evidence.json) records the build-only receipts.
 Wine11.0 is pinned at db11d0fe6a169c457e23d007e20404643d067aa8. Host tools build
 successfully; these are macOS tools, not an AROS Wine runtime. The genuine
@@ -134,3 +135,31 @@ parameters, guest dispatcher, owned native services, module admission and
 synchronization. Wine's shared-user-data address0x7ffe0000 is also outside the
 current W-MEM dynamic window and requires explicit mapping support. Do not
 fake reserve success or replace the acceptance workload with the DLL test.
+
+## NT dispatcher transport
+
+[Dispatcher evidence](dispatch-runtime-evidence.json) qualifies sixteen calls
+through the real Wine NtYieldExecution PE thunk into the AROS service controller,
+which yields via KrnSwitch. A diagnostic unknown-number thunk receives
+STATUS_INVALID_SYSTEM_SERVICE. The caller checks SP, x18 and the two-return-address
+convention; the native controller checks17 NT replies, joins the caller, closes
+the domain and requires zero retained resources. The existing pure-function
+checks also execute. The `abi=1` marker is not an exhaustive register audit.
+
+The LGPL Wine patch lives in wine-aros, exported from commit2ae00e74b5f. Clean
+replay yields the same source tree and compiles as AROS assembly. The integration
+flag is --wine-dispatcher pointing to dlls/ntdll/aros/dispatch_arm64.S in the
+patched worktree. The driver hashes that input alongside the immutable PE DLL.
+
+The first attempt sent a packet from the fixed thread stack. Independent
+inspection captured a rejected submission and normal failure return; those
+stacks are outside the owned service-buffer regions. The dispatcher instead
+uses a per-thread dynamic mailbox referenced by Wine's private TEB frame pointer
+at0x378. The diagnostic commits four zeroed TEB pages and a mailbox page, but
+initializes only that private field. This is not complete Windows thread setup.
+The controller detects premature caller exit instead of spinning indefinitely.
+
+No production core change was required. Full process initialization, pointers
+and stack-argument marshaling, virtual memory, files, handles, Windows threads
+and waits remain necessary for the acceptance console. The original W-CON
+criteria are unchanged.

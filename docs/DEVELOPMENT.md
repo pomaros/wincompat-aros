@@ -307,3 +307,11 @@ The scope is deliberately recorded as a Wine DLL execution diagnostic. It does
 not run the console PE, initialize Wine's process loader, implement NT syscalls,
 or replace the full W-CON acceptance gate. Use --debugger-script for bounded
 exploratory captures, which never receive a runtime qualification verdict.
+
+Add `--wine-dispatcher ../Build/w-con-wine-source/dlls/ntdll/aros/dispatch_arm64.S`
+to exercise the patched NT transport. Apply the wine-aros series to its locked
+base first. The driver hashes the supplied dispatcher and compiles it inside
+the immutable bootstrap. This mode requires16 real ntdll yields, an unknown
+service refusal, checked return/SP/x18, native rc0 and zero ownership counters.
+It initializes only the TEB-private mailbox field, not the Wine process loader.
+The previous DLL-only mode remains available without this flag.

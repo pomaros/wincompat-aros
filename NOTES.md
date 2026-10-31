@@ -1463,3 +1463,15 @@ Verified both GitHub repositories are private. Local Markdown links and JSON
 parse checks passed; source commits, URLs, clean checkouts, disabled upstream
 push URLs and agreement of the two Wine locks were checked. The Wine patch
 series is empty. These checks qualify setup only, not build or runtime support.
+
+
+## W-CON NT transport batch
+
+Qualified real Wine NtYieldExecution through the restricted dispatcher under
+coherent two-CPU AROS/QEMU,16 calls plus unknown-service refusal, rc0 and zero
+resources in62.6s. [Evidence](docs/console/dispatch-runtime-evidence.json).
+Debugger first established that fixed stacks are not service-buffer regions;
+per-thread admitted mailbox resolves the transport without a core change.
+Wine LGPL patch exported/replayed with identical tree, AROS assembly checked;
+replay worktree and disposable debugger disk cleaned. Full Windows process
+initialization/file/thread acceptance remains open; W-CON stays active.

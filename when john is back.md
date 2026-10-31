@@ -5,47 +5,43 @@
 
 ## Active goal: W-CON
 
-**First Wine PE DLL execution qualified, not application acceptance.**
-`artifacts/w-con-ntdll-guest-verified/result.json` is PASS_COHERENT_AROS:
-62.3 seconds, two guest CPUs, supervisor PASS/no failures, native rc=0 and
-disposable disk removed. Session56421 is terminal success. Production SDK/image
-remain ab1924adc2e. [Evidence](docs/console/ntdll-runtime-evidence.json).
+**Wine NT transport qualified; full application acceptance remains open.**
+`artifacts/w-con-nt-dispatch-mailbox/result.json` is PASS_COHERENT_AROS:
+62.6 seconds, two CPUs, supervisor PASS/no failures, rc0, disk removed.
+Session12978 is terminal success. [Evidence](docs/console/dispatch-runtime-evidence.json).
+The genuine Wine NtYieldExecution thunk executes16 times, traverses the copied
+service bridge to KrnSwitch, and returns with checked SP/x18. An unknown-number
+thunk returns INVALID_SYSTEM_SERVICE. Exact17 NT replies, join and zero domain/
+page/pending/wait ownership are checked. RtlCompareMemory16/7 also runs.
 
-src/aros/WineBootstrap.c and payload.S load the real Wine ARM64 ntdll PE at
-0x200000000, transfer13,568 chunks via owned services, publish permissions and
-call RtlCompareMemory twice. Results16/7 and zero retained ownership are checked.
-Use tools/restricted-vm-diagnostic.py --wine-bootstrap-dll with coherent W-MEM
-paths and fresh output, no other proof flags. Original command:
-artifacts/w-con-bootstrap/guest-command.json (select a fresh --out).
+The first stack-packet attempt53638 failed; debugger52171 captured normal
+status=-9, value16, replies13569, rejected1, drained1. Fixed stacks are not owned
+service-buffer regions. No kernel fix: the dispatcher uses a per-thread dynamic
+mailbox referenced by the Wine TEB-private frame pointer at0x378. Only that TEB
+field is initialized; full Windows TEB/PEB/process setup remains missing. The
+native controller detects premature caller exit instead of spinning. Debugger
+disk removed after lock/lsof checks; captures retained. No QEMU/build is live.
 
-Initial compilation failed due kernel/pthread SCHED_RR header ordering, fixed
-in the private probe. Runtime83821 then failed an invalid bulk-snapshot test.
-Debugger41815 captured status0/value16/drained1/replies13569/snapshot_valid0;
-the corrected native assertion checks ordinary return status/value. No OS fix.
-Debugger43685 encountered a firmware watchdog reset before AROS; retain its
-firmware log, do not claim it fixed. Both disposable debugger disks are removed
-after consumer/lock checks; logs and captures remain. All runs are terminal.
+Wine editing worktree `../Build/w-con-wine-source`, branch work/w-con, is clean
+at2ae00e74b5f0ff712d6aa8545cd0d76b4fc1befc. Its single LGPL transport commit is
+exported as the first patch in wine-aros/patches/series. Clean replay b0031586
+has treef7c14e067b6e3f19e2fff43e0b5e65ceb217ff03; AROS assembly passes.
+Replay worktree removed after verification. Existing tools/PE DLL build remains
+`../Build/w-con-wine-tools`, from immutable Wine11.0 base db11d0fe6a169c457e23d007e20404643d067aa8.
+No DLL rebuild was needed: the controller installs the dispatcher slot.
 
-The acceptance console executable is artifacts/w-con-pe-relocatable/console.exe;
-it imports13 kernel32 functions and requires a real data relocation. It has
-not executed. tests/pe/run.py validates the four-image graph under sanitizers:
-1,362 eager bindings, named/ordinal/forwarded exports, missing dependencies,
-cycles, malformed inputs and no partial IAT writes. Loader compiles for AROS.
+Use the coherent W-MEM diagnostic command with --wine-bootstrap-dll and
+--wine-dispatcher ../Build/w-con-wine-source/dlls/ntdll/aros/dispatch_arm64.S,
+fresh --out, no W-MEM proof flags. Exact command/inputs are in the result receipt.
+Keep ab1924adc2e source/SDK/image and all qualified references unchanged.
 
-Wine source `../Build/w-con-wine-source`, branch work/w-con, remains clean at
-pinned db11d0fe6a169c457e23d007e20404643d067aa8. Build directory
-`../Build/w-con-wine-tools` contains macOS host tools and actual ARM64 PE DLLs
-ntdll/kernel32/kernelbase. wine-aros patch series remains empty. Upstream is
-fetch-only. Tool builds5271/88237 are terminal success; initial build failures
-and exact LLVM/bison paths are recorded in artifacts/w-con-bootstrap.
-
-**Next:** implement the real ntdll dispatcher/NT backend and process startup,
-including TEB/PEB/process parameters, loader_init, file/section/handle and thread/
-wait services. The guest bootstrap transport/publication path is proven, but no
-Windows console, Wine server, file operation or Windows thread has run. The
-Wine fixed shared-user-data address0x7ffe0000 needs explicit mapping support;
-current W-MEM dynamic reservations only cover8–16GiB. No fake success or bypass
-of Wine initialization. No question currently needs John.
+**Next:** implement pointer/stack-argument copying and actual ntdll process
+startup: TEB/PEB/process parameters, loader_init, memory/file/section/handle and
+thread/wait services. SharedUserData0x7ffe0000 needs generic mapping support;
+current dynamic window is8–16GiB. The acceptance console remains
+artifacts/w-con-pe-relocatable/console.exe,13 imports and real relocation, not
+executed. The HOST four-image graph has1,362 bindings. Do not replace the full
+file/two-thread acceptance with the NT diagnostic. No question needs John.
 
 ## W-MEM qualified
 

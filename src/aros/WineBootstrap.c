@@ -11,10 +11,14 @@
 #include "../pe/image.h"
 APTR KernelBase;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
+#ifdef WCON_WINE_DISPATCHER
+extern const unsigned char __wine_aros_dispatcher[];
+#endif
 static const struct AROSRestrictedAPI *api;
 static uint64_t domain;
 static struct AROSRestrictedResult result;
 static size_t image_bytes;
+static int client_finished;
 #define IMAGE_BASE UINT64_C(0x200000000)
 #define CHECK(x) do { if(!(x)) { bug("[WCONBOOT] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 static uint32_t le32(const unsigned char *p) { return p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24; }
@@ -31,7 +35,8 @@ static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
 }
 static void *client(void *unused)
 {
-    (void)unused;CHECK(api->run_domain(domain,image_bytes,&result));return NULL;
+    (void)unused;CHECK(api->run_domain(domain,image_bytes,&result));
+    __atomic_store_n(&client_finished,1,__ATOMIC_RELEASE);return NULL;
 }
 int main(void)
 {
@@ -44,27 +49,59 @@ int main(void)
     struct wcon_pe_export entry;
     CHECK(wcon_pe_find_export(&pe,image,pe.image_size,"RtlCompareMemory",&entry)==WCON_PE_OK);
     CHECK(!entry.forwarder && permissions(&pe,entry.rva)==5);
+#ifdef WCON_WINE_DISPATCHER
+    struct wcon_pe_export dispatcher,ntyield;
+    CHECK(wcon_pe_find_export(&pe,image,pe.image_size,"__wine_syscall_dispatcher",&dispatcher)==WCON_PE_OK);
+    CHECK(!dispatcher.forwarder && permissions(&pe,dispatcher.rva)==3 && dispatcher.rva<=pe.image_size-8);
+    CHECK(wcon_pe_find_export(&pe,image,pe.image_size,"NtYieldExecution",&ntyield)==WCON_PE_OK);
+    CHECK(!ntyield.forwarder && permissions(&pe,ntyield.rva)==5);
+    uint64_t dispatcher_va=UINT64_C(0x400000000)+(__wine_aros_dispatcher-WineBootstrap);
+    memcpy(image+dispatcher.rva,&dispatcher_va,8);
+    unsigned nt_requests=0;
+#endif
     image_bytes=pe.image_size;
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
     CHECK(api->reserve_memory(domain,IMAGE_BASE,pe.image_size));
     for(uint32_t page=0;page<pe.image_size;page+=4096) CHECK(api->commit_memory(domain,IMAGE_BASE+page,3));
     bug("[WCONBOOT] prepared bytes=%u entry=%lx\n",pe.image_size,(unsigned long)(IMAGE_BASE+entry.rva));
+#ifdef WCON_WINE_DISPATCHER
+    /* Four zeroed TEB pages plus one per-thread admitted mailbox. Only the
+     * Wine private syscall-frame field is initialized by this diagnostic. */
+    CHECK(api->reserve_memory(domain,UINT64_C(0x201000000),5*4096));
+    for(unsigned page=0;page<5;++page) CHECK(api->commit_memory(domain,UINT64_C(0x201000000)+page*4096,3));
+#endif
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     size_t transferred=0;
     for(;;) {
         struct AROSRestrictedWork work;
-        while(!api->take(&work)) KrnSwitch();
+        while(!api->take(&work)) { CHECK(!__atomic_load_n(&client_finished,__ATOMIC_ACQUIRE));KrnSwitch(); }
         uint64_t words[2];CHECK(work.length==256);memcpy(words,work.bytes,sizeof(words));
         if(words[0]==1) {
             CHECK(words[1]==transferred && transferred<pe.image_size);
             memcpy(work.bytes,image+transferred,256);transferred+=256;
             CHECK(api->complete(&work));
+#ifdef WCON_WINE_DISPATCHER
+        } else if(words[0]==3) {
+            uint64_t protocol;memcpy(&protocol,work.bytes+16,8);CHECK(protocol==1);
+            CHECK(nt_requests<17 && words[1]==(nt_requests<16?0x46:0xffff));
+            uint64_t status=UINT64_C(0xc000001c); /* STATUS_INVALID_SYSTEM_SERVICE */
+            if(words[1]==0x46) { KrnSwitch();status=0; }
+            memset(work.bytes,0,256);memcpy(work.bytes,&status,8);
+            CHECK(api->complete(&work));
+            if(++nt_requests==17) break;
+#endif
         } else {
             CHECK(words[0]==2 && transferred==pe.image_size);
             for(uint32_t page=0;page<pe.image_size;page+=4096)
                 CHECK(api->protect_memory(domain,IMAGE_BASE+page,permissions(&pe,page)));
             memset(work.bytes,0,256);uint64_t target=IMAGE_BASE+entry.rva;memcpy(work.bytes,&target,sizeof(target));
+#ifdef WCON_WINE_DISPATCHER
+            target=IMAGE_BASE+ntyield.rva;memcpy(work.bytes+8,&target,8);
+            target=UINT64_C(0x201000000);memcpy(work.bytes+16,&target,8);
+            CHECK(api->complete(&work));
+#else
             CHECK(api->complete(&work));break;
+#endif
         }
     }
     CHECK(!pthread_join(thread,NULL));
@@ -72,10 +109,18 @@ int main(void)
      * Both DLL return values were checked in the isolated payload; EXIT
      * returns the first via result.value, with every copied request drained. */
     CHECK(result.status==0 && result.drained && result.value==16);
+#ifdef WCON_WINE_DISPATCHER
+    CHECK(nt_requests==17 && result.replies==pe.image_size/256+18 && !result.rejected);
+#else
     CHECK(result.replies==pe.image_size/256+1 && !result.rejected);
+#endif
     CHECK(api->close_domain(domain)==1);free(image);
     struct AROSRestrictedLifetime life;api->lifetime(&life);
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects && !life.waits && !life.timed_waits);
+#ifdef WCON_WINE_DISPATCHER
+    bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0\n");
+#else
     bug("[WCONBOOT] PASS wine_ntdll_pe=1 relocated=1 compared=16 mismatch=7 retained_pages=0\n");
+#endif
     return 0;
 }

@@ -64,12 +64,45 @@ InitializeBytes:
  cmp x0, #7
  b.ne Failed
  str x0, [x19, #8]
+#ifdef WCON_WINE_DISPATCHER
+ /* Real ntdll thunk must return through its own ret with our LR restored. */
+ ldr x18, [x19, #528]
+ add x9, x18, #4, lsl #12
+ str x9, [x18, #0x378]
+ ldr x24, [x19, #520]
+ mov x25, #16
+ mov x26, sp
+ mov x27, x18
+NtYieldLoop:
+ blr x24
+ cbnz w0, Failed
+ cmp sp, x26
+ b.ne Failed
+ cmp x18, x27
+ b.ne Failed
+ subs x25, x25, #1
+ b.ne NtYieldLoop
+ bl UnknownNtThunk
+ mov w9, #0xc0000000
+ movk w9, #0x001c
+ cmp w0, w9
+ b.ne Failed
+#endif
  mov x0, #0
  svc #0xa541
 Failed:
  mov x0, #-9
  svc #0xa541
  b Failed
+#ifdef WCON_WINE_DISPATCHER
+UnknownNtThunk:
+ mov x8, #0xffff
+ mov x9, x30
+ adr x16, __wine_aros_dispatcher
+ blr x16
+ ret
+#include WCON_WINE_DISPATCHER
+#endif
 WineBootstrapEnd:
 .balign 16
 .global RawNtdll,RawNtdllEnd

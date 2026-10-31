@@ -1,0 +1,39 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "coherent AROS Wine ntdll NT scalar transport and scheduler yield; not Windows console or full W-CON acceptance",
+  "receipt": "artifacts/w-con-nt-dispatch-mailbox/result.json",
+  "receipt_sha256": "21a682ee0532e5195b9d5a6597b25c123771cb8b7e5b41dd8df5dafb605177ad",
+  "production_source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "wine_base_commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
+  "wine_backend_commit": "2ae00e74b5f0ff712d6aa8545cd0d76b4fc1befc",
+  "wine_dll_sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+  "wine_dispatcher_sha256": "b9088b76b31538904748e00ae28f8c156f713f5c66940cd67d112dd28893a513",
+  "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 62.6,
+    "cpus": 2,
+    "failures": [],
+    "image_kept": false
+  },
+  "input_count": 17922,
+  "replay_receipt": "artifacts/w-con-dispatch-replay/result.json",
+  "replay_receipt_sha256": "451f0c70a3d7c5a00ce3b32da92673d982e275d6261498596e37b0debca4e9ae",
+  "replay_tree": "f7c14e067b6e3f19e2fff43e0b5e65ceb217ff03",
+  "debugger": {
+    "capture": "artifacts/w-con-nt-dispatch-debug/ntdll-return-capture.json",
+    "sha256": "1ea2816fe4c726005c73b20ad8dc5c520895d56b8c45db4c884d8d5306e9041e",
+    "finding": "First submission from fixed stack rejected. Captured status=-9,value=16,replies=13569,rejected=1,drained=1. Fixed stack is not a service-buffer region. Per-thread dynamic mailbox replaces it; no core change."
+  },
+  "limits": [
+    "Actual ntdll NtYieldExecution thunk executed 16 times; unknown number sent through a diagnostic thunk",
+    "ABI marker checks return convention, SP and x18; not an exhaustive register preservation test",
+    "Only Wine private TEB field at 0x378 initialized; no complete TEB/PEB or loader_init",
+    "No pointer/stack argument copying, APC/context editing, file/handle/thread services or console EXE execution",
+    "Two-CPU guest; no assertion of NT caller migration"
+  ],
+  "cleanup": [
+    "Terminal debugger disposable disk removed; capture retained",
+    "Clean replay worktree removed after tree equality and AROS assembly verification"
+  ]
+}
