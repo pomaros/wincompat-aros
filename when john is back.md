@@ -6,19 +6,16 @@
 ## Active goal: W-MEM
 
 **Integrated core main and origin review/memory-domain-substrate:**
-**e844ae6730e**, production **b508b642a61**, API v19; test-only probe **e586573e947**.
-Coherent two-CPU AROS run **21702** PASS, supervisor PASS/no failures, 64.3 seconds,
-17,918 inputs. Twelve domains, 32 simultaneous threads held by native worker
-requests, private TLS/x18/vector checks, and 32 sparse commits forcing table
-replenishment pass with zero retained pages. All v16 phases and W-ISO regression
-also pass. [Runtime evidence](docs/memory/tables-runtime-evidence.json).
-The v20 qualification failed before AROS; the diagnostic below is active. Build **66058** and package **31272** are terminal PASS.
-Preserve `../Build/w-mem-tables-source`, `../Build/w-mem-tables-probe`,
-`../Build/wincompat-mem-tables-candidate`, and
-`artifacts/w-mem-tables-distribution/Resources`.
-Earlier qualified v16, v13, v11, v9 and W-ISO references and product pins remain.
-No obsolete branch was removed: `work/w-mem-commit` contains the active v20
-candidate, while detached qualified worktrees are retained evidence.
+**f4bb4241fb6**, API v20. Normal replay **72518** PASS_COHERENT_AROS,
+supervisor PASS/no failures; [runtime evidence](docs/memory/stacks-runtime-evidence.json).
+Explicit normal/alternate stack sizes and four guards, two task-list readers
+across 128 native thread lifetimes, and all v19 phases pass. Zero retained pages.
+Build **30389** and package **10282** passed. Preserve source
+`../Build/w-mem-stacks-source`, SDK `../Build/wincompat-mem-stacks-candidate`,
+image `artifacts/w-mem-stacks-distribution/Resources`. No VM is live.
+Earlier qualified v19, v16, v13, v11, v9 and W-ISO references and product pins remain.
+The active branch `work/w-mem-commit` contains the later v22 candidate; no obsolete
+owned branch or build has been removed. No Wine PE has run.
 
 **Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
 assertion; debugger **47363** showed a live owner context after pthread_join,
@@ -34,11 +31,11 @@ one page. Pagination is now fixed in
 Candidate ae5a854781e masks local preemption before list-lock acquisition,
 detaches before FreeMem, and serializes list publication/iterator links. Clean
 HOST **62388** PASS with three semantic controls, and six AArch64 objects compile:
-[component evidence](docs/memory/task-list-evidence.json). It is not in any
-executed image; the exact stall cause and its elimination remain unproven.
+[component evidence](docs/memory/task-list-evidence.json). It is in the qualified v20 replay; the exact historical stall cause and
+its elimination remain unproven.
 Probe **57a0d0f3813** adds two pinned task-list readers during 128 native
 thread lifetimes. Clean AArch64 compilation passes in
-`artifacts/w-mem-task-churn-compile-clean/result.json`. It has not run.
+`artifacts/w-mem-task-churn-compile-clean/result.json`. The v20 replay passes it.
 The driver flag `--task-list-proof` requires a future coherent task-list cohort,
 not the qualified frozen b508 build.
 Indexed debugger **2356** captured both CPUs idle with an unlocked list and
@@ -53,8 +50,12 @@ source `../Build/w-mem-stacks-source`, SDK `../Build/wincompat-mem-stacks-candid
 image `artifacts/w-mem-stacks-distribution/Resources`. All v19 flags plus
 `--task-list-proof --large-stack-proof`; no later code phases. Capture places CPU0 in UEFI MetronomeDxe, no guest marker. Loader/firmware
 hashes match v19; the X64 warning is also in the passing reference, not a cause.
-Diagnostic **92354** runs `artifacts/w-mem-boot-debug-tools/firmware.py` in
-`artifacts/w-mem-stacks-boot-debug`, capturing both CPUs and a framebuffer.
+Diagnostic **92354** is terminal exploratory: unchanged v20 booted and all
+ISOVM markers passed. RSP enumerated both CPUs, but the optional screenshot
+call raised AttributeError before saving records; no complete capture exists.
+The helper has been corrected to save register records without that call.
+Normal coherent replay **72518** is terminal PASS in
+`artifacts/w-mem-stacks-regression-replay`, with all expectations satisfied.
 [Failure evidence](docs/memory/stack-boot-evidence.json).
 
 **v22 build:** session **95918**, frozen **a1c105b1e8a**, source
@@ -97,7 +98,7 @@ Candidate f4bb4241fb6 removes the one-page stack limit through native
 intervals retained until release ACK, table replenishment and partial unmapping.
 HOST lifecycle/mapping checks and target compilation are recorded in
 [stack evidence](docs/memory/stack-size-evidence.json). Its guest 17/3-page
-repair/four-guard phase is compiled but not executed. The qualified v19 build excludes
+repair/four-guard phase passes the coherent v20 replay. The qualified v19 build excludes
 this change; a future coherent v20 cohort requires `--large-stack-proof` and
 `--task-list-proof`. Candidate 09ae4b3bd36 additionally removes the one-page
 image limit, with CODE moved to `0x400000000`, per-page native cache aliases,

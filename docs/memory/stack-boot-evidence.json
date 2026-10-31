@@ -10,5 +10,9 @@
     "The X64 firmware warning also occurs in passing v19; it does not establish the cause."
   ],
   "debugger": "artifacts/w-mem-stacks-boot-debug",
-  "limitations": "No stack/task-list runtime claim; boot cause under investigation."
+  "limitations": "No stack/task-list runtime claim; boot cause under investigation.",
+  "diagnostic_result": "Exploratory session 92354 booted unchanged v20 binaries and reached every ISOVM marker. It is not acceptance.",
+  "diagnostic_capture_limit": "RSP enumerated both CPUs, but optional framebuffer code raised AttributeError before saving register records; no all-CPU capture was retained.",
+  "replay": "artifacts/w-mem-stacks-regression-replay/result.json",
+  "replay_result": "PASS_COHERENT_AROS; unchanged source/image, complete normal replay 72518"
 }

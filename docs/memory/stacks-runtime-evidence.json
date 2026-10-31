@@ -1,0 +1,39 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "coherent two-CPU AROS restricted migration and service/lifetime integration",
+  "production_source_commit": "f4bb4241fb6b7653ed17a52b364c0840da62cf4e",
+  "probe_source_commit": "f4bb4241fb6b7653ed17a52b364c0840da62cf4e",
+  "sdk_core_commit": "f4bb4241fb6b7653ed17a52b364c0840da62cf4e",
+  "cpus": 2,
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=2171 after_fault=1286 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "input_count": 17918,
+  "runtime": {
+    "result": "PASS",
+    "failures": [],
+    "seconds": 66.7,
+    "expectations": {
+      "\\[ISOVM\\] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=[0-9]+ after_fault=[0-9]+ joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0": 1,
+      "\\[ISOVM\\] observed-command-rc=0": 1,
+      "\\[ISOVM\\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS": 1,
+      "\\[ISOVM\\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS": 1,
+      "\\[ISOVM\\] large-stacks stack_pages=17 fault_pages=3 repaired=1 guards=4 drained=5 PASS": 1,
+      "\\[ISOVM\\] task-list readers=2 cpus=3 created=128 joined=128 sweeps0=[1-9][0-9]* sweeps1=[1-9][0-9]* PASS": 1,
+      "\\[ISOVM\\] table-growth sparse_commits=32 replenished=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] thread-growth concurrent=32 held_workers=32 joined=32 tls=32 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] domain-growth domains=12 runs=12 joined=12 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] shared-domains domains=2 threads=4 joins=4 replies=4 tls=4 stale=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] domain-close cpu_bound=2 held_workers=2 cancelled=2 no_late_write=2 orphan=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] shared-migration threads=4 moves0=[1-9][0-9]* moves1=[1-9][0-9]* moves2=[1-9][0-9]* moves3=[1-9][0-9]* PASS": 1,
+      "\\[SMP\\] Exec two-core tasks PASS": 1,
+      "\\[ISOVM\\] migration cpus0=3 cpus1=3 moves0=[1-9][0-9]* moves1=[1-9][0-9]* PASS": 1,
+      "\\[ISOVM\\] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=[1-9][0-9]* PASS": 1
+    }
+  },
+  "receipt": "artifacts/w-mem-stacks-regression-replay/result.json",
+  "integrated_core_commit": "f4bb4241fb6b7653ed17a52b364c0840da62cf4e",
+  "limits": "One coherent API v20 SMP replay. Initial firmware timeout remains unexplained; exploratory replay is not acceptance. Task-list churn passes but does not prove elimination of every intermittent stall. Alias propagation, multi-page images and private executable publication are excluded. Not full W-MEM or Wine acceptance."
+}

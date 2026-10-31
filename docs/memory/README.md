@@ -562,3 +562,15 @@ guest phase publishes and rewrites private code in two domains with forced CPU
 migration, then checks write/scalar refusals and cleanup. This is not guest
 qualification until its matching coherent runtime passes. Shared executable
 views and dynamic continuation identities require additional implementation.
+
+## Coherent explicit-stack qualification
+
+[API v20 runtime evidence](stacks-runtime-evidence.json) qualifies the 17-page
+normal/three-page alternate stack phase, four guards and repair, plus two
+concurrent task-list readers across 128 native thread creations/joins. The full
+preceding memory, domain, context, table and W-ISO workload passes with zero
+retained pages. The initial attempt stopped in firmware before AROS; the
+unchanged-image diagnostic booted and the complete normal replay passed.
+[Boot investigation](stack-boot-evidence.json) preserves that limitation. One
+passing churn workload does not establish elimination of the historical stall.
+This cohort excludes the later alias/image/private-publication changes.

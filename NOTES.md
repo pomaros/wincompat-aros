@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Coherent explicit stacks and native task-list churn pass
+
+Normal replay 72518 passes on source f4bb4241fb6 (API v20), with supervisor
+PASS and no failures. Large guarded stacks/alternate repair and 128 native
+thread lifetimes with two CPU-pinned readers pass alongside the complete v19
+workload. Main and the authorized core review branch integrate the same commit.
+[Runtime evidence](docs/memory/stacks-runtime-evidence.json).
+
+The initial firmware timeout and the exploratory capture-script failure are
+retained separately; neither is erased by this replay. Product pins stay intact.
+The a1c105b1e8a publication candidate is building in frozen source (95918).
+No obsolete owned branch/build was removed: the task branch contains active
+work and frozen cohorts remain qualified references or diagnostic evidence.
+
+
 ## 2026-10-31 — Native private-code publication candidate
 
 Core a1c105b1e8a, API v22, integrates private-page publication with native
