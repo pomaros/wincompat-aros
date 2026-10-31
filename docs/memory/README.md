@@ -275,8 +275,8 @@ guarded alternate stack. Missing/uncommitted pages are not supplied implicitly;
 allocation from a restricted payload remains a separate integration requirement.
 
 Executable publication must cover native privileged aliases as well as guest
-views. The existing `r_sync` callback cleans only the fixed code allocation;
-enabling EXEC on region mappings without replacing that callback and coordinating
+views. The image `r_sync` callback cleans only its owned immutable image pages;
+enabling EXEC on region mappings without a region-aware callback and coordinating
 alias permissions would be incorrect. Region EXEC remains refused pending that
 protocol and its two-CPU qualification.
 
@@ -515,3 +515,17 @@ actual bridge/iteration and generic leaf engine. It does not qualify the native
 rendezvous/cache behavior or arbitrary native mappings outside the page arena.
 User-region executable transitions still require their own admission/revocation
 transaction and remain disabled.
+
+## Multi-page immutable images
+
+The API v21 image window starts at `0x400000000`, disjoint from legacy data,
+thread stacks and dynamic regions. Image sizes round up to pages after checked
+arithmetic and the native protection-length limit. Native backing starts zeroed;
+actual image bytes are copied and the full allocation is protected before the
+root is prepared. Table preflight covers the whole image, and each mapped page
+synchronizes its own native alias. Callback/handler PCs are bounded by the
+actual byte length, while accounting and release use the rounded allocation.
+
+[Image evidence](code-size-evidence.json) separates HOST checks, target
+compilation and the unexecuted three-page guest phase. Images are immutable;
+this does not implement dynamic executable regions or JIT publication.

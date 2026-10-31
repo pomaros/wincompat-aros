@@ -1,0 +1,28 @@
+{
+  "source_commit": "09ae4b3bd3608447ad4dc9561d6bda59e451d8da",
+  "api_version": 21,
+  "code_window": [
+    "0x400000000",
+    "0x500000000"
+  ],
+  "lifecycle_result": "HOST_PASS",
+  "lifecycle_semantic_controls": 36,
+  "lifecycle_receipt": "artifacts/w-mem-code-lifecycle-clean/result.json",
+  "checks": {
+    "mapping": {
+      "result": "HOST_PASS",
+      "receipt": "artifacts/w-mem-code-mapping-clean/result.json"
+    },
+    "allocation": {
+      "result": "HOST_PASS",
+      "receipt": "artifacts/w-mem-code-allocation-clean/result.json"
+    },
+    "compile": {
+      "result": "COMPILE_PASS_NOT_EXECUTED",
+      "receipt": "artifacts/w-mem-code-compile-clean/result.json"
+    }
+  },
+  "guest_phase": "Three-page immutable image in two domains, execution on page two, repair handler on page three, two resumed faults, self-write fault, invalid-size refusal and zero retained backing.",
+  "native_execution": "NOT_EXECUTED",
+  "limits": "Immutable images only, eager contiguous arena allocation and 32-bit native protection-length ceiling. No dynamic executable regions/JIT. Frozen f4bb v20 build excludes both multi-page images and arena alias propagation. HOST/compilation do not prove SMP/cache publication."
+}

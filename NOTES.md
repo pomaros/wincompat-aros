@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Multi-page immutable image candidate
+
+Core 09ae4b3bd36, API v21, moves code to the separate 16 GiB image window and
+loads the rounded image allocation page by page. Storage lengths, lifetime
+accounting and release use the complete allocation; executable continuations
+remain bounded by actual bytes. Cache synchronization resolves each page's
+native alias instead of repeatedly cleaning the first page.
+
+Clean HOST lifecycle checks pass 36 semantic controls; mapping and allocation
+checks cover partial construction and full-length release. Kernel, guest probe
+and payload compile. The three-page/two-domain cross-page fault scenario is
+unexecuted. [Evidence](docs/memory/code-size-evidence.json). The driver adds
+`--large-code-proof`; the independent layout inspector accepts an explicit
+code VA while preserving its earlier-reference default. Frozen v20 build
+30389 continues unchanged. No dynamic executable-region support is claimed.
+
 ## 2026-10-31 — Arena alias propagation candidate
 
 Core 9349556baf3 propagates native arena protection into retained privileged

@@ -168,3 +168,11 @@ uses 17-page normal and three-page alternate stacks, yields from both, repairs
 a data fault, rejects malformed sizes and terminates on each of four guards.
 All five invocations must drain. This requires the matching coherent v20 SDK;
 a compiled probe or a v19 image does not qualify the feature.
+
+For API v21 add `--large-code-proof` to the v20 flags. Code moves to the separate
+`0x400000000` image window, leaving data/stacks and dynamic reservations unchanged.
+The guest executes code on page two, repairs faults through page three in two
+domains, refuses a code write and drains all image backing. For the independent
+layout inspector, set `AROS_RESTRICTED_CODE_ADDRESS=0x400000000`; its default
+`0x100000000` retains the qualified W-ISO through v20 layout. No unexecuted v21
+probe should be paired with the v20 SDK.

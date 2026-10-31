@@ -55,7 +55,7 @@ sizes. Do not change the frozen source or restart its live build. Future runtime
 uses its own probe with all v19 flags plus `--task-list-proof --large-stack-proof`.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **9349556baf3**, API v20 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **09ae4b3bd36**, API v21 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
@@ -85,7 +85,13 @@ HOST lifecycle/mapping checks and target compilation are recorded in
 [stack evidence](docs/memory/stack-size-evidence.json). Its guest 17/3-page
 repair/four-guard phase is compiled but not executed. The qualified v19 build excludes
 this change; a future coherent v20 cohort requires `--large-stack-proof` and
-`--task-list-proof`. Code allocation is still one page.
+`--task-list-proof`. Candidate 09ae4b3bd36 additionally removes the one-page
+image limit, with CODE moved to `0x400000000`, per-page native cache aliases,
+rounded ownership/accounting and actual-byte callback bounds.
+[Image evidence](docs/memory/code-size-evidence.json) records clean component
+checks and compilation. Its three-page/two-domain guest phase is unexecuted.
+Future coherent v21 qualification adds `--large-code-proof`; frozen f4bb/v20
+contains neither this image change nor 9349556baf3's alias propagation.
 Executable publication prerequisite: sanitized HOST diagnostic
 `artifacts/w-mem-alias-audit/result.json` confirms that native protection changes
 do not propagate into existing privileged cloned roots. Explicit per-root
@@ -97,7 +103,7 @@ three target objects compile. [Evidence](docs/memory/alias-propagation-evidence.
 No native run; frozen f4bb build 30389 excludes this change. Arbitrary native
 mappings and user executable aliases are outside this helper. See [alias audit](docs/memory/alias-publication-evidence.json)
 for lock order, lifetime and cache obligations; do not simply enable EXEC bits.
-Next replace fixed code capacity and implement executable publication,
+Next implement dynamic executable publication,
 suspend/resume and wait/wake/cancel. Keep full W-MEM scope.
 
 
