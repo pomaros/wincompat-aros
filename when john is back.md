@@ -3,6 +3,47 @@
 
 # When John is back
 
+## Quota handoff before session object implementation
+
+The live sanitized quota check reports19% weekly remaining. The native routing
+policy requests a handoff below20%; no substantial operation was started after
+that result. The goal is active, not paused or complete. No question about the
+architecture is blocking progress; further implementation awaits quota recovery
+or John's explicit override of the local threshold. No QEMU/build is running.
+Private main commits: wincompat-aros e9811ee and wine-aros290844c, both pushed.
+Wine candidate remains79c618da20559fc5f7685c76bd4173630fceac76 (40 patches).
+No source changes were made during this handoff turn.
+
+Source audit for immediate resumption:
+
+- Wine server/file.h SHARED_WRITE_BEGIN/END publishes odd/even64-bit sequence
+  values around payload writes. win32u/winstation.c readers spin on odd, then
+  recheck the same sequence after reading ID/data. A write failure after odd
+  publication must fail the session; it must not report success or reuse a slot.
+- shared_object_t is seq64 + id64 + object_shm_t544. Session object offsets
+  reference that wrapper, not just the payload. Add actual PE layout assertions.
+- server/mapping.c allocation reuses suitable freed slots, assigns monotonically
+  increasing IDs, and invalidates ID to zero on free. Retain sequence history
+  across reuse so readers cannot accept stale locators or an ABA snapshot.
+- server/class.c create_class stores name/name_offset, base atom, style, instance,
+  class/window extras; reply returns actual locator and base atom. Extras are
+  bounded0..4096. Destroy returns the opaque client pointer and releases both
+  atom references. Class-owned atoms need actual retain/release helpers in the
+  existing user atom table; don't replace it with a second namespace.
+- Local classes precede global classes. find_class accepts matching atom with
+  no instance, global class, exact instance or matching upper bits for Win32
+  instances. Duplicate checking distinguishes local/global classes.
+- map_shared_session_block uses ViewUnmap=2,64KiB-aligned offset and size0 to
+  map the remaining backing. This path is qualified by patch0040.
+
+Implementation order: retained allocator and sequence publication backed by
+API31 write_shared; class request provider wired into the existing server
+channel; genuine SERVER_START_REQ create/destroy fixture reading updated IDs
+and class fields through two RO views. Test reuse/stale locator rejection,
+rights and retained mappings, then full W-CON. Keep source/SDK/image cohort
+below; use fresh output directories and isolated locked profiles. HOST checks
+alone must not be presented as class or GUI runtime qualification.
+
 ## Shared views qualified; class objects next
 
 Wine candidate `../Build/w-gui-win32u-source` is clean at
@@ -17,7 +58,7 @@ The first two runtime receipts record failures127/129 (inheritance admission and
 wrong commit primitive); the final provider uses commit_shared. All runs ended;
 disposable workload images and the clean replay worktree were removed.
 Runtime97558, HOST/build25681 and replay99246 are terminal. No live QEMU remains.
-Core/product pins did not change. The last sanitized quota check was20% weekly;
+Core/product pins did not change. The last shared-view batch quota check was20% weekly;
 watcher JSON remains stale. The full user goal remains active.
 
 Next: implement real Wine session object/class allocation. Read pinned
