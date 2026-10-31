@@ -55,7 +55,11 @@ adapter. Contended run-once requires keyed-event services; generated SEH tables
 require a functioning exception dispatcher. These semantics need runtime tests
 before concurrent GUI initialization or exception recovery can be claimed.
 
-The remaining implementation must resolve imports and module entry, preserve
+The [direct module build](module-evidence.json) supplies an implementation entry
+and generated D3D headers:43 of46 objects compile, with three host-library
+modules and nine link providers unresolved. No linked DLL is produced.
+
+The remaining implementation must resolve imports and host-library loading, preserve
 Wine server/session initialization, and connect a native window provider with
 explicit object ownership, event delivery and cleanup. Qualify the window/edit
 probe before the document and concurrent-instance acceptance. Preserve W-CON

@@ -1,0 +1,45 @@
+{
+  "status": "PARTIAL_OBJECT_BUILD_NOT_LINKED",
+  "scope": "Direct Win32u PE implementation entry, generated D3D headers, partial full-source compilation and unresolved link-provider inventory. No linked DLL or execution.",
+  "wine_commit": "c29237fc7575854d1f0d77bb6e6090801a6502f2",
+  "replay_tree": "7a2a72ec08f97462979acc5bde07305bc8d8b8a7",
+  "patch_count": 42,
+  "compiled": 43,
+  "total": 46,
+  "remaining_compile_failures": [
+    "freetype.c",
+    "opengl.c",
+    "vulkan.c"
+  ],
+  "undefined_link_providers": [
+    "__declspec(dllimport) ntdll_get_build_dir",
+    "__declspec(dllimport) ntdll_get_data_dir",
+    "__declspec(dllimport) ntdll_wcstoumbs",
+    "__declspec(dllimport) wine_server_send_fd",
+    "init_freetype_lib",
+    "opengl_drawable_release",
+    "release_opengl_drawables",
+    "set_dc_pixel_format_internal",
+    "vulkan_instance_create"
+  ],
+  "build": {
+    "receipt": "artifacts/w-gui-direct-module-qualified-build/result.json",
+    "sha256": "9ddd732427f57bf2cd019a17c306b08237b6ea21fc98becfe86d72be06b7bc0f"
+  },
+  "link_diagnostic": {
+    "receipt": "artifacts/w-gui-direct-module-qualified-build/link-result.json",
+    "sha256": "188775d99f834e6c0ec8a9a67927d875d38e0369c7336da1ff1c027366c6c89c"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-direct-module-qualified-build/replay.json",
+    "sha256": "0692c03d2211952a08f8653c4c2b2441bbf4687846c6268f84f64cb962c8d9e6"
+  },
+  "runtime": "NOT_EXECUTED",
+  "prior_runtime_reference": "class-evidence.json",
+  "limits": [
+    "native class/console runtime is qualified at preceding41-patch cohort; guest DLL is not linked",
+    "no native graphics backend, GUI window or x64 execution",
+    "host library loading, Unix-fd transport, font data paths and debug Unicode conversion need real providers",
+    "original console source/build and product pins are unchanged"
+  ]
+}

@@ -3,6 +3,16 @@
 
 # Journal
 
+## Win32u direct-module compilation advanced
+
+Patch0042 adds the guest PE implementation entry and implementation-side Vulkan
+wrapper types. Wine WIDL generates D3D11/D3D12 plus SDK-layer headers in isolated
+output.43 of46 sources compile; FreeType, OpenGL and Vulkan still require their
+host-library path to be adapted. A real link diagnostic with Wine callbacks,
+server transport and existing NT/CRT import libraries identifies nine unresolved
+providers and produces no DLL. All42 patches replay identically.
+[Evidence](docs/desktop/module-evidence.json). This does not qualify GUI startup.
+
 ## Native class metadata read by Wine under QEMU
 
 Patch0041 and the native integration implement create/destroy class requests,

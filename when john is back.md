@@ -3,6 +3,37 @@
 
 # When John is back
 
+## Direct-module entry integrated; library providers next
+
+John's quota override remains in force. Wine candidate is clean at
+`c29237fc7575854d1f0d77bb6e6090801a6502f2`,42 patches; replay tree
+`7a2a72ec08f97462979acc5bde07305bc8d8b8a7`. The direct PE entry replaces main.c/syscall.c
+and preserves actual init_user instead of faking GUI initialization.
+Wine WIDL-generated D3D headers are isolated from the console build.
+`artifacts/w-gui-direct-module-qualified-build/result.json` reports
+PARTIAL_OBJECT_BUILD_NOT_LINKED:43 of46 sources compile. Despite the historical
+folder name this is explicitly not a qualified DLL. Three remaining files:
+freetype.c, opengl.c, vulkan.c (Unix dynamic-library headers/loading).
+The real link diagnostic reports nine unresolved providers; no DLL exists.
+[Evidence](docs/desktop/module-evidence.json) includes exact receipts and limits.
+
+Next implement genuine providers/adaptations for host library loading; avoid
+fake dlopen/send-fd or fabricated success. Header availability is solved using
+Wine WIDL; do not use arbitrary MinGW headers to conceal ABI mismatches.
+Link gaps: ntdll_get_build_dir/data_dir (font data root), ntdll_wcstoumbs
+(debug Unicode conversion), wine_server_send_fd (D3DKMT Unix fd transfer),
+init_freetype_lib, OpenGL drawable release/pixel format functions and
+vulkan_instance_create. Server packet/call/callback objects already resolve
+using the qualified Wine guest adapters and real NT/CRT/kernel32 import libs.
+Preserve actual GUI init_user sequence and the existing class/session backend.
+The prior actual class/W-CON runtime remains the41-patch reference below;
+no new QEMU was needed for this unlinked module. No hardware/product pin changes.
+
+Build58260 and replay99520 are terminal; the clean replay worktree is removed.
+Preserve the final build objects for the next link step. Superseded partial
+build output was removed after inspection; baseline inventory metadata remains.
+No QEMU/build is running. GUI/editor/two instances/x64 goal remains unfinished.
+
 ## Class provider qualified; continuation authorized
 
 John explicitly authorized continuation below the local20% quota threshold.
