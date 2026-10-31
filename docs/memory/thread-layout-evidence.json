@@ -1,0 +1,38 @@
+{
+  "result": "PASS_COMPONENT_ONLY",
+  "receipts": [
+    {
+      "path": "artifacts/w-mem-domain-record-host/result.json",
+      "sha256": "94078d429973da1c20eeb394880f42d5b7a8ef02bdb09ee1dca7df105285209b",
+      "source_commit": "0a4f901730d7354c0281e5173c3e4a7810cd24c6",
+      "result": "HOST_PASS"
+    },
+    {
+      "path": "artifacts/w-mem-domain-record-compile/result.json",
+      "sha256": "30e628d5290c4d1634f70070956a1885d175bb148bcaae7ca023f97ff2c8365f",
+      "source_commit": "0a4f901730d7354c0281e5173c3e4a7810cd24c6",
+      "result": "COMPILE_PASS_NOT_EXECUTED"
+    },
+    {
+      "path": "artifacts/w-mem-thread-layout-host/result.json",
+      "sha256": "cecd13eaf2a09d387552ed1b487fd12c96a73b3ff540624b5af8d0187aebd204",
+      "source_commit": "be937ceb325eaffe004db0dff1b1e0e9fbab91ec",
+      "result": "HOST_PASS"
+    },
+    {
+      "path": "artifacts/w-mem-thread-layout-compile/result.json",
+      "sha256": "0b7f2826e17115c259b71b80c58958566ae27eec33689af854c3ad30612affcc",
+      "source_commit": "be937ceb325eaffe004db0dff1b1e0e9fbab91ec",
+      "result": "COMPILE_PASS_NOT_EXECUTED"
+    }
+  ],
+  "controls": {
+    "domain_record": 10,
+    "thread_layout": 11
+  },
+  "limits": [
+    "No shared-root execution is implemented yet.",
+    "Current native run wrapper creates one domain per invocation; explicit attach/detach admission is next.",
+    "API v11 requires a new coherent SDK/image and guest run."
+  ]
+}

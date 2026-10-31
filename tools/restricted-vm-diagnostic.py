@@ -35,7 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
-    p.add_argument('--fault-stack-proof', action='store_true', help='require API v10 alternate fault stack, guards, nested fault and handler lifetime workload')
+    p.add_argument('--fault-stack-proof', action='store_true', help='require API v10+ alternate fault stack, guards, nested fault and handler lifetime workload')
     p.add_argument('--lifecycle-proof', action='store_true', help='require denial of native slot lifecycle SVCs with the owner/stack workload')
     p.add_argument('--smp-restricted', action='store_true', help='require actual two-CPU restricted migration and full service/lifetime workload')
     p.add_argument('--owner-proof', action='store_true', help='require external owner retirement and retained backing reclamation')

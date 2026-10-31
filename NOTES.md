@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-10-31 — Domain allocation and per-context storage separated
+
+Candidate 0a4f901730d separates domain allocation records from execution slots,
+retains table callbacks by domain identity and counts common backing once. Its
+HOST checks cover independent pool exhaustion, retained release and shared-page
+accounting. Candidate be937ceb325 adds slot-specific guarded stack ranges and
+separate zeroed TLS backing; the guest payload checks a TLS sentinel across
+context switches. Native control API v11 identifies that layout.
+
+[Component evidence](docs/memory/thread-layout-evidence.json) passes ten then
+eleven HOST controls and clean target object compilation. A control initially
+missed early thread-slot reuse because all domains were occupied; the fixture
+now tests a free domain alongside a reaping context. No guest result is claimed.
+Explicit multi-thread attachment and independent domain close remain next; the
+existing run wrapper still owns one domain per invocation. The unchanged 8c
+cohort's full distribution build remains live in session 65800.
+
+
 ## 2026-10-31 — Guarded alternate fault stack candidate
 
 Core candidate ba3e318239e, on the anonymous-memory worktree, adds a separate

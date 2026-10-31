@@ -6,15 +6,25 @@
 ## Active goal: W-MEM
 
 **Follow-on component:** clean `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, **ba3e318239e**, contains anonymous-memory lot ffac1545b75 and descends
+work/w-mem-commit, **be937ceb325**, contains anonymous-memory lot ffac1545b75 and descends
 from candidate 8c5673b1e49.
-The latest lot adds a guarded alternate fault stack, active stack-bound checks,
+Later lots: **0a4f901730d** separates domain allocation records from execution
+contexts; **be937ceb325** gives every context distinct stack/fault/TLS VAs and a
+private zeroed TLS page (API v11). Clean HOST checks pass ten then eleven controls;
+clean target object compilation passes. See
+[receipts](docs/memory/thread-layout-evidence.json). No coherent v11 SDK exists.
+Session 19868/82669 completed. The wrapper still creates one domain per run;
+next implement generation-tagged create/attach/close plus per-context detach,
+with stack/TLS unmap acknowledgement before release. Do not infer shared-root
+execution from these component checks.
+
+The earlier lot ba3e318239e adds a guarded alternate fault stack, active stack-bound checks,
 idle-handler unregister and API v10. Clean HOST receipt
 `artifacts/w-mem-altstack-policy-host/result.json` passes nine controls;
 `artifacts/w-mem-altstack-compile/result.json` compiles kernel/probe/payload
 against the candidate SDK (component compilation only, not coherent linkage).
 Session 43254 completed. Native payload adds five policy/guard cases, unexecuted;
-a later coherent v10 run must add `--fault-stack-proof`. No v10 SDK is built yet.
+a later coherent v11 run must add `--fault-stack-proof`. No v11 SDK is built yet.
 
 Adds anonymous virtual reserve/commit/decommit with a separate RESERVED state,
 physical release after acknowledged removal and generation advancement.

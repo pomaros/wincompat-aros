@@ -79,6 +79,21 @@ must give the address space its own allocation/lifetime record and attach
 multiple execution contexts, each with private native continuation, TLS, guarded
 stack and callback/fault frames.
 
+The follow-on execution candidate stores `RestrictedDomain` separately from
+`Restricted`: page tables, code, domain data and `AROSRestrictedSpace` belong to
+the domain; native continuation, callback/fault frames, stacks, TLS and service
+channel belong to a context. Mapping callbacks retain the domain record.
+Accounting counts common pages once and context pages individually. Allocation
+and release hold exclusive claims in both pools; exhaustion does not partially
+claim a domain. Whole-domain release refuses a remaining second context.
+
+This is storage/lifetime separation, not shared-root admission. The legacy native
+run wrapper still creates one domain per invocation. The next API must create a
+generation-tagged domain handle, retain it before attaching a context, detach a
+thread without closing the space, and reclaim only after explicit close, all
+contexts' native returns and worker acknowledgements. Per-context mapping teardown
+must remove its stack/TLS translations before returning physical backing.
+
 Shared backing needs explicit object/view retention and an alias ledger before
 relaxing the buffer adapter's current refusal of shared mappings. An available
 native alias is not ownership. Allocation and reclamation remain outside the
@@ -108,8 +123,9 @@ or a qualified SMP invalidation path yet.
 
 ## Alternate fault stack candidate
 
-The restricted invocation owns a separate zeroed RW/NX fault-stack page at
-`0x100005000`, with absent neighbors. Fault delivery retains the interrupted
+Each execution context owns separate zeroed RW/NX stack, fault-stack and TLS
+pages. Slot zero uses stack `0x100003000`, fault stack `0x100005000` and TLS
+`0x100007000`; subsequent slots use a 64 KiB stride, preserving absent guards. Fault delivery retains the interrupted
 frame in kernel storage, switches SP and native Task bounds to the alternate
 stack, then restores both on validated resume. Scheduler stack checks select
 the active stack; the interrupted continuation must remain on its ordinary
@@ -122,8 +138,10 @@ stack/lifecycle helpers under sanitizers and target object compilation. The API
 v10 probe also contains five guest assertions for idle unregister, active removal
 refusal, nested fault and both guards. These guest cases have not run yet. A
 coherent runtime must use `--fault-stack-proof` to require their independent
-marker, in addition to the existing callback/resume/SMP workload. The fixed
-per-invocation stack addresses must become per-thread ranges when roots are shared.
+marker, in addition to the existing callback/resume/SMP workload. The API v11 candidate supplies those distinct per-thread ranges and private TLS;
+its [component checks](thread-layout-evidence.json) include cross-slot stack
+refusal, TLS-address uniqueness and target compilation. Shared-root execution
+still requires explicit attach/detach admission.
 
 ## Evidence and completion
 
