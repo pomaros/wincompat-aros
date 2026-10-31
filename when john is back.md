@@ -6,30 +6,30 @@
 ## Active goal: W-MEM
 
 **Integrated core main and origin review/memory-domain-substrate:**
-**8c5673b1e490a5db94766136045a8d9530335c05**. Space/channel ownership separation
-passes the full coherent two-CPU W-ISO regression. Receipt:
-`artifacts/w-mem-domain-regression/result.json` — PASS_COHERENT_AROS, supervisor
-PASS/no failures, 62.3 seconds, 17,918 inputs bound. Guest: migrations 34/28,
-402 replies, 200 callbacks, two resumptions, three cancellations, eight remote
-owner retirements, competing CPU-1 reaper 174 polls, zero retained pages.
-[Curated evidence](docs/memory/space-channel-evidence.json).
+**01059346192d250afa50b23e1f1e6be06dc4de1f**. API v11 passes coherent
+AROS/QEMU on two CPUs: alternate fault stack, unregister/refusal/nested faults,
+guards, private TLS and the legacy W-ISO regression. Supervisor PASS, 62.3s;
+402 replies, 200 callbacks, two resumptions, three cancellations, eight retired
+owners and zero retained pages. [Curated receipt](docs/memory/context-runtime-evidence.json).
+Build 25992, packaging 19634 and runtime 28802 are terminal PASS. No VM is live.
+Keep frozen `../Build/w-mem-context-source`, SDK
+`../Build/wincompat-mem-context-candidate`, and
+`artifacts/w-mem-context-distribution/Resources`. Preserve the previous v9 and
+original W-ISO reference cohorts and product pins.
 
-Retain frozen detached source `../Build/w-mem-domain-source`, SDK
-`../Build/wincompat-mem-domain-candidate`, and
-`artifacts/w-mem-domain-distribution/Resources`. Build session 65800, package
-9956 and runtime 53554 completed. Work branch work/w-mem-domain was deleted after
-integration; its source stays frozen for the retained SDK. No VM is live.
-Original W-ISO validated source/SDK/image and all product pins stay unchanged.
-
-**Active next build:** session **25992**, `artifacts/w-mem-context-build/build.py`,
-core passed; full distribution remains live. State/logs: `artifacts/w-mem-context-build`.
-Frozen detached source **01059346192** at `../Build/w-mem-context-source`; SDK
-`../Build/wincompat-mem-context-candidate`. Configure session 44452 passed.
-Do not edit this source. Poll the same build handle; an observation timeout is
-not a failure and does not authorize a replacement build.
+**Next coherent cohort:** frozen `../Build/w-mem-managed-source` at
+**5c95317a722**, SDK `../Build/wincompat-mem-managed-candidate`.
+Configuration **20782** passed. Build session **54824** is running the core;
+poll this handle before packaging. Build script and lock under
+`artifacts/w-mem-managed-build`. This is API v13 and excludes the dirty region
+adapter changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **5c95317a722**, available for the next changes.
+work/w-mem-commit, HEAD **5c95317a722**, with uncommitted native region-adapter
+and generic resident-commit changes. Diagnostic session 7544 passed eleven
+semantic HOST controls, including partial detach and retained ownership. These
+changes need review, generic regressions, target compilation and a clean commit;
+they are not wired to the guest allocation API.
 This candidate is not integrated or publicly published yet. It contains:
 
 - ffac1545b75: anonymous reserve/commit/decommit, distinct RESERVED state, actual
@@ -47,8 +47,7 @@ This candidate is not integrated or publicly published yet. It contains:
   extracted lifecycle HOST controls and actual space-generation adapter checks
   pass; target kernel/C/assembly objects compile. Sessions 85778/89396 completed.
   [Evidence](docs/memory/managed-domain-evidence.json). New guest phase has two
-  domains/four pthreads and four replies; it is unexecuted. Frozen build 25992 is
-  still the earlier v11 cohort, not this code.
+  domains/four pthreads and four replies; it is unexecuted. The qualified v11 cohort excludes this code.
 
 - 5c95317a722: API v13 adds coordinator-authorized last-closing-context
   snapshots (`snapshot_valid`). Guest tests require four shared-context migrations
@@ -57,13 +56,9 @@ This candidate is not integrated or publicly published yet. It contains:
   controls and clean target objects pass; guest cases are not executed. Session
   51390 completed. `--domain-proof` now requires all those markers, and 46 denials.
 
-[Memory design and evidence](docs/memory/README.md) records the exact component
-limits. No v11 guest result exists. After build 25992 passes, package a fresh
-`--smp` image, then use `restricted-vm-diagnostic.py --coherent --smp-restricted
---owner-proof --stack-proof --lifecycle-proof --fault-stack-proof` with this new
-SDK, its frozen source, matching kernel/stage2 and Resources. Inspect an actual
-failure via the retained independent debugger before fixes. Never relabel the
-8c runtime result as qualification of these later sources.
+[Memory design and evidence](docs/memory/README.md) records component limits.
+The v11 runtime qualification does not qualify API v13 or dynamic allocation.
+Inspect guest failures through the independent debugger before fixes.
 
 **Next implementation/qualification:** API v13 needs its own coherent cohort
 and driver `--domain-proof` in addition to `--fault-stack-proof`; expected legacy

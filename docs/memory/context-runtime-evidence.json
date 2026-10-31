@@ -1,0 +1,25 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "coherent two-CPU AROS restricted migration and service/lifetime integration",
+  "production_source_commit": "01059346192d250afa50b23e1f1e6be06dc4de1f",
+  "sdk_core_commit": "01059346192d250afa50b23e1f1e6be06dc4de1f",
+  "cpus": 2,
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=32 faulted=1 survived=1 heartbeat=4187 after_fault=2149 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "input_count": 17918,
+  "runtime": {
+    "result": "PASS",
+    "failures": [],
+    "seconds": 62.3,
+    "expectations": {
+      "\\[ISOVM\\] PASS restricted=2 yields=3072 denied=32 faulted=1 survived=1 heartbeat=[0-9]+ after_fault=[0-9]+ joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0": 1,
+      "\\[ISOVM\\] observed-command-rc=0": 1,
+      "\\[ISOVM\\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS": 1,
+      "\\[ISOVM\\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS": 1,
+      "\\[SMP\\] Exec two-core tasks PASS": 1,
+      "\\[ISOVM\\] migration cpus0=3 cpus1=3 moves0=[1-9][0-9]* moves1=[1-9][0-9]* PASS": 1,
+      "\\[ISOVM\\] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=[1-9][0-9]* PASS": 1
+    }
+  },
+  "receipt": "artifacts/w-mem-context-regression/result.json",
+  "limits": "API v11 alternate-stack and legacy domain workload only; no API v13 managed-domain or dynamic-region execution."
+}

@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-10-31 — Alternate fault stacks qualified on coherent AROS
+
+Core 01059346192 passes the v11 two-CPU workload in 62.3 seconds, including
+alternate-stack guards, nested-fault policy and the W-ISO regression. Integrated
+into core main and authorized origin review/memory-domain-substrate.
+[Curated receipt](docs/memory/context-runtime-evidence.json). No Wine execution
+or managed-domain v13 qualification is claimed.
+
+The next frozen source is 5c95317a722, with a separate managed-domain SDK.
+The editable worktree contains dynamic-region adapter changes; eleven HOST
+semantic controls pass, including partial-unmap ownership retention. Guest
+allocation wiring and coherent qualification remain required.
+
 ## 2026-10-31 — Shared-domain migration and cancellation scenarios compiled
 
 Candidate 5c95317a722 (API v13) publishes bulk snapshot permission under the
