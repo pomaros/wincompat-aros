@@ -3,6 +3,49 @@
 
 # When John is back
 
+## NT atom query accepted; next real service is the display initialization mutant
+
+Candidate317b632 (57 patches) is clean. HOST/layout/native compile,57-patch
+replay, PE and coherent API31 QEMU pass: docs/desktop/atom-query-evidence.json.
+AtomBasicInformation protocol23 plus24 fetch uses immutable224-byte chunks,
+max64 snapshots, actual global ref/name metadata and optional guest ULONG length.
+The shared registry copy loop chooses its original protocol22 correctly; actual
+Windows65534-byte regression remains green. Main/workers use distinct long atom
+names so refcount checks do not race each other. Native WCONATOM pending0 passes.
+Final runtime command: artifacts/w-gui-atom-query-profile-pe/runtime-command.json.
+
+GUI now handles atom0 with Wine's INVALID_PARAMETER and moves into display
+initialization. First capture waited for nonreturning NtTerminateProcess and
+ended T02; requested-exit inspector stopped before the exit3 call. The independent
+assert inspector finds ucrtbase dynamically, matches live32-byte function text
+to the hashed original DLL, then captures _assert: !list_empty(&gpus), line1846,
+sysparams.c. Files: artifacts/w-gui-display-assert-debug/crt-assert.json and
+assert-breakpoints.json; earlier requested-exit.json keeps raw stack/modules.
+Do not call this a kernel hang or claim the assertion itself was repaired by
+the atom bridge. Its cause was the GUI registry profile's read-only parent.
+
+Native WineProcess now grants only the three explicit private parent branches
+CurrentControlSet, CurrentControlSet/Control and Hardware/DeviceMap. It does
+not stage adapter/monitor/GUID values. Wine's own manager creates them. A native
+Windows child-key-create check and full regression qualify the grant change.
+Afterward actual Enum creation returns0, and the GUI reaches NtCreateMutant126
+(0x7e). Capture: artifacts/w-gui-display-writable-debug/display-boundary.json;
+reproduce artifacts/w-gui-atom-query-profile-pe/debug-command.json. Name
+\Sessions\0\BaseNamedObjects\display_device_init is source-inferred from
+get_display_device_init_mutex, not a copied OBJECT_ATTRIBUTES capture yet.
+
+Next implement real named/unnamed mutant ownership and waits, not an event
+alias: recursion by actual Windows thread, nonowner release refusal, abandonment
+on retirement, retained handles, atomic WaitAll and optional outputs. The queue
+extra-acquire hook currently returns an event; mutants need ownership-aware
+wait predicates/commit semantics. Preserve event/queue regressions. Copy real
+OA/name arguments under the debugger before settling name/root support.
+
+All sessions terminal (Native81886/90459, replay59700, GUI28874/47174/45604/57604).
+Replay worktree and all six workload/runtime disks removed. Accepted binary/
+HOST/PE/runtime receipts preserved. No core/product pin/M1/GPU/Apple changes.
+The first visible Wine window and full editor/two-instance/x64 goal remain open.
+
 ## Properties qualified; actual GUI reaches NtQueryInformationAtom
 
 Candidate3d97e88 (56 patches) is clean. Property HOST/layout/AROS compile,

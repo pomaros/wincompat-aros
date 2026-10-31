@@ -568,3 +568,13 @@ zero values and enumeration/removal, leaving properties for native root teardown
 WCONPROP global_atoms23 requires exact global-atom drain before table destruction.
 [Evidence](desktop/properties-evidence.json) separates property semantics from
 display-driver initialization or presentation; an absent display GUID stays absent.
+
+
+The atom profile includes protocol23/24 NtQueryInformationAtom snapshots and
+its pinned layout. Windows main/workers query distinct255-character atoms,
+check copied bytes/optional length/errors and drain WCONATOM pending0. Native
+retirement cancels snapshots before thread registry removal. GUI-specific
+private registry grants allow Wine to populate display metadata under
+CurrentControlSet, CurrentControlSet/Control and Hardware/DeviceMap, without
+staging device values. [Evidence](desktop/atom-query-evidence.json) records
+both the independent assertion diagnosis and subsequent named-mutant boundary.

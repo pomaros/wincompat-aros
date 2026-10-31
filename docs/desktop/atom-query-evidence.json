@@ -1,0 +1,70 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "NT atom basic information through genuine Wine ARM64 and copied immutable snapshots; GUI private registry profile grants; no visible-window acceptance",
+  "wine_backend_commit": "317b63238ef22cc4475ab4f33ab99a3951c84548",
+  "patch_count": 57,
+  "host": {
+    "receipt": "artifacts/w-gui-atom-query-host/result.json",
+    "sha256": "132cb3718b63c2b4f3df11023db1cc61fca60991aaba3fd8195287d73f6fc955"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-atom-query-profile-pe/result.json",
+    "sha256": "e4212b9e026a709c4745f87ea441e5e7978b45139500f9f38912262580717e1b"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-atom-query-host/replay.json",
+    "sha256": "b0c4ac32686fe1c0458792e9284c5c175108fc4bb84460cfee14fdcebe2628f6"
+  },
+  "replay_tree": "e9d4b37bfe1c198ea00c84e71cc35b4fb5e6a7a5",
+  "runtime": {
+    "receipt": "artifacts/w-gui-atom-query-profile-runtime/result.json",
+    "sha256": "9dafc3976df06bd4837ed6d85112080d79860eb6b031822d0e4142555b7676ea"
+  },
+  "assertion": {
+    "receipt": "artifacts/w-gui-display-assert-debug/crt-assert.json",
+    "sha256": "f143df73d160e544a2f27973d83dee2af877e7ff03805854c9998e1ae4a017ec"
+  },
+  "assertion_identity": {
+    "receipt": "artifacts/w-gui-display-assert-debug/assert-breakpoints.json",
+    "sha256": "2234b51b25d1f2257f9384a02a54367d8837b9da32d0b80ee4eba37f86249469"
+  },
+  "requested_exit": {
+    "receipt": "artifacts/w-gui-display-exit-debug/requested-exit.json",
+    "sha256": "b5445bc864d3c3605f4c9f2dad0b434bd0f3489bf1560a0a83a6da10ceb4823b"
+  },
+  "debugger": {
+    "receipt": "artifacts/w-gui-display-writable-debug/display-boundary.json",
+    "sha256": "d118f5f0342f2482c2f6a6e11109407fef1870d2fd61bc8dde9d637c1a68fd55"
+  },
+  "nt_trace": {
+    "receipt": "artifacts/w-gui-display-writable-debug/next-services.json",
+    "sha256": "18690dfd859724aeb97802549844097e168dc87966379ca53bebbfc117f91c00"
+  },
+  "checks": [
+    "Native Windows main and two workers query distinct255-character global atoms via real NtQueryInformationAtom and three guest-root copy fragments",
+    "Windows verifies ref/pinned/name metadata, terminator and untouched tail, optional ReturnLength, small/invalid structure size, atom0, unsupported class, integer formatting, truncated name and deleted atom errors",
+    "HOST verifies immutable results after atom deletion, channel/token/cursor ownership,64-snapshot bound, cancellation and token exhaustion",
+    "Real registry65534-byte continuation regression preserves the shared checked copy loop after ARM64 refactoring",
+    "Native profile permits Wine-owned metadata under three private parent branches; Windows proves normal child creation under CurrentControlSet",
+    "Coherent API31 QEMU preserves queues/roots/properties/classes/TLS73/Win32u/W-CON with no pending atom snapshots or domain resources",
+    "Independent live-text-verified CRT breakpoint captured sysparams.c1846 assertion !list_empty( &gpus ) before profile grant change",
+    "After profile correction the actual GUI query rejects atom0 correctly, creates its Enum registry key successfully and reaches NtCreateMutant0x7e"
+  ],
+  "native_marker": "[WCONATOM] pending=0 PASS",
+  "next_boundary": {
+    "service": 126,
+    "name": "NtCreateMutant",
+    "status": "PENDING_UNIMPLEMENTED",
+    "source_inferred_object": "\\Sessions\\0\\BaseNamedObjects\\display_device_init",
+    "name_scope": "Source-inferred, not copied OBJECT_ATTRIBUTES in this capture"
+  },
+  "limits": [
+    "Only AtomBasicInformation follows pinned Wine11.0 semantics; NT create/find/delete/pin and table info are not implemented",
+    "Overlapping data/length outputs refuse; exception conversion for unmapped/read-only guest pointers remains unqualified",
+    "Pending snapshots are process/channel-local, not cross-process server state",
+    "Private registry grants do not create a native display driver or manufacture adapter/monitor data",
+    "No visible window, rendering, input/message delivery, editor/two-instance or translated x64 acceptance",
+    "Explorer/driver GUI probes are exploratory failing runs, not process completion qualification"
+  ],
+  "runtime_images_removed": true
+}

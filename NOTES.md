@@ -3,6 +3,20 @@
 
 # Journal
 
+## NT atom query qualified; display metadata permission denial diagnosed
+
+Patch0057 adds real AtomBasicInformation via immutable224-byte copied fragments.
+HOST/layout/AROS compile,57-patch replay, Windows PE and coherent QEMU pass.
+Main/workers verify255-character names, metadata, optional lengths, sentinels,
+truncation and errors; registry65534-byte and all prior regressions remain clean.
+The GUI advances past atom0's correct INVALID_PARAMETER, then requests exit3.
+Live-byte-verified CRT breakpoints identify sysparams.c1846 !list_empty(&gpus):
+add_gpu returned when the private Enum key's parent denied creation. Explicit
+GUI profile grants on three parents let Wine create its own metadata; a focused
+Native Windows child-create test and full regression pass. The actual GUI then
+creates Enum successfully and reaches NtCreateMutant0x7e. No fake GPU/GUID,
+physical GPU change, visible window or game qualification is claimed.
+
 ## Root properties advance Wine to the NT atom query
 
 Patch0056 owns per-window opaque properties with independent global-atom refs,

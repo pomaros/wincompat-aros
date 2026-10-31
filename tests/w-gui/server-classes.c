@@ -495,6 +495,36 @@ static void system_basic_checks(void)
     if(!count || count!=info.NumberOfProcessors || count!=NtCurrentTeb()->Peb->NumberOfProcessors)fail(200);
     if(NtQuerySystemInformation(SystemBasicInformation,NULL,64,&required)!=STATUS_ACCESS_VIOLATION)fail(201);
 }
+static void atom_query_checks(void)
+{
+    WCHAR profile_path[]=L"\\Registry\\Machine\\System\\CurrentControlSet\\WineGuiProfile";
+    UNICODE_STRING path={sizeof(profile_path)-2,sizeof(profile_path),profile_path};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&path,0,0,0};HANDLE key;ULONG disposition;
+    if(NtCreateKey(&key,KEY_READ|KEY_WRITE,&attr,0,NULL,0,&disposition) || NtClose(key))fail(321);
+    WCHAR name[256];for(unsigned i=0;i<255;++i)name[i]=(WCHAR)(L'A'+i%26);name[255]=0;
+    UINT64 tid=(UINT64)NtCurrentTeb()->ClientId.UniqueThread;
+    for(unsigned i=0;i<8;++i)name[247+i]=L"0123456789abcdef"[(tid>>(4*(7-i)))&15];
+    atom_t atom=0;
+    SERVER_START_REQ(add_atom) {wine_server_add_data(req,name,510);if(wine_server_call(req))fail(310);atom=reply->atom;} SERVER_END_REQ;
+    BYTE storage[522];memset(storage,0xaa,sizeof(storage));ATOM_BASIC_INFORMATION *info=(void *)storage;ULONG length=0;
+    if(NtQueryInformationAtom(atom,AtomBasicInformation,info,520,&length) || length!=518 || info->ReferenceCount!=1 || info->Pinned ||
+       info->NameLength!=510 || memcmp(info->Name,name,510) || info->Name[255] || storage[518]!=0xaa || storage[519]!=0xaa)fail(311);
+    memset(storage,0xaa,sizeof(storage));length=0;
+    if(NtQueryInformationAtom(atom,AtomBasicInformation,info,8,&length)!=STATUS_BUFFER_TOO_SMALL || length!=518 ||
+       info->NameLength!=510 || storage[6]!=0xaa || storage[7]!=0xaa)fail(312);
+    length=0xdeadbeef;
+    if(NtQueryInformationAtom(atom,AtomBasicInformation,info,7,&length)!=STATUS_INVALID_PARAMETER || length!=0xdeadbeef)fail(313);
+    memset(storage,0xaa,sizeof(storage));length=0;
+    if(NtQueryInformationAtom(0,AtomBasicInformation,info,520,&length)!=STATUS_INVALID_PARAMETER || length!=520 || storage[0]!=0xaa)fail(314);
+    length=0xdeadbeef;
+    if(NtQueryInformationAtom(atom,(ATOM_INFORMATION_CLASS)1,info,520,&length)!=STATUS_INVALID_INFO_CLASS || length!=0xdeadbeef)fail(315);
+    if(NtQueryInformationAtom(42,AtomBasicInformation,info,520,&length) || length!=520 || info->ReferenceCount!=1 || !info->Pinned ||
+       info->NameLength!=6 || info->Name[0]!=L'#' || info->Name[1]!=L'4' || info->Name[2]!=L'2' || info->Name[3])fail(316);
+    if(NtQueryInformationAtom(atom,AtomBasicInformation,info,12,&length) || length!=12 || info->NameLength!=4 || memcmp(info->Name,name,4) || info->Name[2])fail(317);
+    if(NtQueryInformationAtom(atom,AtomBasicInformation,info,520,NULL) || info->NameLength!=510 || memcmp(info->Name,name,510))fail(318);
+    SERVER_START_REQ(delete_atom) {req->atom=atom;if(wine_server_call(req))fail(319);} SERVER_END_REQ;
+    if(NtQueryInformationAtom(atom,AtomBasicInformation,info,520,&length)!=STATUS_INVALID_HANDLE || length!=8)fail(320);
+}
 static void queue_checks(void *view,SIZE_T size)
 {
     struct obj_locator locator={0},input={0};DWORD tid=(DWORD)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
@@ -533,6 +563,7 @@ static void class_checks(void)
     if(NtMapViewOfSection(section,(HANDLE)-1,&one,0,0,NULL,&first,ViewUnmap,0,PAGE_READONLY) ||
        NtMapViewOfSection(section,(HANDLE)-1,&two,0,0,NULL,&second,ViewUnmap,0,PAGE_READONLY) ||
        one==two || first!=second || NtClose(section))fail(147);
+    atom_query_checks();
     queue_checks(one,first);
     WCHAR name[32]=L"v1!Editor-0000000000000000";
     UINT64 thread=(UINT64)NtCurrentTeb()->ClientId.UniqueThread;

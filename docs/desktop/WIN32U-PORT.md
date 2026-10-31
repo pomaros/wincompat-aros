@@ -74,9 +74,11 @@ supplies genuine USER handles/window payloads. Independent inspection reaches
 the application entry, observes Explorer refusal and Wine's force1 fallback,
 then consumes a real [queue locator](queue-evidence.json). The
 [property lookup](properties-evidence.json) for __wine_display_device_guid
-returns the ordinary absent value. The next actual NT boundary is
-NtQueryInformationAtom0xbf with atom0. Its query bridge, visible windows,
-message delivery and input/rendering require separate integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+returns the ordinary absent value. [NT atom queries](atom-query-evidence.json) now return their real errors/data.
+The display manager's Enum creation denial is corrected by explicit private
+registry grants; the next actual NT boundary is NtCreateMutant0x7e. Named
+mutants, visible windows, message delivery and input/rendering require separate
+integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

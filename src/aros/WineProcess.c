@@ -37,6 +37,8 @@
 static struct wine_aros_server_channels server_channels;
 #ifdef WCON_SERVER_ATOMS
 #include "server_atoms.h"
+#include "atom_query.h"
+static struct wine_aros_atom_queries atom_queries;
 static struct wine_aros_atoms server_atoms;
 #ifdef WCON_SERVER_CLASSES
 #include "server_classes.h"
@@ -518,6 +520,9 @@ static void service_children(void)
             if(t->channel) {
                 wine_aros_waits_cancel(&waits,t->channel);wine_aros_name_cancel(&names,t->channel);
                 wine_aros_registry_cancel(&registry,t->channel);
+#ifdef WCON_SERVER_ATOMS
+                wine_aros_atom_queries_cancel(&atom_queries,t->channel);
+#endif
 #ifdef WCON_SERVER_CLASSES
                 CHECK(wine_aros_queues_forget(&server_queues,t->channel));
                 CHECK(wine_aros_desktops_forget(&server_desktops,t->channel));
@@ -630,6 +635,19 @@ int main(void)
     CHECK(wine_aros_registry_key(&registry,session_key));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
+#ifdef WCON_SERVER_CLASSES
+    /* This process owns its private volatile display metadata. Wine populates
+     * values itself; grant these parent branches instead of supplying a fake
+     * adapter/monitor registry snapshot. Other machine branches remain read-only. */
+    const char *display_parents[]={
+        "\\Registry\\Machine\\System\\CurrentControlSet",
+        "\\Registry\\Machine\\System\\CurrentControlSet\\Control",
+        "\\Registry\\Machine\\Hardware\\DeviceMap"};
+    for(unsigned i=0;i<3;++i) {
+        CHECK(wine_aros_registry_key(&registry,display_parents[i]));
+        CHECK(wine_aros_registry_key_access(&registry,display_parents[i],0xf003f));
+    }
+#endif
     CHECK(wine_aros_namespace_init(&object_namespace,&handles));
     CHECK(wine_aros_namespace_directory(&object_namespace,"\\KnownDlls",0xf000f));
 #ifdef WCON_SHARED_SESSION
@@ -659,6 +677,7 @@ int main(void)
     unsigned char *nls_bytes=malloc((size_t)nls_size);CHECK(nls_bytes);
     CHECK(!read_file(NULL,nls_file,0,nls_bytes,(size_t)nls_size,&nls_read) && nls_read==nls_size);
     close_file(NULL,nls_file);CHECK(wine_aros_atoms_init(&server_atoms,nls_bytes,(size_t)nls_size));free(nls_bytes);
+    CHECK(wine_aros_atom_queries_init(&atom_queries,&server_atoms));
 #ifdef WCON_SERVER_CLASSES
     const char *station_dirs[]={"\\Sessions","\\Sessions\\0","\\Sessions\\0\\Windows",WINE_AROS_WINSTATIONS_DIRECTORY};
     for(unsigned i=0;i<4;++i)CHECK(wine_aros_namespace_directory(&object_namespace,station_dirs[i],0xf000f));
@@ -746,10 +765,16 @@ int main(void)
             CHECK(published && words[0]==3);
             int tls_chunk=words[1]==0xd && words[2]==21 && words[3];
             int view_chunk=(words[1]==0x28 || words[1]==0x9e || words[1]==0x9b) && words[2]==12 && words[3];
-            int registry_chunk=words[2]==22 || (words[2]==6 && words[15]);
+            int registry_chunk=words[2]==24 || words[2]==22 || (words[2]==6 && words[15]);
             /* Count NT calls, not internal packet fragments; supervisor bounds runtime. */
             if(!view_chunk && !tls_chunk && !registry_chunk)CHECK(++nt_count);
             if(!view_chunk && !tls_chunk && !registry_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
+#ifdef WCON_SERVER_ATOMS
+            if(words[1]==0xbf && (words[2]==23 || words[2]==24)) {
+                CHECK(wine_aros_thread_by_channel(&threads,work.channel));
+                wine_aros_atom_query_dispatch(&atom_queries,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else
+#endif
             if(words[1]==0xd && words[2]==21) {
                 wine_aros_tls_dispatch(&tls,work.channel,work.bytes);
                 CHECK(!tls.failed_release);
@@ -872,6 +897,9 @@ int main(void)
     bug("[WCONSHARED] live=0 slots=0 PASS\n");
     bug("[WCONCLASS] live=0 poisoned=0 PASS\n");
 #endif
+    CHECK(!atom_queries.count && !atom_queries.head);
+    wine_aros_atom_queries_destroy(&atom_queries);
+    bug("[WCONATOM] pending=0 PASS\n");
     wine_aros_atoms_destroy(&server_atoms);CHECK(!server_atoms.entries && !server_atoms.user_entries && !server_atoms.lower && !server_atoms.live && !server_atoms.user_live);
 #endif
 #endif

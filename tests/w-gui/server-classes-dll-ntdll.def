@@ -27,3 +27,4 @@ NtOpenDirectoryObject
 memcmp
 NtWaitForSingleObject
 NtSetEvent
+NtQueryInformationAtom
