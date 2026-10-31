@@ -3,6 +3,45 @@
 
 # When John is back
 
+## Properties qualified; actual GUI reaches NtQueryInformationAtom
+
+Candidate3d97e88 (56 patches) is clean. Property HOST/layout/AROS compile,
+desktop/queue HOST regressions, PE build, full replay and coherent API31 QEMU
+pass: docs/desktop/properties-evidence.json. Windows verifies actual root
+properties, Unicode aliases, opaque64/zero values, enum/removal and close cleanup.
+WCONPROP global_atoms23 proves no property atom remains after root destruction.
+Runtime command: artifacts/w-gui-properties-pe/runtime-command.json.
+
+Actual GUI: artifacts/w-gui-after-properties-isolated-debug/property-boundary.json.
+It gets __wine_display_device_guid absent0 (real provider, no invented GUID),
+then enters NtQueryInformationAtom service0xbf=191: atom0,class0,buffer4096,
+ReturnLengthNULL. This is an unimplemented NT bridge, not an atom-table absence.
+Pinned dlls/ntdll/unix/sync.c:3335 returns STATUS_INVALID_PARAMETER for atom0,
+not INVALID_HANDLE; valid queries need real count/name/length marshaling.
+Next implement that NT contract, including copied output/optional ReturnLength,
+then follow actual display initialization and application-window creation.
+Do not special-case a success or return made-up atom/display data.
+
+Reproduce: artifacts/w-gui-properties-pe/isolated-debug-command.json. Same
+inspector artifacts/inspect-direct-win32u-root-fallback.py and actual front DLL
+remain unchanged. Initial debug artifact w-gui-after-properties-debug stopped
+T02 in native code while inspecting an early registry open, with no console
+fault match; stopped registers/stack/instructions preserved. Its isolated retry
+reached324 NT calls and the real new boundary. No guest fix was inferred from
+that interruption. Never claim the first capture proved property handling.
+
+Property containers are reusable by ordinary window owners; roots own them
+and release global atom refs during free_root. Names/global atoms are independent
+of user/class atoms; values are Windows scalars, never native pointers. Storage
+is1024 retained slots/window with last-free reuse and full16-byte enum records.
+Updated test-desktop.py and test-queues.py link/hash the new dependency.
+
+John asked for a demo: first visual target remains an actual Windows window
+with its EDIT area/message loop under QEMU. No visible Wine window or delivery
+date has been claimed. Full editor/dialogue/files/clipboard/two instances and
+translated x64 goal remain active. No core/product pin/M1/GPU/Apple changes.
+All sessions terminal; replay worktree and workload/runtime disks removed.
+
 ## Native queues qualified; next real boundary is the Desktop display property
 
 Candidate ca4f4da (55 patches) is clean. Queue HOST/layout/native compilation,

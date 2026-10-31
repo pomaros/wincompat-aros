@@ -560,3 +560,11 @@ thread retirement forgets queues before desktop bindings and thread registry;
 process rundown requires WCONQUEUE live0/active0 and destroys queues before
 roots and their backing. [Evidence](desktop/queue-evidence.json) distinguishes
 empty-queue native checks from HOST producer-bit wake tests and message delivery.
+
+
+The class profile links the window property container and checks its wire layouts.
+Windows verifies opaque64 values, Unicode global-atom names, window isolation,
+zero values and enumeration/removal, leaving properties for native root teardown.
+WCONPROP global_atoms23 requires exact global-atom drain before table destruction.
+[Evidence](desktop/properties-evidence.json) separates property semantics from
+display-driver initialization or presentation; an absent display GUID stays absent.

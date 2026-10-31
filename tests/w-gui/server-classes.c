@@ -274,6 +274,30 @@ static const shared_object_t *root_shared(void *view,SIZE_T size,UINT handle,str
        uniq!=__atomic_load_n((const volatile UINT64 *)&entry->uniq,__ATOMIC_ACQUIRE))fail(275);
     return obj;
 }
+static void property_checks(UINT top,UINT other)
+{
+    WCHAR name[]=L"FixtureÉ",folded[]=L"fixtureé",display[]=L"__wine_display_device_guid";
+    lparam_t value=(lparam_t)0xdeadbeef12345678ULL;
+    SERVER_START_REQ(get_window_property) {req->window=top;req->atom=0;wine_server_add_data(req,display,sizeof(display)-2);
+        if(wine_server_call(req) || reply->data)fail(300);} SERVER_END_REQ;
+    SERVER_START_REQ(set_window_property) {req->window=top;req->atom=0;req->data=value;wine_server_add_data(req,name,sizeof(name)-2);
+        if(wine_server_call(req))fail(301);} SERVER_END_REQ;
+    SERVER_START_REQ(get_window_property) {req->window=top;req->atom=0;wine_server_add_data(req,folded,sizeof(folded)-2);
+        if(wine_server_call(req) || reply->data!=value)fail(302);} SERVER_END_REQ;
+    SERVER_START_REQ(get_window_property) {req->window=other;req->atom=0;wine_server_add_data(req,name,sizeof(name)-2);
+        if(wine_server_call(req) || reply->data)fail(303);} SERVER_END_REQ;
+    SERVER_START_REQ(set_window_property) {req->window=top;req->atom=42;req->data=0;if(wine_server_call(req))fail(304);} SERVER_END_REQ;
+    struct property_data props[2];
+    SERVER_START_REQ(get_window_properties) {req->window=top;wine_server_set_reply(req,props,sizeof(props));
+        if(wine_server_call(req) || reply->total!=2 || wine_server_reply_size(reply)!=sizeof(props))fail(305);} SERVER_END_REQ;
+    if(!props[0].string || props[0].data!=value || props[1].string || props[1].atom!=42 || props[1].data)fail(306);
+    SERVER_START_REQ(remove_window_property) {req->window=top;req->atom=42;if(wine_server_call(req) || reply->data)fail(307);} SERVER_END_REQ;
+    SERVER_START_REQ(remove_window_property) {req->window=top;req->atom=0;wine_server_add_data(req,folded,sizeof(folded)-2);
+        if(wine_server_call(req) || reply->data!=value)fail(308);} SERVER_END_REQ;
+    /* Leave one real named value for destruction to release its global atom. */
+    SERVER_START_REQ(set_window_property) {req->window=top;req->atom=0;req->data=value;wine_server_add_data(req,name,sizeof(name)-2);
+        if(wine_server_call(req))fail(309);} SERVER_END_REQ;
+}
 static void desktop_root_checks(void *view,SIZE_T size)
 {
     struct obj_locator classes[2]={{0}};UINT atoms[2]={0};WCHAR message[]=L"Message";
@@ -288,11 +312,13 @@ static void desktop_root_checks(void *view,SIZE_T size)
     UINT roots[2];get_roots(0,roots);if(roots[0] || roots[1])fail(277);
     get_roots(1,root_main);if(!root_main[0] || !root_main[1] || root_main[0]==root_main[1])fail(278);
     for(unsigned i=0;i<2;++i)root_shared(view,size,root_main[i],classes[i]);
+    property_checks(root_main[0],root_main[1]);
     get_roots(1,roots);if(roots[0]!=root_main[0] || roots[1]!=root_main[1])fail(279);
     desktop_set(desktop_default_handle);get_roots(0,roots);if(roots[0] || roots[1])fail(280);
     get_roots(1,root_default);if(root_default[0]==root_main[0] || root_default[1]==root_main[1])fail(281);
     for(unsigned i=0;i<2;++i)root_shared(view,size,root_default[i],classes[i]);
     WCHAR name[]=L"RootRetirement";HANDLE temp=desktop_create(name,sizeof(name)-2);desktop_set(temp);get_roots(1,roots);
+    property_checks(roots[0],roots[1]);
     const shared_object_t *old[2];for(unsigned i=0;i<2;++i)old[i]=root_shared(view,size,roots[i],classes[i]);
     desktop_set(desktop_main_handle);if(NtClose(temp))fail(282);
     for(unsigned i=0;i<2;++i) {

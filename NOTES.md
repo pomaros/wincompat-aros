@@ -3,6 +3,19 @@
 
 # Journal
 
+## Root properties advance Wine to the NT atom query
+
+Patch0056 owns per-window opaque properties with independent global-atom refs,
+Unicode matching, enumeration and removal. HOST sanitizer/layout/AROS compile,
+desktop/queue regressions,56-patch replay and coherent QEMU pass. Actual Windows
+root HWNDs verify Unicode aliases, opaque64 and zero values, isolation,
+enumeration/removal and named-property cleanup; global atom baseline returns23.
+The real GUI now gets absent display property0 and reaches NtQueryInformationAtom
+0xbf(atom0,class0,size4096,ReturnLengthNULL). Pinned unix/sync.c expects
+INVALID_PARAMETER for this input; do not invent a GUID or atom info. The first
+capture interrupted with T02 before property handling; isolated fresh capture
+reached this boundary, without a speculative guest fix. No visible GUI claimed.
+
 ## Native thread queues advance the real GUI to window properties
 
 Patch0055 owns actual queue/input slots, typed synchronization handles and

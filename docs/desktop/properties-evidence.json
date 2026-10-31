@@ -1,0 +1,71 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Root HWND property semantics and global-atom ownership; no display identity or visible GUI manufactured",
+  "wine_backend_commit": "3d97e88fe66476818bad0499e6f52a624f22cdaa",
+  "patch_count": 56,
+  "host": {
+    "receipt": "artifacts/w-gui-properties-properties-host/result.json",
+    "sha256": "bda8467424c10765ba62fed1a027fdbf05e7e84b758536bdff0b481b1f8e9b3e"
+  },
+  "desktop_regression": {
+    "receipt": "artifacts/w-gui-properties-desktop-host/result.json",
+    "sha256": "cc0d3074dd4a794b13025d38aac62927c2a18796047e12e46aa44339d80eb41b"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-properties-queues-host/result.json",
+    "sha256": "6eb6aa06e751bbe9d0218d1d12bc9edeab5cbd2398a95e5e4f49f08449e49f8b"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-properties-pe/result.json",
+    "sha256": "f970a1c357770d6542a034b5406c57caf454cf8784019f70df389e6309973b25"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-properties-properties-host/replay.json",
+    "sha256": "db9628eb37cdba8755ce1da82d625bbb8e554139ecdc007beb1cd0db81094997"
+  },
+  "replay_tree": "c7f160ddd0625cb3ac4f1fce0ccba9d1dc212281",
+  "runtime": {
+    "receipt": "artifacts/w-gui-properties-runtime/result.json",
+    "sha256": "318b1aeb269621ecd40a05cc021293aa35b81db9e398934386d408846ce48cee"
+  },
+  "debugger": {
+    "receipt": "artifacts/w-gui-after-properties-isolated-debug/property-boundary.json",
+    "sha256": "ba9bf0c441b676240e386c96bcfc09d7c1dd47416f1c890a2a4e1d45d82aed93"
+  },
+  "server_trace": {
+    "receipt": "artifacts/w-gui-after-properties-isolated-debug/server-services.json",
+    "sha256": "082ac7e140124bb1696bdfa6cc3089b2e793c453fabdc7525dc47fa83deccec7"
+  },
+  "nt_trace": {
+    "receipt": "artifacts/w-gui-after-properties-isolated-debug/next-services.json",
+    "sha256": "3ce856c42e6e337505bdb872fea2e393bb6b98f38d94f6e080d56a5104561c6f"
+  },
+  "checks": [
+    "Windows stores opaque64 values on actual root HWNDs and verifies Unicode case aliases via real global atoms",
+    "Windows verifies separate root containers, zero-valued properties, complete property enumeration and removal",
+    "Windows leaves named properties for temporary desktop close and process rundown; native global atom baseline returns exactly23",
+    "HOST enum truncation, named/atom string-flag replacement, integer atom aliases,1024-slot limit, rollback on capacity failure, reuse and exact ref drain pass",
+    "HOST desktop/queue sanitizer/layout/AROS compile regressions pass",
+    "Full56-patch replay matches the actual backend source tree",
+    "Coherent API31 QEMU preserves queue/roots/class/registry65534-byte/TLS73/Win32u/W-CON and clean resource teardown",
+    "Actual GUI reads the absent __wine_display_device_guid property successfully as zero without creating an atom or display GUID"
+  ],
+  "next_boundary": {
+    "service": 191,
+    "name": "NtQueryInformationAtom",
+    "atom": 0,
+    "class": 0,
+    "buffer_bytes": 4096,
+    "return_length_pointer": 0,
+    "status": "PENDING_UNIMPLEMENTED",
+    "source_note": "Pinned ntdll/unix/sync.c:AtomBasicInformation rejects atom0 with STATUS_INVALID_PARAMETER; future bridge must preserve that validation and implement valid queries separately"
+  },
+  "native_marker": "[WCONPROP] global_atoms=23 PASS",
+  "limits": [
+    "Property containers currently attached to actual Desktop/Message roots; ordinary application window owner is not implemented",
+    "Global atom server state exists; NT atom query bridge is not implemented",
+    "No visible window, drawing, text, message delivery, editor, two-instance or x64 acceptance",
+    "First debugger capture interrupted with T02 during early registry calls; isolated fresh capture reached the new NT boundary. No console fault matched; do not infer a repaired guest fault"
+  ],
+  "runtime_images_removed": true
+}
