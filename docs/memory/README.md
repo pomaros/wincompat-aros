@@ -498,6 +498,20 @@ show a payload-accessible writable alias.
 
 [Alias evidence](alias-publication-evidence.json) records the production-walker
 reproduction and the required synchronization/ownership contract. Updating each
-copy explicitly works in the sequential model. Production propagation, partial
-failure policy and SMP executable publication are required before enabling
-dynamic executable regions. No such support is claimed by the diagnostic.
+copy explicitly works in the sequential model. The diagnostic predates the arena propagation candidate below. Full SMP
+executable publication remains required before enabling dynamic executable regions.
+
+The arena propagation candidate updates each retained privileged leaf when the
+native arena protection changes. PageMapLock excludes cloning, remote rendezvous
+arrival precedes coordinator acquisition, and the arena supplies pre-split
+identity leaves. Exact physical identity, UXN and no EL0 access are required;
+no allocation or block splitting occurs during propagation. Writable native JIT
+leaves retain privileged NX policy. A refused update returns failure and cannot
+authorize backing release; retired roots are excluded from iteration because
+their table storage can already be undergoing native release.
+
+[Propagation component evidence](alias-propagation-evidence.json) covers the
+actual bridge/iteration and generic leaf engine. It does not qualify the native
+rendezvous/cache behavior or arbitrary native mappings outside the page arena.
+User-region executable transitions still require their own admission/revocation
+transaction and remain disabled.

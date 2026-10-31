@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-31 — Arena alias propagation candidate
+
+Core 9349556baf3 propagates native arena protection into retained privileged
+roots while peers are quiesced. It validates exact physical ownership, UXN and
+absence of EL0 access, allocates no tables, skips retiring roots and reports
+partial failures without authorizing release. Native writable/JIT sources
+produce privileged NX aliases.
+
+Clean HOST bridge checks pass four exact semantic controls; the generic
+4K/16K mapping suite passes nine controls including user-alias refusals. Three
+AArch64 objects compile. [Evidence](docs/memory/alias-propagation-evidence.json).
+No native execution, no dynamic executable region support, no claim for other
+native mapping regions. Frozen v20/f4bb build 30389 continues unchanged.
+
 ## 2026-10-31 — Coherent dynamic domains, threads and tables PASS
 
 Run 21702 passes on the coherent b508 SDK/image with test-only e586 probe:

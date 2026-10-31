@@ -55,7 +55,7 @@ sizes. Do not change the frozen source or restart its live build. Future runtime
 uses its own probe with all v19 flags plus `--task-list-proof --large-stack-proof`.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **f4bb4241fb6**, API v20 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **9349556baf3**, API v20 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
@@ -89,8 +89,13 @@ this change; a future coherent v20 cohort requires `--large-stack-proof` and
 Executable publication prerequisite: sanitized HOST diagnostic
 `artifacts/w-mem-alias-audit/result.json` confirms that native protection changes
 do not propagate into existing privileged cloned roots. Explicit per-root
-updates preserve EL0 denial and correct the sequential model, but production
-propagation is not implemented. See [alias audit](docs/memory/alias-publication-evidence.json)
+updates preserve EL0 denial and correct the sequential model. Candidate
+9349556baf3 adds arena-only production propagation under map lock/rendezvous/
+coordinator, excluding reaping roots and refusing mismatched or user aliases.
+Clean HOST bridge (4 controls) and mapping engine (9 controls) checks pass;
+three target objects compile. [Evidence](docs/memory/alias-propagation-evidence.json).
+No native run; frozen f4bb build 30389 excludes this change. Arbitrary native
+mappings and user executable aliases are outside this helper. See [alias audit](docs/memory/alias-publication-evidence.json)
 for lock order, lifetime and cache obligations; do not simply enable EXEC bits.
 Next replace fixed code capacity and implement executable publication,
 suspend/resume and wait/wake/cancel. Keep full W-MEM scope.

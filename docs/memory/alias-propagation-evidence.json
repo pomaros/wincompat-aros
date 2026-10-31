@@ -1,0 +1,15 @@
+{
+  "source_commit": "9349556baf3e6fde9de111d79f02cd05fb88abcc",
+  "bridge_result": "HOST_PASS",
+  "bridge_semantic_controls": 4,
+  "bridge_receipt": "artifacts/w-mem-alias-bridge-clean/result.json",
+  "mapping_result": "PASS",
+  "mapping_semantic_controls": 9,
+  "mapping_receipt": "artifacts/w-mem-alias-mapping-clean/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-alias-compile-clean/result.json",
+  "native_execution": "NOT_EXECUTED",
+  "implementation": "Native arena protection propagates into retained privileged roots under PageMapLock, completed remote rendezvous and restricted coordinator. Exact identity and privileged UXN leaves only; no allocation/splitting. REAPING roots are excluded. Propagation refusal returns failure without authorizing backing release.",
+  "limits": "Covers pre-split identity aliases of the page arena, not arbitrary native mappings or user-region aliases. No native/SMP/cache qualification. Does not enable dynamic executable regions, code resizing or user JIT. Frozen f4bb v20 build excludes this candidate.",
+  "prior_gap": "alias-publication-evidence.json"
+}
