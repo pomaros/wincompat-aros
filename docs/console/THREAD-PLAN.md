@@ -96,6 +96,27 @@ to live domain channels, and consume one pending alert per satisfied alert wait.
 The no-user-APC profile must not conflate this flag with APC delivery. Semaphore
 and keyed-event paths are separate capabilities to inspect if reached.
 
+## Thread and process exit ordering
+
+Pinned ntdll/thread.c RtlExitUserThread first queries ThreadAmILastThread
+(class12, ULONG output), then invokes LdrShutdownThread before terminating the
+current thread. The query must use the live process membership, not public handle
+count: closed handles do not terminate running threads and retained exited
+objects are not live threads. Rejecting the query leaves this Wine caller's
+local value undefined. ThreadBasicInformation alone is therefore insufficient.
+
+LdrShutdownThread performs DLL_THREAD_DETACH, TLS/FLS and activation-stack
+cleanup through Wine. Preserve its real execution and its possible loader/heap
+contention; do not replace it with native pthread exit.
+
+Pinned loader.c RtlExitUserProcess first calls NtTerminateProcess(NULL,status),
+then LdrShutdownProcess, then NtTerminateProcess(current-process,status).
+The first phase must retain the caller so DLL process-detach can execute while
+other live threads are terminated. The final phase ends the caller. Record
+process-exit state explicitly and drain native joins, service work and retained
+wait objects before releasing the domain. A successful reply to both calls
+without ending the execution would leave Wine in its termination loop.
+
 ## Completion evidence
 
 HOST tests must cover event state, wait-any/all predicates, retention, stale and

@@ -3,6 +3,14 @@
 
 # Journal
 
+## 2026-10-31 — Actual Wine exit dependencies inspected
+
+Inspection of pinned ntdll/thread.c and loader.c identifies ThreadAmILastThread
+(class12) before worker cleanup, and the two-stage NtTerminateProcess sequence
+around DLL process detach. The thread plan records live-membership semantics
+and native join/service cleanup requirements. These paths remain unimplemented;
+no runtime claim is added. Coherent FAT build session54099 remains active.
+
 ## 2026-10-31 — Thread creation ABI checked against pinned Wine
 
 The existing Windows ARM64 layout gate now checks the two creation attributes,
