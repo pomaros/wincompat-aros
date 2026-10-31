@@ -79,10 +79,10 @@ The display manager's Enum creation denial is corrected by explicit private
 registry grants. [Native mutants](mutant-evidence.json) supply the actual display
 initialization mutex and its acquisition. [Key metadata/enumeration](key-metadata-evidence.json) returns the real key
 state or errors. [Value enumeration](value-enumeration-evidence.json) advances
-Wine into its virtual-adapter metadata. The next observed refusal is
-NtQuerySystemInformation(SystemInterruptInformation), used by uuid_create for
-entropy. Entropy delivery, visible windows, messages and input/rendering require
-separate integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+Wine into its virtual-adapter metadata. [Native entropy](system-entropy-evidence.json)
+satisfies SystemInterruptInformation for uuid_create. The next actual request
+is NtAllocateLocallyUniqueId0x68. Local identifier allocation, visible windows,
+messages and input/rendering require separate integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

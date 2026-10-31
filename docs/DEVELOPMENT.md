@@ -605,3 +605,11 @@ Windows543-byte results and249-byte overflow cross copied reply boundaries;
 HOST additionally verifies replacement/close retention. Keep the existing key
 metadata/value regressions. [Evidence](desktop/value-enumeration-evidence.json)
 records the subsequent display UUID entropy refusal independently of GUI acceptance.
+
+
+The class23 system-information provider calls native getentropy and copies only
+complete successful output. Its required size derives from the same CPU profile
+as SystemBasic/PEB, times the pinned24-byte structure. Keep provider-failure HOST
+checks separate from actual Windows delivery and from entropy-quality claims.
+[Evidence](desktop/system-entropy-evidence.json) records native read boundaries
+and the subsequent LUID request; no presentation acceptance follows from this.

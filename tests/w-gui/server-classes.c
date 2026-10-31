@@ -575,6 +575,20 @@ static void system_basic_checks(void)
     unsigned count=0;for(ULONG_PTR mask=info.ActiveProcessorsAffinityMask;mask;mask>>=1)count+=(unsigned)(mask&1);
     if(!count || count!=info.NumberOfProcessors || count!=NtCurrentTeb()->Peb->NumberOfProcessors)fail(200);
     if(NtQuerySystemInformation(SystemBasicInformation,NULL,64,&required)!=STATUS_ACCESS_VIOLATION)fail(201);
+    unsigned char random1[256],random2[256];unsigned length=count*sizeof(SYSTEM_INTERRUPT_INFORMATION);
+    if(length>sizeof(random1)-2)fail(371);
+    for(unsigned capacity=0;capacity<length;++capacity) {
+        memset(random1,0xa5,sizeof(random1));required=0;
+        if(NtQuerySystemInformation(SystemInterruptInformation,random1,capacity,&required)!=STATUS_INFO_LENGTH_MISMATCH ||
+           required!=length || random1[0]!=0xa5)fail(372);
+    }
+    memset(random1,0xa5,sizeof(random1));memset(random2,0xa5,sizeof(random2));
+    if(NtQuerySystemInformation(SystemInterruptInformation,random1+1,sizeof(random1)-1,&required) || required!=length ||
+       random1[0]!=0xa5 || random1[length+1]!=0xa5)fail(373);
+    if(NtQuerySystemInformation(SystemInterruptInformation,random2,length,NULL) || !memcmp(random1+1,random2,length) || random2[length]!=0xa5)fail(374);
+    required=0xa5a5a5a5;
+    if(NtQuerySystemInformation(SystemInterruptInformation,NULL,length,&required)!=STATUS_ACCESS_VIOLATION || required!=0xa5a5a5a5)fail(375);
+
 }
 static HANDLE shared_mutant,mutant_owned,mutant_attempt,mutant_pause;
 static unsigned mutant_launch_count;

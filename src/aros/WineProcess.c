@@ -515,6 +515,10 @@ static int realtime_snapshot(void *unused,int64_t *seconds,uint32_t *nanoseconds
     if(clock_gettime(CLOCK_REALTIME,&ts) || ts.tv_nsec<0 || ts.tv_nsec>=1000000000)return 0;
     *seconds=(int64_t)ts.tv_sec;*nanoseconds=(uint32_t)ts.tv_nsec;return 1;
 }
+static int system_entropy(void *unused,void *buffer,size_t length)
+{
+    (void)unused;return length<=256 && !getentropy(buffer,length);
+}
 static int registry_timestamp(void *unused,uint64_t *ticks)
 {
     (void)unused;const struct wine_aros_realtime_ops ops={NULL,realtime_snapshot};
@@ -684,6 +688,7 @@ int main(void)
     bug("[WCONPROCESS] current native uid=%lu Wine user key=%s\n",(unsigned long)token.native_uid,WINE_AROS_USER_KEY);
     struct utsname host;CHECK(!uname(&host));
     CHECK(wine_aros_system_init(&system_info,WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release));
+    CHECK(wine_aros_system_random(&system_info,NULL,system_entropy));
     bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
     CHECK(wine_aros_threads_init(&threads,&handles,1));
     CHECK(wine_aros_exit_init(&process_exit,&threads));

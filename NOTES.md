@@ -3,6 +3,18 @@
 
 # Journal
 
+## Native display UUID entropy qualified; next request is a LUID
+
+Patch0061 implements Wine SystemInterruptInformation entropy using the existing
+native AROS getentropy/entropy.resource provider. HOST injected-provider tests,
+pinned24-byte layout/AROS compilation,61-patch replay and genuine Windows QEMU
+pass. Windows checks short sizes, unaligned output, untouched tails, optional
+length and distinct reads. Provider failure never publishes partial bytes.
+W-CON and all previous GUI prerequisites drain. Actual GUI receives SUCCESS for
+class23 in uuid_create and proceeds to NtAllocateLocallyUniqueId0x68; no LUID
+status has returned. No core/product/M1/GPU/Apple changes or cryptographic-quality
+claim. No visible window or full editor/x64 qualification.
+
 ## Registry value enumeration qualified; GUI reaches UUID entropy
 
 Patch0060 implements genuine NtEnumerateValueKey Basic/Full/Partial over owned

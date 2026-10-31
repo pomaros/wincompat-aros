@@ -1,0 +1,40 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Wine SystemInterruptInformation entropy from native AROS getentropy; no crypto-quality or visible-window acceptance",
+  "wine_backend_commit": "ee5678480429fc493cea173b8c2b2b1ac9d125a2",
+  "patch_count": 61,
+  "host": {
+    "receipt": "artifacts/w-gui-system-entropy-host/result.json",
+    "sha256": "7773142f21803040660919d545cdde6cdd12101025180c6bf0c35d94b9a1c7e1"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-system-entropy-pe/result.json",
+    "sha256": "8fb5dce2ae9158be189f0b877981abc781bea4e48f57f36e03cfaf33d4e37f31"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-system-entropy-host/replay.json",
+    "sha256": "6f4eb208eb4a6b8a7115d7cea4afba3c63f4d553bac17fec3655fb34558756db"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-system-entropy-runtime/result.json",
+    "sha256": "2a2d0010f37eba3e8767d3d8e46fb9b86cda524007b0729af4042839c083784b"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-system-entropy-debug/system-entropy-boundary.json",
+    "sha256": "c11bfe98fe91e7b5971ecbd49ff822c658eb48ef9c3b7a4e543ad124bd51bbc5"
+  },
+  "replay_tree": "a3a580d3cf2ccadfb3747daa70e34b3577894db9",
+  "checks": [
+    "HOST injected provider verifies effective-CPU count times24 bytes, every short capacity, fresh calls, pointer/alias refusals and no partial output on provider failure",
+    "Pinned Windows layout confirms SystemInterruptInformation23 and sizeof(SYSTEM_INTERRUPT_INFORMATION)24; AROS object compilation and61-patch replay pass",
+    "Native Windows calls actual NtQuerySystemInformation, verifies short lengths, unaligned delivery, unchanged tails, optional ReturnLength and two distinct native provider reads",
+    "Full W-CON and all previous GUI prerequisites pass under coherent AROS/QEMU with zero residual resources",
+    "Independent debugger observes actual display UUID entropy call returning SUCCESS and subsequent NtAllocateLocallyUniqueId0x68 before execution"
+  ],
+  "limits": [
+    "Native entropy quality belongs to entropy.resource; distinct output checks are not cryptographic assessment",
+    "One effective Windows CPU in accepted profile; packet capacity limits this class to at most9 effective CPUs",
+    "Missing/failed providers are refused; no fallback Wine PRNG or fixed UUID",
+    "No visible window, interactive editor, two-instance or translated x64 acceptance"
+  ]
+}

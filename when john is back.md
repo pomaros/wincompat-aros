@@ -3,6 +3,35 @@
 
 # When John is back
 
+## Display UUID entropy accepted; next implement local unique identifiers
+
+Candidateee56784 clean,61 patches. HOST/layout/AROS compilation,61-patch replay,
+PE and genuine Windows coherent QEMU pass: docs/desktop/system-entropy-evidence.json.
+SystemInterruptInformation23 uses the real shared getentropy/entropy.resource,
+with CPU count from basic/PEB *24 bytes. Native Windows checks short/unaligned/
+optional-length/tail behavior and distinct reads. HOST injects failure and proves
+no partial result leaks. One effective Windows CPU; packet supports at most9.
+No Wine PRNG, fake GUID, kernel or product pin change. W-CON/prior GUI gates drain.
+
+Actual GUI entropy returns0, then requests NtAllocateLocallyUniqueId0x68:
+artifacts/w-gui-after-system-entropy-debug/system-entropy-boundary.json.
+args0=9126912740 (guest LUID output), stopped before implementation returns.
+Pinned ntdll/unix/security.c1095 checks null then server allocate_locally_unique_id;
+server/token.c397 advances its shared previous LUID. Need an allocator with
+explicit shared scope for concurrent processes, overflow refusal and no ABA.
+Do not silently substitute a constant or random collision-prone identifier.
+
+Frozen core rom/utility/getuniqueid.c exists, but returns ULONG32 and advances
+ub_LastID under Disable/Enable. Inspect wrap and SMP serialization before using
+it as a64-bit/global uniqueness guarantee. A compatibility-owned native shared
+allocator/library is another route; generic OS fixes belong only in aros-core.
+No decision taken yet, no user approval required for routine authorized design.
+
+Commands: artifacts/w-gui-system-entropy-pe/runtime-command.json and debug-command.json.
+All sessions terminal (Native34318,GUI38349,replay93908,HOST51439). Accepted
+core/API31/SDK/image/frontend DLL preserved. Full visible editor, concurrent
+instances and x64 goal remain open.
+
 ## Value enumeration accepted; next bind native entropy for display UUIDs
 
 Candidatee935605 clean,60 patches. HOST sanitizers/layout/AROS compile,60-patch
