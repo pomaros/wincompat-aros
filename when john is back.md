@@ -22,6 +22,9 @@ Evidence: docs/console/continue-evidence.json. Runtime disk removed under
 profile lock and no-consumer check; capture and input identities retained.
 
 Canonical aros-core task branch work/w-con-context commits API30 at a45bc86104d.
+Test-only follow-up11fb65d52c7 adds explicit native refusal/restricted admission
+for RESTORE_CONTEXT to the outer-trap HOST fixture; it passes and only that
+HOST test differs from a45bc86104d. Production inputs match the frozen source.
 Editable worktree ../Build/w-con-context-work; frozen source
 ../Build/w-con-context-source. Main/public origin not changed by this candidate.
 Generic SVC0xa550 copies an800-byte ARM64 register record from admitted owned
@@ -59,6 +62,17 @@ for FULL. This debugger workload is exploratory, not console acceptance.
 Then run the unmodified loader to the real console entry and inspect next NT.
 Preserve API29 references. No generic/QEMU or Wine context runtime pass yet.
 No product locks changed; no question for John. Goal remains active.
+
+## Proposed iteration improvement (not applied)
+
+The coherent context candidate builds the complete desktop distribution,
+including network and GUI components unrelated to this kernel operation.
+A maintained headless QEMU qualification profile (same frozen core/SDK, DOS,
+Shell, pthread, storage, timer and SMP) could shorten kernel/Wine iteration.
+Keep full desktop integration as a separate batch gate. This would need a
+packaging change and explicit equivalent runtime checks, not component copying
+or reusing mismatched binaries. No packaging policy or product pin was changed
+for this candidate; finish its existing full-distribution qualification first.
 
 ## Previous: actual NLS data consumed by Wine locale_init
 

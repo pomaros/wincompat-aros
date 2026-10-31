@@ -103,6 +103,23 @@
           "developer/debug/test/kernel/restricted_admission_host/run.py": "e2b55d56f4b93da70cbce939a693de1d3e0740578d7485132e0c17617f7f3188",
           "arch/aarch64-apple/include/aros/apple/restricted.h": "ecfda10bb6cb281d9705cb9a45fea4a2c6ee7460581e8eb6ef92a82121c7c1c7"
         }
+      },
+      "w-con-restore-admission-extended-host": {
+        "result": "HOST_PASS",
+        "receipt": "artifacts/w-con-restore-admission-extended-host/result.json",
+        "sha256": "9755ec1aa6ba3ab7a27e6ca61928caab73aafcec5f739fd866de6da8a10eb07d",
+        "scope": "Actual outer trap: restore admitted for restricted callers, refused for native callers",
+        "source_commit": "11fb65d52c7f291bb8a39fc94f325bf758f8211a",
+        "production_matches_frozen": true,
+        "changes_from_frozen": [
+          "developer/debug/test/kernel/restricted_admission_host/test.c"
+        ],
+        "inputs": {
+          "arch/aarch64-apple/kernel/restricted.c": "2bd273cac05acce937422228be825e0af4ae2c3121f906e45f7f812eb199a04e",
+          "developer/debug/test/kernel/restricted_admission_host/test.c": "58ce1869a1d1815c69aaa0ec6668e9ea55b56625a9b13f1fba26a833eeccc379",
+          "developer/debug/test/kernel/restricted_admission_host/run.py": "e2b55d56f4b93da70cbce939a693de1d3e0740578d7485132e0c17617f7f3188",
+          "arch/aarch64-apple/include/aros/apple/restricted.h": "ecfda10bb6cb281d9705cb9a45fea4a2c6ee7460581e8eb6ef92a82121c7c1c7"
+        }
       }
     },
     "next": "Coherent build and full W-MEM regression including restore-context probe"
