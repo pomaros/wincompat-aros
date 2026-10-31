@@ -90,3 +90,11 @@ controller originally held it for debugger inspection. Patch0031 and integration
 [Native evidence](realtime-evidence.json) verifies actual Wine return status and
 Windows epoch output. Keep system wall time distinct from the counter epoch
 used for waits; this change does not implement arbitrary system-information classes.
+
+## Actual GUI entry
+
+The [user32 initialization capture](user-init-evidence.json) verifies real
+control forwarding tables and the PEB callback table at syscall0x147a.
+[Win32u port requirements](WIN32U-PORT.md) describe the complete initialization
+side effects and the guest/native implementation boundary to prototype. The
+host code is not made portable by merely compiling its PE syscall wrappers.

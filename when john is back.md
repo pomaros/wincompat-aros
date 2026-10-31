@@ -141,3 +141,23 @@ Box64 is cloned for comparison, pinned at e86a766cbe1e147fd90ff8248e2bf9beb007ff
 in sources.lock.json with upstream push disabled. Inspect wine/box64ec's actual
 PE/interpreter target: top-level “no emulation yet” labels lag implementation.
 FEX remains another candidate; no translator selection/build/runtime is claimed.
+
+### Win32u implementation boundary
+
+Post-realtime GUI execution reaches0x147a NtUserInitializeClientPfnArrays.
+Native table evidence is docs/desktop/user-init-evidence.json. The failed first
+inspector expected raw user32 addresses; actual ntdll forwarding functions are
+verified in the corrected capture. PEB callback pointers reside in user32.
+The new tests/w-gui/user-layout.c gate is part of build-wgui-probe.py and leaves
+the Windows PE unchanged. Read docs/desktop/WIN32U-PORT.md before implementation:
+this call also initializes session/GDI/window-station/desktop state. Do not add
+a successful no-op registry merely to advance the loader.
+
+Prototype reuse of the actual Wine GUI implementation inside the isolated
+address space with native window/event/surface services. Source-only compile
+experiments are retained in artifacts/w-gui-win32u-compile-audit; their pthread
+header is declarations only and must not be treated as a real adapter. Current
+flags expose Unix/CRT guards and an ARM64 setjmp/keyboard macro collision.
+No GUI or x64 qualification is implied. No question blocks implementation.
+All sessions90837,52675,59512 are terminal and their temporary disks removed.
+The latest quota check reported25 percent remaining; no quota pause requested.

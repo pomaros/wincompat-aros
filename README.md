@@ -36,6 +36,7 @@ same rule. This keeps each change in one authoritative home.
 
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
+- [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
 - [Wine realtime call evidence](docs/desktop/realtime-evidence.json): actual NT time query through the native clock.
 - [GUI CRT ASCII dependency diagnosis](docs/desktop/ascii-evidence.json).
 - [GUI/translator source boundaries](docs/desktop/BOUNDARIES.md) and [GUI PE build evidence](docs/desktop/build-evidence.json).

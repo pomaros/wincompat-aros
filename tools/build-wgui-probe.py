@@ -25,6 +25,9 @@ def main():
     code = ROOT/'tests/w-gui/window.c'
     definitions = [ROOT/'tests/w-gui'/name for name in ['kernel32.def','user32.def']]
     commands = [
+        [str(clang),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror',
+         '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-I'+str(source/'dlls/win32u'),
+         '-MD','-MF',str(out/'user-layout.d'),str(ROOT/'tests/w-gui/user-layout.c')],
         [str(clang),'--target=aarch64-w64-windows-gnu','-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'window.d'),
          '-c',str(code),'-o',str(out/'window.obj')],
@@ -46,9 +49,11 @@ def main():
         required = [name for exports in definitions for name in exports.read_text().split('EXPORTS\n')[1].split()]
         for name in required:
             if 'Symbol: '+name+' (' not in report: raise RuntimeError('missing import '+name)
-        inputs = [code,*definitions,Path(__file__),clang,dlltool,readobj,args.linker]
+        inputs = [code,ROOT/'tests/w-gui/user-layout.c',*definitions,Path(__file__),clang,dlltool,readobj,args.linker]
         dependencies = (out/'window.d').read_text().replace('\\\n','').split(': ',1)[1].split()
         inputs += [Path(x) for x in dependencies]
+        layout_dependencies = (out/'user-layout.d').read_text().replace('\\\n','').split(': ',1)[1].split()
+        inputs += [Path(x) for x in layout_dependencies]
         result['inputs'] = {str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
         result['binary_sha256'] = hashlib.sha256((out/'window.exe').read_bytes()).hexdigest()
         result['imports'] = required

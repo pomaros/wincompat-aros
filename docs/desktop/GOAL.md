@@ -30,6 +30,9 @@ alone cannot complete this goal. Status belongs in the [roadmap](../ROADMAP.md).
 
 See the [source-boundary audit](BOUNDARIES.md) and [PE build evidence](build-evidence.json).
 
+The [Win32u port boundary](WIN32U-PORT.md) follows actual GUI initialization
+evidence and identifies the next implementation batch.
+
 ## Implementation order
 
 1. Audit the pinned Wine win32u/user32/GDI split, driver boundary, server calls

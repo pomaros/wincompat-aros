@@ -3,6 +3,23 @@
 
 # Journal
 
+## Real user32 initialization reached
+
+The post-realtime GUI run reaches NtUserInitializeClientPfnArrays0x147a. Its
+full implementation initializes session/GDI/system parameters/window station
+and desktop state, not just a procedure array. The independent debugger captures
+ANSI/Unicode/worker tables and the PEB callbacks. A first inspector assertion
+incorrectly expected raw user32 control addresses; ntdll/rtl.c returns forwarding
+functions. The corrected capture matches actual ntdll Button/Edit symbols.
+[Evidence](docs/desktop/user-init-evidence.json) preserves this distinction.
+
+The GUI build now checks the pinned table/TEB/PEB/syscall ABI. The resulting
+Windows PE remains byte-identical. Source-only syntax experiments expose the
+Win32u Unix/CRT boundary; a declaration-only pthread model is not a runtime adapter.
+[Port requirements](docs/desktop/WIN32U-PORT.md) define the next prototype and
+retain the full goal. All three diagnostic runs are terminal, disks cleaned
+under locks with no consumers. Core, Wine backend and W-CON baseline unchanged.
+
 ## GUI realtime service and preserved console baseline
 
 The next real GUI initialization stop was NtQuerySystemTime0x5a. Wine patch0031

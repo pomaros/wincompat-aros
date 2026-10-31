@@ -1,0 +1,111 @@
+{
+  "result": "ACTUAL_USER32_INIT_TABLES_VERIFIED_NOT_GUI_ACCEPTANCE",
+  "syscall": "NtUserInitializeClientPfnArrays",
+  "id": "0x147a",
+  "source": "Wine11.0 win32u/class.c; ntdll/rtl.c; user32/winproc.c",
+  "findings": [
+    "The runtime reaches genuine user32 initialization after CRT ASCII and realtime support.",
+    "The host implementation registers procedure tables then initializes startup info, shared session, GDI, system parameters, window station and desktop class.",
+    "RtlRetrieveNtUserPfn returns ntdll wrappers which forward through user_procs; it does not return raw user32 control function pointers.",
+    "The first targeted inspector incorrectly expected raw user32 pointers and failed its assertion; this is an inspector error, not evidence of broken guest relocation."
+  ],
+  "receipts": {
+    "artifacts/w-gui-post-realtime-debug/result.json": "df23343bb20ac6e9dd3e3e4e7979eeea3a84bd1f6771a18a50bb5d2f370601e7",
+    "artifacts/w-gui-post-realtime-debug/runtime/serial.log": "532f1b91f7cf9527eb72a4b829028aee141e0fb2d9cb0a195959589245c5483a",
+    "artifacts/w-gui-user32-init-debug/result.json": "548988030dd05fefa0c21b7568264d18e01fefb6802dd2514bc54905257c0aa6",
+    "artifacts/w-gui-user32-init-debug/runtime/serial.log": "3794e91e617f768c359183679a65f983271f2b8bf4c839ee31d3279a2f6df475",
+    "artifacts/w-gui-user32-values-debug/result.json": "e21ebfc45838cfbe7ab1658a0d9e68b38c98a0d5f0587f3c2a60d1d2ec63c299",
+    "artifacts/w-gui-user32-values-debug/user32-init-capture.json": "5fe405f82dfec65cf3c5642b36a3ab6021d7d651e3fbd213a8c78953833b102c",
+    "artifacts/w-gui-window-with-layout/result.json": "16bca9f791549fdc1207dda54f3678bf6267ac3b7290c66916d36c4eb8b2c77e",
+    "artifacts/w-gui-win32u-compile-audit/declarations-result.json": "2d5515be5c9087dcc26db642b3b4a74ae1f6e7cab896924746d5c8995afc42b5",
+    "artifacts/w-gui-win32u-compile-audit/unix-declarations-result.json": "5618031b4a95747a891c6ac06aa95a896c932d0ef6ca063281d5f81ea44173e0"
+  },
+  "capture": {
+    "entry": "T05thread:p01.01;",
+    "args": [
+      8590512016,
+      8590512152,
+      8590512288,
+      9670754304
+    ],
+    "ansi": [
+      8590300732,
+      8590300756,
+      8590300780,
+      8590300804,
+      8590300828,
+      8590300852,
+      0,
+      8590300876,
+      8590300900,
+      8590300924,
+      8590300948,
+      8590300972,
+      8590300996,
+      8590301020,
+      8590301044,
+      8590301068,
+      8590301092
+    ],
+    "unicode": [
+      8590300744,
+      8590300768,
+      8590300792,
+      8590300816,
+      8590300840,
+      8590300864,
+      0,
+      8590300888,
+      8590300912,
+      8590300936,
+      8590300960,
+      8590300984,
+      8590301008,
+      8590301032,
+      8590301056,
+      8590301080,
+      8590301104
+    ],
+    "workers": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "expected_symbols": {
+      "button_a": 9671194488,
+      "button_w": 9671194584,
+      "edit_a": 9671194048,
+      "edit_w": 9671194632
+    },
+    "button_and_edit_match_symbols": false,
+    "teb": 8606711808,
+    "peb": 8606777344,
+    "kernel_callback_table": 9671673024,
+    "callback_prefix": [
+      9671170620,
+      9671143052,
+      9671193104,
+      9671044456
+    ],
+    "result": "ACTUAL_USER32_CONTROL_PROCEDURES_AND_CALLBACK_TABLE"
+  },
+  "verified_symbol_targets": {
+    "ansi_button": "ntdll.NtdllButtonWndProc_A",
+    "unicode_button": "ntdll.NtdllButtonWndProc_W",
+    "ansi_edit": "ntdll.NtdllEditWndProc_A",
+    "unicode_edit": "ntdll.NtdllEditWndProc_W"
+  },
+  "runtime_result": "FAIL",
+  "debugger_exit": 0,
+  "layout_check": "tests/w-gui/user-layout.c integrated into tools/build-wgui-probe.py",
+  "diagnostic_pe_unchanged_after_layout_gate": true,
+  "raw_user32_address_hypothesis_rejected": true
+}
