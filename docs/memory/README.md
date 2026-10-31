@@ -602,8 +602,9 @@ identities. A stale handler causes ordinary terminal fault handling; stale callb
 entry/return terminates with status -4. A stale fault-resume request is denied
 without restoring the frame. Active handler unregister remains refused.
 [Transition evidence](continuation-identity-evidence.json) tests extracted actual
-SVC cases with modeled page/service providers. A compiled six-case guest workload covers dynamic fault/handler repair, valid
+SVC cases with modeled page/service providers. A compiled ten-case guest workload covers dynamic fault/handler repair, valid
 callbacks and re-publication of fault PC, handler, callback entry and saved return.
-Each client must execute on both CPUs and all backing must drain. Runtime
+Four variants replace pages or release/recreate reservations at the same
+addresses. Each client must execute on both CPUs and all backing must drain. Runtime
 qualification requires its matching v23 SDK; the frozen v22 publication SDK
 excludes this integration.

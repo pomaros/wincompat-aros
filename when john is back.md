@@ -75,12 +75,13 @@ and the adapter suite pass; kernel/service target objects compile.
 [Evidence](docs/memory/execute-identity-evidence.json). Initial mutant survival
 exposed a missing RO/NX test, corrected before the passing run. API v23 candidate bdd3097abdb captures/revalidates code identities for fault
 PCs, registered handlers, pending callback entry and saved callback return.
-Guest candidate **0d1b76f5d5b** compiles six dynamic-continuation cases: valid
+Guest candidate **1730b925201** compiles ten dynamic-continuation cases: valid
 fault/handler repair and callback, stale fault PC, registered handler, callback
 entry and saved return after controller re-publication. All require both CPUs
 and drained backing. Add `--continuation-proof` to v22 flags for a future v23
-coherent SDK. Do not run this probe against v22. Page replacement/re-reservation
-and revocation variants beyond re-publication remain additional guest work. The HOST fixture extracts
+coherent SDK. Do not run this probe against v22. Four added variants decommit/recommit code pages or release/recreate their
+reservations at the same VA. Compilation passes in
+`artifacts/w-mem-continuation-replacement-compile`; guest execution is pending. The HOST fixture extracts
 actual SVC cases and helpers; eight intended semantic controls pass in the
 initial run. Clean stricter-assertion replay **43869** is terminal HOST_PASS in
 `artifacts/w-mem-continuation-transitions-clean`. Kernel/probe/payload compile
@@ -88,7 +89,7 @@ in `artifacts/w-mem-continuation-compile`. [Evidence](docs/memory/continuation-i
 95918 excludes this later component and must not be retargeted.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **0d1b76f5d5b**, API v23 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **1730b925201**, API v23 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.

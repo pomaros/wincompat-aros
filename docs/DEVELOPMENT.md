@@ -185,10 +185,10 @@ to published code; all backing must drain. This phase covers private pages;
 shared executable views and dynamic fault/callback continuations have separate
 acceptance requirements. Use the matching coherent SDK, never the v20 image.
 
-For API v23 add `--continuation-proof` to the complete v22 SMP workload. Six
+For API v23 add `--continuation-proof` to the complete v22 SMP workload. Ten
 cases execute generated faulting code, a dynamic fault handler and a dynamic
 callback, then reject re-published fault code, handler, callback entry and saved
 callback return. Each client must run on both CPUs and every domain must drain.
-Use the v23 SDK: the frozen v22 candidate cannot run this probe. This flag does
-not by itself qualify page replacement, shared executable views or uncommitted
-page repair.
+Use the v23 SDK: the frozen v22 candidate cannot run this probe. Four additional cases decommit/recommit code pages or release/re-reserve
+them at the same address. This flag does not qualify shared executable views
+or uncommitted-page repair.

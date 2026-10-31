@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-31 — Continuation replacement cases compile
+
+Core 1730b925201 expands the guest continuation suite to ten cases. Separate
+page reservations allow controller decommit/recommit and release/re-reserve
+while the fault handler or callback runs from a different retained code page.
+The saved fault PC, registered handler, pending callback entry and saved return
+must fail identity validation before entering replaced code. All target objects
+compile; no guest run is claimed. The driver marker and evidence match the ten
+cases. [Evidence](docs/memory/continuation-identity-evidence.json).
+
+Publication SDK build 95918 remains live in distribution; gmake was verified
+running. The frozen source and qualified product pins remain unchanged.
+
+
 ## 2026-10-31 — Dynamic continuation guest workload compiles
 
 Core 0d1b76f5d5b adds six real guest scenarios for API v23: generated faulting

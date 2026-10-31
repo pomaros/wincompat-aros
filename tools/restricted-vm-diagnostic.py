@@ -253,7 +253,7 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
-            *(['--expect',r'\[ISOVM\] dynamic-continuations cases=6 repaired=1 callbacks=1 stale_fault=1 stale_handler=1 stale_entry=1 stale_return=1 retained_pages=0 PASS'] if a.continuation_proof else []),
+            *(['--expect',r'\[ISOVM\] dynamic-continuations cases=10 repaired=1 callbacks=1 stale_fault=2 stale_handler=2 stale_entry=2 stale_return=2 retained_pages=0 PASS'] if a.continuation_proof else []),
             *(['--expect',r'\[ISOVM\] dynamic-code domains=2 publications=4 rewrites=2 cpus=3 write_refused=2 scalar_refused=2 retained_pages=0 PASS'] if a.dynamic_code_proof else []),
             *(['--expect',r'\[ISOVM\] large-code pages=3 domains=2 repaired=2 write_refused=1 retained_pages=0 PASS'] if a.large_code_proof else []),
             *(['--expect',r'\[ISOVM\] large-stacks stack_pages=17 fault_pages=3 repaired=1 guards=4 drained=5 PASS'] if a.large_stack_proof else []),
