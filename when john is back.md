@@ -12,7 +12,36 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: process parameter preparation (HOST only)
+## Latest: actual loader reaches current-directory open
+
+Source b7bf3ca integrates WineProcess.c/process-payload.S and --wine-process.
+The actual LdrInitializeThunk executes under coherent API29 QEMU with the real
+console image at0x204000000, tracked initial parameters at0x220000000 and
+run_domain_stacks(256KiB). It performs three allocation NT calls and one release,
+then reaches NtOpenFile for current directory. Independent GDB breakpoint at
+0x200064d40 captures OBJECT_ATTRIBUTES, Unicode name `\??\C:\`, access0x100020,
+share3 and options0x21. Evidence: docs/console/process-entry-evidence.json.
+No console entry, complete loader, file backend or Windows thread execution.
+
+Sessions23339 (first build error),78500 (external-stack refusal),95058 (entry
+capture),20368 (firmware timeout),35133 (corrected stack reaches NtOpenFile),35176
+(open-file debugger capture) are terminal. All run disks removed; debugger-only
+disk cleanup checked lsof and exclusive profile locks. SDK/image/core unchanged.
+The stack failure was inspected before correction: custom high SP was outside
+native thread bounds. Use the existing managed stack API, not a parallel stack
+mapping or weakened kernel validation. One corrected-stack run stalled before
+AROS, PC0x7fdf74ac; identical binaries reached Wine on retry.
+
+Next implement actual NT directory/file services, beginning with NtOpenFile for
+`\??\C:\`. Protocol1 currently transports only numeric pointers; extend the
+Wine dispatcher/backend with bounded copies of OBJECT_ATTRIBUTES/UNICODE_STRING
+and output handle/IO_STATUS_BLOCK. Never dereference guest pointers in native
+root. Use existing AROS DOS/POSIX provider for real backing and explicit handle
+ownership. RtlSetCurrentDirectory_U next queries volume-device info and may close
+handles. Preserve true failures and advance the Wine loader from observed calls.
+No user question is needed. Full W-CON remains the goal.
+
+## Process parameter preparation (HOST component)
 
 Wine work/w-con is clean at ddafcb6427be56833fc1ab89e9e721ff7f6fa583.
 Patch0005 provides process.[ch]: size and build functions serialize normalized
@@ -21,19 +50,10 @@ caller-provided real handles. HOST sanitizers, actual Wine layout assertions
 and API29 SDK AROS object compilation pass: artifacts/w-con-process-params/result.json.
 Five-patch replay matches tree 7b204ffc2fbda2ee2746471dadd1f368e5cc3736;
 replay cb33fc233c616020e22bea0f1d57292d14961769, temporary worktree removed.
-This helper is not wired into WineBootstrap yet. No new QEMU run was needed
-for an unlinked helper; the latest guest reference remains the query run below.
+The helper is wired into the separate WineProcess bootstrap described above.
+The latest successful component acceptance remains the query run below.
 No live process/session remains from this batch.
 
-Next: add a real process bootstrap mode, using the actual console.exe and ntdll
-images rather than the query workload's export-call sequence. Allocate initial
-parameters via wine_aros_vm_allocate (not raw reserve), then build using its
-returned base and transfer via the copied service boundary. Wine env.c frees
-this allocation during loader init. Set PEB.ImageBaseAddress to the console
-image and PEB.ProcessParameters to those parameters, initialize TEB/context and
-shared user data, then enter real LdrInitializeThunk under the debugger. NT
-services absent from this traversal must fail honestly and be implemented from
-observed calls; do not replace loader_init with synthetic success.
 See ../wine-aros/docs/AROS-PROCESS.md and process-evidence.json for contract.
 
 ## Qualified reference: actual NT memory queries

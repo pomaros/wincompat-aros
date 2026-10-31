@@ -6,7 +6,10 @@
 Status: implementation in progress. The acceptance PE compiles and its machine,
 subsystem and thirteen kernel32 imports are verified. A relocated Wine ntdll
 PE routine and its NtYieldExecution thunk run under coherent AROS/QEMU; the
-console EXE has not run.
+console EXE has not run. The [process-entry exploration](process-entry-evidence.json)
+enters actual LdrInitializeThunk with the console image, tracked process
+parameters and a native registered stack, reaching the first NtOpenFile.
+This is not loader completion or console acceptance.
 [Bootstrap evidence](bootstrap-evidence.json) records the build-only receipts.
 Wine11.0 is pinned at db11d0fe6a169c457e23d007e20404643d067aa8. Host tools build
 successfully; these are macOS tools, not an AROS Wine runtime. The genuine
@@ -209,3 +212,26 @@ base, MEM_PRIVATE type and writable protection. Results are copied into a guest
 stack buffer; the optional result length is exercised both present and null.
 The same run retains heap creation/free, seven NT memory calls and complete
 teardown. It does not initialize Wine's full loader or run the console PE.
+
+## Process-loader exploration
+
+`--wine-process artifacts/w-con-pe-relocatable/console.exe` selects a separate
+bootstrap using WineProcess.c and process-payload.S. Supply the coherent API29
+cohort, ntdll, dispatcher, virtual backend and `--wine-heap` for pinned structure
+checks. This mode excludes `--wine-query`; it does not execute the heap diagnostic
+sequence. Wine owns heap creation through its actual LdrInitializeThunk.
+
+The controller streams ntdll, the relocated console PE and initial parameters
+through copied256-byte service replies. It publishes both images, registers
+memory-query metadata, and starts Wine with a TEB/PEB and ARM64 CONTEXT matching
+the pinned headers. Parameters are owned by the NT VM ledger so Wine can release
+the initial block. The initial thread uses run_domain_stacks with256KiB;
+arbitrary replacement SP values are outside the native registered stack contract.
+
+Only implemented allocation/free/query services are dispatched. An unsupported
+NT call is held for debugger inspection, within the external supervisor deadline.
+The expected acceptance marker is intentionally unavailable: exploratory startup
+must not receive PASS_COHERENT_AROS from an intermediate loader call. Debugger
+captures and failed harness receipts establish observations, not full acceptance.
+Native handles, Windows stdout, shared user data/time, file/section services,
+NtContinue, thread synchronization and complete loader startup need integration.

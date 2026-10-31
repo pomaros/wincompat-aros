@@ -1,0 +1,104 @@
+{
+  "status": "EXPLORATORY_LOADER_ENTRY_NOT_CONSOLE_ACCEPTANCE",
+  "source_commit": "b7bf3ca164cb9064313d1ceff5bd17c9ff660f1b",
+  "wine_source": "ddafcb6427be56833fc1ab89e9e721ff7f6fa583",
+  "core_source": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+  "sdk": "Build/wincompat-con-low-map-fix-candidate",
+  "resources": "artifacts/w-con-low-map-fix-distribution/Resources",
+  "runs": {
+    "w-con-process-entry-run": {
+      "result": "FAIL",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "receipt_sha256": "8c0cd46c064219e6c991f1b077d1f77a1e8b30653a1715aacad2fea96c713138",
+      "binary_sha256": [
+        "fea4ce67653793abd76d691422984a99cca26e97497f4b1674dd8a37dbfd57af",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "disk_removed": true
+    },
+    "w-con-process-entry-debug": {
+      "result": "FAIL",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "receipt_sha256": "db45bfbe80ce15a36ff199483a87b9e535220d655efdb26dd1da3207deb5a8e6",
+      "binary_sha256": [
+        "fea4ce67653793abd76d691422984a99cca26e97497f4b1674dd8a37dbfd57af",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "disk_removed": true,
+      "debugger_exit": 0
+    },
+    "w-con-process-native-stack": {
+      "result": "FAIL",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "receipt_sha256": "8b288a0c96331566d740e84f041d32653cd69e0d2f3e245043c73029fde78408",
+      "binary_sha256": [
+        "d6a1663af7b080e629a9f53609e037cbf6f0953e9e078164b7cefc9a130be33e",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "disk_removed": true
+    },
+    "w-con-process-native-stack-retry": {
+      "result": "FAIL",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "receipt_sha256": "c8ef656ca84f4e0ff5ee232439fa13825ff1f476c66aa07c1f09ff0fe6dc5216",
+      "binary_sha256": [
+        "d6a1663af7b080e629a9f53609e037cbf6f0953e9e078164b7cefc9a130be33e",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "disk_removed": true,
+      "current_inputs_match": true
+    },
+    "w-con-process-open-debug": {
+      "result": "FAIL",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "receipt_sha256": "966c55e65456c969eada61a8efe7ca3d90f77ff0107e88b2b725c1edf6a24b45",
+      "binary_sha256": [
+        "d6a1663af7b080e629a9f53609e037cbf6f0953e9e078164b7cefc9a130be33e",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "disk_removed": true,
+      "current_inputs_match": true,
+      "debugger_exit": 0
+    }
+  },
+  "observations": [
+    "Real console PE mapped at 0x204000000 with entry 0x204001000; no entry execution claimed",
+    "Actual Wine LdrInitializeThunk at 0x200067c54 observed by independent hardware breakpoint",
+    "Initial external stack rejected by native stack bounds, status -3; debugger captured TEB bounds and SP",
+    "Corrected bootstrap uses run_domain_stacks with 256KiB registered stack; no kernel change",
+    "Loader issues three NtAllocateVirtualMemory calls and one NtFreeVirtualMemory before NtOpenFile",
+    "Actual NtOpenFile entry captured at 0x200064d40, opening current directory \\??\\C:\\",
+    "NtOpenFile unsupported and held for debugger; supervised run ends FAIL, not acceptance"
+  ],
+  "open_file": {
+    "stop": "T05thread:p01.01;",
+    "registers": {
+      "pc": 8590347584,
+      "sp": 4295239600,
+      "x0": 4295239608,
+      "x1": 1048608,
+      "x2": 4295239648,
+      "x3": 4295239616,
+      "x4": 3,
+      "x5": 33,
+      "x18": 8606711808,
+      "x30": 8590270612,
+      "TTBR0_EL1": 2003636224,
+      "cpsr": 1610612800
+    },
+    "object_attributes": "30000000000000000000000000000000d027040001000000400000000200000000000000000000000000000000000000",
+    "unicode_string": "0e00180002000000c012012002000000",
+    "path": "\\??\\C:\\",
+    "loader_caller": "606c0300020000000000000000000000"
+  },
+  "firmware": "One run stopped before AROS at PC0x7fdf74ac; independent QMP capture retained. Identical binaries reach Wine on retry. No firmware fix claimed.",
+  "limitations": [
+    "No console entry or checked stdout",
+    "No NT file backend yet",
+    "No Windows thread creation/wait/exit",
+    "No full loader completion or clean Wine service shutdown proof",
+    "Held-call runs are terminated by supervisor; do not claim guest resource drain"
+  ],
+  "cleanup": "All five run profile disks removed; debugger disk cleanup separately recorded in artifacts/w-con-process-open-debug/cleanup.json. No reference SDK/image changed.",
+  "next": "Marshal OBJECT_ATTRIBUTES/UNICODE_STRING and output handle/IO_STATUS_BLOCK across copied boundary; implement real directory/file handles in Wine backend using existing AROS runtime. Reproduce current-directory open, then advance loader from observed next service."
+}

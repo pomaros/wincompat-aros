@@ -351,3 +351,11 @@ the native controller registers copied image protections with the VM backend.
 The guest checks allocation bases, current protections and image/private types,
 with48-byte output on its stack and optional length present/null. This extends
 the heap diagnostic; it is not the full process-loader acceptance.
+
+For real loader exploration add `--wine-process /path/to/console.exe` to the
+virtual backend plus heap-layout-check flags, excluding query mode. See
+[the process bootstrap](console/README.md#process-loader-exploration).
+Its receipts remain exploratory/failing until the full console acceptance exists;
+unsupported NT services are held for the independent debugger, not acknowledged
+as success. On debugger-only exits verify no disk consumer, hold the profile lock
+and remove the disposable runtime/System.img after preserving captures.

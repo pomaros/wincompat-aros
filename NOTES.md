@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-31 — Real Wine loader reaches NtOpenFile
+
+Integrated the actual console image, tracked parameters, TEB/PEB/CONTEXT and
+LdrInitializeThunk startup. The initial replacement-stack refusal was captured
+at loader entry and corrected using run_domain_stacks; no kernel modification.
+The real loader performs heap allocations and initial-parameter release, then
+requests the current directory through NtOpenFile. GDB confirms `\??\C:\` and
+its access/share/options. Full loader/console execution is incomplete; held-call
+runs fail the acceptance harness deliberately. One pre-AROS firmware stall at
+PC0x7fdf74ac is retained; identical binaries reached Wine on retry.
+[Evidence and remaining work](docs/console/process-entry-evidence.json).
+All sessions terminal; isolated disks and own Python cache removed; references intact.
+
+
 ## 2026-10-31 — Initial Wine process parameter serializer
 
 Added normalized Windows ARM64 process parameters with explicit guest addresses,
