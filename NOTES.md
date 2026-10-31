@@ -1503,3 +1503,16 @@ and unsupported policies fail explicitly. Full patch replay matches its source
 tree and the replay worktree was cleaned. See wine-aros/docs/virtual-evidence.json.
 The separate core API29 distribution build remains session33225; poll that live
 session and its build-result.json before starting dependent guest qualification.
+
+
+## Real Wine NT memory calls qualified
+
+Protocol2 marshals guest base/size parameters to the native VM ledger and copies
+successful outputs back in the guest root. Coherent AROS/QEMU passes four actual
+DLL calls (allocate/decommit/recommit/release), checked zeroing on both pages,
+16 NT yields, unknown-service refusal, rc0 and zero retained resources. The
+runtime uses the qualified API28 cohort, independent of the API29 build.
+HOST packet admission/ledger fixtures and AROS object compilation pass; the
+three-patch series replays to the same tree, and replay worktree is cleaned.
+Full heap/process initialization, invalid-pointer exception conversion and
+file/two-Windows-thread console acceptance remain open.

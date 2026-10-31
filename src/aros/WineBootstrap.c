@@ -9,6 +9,9 @@
 #include <aros/debug.h>
 #include <aros/apple/restricted.h>
 #include "../pe/image.h"
+#ifdef WCON_WINE_VIRTUAL
+#include "virtual.h"
+#endif
 APTR KernelBase;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 #ifdef WCON_WINE_DISPATCHER
@@ -19,6 +22,16 @@ static uint64_t domain;
 static struct AROSRestrictedResult result;
 static size_t image_bytes;
 static int client_finished;
+#ifdef WCON_WINE_VIRTUAL
+static struct wine_aros_vm vm;
+static int reserve_vm(void *p,uint64_t address,uint64_t bytes) { (void)p;return api->reserve_memory(domain,address,bytes); }
+static int commit_vm(void *p,uint64_t address,unsigned access) { (void)p;return api->commit_memory(domain,address,access); }
+static int decommit_vm(void *p,uint64_t address) { (void)p;return api->decommit_memory(domain,address); }
+static int release_vm(void *p,uint64_t address) { (void)p;return api->release_memory(domain,address); }
+#define NT_REQUESTS 21
+#else
+#define NT_REQUESTS 17
+#endif
 #define IMAGE_BASE UINT64_C(0x200000000)
 #define CHECK(x) do { if(!(x)) { bug("[WCONBOOT] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 static uint32_t le32(const unsigned char *p) { return p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24; }
@@ -59,6 +72,14 @@ int main(void)
     memcpy(image+dispatcher.rva,&dispatcher_va,8);
     unsigned nt_requests=0;
 #endif
+#ifdef WCON_WINE_VIRTUAL
+    struct wcon_pe_export ntalloc,ntfree;
+    CHECK(wcon_pe_find_export(&pe,image,pe.image_size,"NtAllocateVirtualMemory",&ntalloc)==WCON_PE_OK);
+    CHECK(wcon_pe_find_export(&pe,image,pe.image_size,"NtFreeVirtualMemory",&ntfree)==WCON_PE_OK);
+    CHECK(!ntalloc.forwarder && !ntfree.forwarder && permissions(&pe,ntalloc.rva)==5 && permissions(&pe,ntfree.rva)==5);
+    const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm};
+    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000)));
+#endif
     image_bytes=pe.image_size;
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
     CHECK(api->reserve_memory(domain,IMAGE_BASE,pe.image_size));
@@ -82,13 +103,22 @@ int main(void)
             CHECK(api->complete(&work));
 #ifdef WCON_WINE_DISPATCHER
         } else if(words[0]==3) {
-            uint64_t protocol;memcpy(&protocol,work.bytes+16,8);CHECK(protocol==1);
-            CHECK(nt_requests<17 && words[1]==(nt_requests<16?0x46:0xffff));
+            uint64_t protocol;memcpy(&protocol,work.bytes+16,8);
+            CHECK(nt_requests<NT_REQUESTS);
+#ifdef WCON_WINE_VIRTUAL
+            if(nt_requests>=16 && nt_requests<20) {
+                CHECK(protocol==2 && words[1]==((nt_requests&1)?0x1e:0x18));
+                wine_aros_vm_dispatch(&vm,work.bytes);
+                CHECK(le32(work.bytes)==0 && api->complete(&work));
+                ++nt_requests;continue;
+            }
+#endif
+            CHECK(protocol==1 && words[1]==(nt_requests<16?0x46:0xffff));
             uint64_t status=UINT64_C(0xc000001c); /* STATUS_INVALID_SYSTEM_SERVICE */
             if(words[1]==0x46) { KrnSwitch();status=0; }
             memset(work.bytes,0,256);memcpy(work.bytes,&status,8);
             CHECK(api->complete(&work));
-            if(++nt_requests==17) break;
+            if(++nt_requests==NT_REQUESTS) break;
 #endif
         } else {
             CHECK(words[0]==2 && transferred==pe.image_size);
@@ -98,6 +128,10 @@ int main(void)
 #ifdef WCON_WINE_DISPATCHER
             target=IMAGE_BASE+ntyield.rva;memcpy(work.bytes+8,&target,8);
             target=UINT64_C(0x201000000);memcpy(work.bytes+16,&target,8);
+#ifdef WCON_WINE_VIRTUAL
+            target=IMAGE_BASE+ntalloc.rva;memcpy(work.bytes+24,&target,8);
+            target=IMAGE_BASE+ntfree.rva;memcpy(work.bytes+32,&target,8);
+#endif
             CHECK(api->complete(&work));
 #else
             CHECK(api->complete(&work));break;
@@ -110,14 +144,19 @@ int main(void)
      * returns the first via result.value, with every copied request drained. */
     CHECK(result.status==0 && result.drained && result.value==16);
 #ifdef WCON_WINE_DISPATCHER
-    CHECK(nt_requests==17 && result.replies==pe.image_size/256+18 && !result.rejected);
+    CHECK(nt_requests==NT_REQUESTS && result.replies==pe.image_size/256+1+NT_REQUESTS && !result.rejected);
 #else
     CHECK(result.replies==pe.image_size/256+1 && !result.rejected);
+#endif
+#ifdef WCON_WINE_VIRTUAL
+    CHECK(!vm.regions && !vm.poisoned && wine_aros_vm_destroy(&vm));
 #endif
     CHECK(api->close_domain(domain)==1);free(image);
     struct AROSRestrictedLifetime life;api->lifetime(&life);
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects && !life.waits && !life.timed_waits);
-#ifdef WCON_WINE_DISPATCHER
+#ifdef WCON_WINE_VIRTUAL
+    bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0\n");
+#elif defined(WCON_WINE_DISPATCHER)
     bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0\n");
 #else
     bug("[WCONBOOT] PASS wine_ntdll_pe=1 relocated=1 compared=16 mismatch=7 retained_pages=0\n");

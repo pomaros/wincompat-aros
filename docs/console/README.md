@@ -181,6 +181,10 @@ Wine process remain separate backend work.
 The Wine-specific reservation ledger is prepared in patch0002 of wine-aros:
 [native VM design](https://github.com/pomaros/wine-aros/blob/main/docs/AROS-VIRTUAL.md).
 Its HOST fixture and AROS object compile cover bookkeeping/failure ownership,
-not guest mappings or NT calls. Dispatcher pointer marshalling and native
-controller callback binding are the next integration steps before real Wine
-heap creation can use it.
+not guest mappings or NT calls. Protocol2 pointer marshaling and native controller binding are qualified by
+the separate [NT VM runtime evidence](virtual-runtime-evidence.json): four
+actual DLL calls allocate8192 bytes, decommit, recommit with checked zeros on
+both pages, and release, using base/size parameters on the guest stack. Sixteen
+NT yields, unknown-service refusal and zero-resource teardown also pass. Wine
+heap creation and process startup are not yet executed. Arbitrary invalid guest
+pointer exceptions are not converted to NTSTATUS by this dispatcher.

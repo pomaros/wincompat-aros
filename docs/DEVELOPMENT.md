@@ -323,3 +323,12 @@ and closure in two domains at0x7ffe0000, plus null/window-crossing/overflow
 refusals. Retain the complete W-MEM regression flags for a changed core. The
 API28 frozen candidate does not supply this capability; use a fresh coherent
 SDK/image built from the low-address source cohort.
+
+
+Add `--wine-virtual ../Build/w-con-wine-source/dlls/ntdll/aros/virtual.c` to the
+Wine dispatcher diagnostic for actual NtAllocateVirtualMemory/NtFreeVirtualMemory
+coverage. The driver hashes the C backend and header, links it into the native
+controller, and requires four NT memory calls, zero after recommit, stack-stored
+parameter copies and zero residual resources. This uses the API28 high-address
+window and does not depend on the separate API29 low-address candidate. Apply
+the complete wine-aros series first; it includes protocol2 pointer marshaling.

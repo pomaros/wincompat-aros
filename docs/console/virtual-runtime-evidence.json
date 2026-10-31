@@ -1,0 +1,41 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "coherent AROS Wine NT virtual-memory allocation/decommit/recommit/release with guest stack parameters; not full W-CON",
+  "receipt": "artifacts/w-con-nt-virtual-guest/result.json",
+  "receipt_sha256": "6c788a20f2ef680ebcffbcc2e919d82c81e980de0fc15c2abcb2014bc07b4264",
+  "production_source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "wine_backend_commit": "2cc37efb9a3559877d7e06ec9b99c31b6b53086f",
+  "wine_dll_sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+  "wine_dispatcher_sha256": "7e7fa0ffdb73fa501c463f6ff4476fa8b81ee3638cb47bdc6757b93e03c32eea",
+  "wine_virtual_sha256": "fd678f080f400826f048336b71ef7402d3cab29a4465eef5ffc7b7748f75a6bb",
+  "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 64.4,
+    "cpus": 2,
+    "failures": [],
+    "image_kept": false
+  },
+  "host_receipt": "artifacts/w-con-virtual-protocol/result.json",
+  "host_receipt_sha256": "77d9df92f550ea7a9e24258839c45c357e723883ebe2e60fd5f6591bd2e8e27d",
+  "replay": {
+    "result": "PATCH_REPLAY_PASS_NOT_RUNTIME",
+    "base": "db11d0fe6a169c457e23d007e20404643d067aa8",
+    "source_commit": "2cc37efb9a3559877d7e06ec9b99c31b6b53086f",
+    "replay_commit": "887dc9ddc2a91126b72420ccd92a263ffc806665",
+    "tree": "1403828e7f08695b4c4ff9e2e4fb6cbce9b6d01d",
+    "patches": [
+      "/Users/jkn/Source/aros-project/wine-aros/patches/0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch",
+      "/Users/jkn/Source/aros-project/wine-aros/patches/0002-ntdll-track-aros-virtual-memory.patch",
+      "/Users/jkn/Source/aros-project/wine-aros/patches/0003-ntdll-marshal-aros-virtual-memory.patch"
+    ]
+  },
+  "replay_receipt_sha256": "09f3752c0ee14bd4de9ec635552ec95d46ef72b8be146887be703a09840f6046",
+  "limits": [
+    "Four real NtAllocateVirtualMemory/NtFreeVirtualMemory calls plus sixteen NtYieldExecution calls; not Wine process startup",
+    "Successful base/size parameter round-trip uses guest stack storage; arbitrary invalid pointers have no NT exception conversion yet",
+    "Only current-process ZeroBits=0 and documented private memory policies supported",
+    "No Wine heap, file operation, Windows thread, console EXE or loader_init executed",
+    "API28 coherent runtime; low-address API29 candidate is separately building"
+  ]
+}

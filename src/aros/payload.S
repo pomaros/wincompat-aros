@@ -82,6 +82,64 @@ NtYieldLoop:
  b.ne Failed
  subs x25, x25, #1
  b.ne NtYieldLoop
+#ifdef WCON_WINE_VIRTUAL
+ sub sp, sp, #32
+ str xzr, [sp]
+ mov x9, #5000
+ str x9, [sp, #8]
+ ldr x24, [x19, #536]
+ ldr x25, [x19, #544]
+ mov x0, #-1
+ mov x1, sp
+ mov x2, #0
+ add x3, sp, #8
+ mov x4, #0x3000
+ mov x5, #4
+ blr x24
+ cbnz w0, Failed
+ ldp x26, x9, [sp]
+ mov x10, #8192
+ cmp x9, x10
+ b.ne Failed
+ movz x10, #0x2000, lsl #16
+ movk x10, #2, lsl #32
+ cmp x26, x10
+ b.ne Failed
+ ldr x9, [x26]
+ cbnz x9, Failed
+ add x27, x26, #1, lsl #12
+ ldr x9, [x27]
+ cbnz x9, Failed
+ mov x9, #123
+ str x9, [x26]
+ str x9, [x27]
+ mov x0, #-1
+ mov x1, sp
+ add x2, sp, #8
+ mov x3, #0x4000
+ blr x25
+ cbnz w0, Failed
+ mov x0, #-1
+ mov x1, sp
+ mov x2, #0
+ add x3, sp, #8
+ mov x4, #0x1000
+ mov x5, #4
+ blr x24
+ cbnz w0, Failed
+ ldr x9, [x26]
+ cbnz x9, Failed
+ ldr x9, [x27]
+ cbnz x9, Failed
+ str xzr, [sp, #8]
+ mov x0, #-1
+ mov x1, sp
+ add x2, sp, #8
+ mov x3, #0x8000
+ blr x25
+ cbnz w0, Failed
+ add sp, sp, #32
+#endif
  bl UnknownNtThunk
  mov w9, #0xc0000000
  movk w9, #0x001c

@@ -15,9 +15,10 @@ channel data page at its exact existing address. HOST ASan/UBSan baseline plus
 36 semantic controls pass; all recorded source hashes match the committed
 candidate. [Evidence](docs/console/low-address-evidence.json).
 
-Build session33225 runs artifacts/w-con-low-va-build/build.py; configure and core build passed (exit0). The distribution build is active;
-read build-result.json for its phase/verdict and poll the existing session/process
-before any restart.
+Build session33225 completed configure, core and distribution (exit0);
+artifacts/w-con-low-va-build/build-result.json is BUILD_PASS_NOT_EXECUTED.
+Packaging session37098 prepares artifacts/w-con-low-va-distribution. Poll the
+existing session/process before any restart.
 SDK: ../Build/wincompat-con-low-va-candidate. Build record/logs live in
 artifacts/w-con-low-va-build. Never edit the frozen source while consumed.
 No low-address guest claim yet. After core/distribution build passes, package
@@ -32,23 +33,31 @@ address, then rerun the Wine NT diagnostic with this coherent SDK/image. Only
 then integrate core via authorized review branch/local main, commit/push private
 integration and clean obsolete task resources. Keep old references intact.
 
-### Prepared NT memory backend (HOST only)
+### Qualified NT memory backend
 
-Wine worktree work/w-con is now edf053e7248eb685d3d87f87140b758ea9f0dc30.
-Patch0002 in wine-aros adds virtual.c/virtual.h and a HOST fixture. It tracks
-private64KiB reservations and4KiB commits, first-fit reuse, zero/recommit,
-rollback and retained ownership on failure. Native controller callbacks provide
-real mappings; only native staging pointers reach the helper. ASan/UBSan passes
-and AROS object compiles: artifacts/w-con-virtual-bound/result.json. Full series
-replay tree1200ceb0127f3613264c6712828c811e26ace5a9; replay worktree removed.
+Wine worktree work/w-con is clean at2cc37efb9a3559877d7e06ec9b99c31b6b53086f;
+patches0001–0003 are exported in wine-aros. Protocol2 copies base/size values
+from guest stack pointers, native controller callbacks use the real domain API,
+and successful replies are copied back in the guest root. Four real Wine DLL
+calls allocate8192 bytes, decommit, recommit with zero checks on both pages,
+and fully release. Sixteen NtYieldExecution calls and unknown-service refusal
+also pass, with normal exit and zero ownership. Session88799 is terminal PASS;
+artifacts/w-con-nt-virtual-guest/result.json and
+[VM evidence](docs/console/virtual-runtime-evidence.json) bind API28 production
+source/SDK/image ab1924adc2e. No new core is needed for this high-address test.
 
-Next bind callbacks to the domain controller and marshal NtAllocateVirtualMemory
-(id0x18) / NtFreeVirtualMemory(id0x1e) input/output values through the dispatcher.
-Their base/size pointers often live on guest stacks; do not dereference them in
-the native root. Heap allocations need real returned guest addresses, not host
-malloc addresses. The ledger supports only the documented subset, not executable
-pages, partial release, query/protect, sections or remote process semantics.
-No heap/NT allocation has executed yet. Details: ../wine-aros/docs/AROS-VIRTUAL.md.
+HOST protocol/ledger tests and AROS object compile pass at
+artifacts/w-con-virtual-protocol/result.json. Full replay tree
+1403828e7f08695b4c4ff9e2e4fb6cbce9b6d01d matches; replay worktree cleaned.
+Wine probe flag --wine-virtual points to dlls/ntdll/aros/virtual.c and requires
+--wine-dispatcher. No actual Wine heap or loader_init has run. Next initialize
+TEB/PEB/process state and exercise real RtlCreateHeap toward loader_init, while
+completing the API29 low-address qualification above. General I/O and stack
+argument copies, sections, query/protect, files and Windows threads remain.
+Unmapped/read-only pointer storage still faults the restricted context; no
+NT exception conversion is claimed. The native root never dereferences a guest
+pointer. Do not replace the full file/two-thread console acceptance with this
+component diagnostic.
 
 ### Last qualified Wine execution
 
