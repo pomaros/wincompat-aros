@@ -19,7 +19,7 @@ Preserve frozen `../Build/w-mem-managed-source`, SDK
 `artifacts/w-mem-managed-distribution/Resources`. Earlier qualified W-ISO,
 v9 space/channel and v11 context cohorts stay intact; product pins are unchanged.
 
-**Active next build:** session **35472**, core stage, from frozen detached
+**Active next build:** session **35472**, distribution stage (core passed), from frozen detached
 **2dd3267decf** at `../Build/w-mem-regions-source` (API v16). Configuration
 **85742** passed. SDK `../Build/wincompat-mem-regions-candidate`; script, lock,
 state and logs in `artifacts/w-mem-regions-build`. Poll the same handle; do not
@@ -32,26 +32,24 @@ assertions, not completed evidence. Inspect failures via the independent
 debugger before speculative fixes.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **0f8f8aa034f**, API v17, after 1e4bbb62055.
-Domain records now allocate on demand from the page arena and unlink only on
-release acknowledgement; R_DOMAINS is removed. HOST lifecycle **84329** passed
-32 managed domains and 26 semantic controls; receipt
-`artifacts/w-mem-dynamic-domain-lifecycle-host/result.json`. Clean target objects
-pass: `artifacts/w-mem-dynamic-domain-compile/result.json`. The compiled guest
-phase creates/runs/closes twelve domains; add `--dynamic-domain-proof` to all
-v16 flags for its eventual coherent cohort. It is not executed. Domain metadata
-changes retained-page counts (1027 pages for an idle domain). R_THREADS=16 is
-still fixed; next replace context records and per-thread VA-slot allocation.
-Frozen build **35472** remains at API v16/2dd3267decf and excludes these changes.
-The metadata follow-up replaces AllocVec/FreeVec with checked, non-waiting page
-arena storage and includes metadata in resource accounting. Extracted wrapper
-failure-injection HOST checks and clean target kernel/probe/payload objects pass;
-[receipt](docs/memory/metadata-allocation-evidence.json). Frozen build **35472**
-excludes this fix and must not qualify metadata allocation under memory pressure.
-Its guest uses older expected page counts; the new probe expects 2056 pages for
-private/shared region scenarios. Dynamic native domain/thread storage remains
-the next implementation step, using the page arena rather than Exec callbacks. Commits after 5c are not integrated
-or publicly published pending coherent qualification. The v16 candidate contains:
+`work/w-mem-commit`, clean **a891133f355**, API v18. Domain and thread
+records allocate on demand from the non-waiting page arena. The fixed four-domain
+and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
+owned until release acknowledgement; lifetime accounting includes metadata.
+Clean target kernel/probe/payload objects pass in
+`artifacts/w-mem-dynamic-thread-compile-clean/result.json`. The clean strengthened
+HOST model passed 32 threads and 28 negative controls: session **51918** is
+terminal PASS, `artifacts/w-mem-dynamic-thread-lifecycle-clean/result.json`. The compiled guest holds 32 native
+requests simultaneously, then replies/joins/closes. Add `--dynamic-thread-proof`
+and `--dynamic-domain-proof` to all v16 flags for the eventual matching cohort.
+These assertions are not guest evidence. The next implementation work is
+scalable table/code/stack storage and the remaining synchronization APIs.
+
+Frozen build **35472** remains at API v16/2dd3267decf. It excludes the
+non-waiting metadata fix, dynamic domains/contexts and new accounting. Its
+matching probe must retain its own expected counts; do not use the v18 probe.
+Commits after 5c are not integrated or publicly published pending coherent
+qualification. The v16 candidate contains:
 
 - Private fixed reservations, eager zero commit, decommit/recommit, guards and
   retryable detach with retained backing. Controller-owned native memory API.
@@ -73,7 +71,7 @@ compile. [Channel evidence](docs/memory/owned-channel-evidence.json),
 passed 24 extracted controls. None of these component checks qualifies the
 later features in AROS; only the frozen v13 cohort has the runtime PASS above.
 
-**Outstanding full-goal work:** replace native R_THREADS=16 and
+**Outstanding full-goal work:** replace
 fixed code/table/stack limitations with managed scalable storage; implement
 executable publication including privileged aliases (`r_sync` still cleans only
 fixed code); native suspend/resume and wait/wake/cancel with teardown; broader

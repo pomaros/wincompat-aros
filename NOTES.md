@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-10-31 — Contexts allocate on demand
+
+Candidate a891133f355 (API v18) removes the sixteen-thread array. Each context
+retains its per-domain stack/TLS interval and page-arena metadata until release
+acknowledgement. HOST checks cover 32 contexts, foreign releases, premature
+reuse and cleanup; AArch64 kernel/probe/payload objects compile. The compiled
+guest holds 32 requests before answering any, but has not run. Frozen v16 build
+35472 completed core compilation and is building its distribution; it excludes
+these context changes. Fixed code/table/stack sizing and the full memory/thread
+qualification remain work.
+
 ## 2026-10-31 — Execution domains allocate on demand
 
 Candidate 0f8f8aa034f (API v17) replaces the four-domain array with page-arena

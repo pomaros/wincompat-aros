@@ -1,0 +1,9 @@
+{
+  "source_commit": "a891133f355d8ab35fb6b74bd7bb8f67002da716",
+  "lifecycle_result": "HOST_PASS",
+  "semantic_controls": 28,
+  "lifecycle_receipt": "artifacts/w-mem-dynamic-thread-lifecycle-clean/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-dynamic-thread-compile-clean/result.json",
+  "limits": "Actual coordinator helpers with model backing callbacks; 32 simultaneous contexts, retained reaping addresses, unlink and zero metadata accounting. Thirty-two-held-request guest phase compiled but unexecuted. Fixed table/code/stack capacities and complete synchronization remain."
+}

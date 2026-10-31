@@ -147,3 +147,8 @@ For API v17 add `--dynamic-domain-proof` to the region-fault workload. It requir
 twelve simultaneously created domains, twelve completed clients and zero
 retained pages after teardown. Its page accounting includes domain metadata;
 do not use this probe against a v16 SDK.
+
+For API v18 add `--dynamic-thread-proof` to `--dynamic-domain-proof`. It requires
+32 simultaneous contexts held by 32 native requests, complete replies, TLS
+checks, joins and zero retained pages. This probe uses the extended lifetime
+record with metadata accounting and must not run against an older SDK.

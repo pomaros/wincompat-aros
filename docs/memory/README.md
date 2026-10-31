@@ -303,7 +303,7 @@ space embeds its registration record; the adapter's physical-ownership list is
 linked rather than indexed by a handle. The model checks 32 simultaneous spaces
 and complete retirement, plus handle reuse and exhaustion refusals.
 
-This removes the registry's four-space limit only. Native execution-thread slots still require dynamic allocation; increasing
+This removes the registry's four-space limit only. Dynamic native contexts have their separate candidate below; increasing
 constants is not their completion criterion. The freestanding one-CPU MMU proof
 passes with the changed registry; full AROS/SMP qualification remains separate.
 
@@ -314,7 +314,7 @@ Channels likewise use caller-owned linked records and a monotonic handle counter
 without an adapter slot cap. Close unlinks only after worker acknowledgement,
 request cancellation and membership drain. The fixture admits 32 channels in
 one space, cancels alternating requests, completes the others and drains all
-records. Native execution-thread allocation remains a separate limitation.
+records. Native execution-thread allocation has separate evidence below.
 
 [Owned channel evidence](owned-channel-evidence.json) records the adapter checks
 and target compilation.
@@ -354,9 +354,32 @@ unmaps. The release acknowledgement unlinks and clears the domain; native code
 then frees its metadata page using the saved size. Accounting retains metadata
 until that acknowledgement. A domain without execution threads retains 1027
 pages with the existing fixed table slab (1024 tables, code, data, metadata).
-The thread-slot pool remains capped at sixteen, and table/code/stack storage
-still needs replacement. Thirty-two domains pass the HOST lifecycle model; the
+Table/code/stack storage still needs replacement. Thirty-two domains pass the HOST lifecycle model; the
 compiled twelve-domain AROS phase is a pending runtime assertion.
 
 [Dynamic domain evidence](dynamic-domain-evidence.json) separates the HOST
 lifecycle model and target compilation from pending guest qualification.
+
+
+## Dynamic execution contexts
+
+API v18 allocates thread metadata from the non-waiting page arena before
+coordinator publication. The registered list replaces the sixteen-context
+array. Stack, alternate-stack and TLS addresses are selected within each domain;
+other domains can reuse those addresses. A context retains its interval through
+REAPING until release acknowledgement unlinks its record. Native release then
+frees metadata using the saved size. No allocator runs under the coordinator.
+The reserved interval ends before dynamic user regions; exhaustion is refused.
+
+Lifetime `pages` includes metadata; `metadata_pages` identifies that subset so
+backing assertions do not assume the compiled context structure's page count.
+The HOST model covers 32 simultaneous contexts in one domain, distinct TLS and
+stack addresses, retained reaping addresses, alternating unlink and reuse after
+acknowledgement. Its callbacks model backing; it is not an SMP execution proof.
+
+The guest phase holds 32 native worker requests before completing any, checks
+32 live contexts, then replies, joins and closes the domain with zero retained
+pages. Payloads check private TLS/x18 and vector sentinels across scheduling.
+This phase is compiled, not runtime-qualified. The candidate retains fixed-size
+code, stacks and table slabs and lacks the full W-MEM synchronization interface.
+[Dynamic context evidence](dynamic-thread-evidence.json) binds the checks.
