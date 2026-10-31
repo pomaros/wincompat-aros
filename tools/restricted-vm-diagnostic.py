@@ -35,6 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
+    p.add_argument('--continuation-proof', action='store_true', help='require API v23 dynamic fault/callback continuations and stale-code refusals')
     p.add_argument('--dynamic-code-proof', action='store_true', help='require API v22 private code publication, rewrite and SMP execution')
     p.add_argument('--large-code-proof', action='store_true', help='require API v21 multi-page immutable code and cross-page fault handler')
     p.add_argument('--large-stack-proof', action='store_true', help='require API v20 explicit stack sizes, repair and guards')
@@ -60,6 +61,8 @@ def main():
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
+    if a.continuation_proof and not a.dynamic_code_proof:
+        p.error('--continuation-proof requires --dynamic-code-proof')
     if a.dynamic_code_proof and not (a.large_code_proof and a.smp_restricted):
         p.error('--dynamic-code-proof requires --large-code-proof --smp-restricted')
     if a.large_code_proof and not a.large_stack_proof:
@@ -228,6 +231,7 @@ def main():
         result['dynamic_table_proof']=a.dynamic_table_proof
         result['task_list_proof']=a.task_list_proof
         result['large_stack_proof']=a.large_stack_proof
+        result['continuation_proof']=a.continuation_proof
         result['dynamic_code_proof']=a.dynamic_code_proof
         result['large_code_proof']=a.large_code_proof
         result['region_fault_proof']=a.region_fault_proof
@@ -249,6 +253,7 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
+            *(['--expect',r'\[ISOVM\] dynamic-continuations cases=6 repaired=1 callbacks=1 stale_fault=1 stale_handler=1 stale_entry=1 stale_return=1 retained_pages=0 PASS'] if a.continuation_proof else []),
             *(['--expect',r'\[ISOVM\] dynamic-code domains=2 publications=4 rewrites=2 cpus=3 write_refused=2 scalar_refused=2 retained_pages=0 PASS'] if a.dynamic_code_proof else []),
             *(['--expect',r'\[ISOVM\] large-code pages=3 domains=2 repaired=2 write_refused=1 retained_pages=0 PASS'] if a.large_code_proof else []),
             *(['--expect',r'\[ISOVM\] large-stacks stack_pages=17 fault_pages=3 repaired=1 guards=4 drained=5 PASS'] if a.large_stack_proof else []),

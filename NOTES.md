@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-10-31 — Dynamic continuation guest workload compiles
+
+Core 0d1b76f5d5b adds six real guest scenarios for API v23: generated faulting
+code and handler repair, a successful dynamic callback, then stale fault code,
+handler, callback entry and saved return after native re-publication. Every
+client must execute on both CPUs and teardown must retain zero pages. Kernel,
+probe and assembly compile. [Evidence](docs/memory/continuation-identity-evidence.json).
+
+The driver adds `--continuation-proof`; no guest execution is claimed. Frozen
+v22 build 95918 completed core and continues distribution. It must first qualify
+publication before selecting the later v23 coherent build. Main remains f4bb.
+
+
 ## 2026-10-31 — Dynamic continuation identity integration candidate
 
 Core bdd3097abdb, API v23, binds dynamic fault and callback continuations to

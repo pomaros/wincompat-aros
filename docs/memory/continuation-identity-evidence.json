@@ -9,7 +9,18 @@
   "limitations": [
     "Synthetic page identity and service completion; actual helper and SVC case source extracted.",
     "Full native fault entry and SMP scheduling are not tested by this fixture.",
-    "Guest code has only the API version updated; dynamic continuation workloads remain to implement.",
-    "The active coherent v22 build a1c105b1e8a excludes v23 continuation integration."
-  ]
+    "The active coherent v22 build a1c105b1e8a excludes v23 continuation integration.",
+    "Guest case compilation is not runtime evidence; all six require the matching API v23 coherent SDK."
+  ],
+  "guest_candidate_commit": "0d1b76f5d5b86a454d5156e441b93fb78c5f9d5f",
+  "guest_compile_receipt": "artifacts/w-mem-continuation-guest-compile/result.json",
+  "guest_cases": [
+    "dynamic code fault repaired by dynamic handler",
+    "stale fault-code generation refused on resume",
+    "stale registered handler refused before dispatch",
+    "dynamic callback and dynamic saved return succeed",
+    "stale callback entry refused at collect",
+    "stale callback return refused before frame restoration"
+  ],
+  "guest_runtime": "NOT_EXECUTED"
 }
