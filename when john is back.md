@@ -38,8 +38,12 @@ exit1/no consumers; artifacts/w-con-file-info-build retains failure/cleanup
 receipts. No source fix was made for this failure.
 
 The replacement build session65707 finished with exit0: core and distribution
-both pass at a58239cae6d. Frozen source ../Build/w-con-file-info-source and SDK
-../Build/wincompat-con-file-info-smp-candidate remain paired. Packaging result
+both pass at a58239cae6d. Frozen source ../Build/w-con-file-info-source is retained. The superseded SDK
+../Build/wincompat-con-file-info-smp-candidate has been removed after native
+sharing failed and the corrected SDK began building. No consumers were present;
+configuration/build logs and cleanup receipt are preserved in
+artifacts/w-con-file-info-smp-build/retired-sdk. The accepted context SDK and
+all validated reference images remain untouched. Packaging result
 artifacts/w-con-file-info-distribution/result.json is PACKAGED_NOT_EXECUTED.
 The complete coherent memory regression finished: session87911 exit0,
 artifacts/w-con-file-info-regression/result.json PASS_COHERENT_AROS;

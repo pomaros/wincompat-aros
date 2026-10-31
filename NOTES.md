@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — Retired the superseded failing DOS candidate SDK
+
+With the corrected frozen source building in session54099, the older DOS50.88
+SDK was removed after two lsof checks found no consumers. Configuration and
+distribution logs were retained alongside the native failure captures and
+cleanup receipt in artifacts/w-con-file-info-smp-build/retired-sdk. This frees
+about2.4GB; accepted context reference SDK/images remain untouched. The old
+frozen source remains available for diagnosis.
+
 ## 2026-10-31 — Actual Wine exit dependencies inspected
 
 Inspection of pinned ntdll/thread.c and loader.c identifies ThreadAmILastThread
