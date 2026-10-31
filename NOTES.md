@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-10-31 — Explicit managed domains and shared attachment candidate
+
+Core candidate 8a3184266b9 adds native API v12 domain create/run/close, deriving
+handles from the buffer-space generation. Per-thread detach closes only its
+channel and removes stack/TLS translations before release. Domain close is
+controller-only, stops admission and requests cancellation; orphan domains are
+reaped after all context acknowledgements. CPU-bound cancellation is wired at
+scheduler save and remains to qualify in the guest.
+
+[Component checks](docs/memory/managed-domain-evidence.json) pass eighteen
+extracted lifecycle controls, the actual adapter/generation checks, and clean
+target compilation. The compiled guest phase creates two domains/four pthread
+callers, checks peer rendezvous, private TLS/SIMD, four native replies, join,
+retained idle domains, explicit close and stale/foreign handle refusal. Clients
+are pinned across CPUs; this is not a shared-thread migration result. The driver
+adds `--domain-proof` for its marker and 46 privileged-call refusals.
+
+The independent frozen v11 build remains session 25992. API v12 is neither
+integrated nor runtime-qualified yet; original references and pins are intact.
+
+
 ## 2026-10-31 — Space/channel split passes coherent AROS regression
 
 Core 8c5673b1e49 is integrated into main and origin review/memory-domain-substrate

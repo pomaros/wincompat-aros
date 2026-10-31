@@ -1,0 +1,33 @@
+{
+  "result": "PASS_COMPONENT_ONLY",
+  "source_commit": "8a3184266b9c2a8081755c071752d28c00fcef5c",
+  "receipts": [
+    {
+      "path": "artifacts/w-mem-managed-lifecycle-host/result.json",
+      "sha256": "fb35884a5614fd86e6a37b0024d7dbfb9a51a28ab168eec0c32568bc70e4055b",
+      "source_commit": "8a3184266b9c2a8081755c071752d28c00fcef5c",
+      "result": "HOST_PASS"
+    },
+    {
+      "path": "artifacts/w-mem-managed-space-generation/result.json",
+      "sha256": "2a906ed3fb2dc3ae8ce5b15a65f221e9c7eaa0ca00a0fbbc53d25560ac232c56",
+      "source_commit": "8a3184266b9c2a8081755c071752d28c00fcef5c",
+      "result": "PASS"
+    },
+    {
+      "path": "artifacts/w-mem-managed-proof-compile/result.json",
+      "sha256": "804f340529d2ab5e43b2e3032d7c39d639c17f976ff87d216cd0f1f5a5f075a4",
+      "source_commit": "8a3184266b9c2a8081755c071752d28c00fcef5c",
+      "result": "COMPILE_PASS_NOT_EXECUTED"
+    }
+  ],
+  "lifecycle_controls": 18,
+  "adapter_controls": 3,
+  "limits": [
+    "Lifecycle HOST test extracts actual native-control helpers but models allocator/table preparation and mapping acknowledgement; not privileged execution.",
+    "Actual space/channel adapter checks use synthetic PTE memory, including buffer-space generation reuse.",
+    "Four-thread/two-domain guest proof is compiled, not executed.",
+    "Shared clients are pinned across CPUs; shared-context migration and CPU-bound cancellation scenarios remain to qualify.",
+    "Static capacity is four domains and sixteen execution contexts; dynamic allocations, shared views and wait/suspend operations remain incomplete."
+  ]
+}

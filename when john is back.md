@@ -29,7 +29,7 @@ Do not edit this source. Poll the same build handle; an observation timeout is
 not a failure and does not authorize a replacement build.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **01059346192**, available for the next changes.
+work/w-mem-commit, clean **8a3184266b9**, available for the next changes.
 This candidate is not integrated or publicly published yet. It contains:
 
 - ffac1545b75: anonymous reserve/commit/decommit, distinct RESERVED state, actual
@@ -42,6 +42,14 @@ This candidate is not integrated or publicly published yet. It contains:
 - 01059346192: actual production close helper extracted into the lifecycle suite;
   thirteen sanitized controls pass. Session 96120 completed.
 
+- 8a3184266b9: API v12 explicit managed domain create/run/close, controller
+  ownership, handle generation, per-context detach/unmap and orphan reap. Eighteen
+  extracted lifecycle HOST controls and actual space-generation adapter checks
+  pass; target kernel/C/assembly objects compile. Sessions 85778/89396 completed.
+  [Evidence](docs/memory/managed-domain-evidence.json). New guest phase has two
+  domains/four pthreads and four replies; it is unexecuted. Frozen build 25992 is
+  still the earlier v11 cohort, not this code.
+
 [Memory design and evidence](docs/memory/README.md) records the exact component
 limits. No v11 guest result exists. After build 25992 passes, package a fresh
 `--smp` image, then use `restricted-vm-diagnostic.py --coherent --smp-restricted
@@ -50,13 +58,16 @@ SDK, its frozen source, matching kernel/stage2 and Resources. Inspect an actual
 failure via the retained independent debugger before fixes. Never relabel the
 8c runtime result as qualification of these later sources.
 
-**Next implementation:** generation-tagged domain create/attach/close, detach a
-thread without stopping its domain, and unmap each thread's stack/TLS before
-returning backing. `RestrictedDomain` owns tables/code/data/space;
-`Restricted` owns continuation/frames/stacks/TLS/channel. The legacy run wrapper
-still creates one domain per invocation. Shared-root execution, dynamic guest
-allocation/shared views, suspend/wait operations and the full multi-domain
-acceptance remain incomplete. Keep allocations outside the coordinator.
+**Next implementation/qualification:** API v12 needs its own coherent cohort
+and driver `--domain-proof` in addition to `--fault-stack-proof`; expected legacy
+denials are 46. Test shared-context migration, controller close while CPU-bound,
+controller retirement and cancellation with service work held. The implemented
+scheduler-save cancellation path has component/compile evidence only. Continue
+with dynamic guest allocation/shared views, wait/suspend operations and scalable
+record storage (current cap four domains/sixteen contexts). `RestrictedDomain`
+owns tables/code/data/space; `Restricted` owns continuation/frames/stacks/TLS/channel.
+The legacy run wrapper still creates one domain per invocation; explicit shared
+attachment is implemented but unqualified. Keep allocations outside the coordinator.
 
 Core main has advanced beyond the W-ISO probe revision. For replaying the old
 W-ISO frozen image, use clean 833972704cc as `--probe-source`, not current main.

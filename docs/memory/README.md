@@ -87,12 +87,31 @@ Accounting counts common pages once and context pages individually. Allocation
 and release hold exclusive claims in both pools; exhaustion does not partially
 claim a domain. Whole-domain release refuses a remaining second context.
 
-This is storage/lifetime separation, not shared-root admission. The legacy native
-run wrapper still creates one domain per invocation. The next API must create a
-generation-tagged domain handle, retain it before attaching a context, detach a
-thread without closing the space, and reclaim only after explicit close, all
-contexts' native returns and worker acknowledgements. Per-context mapping teardown
-must remove its stack/TLS translations before returning physical backing.
+The API v12 candidate adds explicit native `create_domain`, `run_domain` and
+`close_domain`. The handle is the buffer registry's generation-tagged space
+handle; lookup requires a live managed domain. Attachment retains a context
+before allocation/publication, and validates its native owner. A thread closes
+only its channel and unmaps its stack/TLS before physical release; its domain
+stays retained even after the last thread exits. Bulk result snapshots are omitted
+while peers may write; the exit result retains its scalar observation.
+
+Only the creating native context may close the domain. Close stops admission and
+requests cancellation; active payloads return at the next trap or scheduler
+save. Root/backing wait for every thread's native release acknowledgement and
+service drain. Controller retirement clears its identity and triggers orphan
+reaping. Allocation and reclamation stay outside the coordinator. Static capacity
+is four domains and sixteen contexts; expandable storage remains a requirement
+for broader application workloads.
+
+[Component evidence](managed-domain-evidence.json) checks real extracted lifecycle
+helpers with modeled allocation/table acknowledgements, actual buffer-space
+handle generation reuse, and target compilation. The compiled guest workload
+creates two domains with two pthread callers each, checks same-domain rendezvous,
+separate domain data at identical VA, TLS/SIMD, native replies, join, idle-domain
+retention and explicit close. It also rejects stale and foreign-controller
+handles. Its two-CPU clients are pinned; it does not prove migration or cancellation
+of CPU-bound shared payloads. No v12 guest result exists yet. Use `--domain-proof`
+with the full fault/lifecycle workload to require its marker and 46 denials.
 
 Shared backing needs explicit object/view retention and an alias ledger before
 relaxing the buffer adapter's current refusal of shared mappings. An available

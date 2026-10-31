@@ -35,6 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
+    p.add_argument('--domain-proof', action='store_true', help='require API v12 two shared domains, four attached threads, native replies and explicit close')
     p.add_argument('--fault-stack-proof', action='store_true', help='require API v10+ alternate fault stack, guards, nested fault and handler lifetime workload')
     p.add_argument('--lifecycle-proof', action='store_true', help='require denial of native slot lifecycle SVCs with the owner/stack workload')
     p.add_argument('--smp-restricted', action='store_true', help='require actual two-CPU restricted migration and full service/lifetime workload')
@@ -49,6 +50,8 @@ def main():
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
+    if a.domain_proof and not a.fault_stack_proof:
+        p.error('--domain-proof requires --fault-stack-proof and the full lifecycle workload')
     if a.fault_stack_proof and not a.lifecycle_proof:
         p.error('--fault-stack-proof requires --lifecycle-proof --stack-proof --owner-proof')
     if a.lifecycle_proof and not a.stack_proof:
@@ -184,11 +187,13 @@ def main():
             expected=expected.replace('joined=3','joined=4 replies=200 rejected=8')
         prefix = 'RETIRE' if a.remote_retire_proof else 'ISOVM'
         if a.lifecycle_proof: expected=expected.replace('denied=24','denied=32')
+        if a.domain_proof: expected=expected.replace('denied=32','denied=46')
         if a.remote_retire_proof:
             expected = r'\[RETIRE\] PASS cpus=2 removed=24 compute=8 switching=8 waiting=8 controller_removed=1'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['fault_proof']=a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
+        result['domain_proof']=a.domain_proof
         result['fault_stack_proof']=a.fault_stack_proof
         result['owner_proof']=a.owner_proof
         result['retirement_proof']=a.retirement_proof or a.owner_proof
@@ -204,6 +209,7 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
+            *(['--expect',r'\[ISOVM\] shared-domains domains=2 threads=4 joins=4 replies=4 tls=4 stale=1 retained_pages=0 PASS'] if a.domain_proof else []),
             *(['--expect',r'\[SMP\] Exec two-core tasks PASS'] if smp else []),
             *(['--expect',r'\[ISOVM\] migration cpus0=3 cpus1=3 moves0=[1-9][0-9]* moves1=[1-9][0-9]* PASS',
                '--expect',r'\[ISOVM\] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=[1-9][0-9]* PASS'] if a.smp_restricted else [])]

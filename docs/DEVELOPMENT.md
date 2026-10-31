@@ -115,3 +115,9 @@ For API v10 and v11, add `--fault-stack-proof` to the lifecycle workload. This r
 an alternate-stack assertion plus idle unregister, active-handler refusal,
 nested-fault termination and both guard faults, with all five invocations drained.
 The flag does not turn compilation or HOST checks into guest qualification.
+
+For API v12, add `--domain-proof` as well. It requires 46 native-call denials and
+a separate two-domain/four-thread marker covering peer rendezvous, private TLS,
+native service replies, join, retained idle domains, explicit close and stale
+handles. Shared clients are pinned across both CPUs; their migration and
+CPU-bound cancellation are separate unqualified scenarios at this stage.
