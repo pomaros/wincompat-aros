@@ -11,26 +11,38 @@ expected exit and drained services/domain. **Incomplete.** Do not reduce the
 criterion or equate exploratory captures with full acceptance. No question is
 pending for John. QEMU only; no M1/GPU/Apple-source work.
 
-## Latest integrated increment: thread exit query
+## Latest integrated increment: actual native thread exit and Windows WaitAll
 
-Wine source is clean at8546f68 (26 patches), replay tree
-9414ad20066f46c11dc1e15b3a9078035b0f7eb1. The previous patch25 capture below
-is retained history; use patch26 for the next run. Six HOST suites, pinned
-Windows layout, AROS objects/assembly and complete patch replay pass in
-artifacts/w-con-thread-query-checks/. Native run6126 is terminal exit1
-(exploratory), debugger_exit0. Its capture proves ThreadAmILastThread returns
-success/false to the same worker (TEB0x201030000), then real Wine reaches
-NtTerminateThread(-2,0). See docs/console/thread-query-evidence.json.
-No native exit or join is claimed. The debugger disk and replay worktree are
-removed; no guest/build is live. Integration routes syscall0x25/protocol1 to
-wine_aros_thread_query_dispatch using the trusted work.channel.
+Wine source is clean at6ffbf3b (27 patches), replay tree
+8d36f8a9012807536a33a021f5f34c809462ec99. Use patch27 for the next run;
+patch24/25/26 captures described below are retained history. Seven sanitized
+HOST suites, pinned Windows layout, AROS objects/assembly and complete patch
+replay pass in artifacts/w-con-thread-exit-checks/.
 
-Next implement self NtTerminateThread0x53 admission and guest EXIT SVC0xa541,
-retiring the thread ledger only after actual native join. Then implement
-ThreadBasicInformation for GetExitCodeThread, stdout and process shutdown.
-Class12 supports self or query-limited handles (query-information implies it),
-exact ULONG size, optional null data/ReturnLength, and owning-process membership
-even for a retained dead handle, matching pinned Wine. Class0 is unsupported.
+Native run51106 is terminal exit1 (exploratory), debugger_exit0. It observes
+parent NtWaitForMultipleObjects(handles44/48,WaitAll,10s) returning0 and actual
+worker values100/101. Both self NtTerminateThread(-2,0) calls appear in serial;
+registry readiness is published only after native pthread join. The parent
+then reaches NtQueryInformationThread(handle44,class0,size48), used by
+GetExitCodeThread. See docs/console/thread-exit-evidence.json. Both Windows
+exit-code results, stdout and process shutdown are not yet qualified.
+The disposable disk and replay worktree are removed; no guest/build is live.
+
+Protocol1 self NtTerminateThread0x53 admits only the trusted live caller's
+pseudo-handle(-2); reply word1 carries exact ULONG status. Guest then invokes
+EXIT SVC0xa541. Admission leaves registry membership and readiness unchanged;
+service_children joins the native caller, cancels waits, finishes the Wine
+object, releases TEB and frees its native descriptor. Other-thread termination
+is unsupported. Class12 query is implemented; class0 remains unsupported.
+
+Next implement ThreadBasicInformation and verify both GetExitCodeThread results,
+then stdout and two-phase RtlExitUserProcess shutdown. Preserve real Wine DLL
+thread/process cleanup. Basic information includes exit status, TEB, IDs,
+affinity, priority and base priority: define scheduling fields from the native
+provider/profile rather than inventing placeholder values. Pinned Wine accepts
+partial lengths for class0 and copies min(length,48), including null data.
+The generic task.resource exposes QueryTaskTagList and SetTaskAffinity; inspect
+its supported attributes if needed. No OS change has been made for this lot.
 
 ## Verified boundary
 

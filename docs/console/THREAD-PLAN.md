@@ -139,3 +139,10 @@ handle, and call ExitProcess(0). Native joins, pending requests/waits and domain
 backing must drain. Record compilation, component tests, exploratory debugger
 captures and full application acceptance separately. Until that end-to-end run
 passes, W-CON remains incomplete.
+
+## Native exit evidence
+
+[Worker exits and parent WaitAll](thread-exit-evidence.json) are observed under
+QEMU with values100/101. Self termination admission retains live membership
+until native return/join; only then does the wait predicate become ready.
+ThreadBasicInformation, stdout and complete process teardown remain incomplete.

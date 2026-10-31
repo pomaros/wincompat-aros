@@ -3,6 +3,19 @@
 
 # Journal
 
+## Native worker exits release the real Windows WaitAll
+
+Integrate patch27 self-termination routing. Seven sanitized HOST suites and
+Windows/AROS compilation pass; 27-patch replay matches
+8d36f8a9012807536a33a021f5f34c809462ec99. Independent debugger evidence observes
+successful parent WaitAll over handles44/48 and values100/101, after both
+self-termination requests. The controller publishes readiness only after native
+pthread join. The program reaches GetExitCodeThread's class0 query, not yet
+implemented. See docs/console/thread-exit-evidence.json. Exploratory harness
+FAIL is retained; debugger_exit0 supports this limited observation. Runtime disk
+removed under lock after no-consumer check; replay worktree removed. No product
+pins changed. Stdout and process shutdown remain incomplete.
+
 ## Native last-thread query reaches Wine self termination
 
 Integrate patch26 query routing. Six sanitized HOST suites and Windows/AROS

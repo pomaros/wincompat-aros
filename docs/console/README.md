@@ -381,3 +381,8 @@ consumption, not complete process initialization or console acceptance.
 The [thread-exit query capture](thread-query-evidence.json) observes a successful
 last-thread query and arrival at real NtTerminateThread. Actual termination,
 join and process cleanup are separate, incomplete acceptance requirements.
+
+The [native thread-exit capture](thread-exit-evidence.json) observes both worker
+self-termination calls and successful parent WaitAll with values100/101. Registry
+readiness follows native join. Windows exit-code queries, stdout and process
+shutdown remain separate, incomplete acceptance requirements.

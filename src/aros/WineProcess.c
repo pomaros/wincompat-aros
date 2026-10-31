@@ -517,6 +517,8 @@ int main(void)
             } else if((words[1]==4 || words[1]==0x5b) && words[2]==19) {
                 CHECK(wine_aros_thread_by_channel(&threads,work.channel));
                 CHECK(wine_aros_waits_dispatch(&waits,work.channel,work.bytes));CHECK(api->complete(&work));
+            } else if(words[1]==0x53 && words[2]==1) {
+                wine_aros_thread_terminate_dispatch(&threads,work.channel,work.bytes);CHECK(api->complete(&work));
             } else if(words[1]==0x25 && words[2]==1) {
                 wine_aros_thread_query_dispatch(&threads,work.channel,work.bytes);CHECK(api->complete(&work));
             } else if(words[1]==0x85 && words[2]==18) {
