@@ -234,6 +234,84 @@ static void station_checks(void)
     station_close(alias,0);HANDLE b=station_create(root,other,sizeof(other)-2);station_set(b);station_close(a,0);
     if(NtClose(root))fail(246);
 }
+static HANDLE desktop_default_handle,desktop_main_handle;
+static struct obj_locator desktop_default_locator,desktop_main_locator;
+static struct obj_locator desktop_set(HANDLE handle)
+{
+    struct obj_locator locator={0};
+    SERVER_START_REQ(set_thread_desktop) {
+        req->handle=wine_server_obj_handle(handle);if(wine_server_call(req))fail(247);locator=reply->locator;
+    } SERVER_END_REQ;
+    if(!locator.id || !locator.offset)fail(248);return locator;
+}
+static HANDLE desktop_create(const WCHAR *name,unsigned bytes)
+{
+    HANDLE handle=0;
+    SERVER_START_REQ(create_desktop) {
+        req->flags=0;req->access=STANDARD_RIGHTS_REQUIRED|0x1ff;req->attributes=OBJ_CASE_INSENSITIVE|OBJ_OPENIF;
+        wine_server_add_data(req,name,bytes);if(wine_server_call(req))fail(249);handle=wine_server_ptr_handle(reply->handle);
+    } SERVER_END_REQ;
+    if(!handle)fail(250);return handle;
+}
+static void desktop_thread_checks(void)
+{
+    DWORD tid=(DWORD)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
+    HANDLE expected=tid==1?desktop_main_handle:desktop_default_handle;
+    struct obj_locator locator=tid==1?desktop_main_locator:desktop_default_locator;
+    SERVER_START_REQ(get_thread_desktop) {
+        req->tid=tid;if(wine_server_call(req) || wine_server_ptr_handle(reply->handle)!=expected ||
+           reply->locator.id!=locator.id || reply->locator.offset!=locator.offset)fail(251);
+    } SERVER_END_REQ;
+}
+static void desktop_checks(void)
+{
+    HANDLE station=0;
+    SERVER_START_REQ(get_process_winstation) {if(wine_server_call(req))fail(252);station=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
+    SERVER_START_REQ(set_user_object_info) {
+        req->handle=wine_server_obj_handle(station);req->flags=SET_USER_OBJECT_SET_FLAGS;req->obj_flags=WSF_VISIBLE;
+        if(wine_server_call(req))fail(253);
+    } SERVER_END_REQ;
+    SERVER_START_REQ(get_thread_desktop) {req->tid=1;if(wine_server_call(req) || reply->handle || reply->locator.id)fail(254);} SERVER_END_REQ;
+    WCHAR initial[]=L"Default",second[]=L"Bureau\u00c9",folded[]=L"bureau\u00e9",temporary[]=L"Temporary";
+    desktop_default_handle=desktop_create(initial,sizeof(initial)-2);desktop_default_locator=desktop_set(desktop_default_handle);
+    WCHAR section_text[]=L"\\KernelObjects\\__wine_session";UNICODE_STRING path={sizeof(section_text)-2,sizeof(section_text),section_text};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&path,0,0,0};HANDLE section;void *view=NULL;SIZE_T size=0;
+    if(NtOpenSection(&section,SECTION_MAP_READ,&attr) || NtMapViewOfSection(section,(HANDLE)-1,&view,0,0,NULL,&size,ViewUnmap,0,PAGE_READONLY) || NtClose(section))fail(255);
+    const shared_object_t *shared=(const shared_object_t *)((const char *)view+desktop_default_locator.offset);
+    if(shared->id!=desktop_default_locator.id || (shared->seq&1) || shared->shm.desktop.flags || shared->shm.desktop.monitor_serial!=1 || shared->shm.desktop.keystate_serial!=1)fail(256);
+    for(unsigned i=0;i<256;++i)if(shared->shm.desktop.keystate[i])fail(257);
+    desktop_main_handle=desktop_create(second,sizeof(second)-2);desktop_main_locator=desktop_set(desktop_main_handle);
+    SERVER_START_REQ(close_desktop) {req->handle=wine_server_obj_handle(desktop_default_handle);if(wine_server_call(req)!=STATUS_DEVICE_BUSY)fail(258);} SERVER_END_REQ;
+    if(NtClose(desktop_default_handle)!=STATUS_HANDLE_NOT_CLOSABLE || NtClose(desktop_main_handle)!=STATUS_HANDLE_NOT_CLOSABLE)fail(259);
+    HANDLE temp=desktop_create(temporary,sizeof(temporary)-2);struct obj_locator old=desktop_set(temp);desktop_set(desktop_main_handle);
+    const shared_object_t *stale=(const shared_object_t *)((const char *)view+old.offset);UINT64 seq=stale->seq;
+    if(NtClose(temp) || stale->id || stale->seq<=seq || (stale->seq&1))fail(260);
+    temp=desktop_create(temporary,sizeof(temporary)-2);struct obj_locator reused=desktop_set(temp);
+    if(reused.offset!=old.offset || reused.id==old.id || stale->id!=reused.id)fail(261);desktop_set(desktop_main_handle);
+    SERVER_START_REQ(close_desktop) {req->handle=wine_server_obj_handle(temp);if(wine_server_call(req))fail(262);} SERVER_END_REQ;
+    HANDLE alias=0;
+    SERVER_START_REQ(open_desktop) {
+        req->winsta=wine_server_obj_handle(station);req->flags=0;req->access=MAXIMUM_ALLOWED;req->attributes=OBJ_CASE_INSENSITIVE;
+        wine_server_add_data(req,folded,sizeof(folded)-2);if(wine_server_call(req))fail(263);alias=wine_server_ptr_handle(reply->handle);
+    } SERVER_END_REQ;
+    if(!alias || alias==desktop_main_handle)fail(264);
+    SERVER_START_REQ(set_user_object_info) {
+        req->handle=wine_server_obj_handle(alias);req->flags=SET_USER_OBJECT_SET_FLAGS;req->obj_flags=1;
+        if(wine_server_call(req) || !reply->is_desktop || reply->old_obj_flags)fail(265);
+    } SERVER_END_REQ;
+    shared=(const shared_object_t *)((const char *)view+desktop_main_locator.offset);
+    if(shared->id!=desktop_main_locator.id || shared->shm.desktop.flags!=1 || (shared->seq&1))fail(266);
+    WCHAR full[64],expected[]=L"WineFixtureOther\\Bureau\u00c9";
+    SERVER_START_REQ(set_user_object_info) {
+        req->handle=wine_server_obj_handle(alias);req->flags=SET_USER_OBJECT_GET_FULL_NAME;req->obj_flags=0;wine_server_set_reply(req,full,sizeof(full));
+        if(wine_server_call(req) || !reply->is_desktop || reply->old_obj_flags!=1 || wine_server_reply_size(reply)!=sizeof(expected)-2 || memcmp(full,expected,sizeof(expected)-2))fail(267);
+    } SERVER_END_REQ;
+    if(NtClose(alias))fail(268);
+    SERVER_START_REQ(set_input_desktop) {req->handle=wine_server_obj_handle(desktop_main_handle);if(wine_server_call(req))fail(269);} SERVER_END_REQ;
+    SERVER_START_REQ(open_input_desktop) {req->flags=0;req->access=MAXIMUM_ALLOWED;req->attributes=0;if(wine_server_call(req))fail(270);alias=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
+    if(!alias || NtClose(alias) || NtUnmapViewOfSection((HANDLE)-1,view))fail(271);
+    desktop_thread_checks();
+}
 static void registry_value_checks(void)
 {
     HANDLE root,key,readonly;ULONG disposition,required=0;
@@ -339,6 +417,7 @@ static void system_basic_checks(void)
 }
 static void class_checks(void)
 {
+    desktop_thread_checks();
     registry_open_ex_checks();
     system_basic_checks();
     utf8_checks();
@@ -419,5 +498,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

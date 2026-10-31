@@ -67,8 +67,11 @@ services; [key creation](create-key-evidence.json) supports the font hierarchy, 
 [typed values](registry-values-evidence.json) carries actual font/system settings.
 [Window-station ownership](winstation-evidence.json) lets Wine create and assign
 WinSta0. The [common shared-object store](shared-objects-evidence.json) owns
-allocation/publication independently of classes; thread desktop protocol and
-metadata are the following boundary. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+allocation/publication independently of classes. [Desktop ownership](desktop-evidence.json)
+adds actual Default creation, thread binding and RO metadata; Win32u registers
+its built-in Desktop and Message classes. Native window/input/rendering protocols
+require separate integration. Independent inspection reaches the application
+entry after DLL startup; the next server boundary is get_desktop_window144. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

@@ -3,6 +3,21 @@
 
 # Journal
 
+## Desktop ownership and actual Default binding
+
+Patch0051 implements desktop objects, shared metadata, live thread/default
+bindings, close protection and guarded invalidation. The real Windows fixture
+caught a wrong BUSY status; independent packet inspection confirmed it, and
+the corrected warning0x80000011 is checked against pinned ntstatus.h. HOST,
+PE/native compilation,51-patch replay and coherent QEMU regression pass.
+Windows verifies metadata/epochs, aliases/flags, default/current pins, invalidation,
+reuse and inheritance in three threads, preserving all prior regression gates.
+Actual Win32u creates/binds Default and registers built-in Desktop/Message
+classes. A hardware breakpoint proves the Windows application entry; the next
+missing server request is get_desktop_window144(force0). Native windows and
+font rasterization are not qualified.
+Evidence: wincompat-aros/docs/desktop/desktop-evidence.json.
+
 ## Common shared-object ownership qualified
 
 Patch0050 extracts class slot allocation/publication into one session-wide

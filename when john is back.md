@@ -3,6 +3,66 @@
 
 # When John is back
 
+## Desktop ownership qualified; real GUI application entry reached
+
+Wine candidate is clean at `365b23c` (51 patches). HOST/layout/native compilation,
+51-patch replay and coherent API31 QEMU pass. Authoritative receipts and source
+IDs: `docs/desktop/desktop-evidence.json`. Windows reads actual RO metadata,
+checks Unicode aliases/flags, default/current pins, last-close invalidation,
+slot reuse and inheritance in main + two real workers. Shared/store/class/
+station/registry65534-byte/TLS73/Win32u/W-CON regressions pass; all desktop
+bindings/default references and shared owners drain before backing shutdown.
+No kernel, product pin, M1/GPU or Apple source changed.
+
+Initial failure was wrong BUSY NTSTATUS0xc000009e. Independent packet capture
+`artifacts/w-gui-desktop-close-debug/close-desktop-status.json` confirmed it.
+Correct0x80000011 is statically checked against pinned ntstatus.h. Qualified
+HOST/native artifacts use the final365b23c, not the superseded prototypes.
+
+Actual Win32u creates/binds Default and registers built-in Desktop(atom0x8001)
+and Message classes. Independent hardware breakpoint then proves real Windows
+application entry0x204001000: `artifacts/w-gui-desktop-process-debug/application-entry.json`.
+The next actual missing request is get_desktop_window144, force0. Exact copied
+request/response: `artifacts/w-gui-desktop-process-debug/server-services.json`.
+Reproduce: `artifacts/w-gui-desktop-final-pe/process-debug-command.json`, inspector
+`artifacts/inspect-direct-win32u-desktop-process.py`. It handles nonreturning
+NtContinue by waiting at the restored PC and then the real EXE entry; do not
+wait for NtContinue's caller return (the older script stalls there).
+
+Two optional loader refusals are not GUI blockers: FSCTL_GET_OBJECT_ID0x9009c
+and ProcessDebugPort7 at loader return0x200043fc0. Source loader.c initializes
+port0 and ignores that query status. Exact traces preserve these refusals; no
+invented file/debug identity was added to claim progress. Imm32 opens/maps.
+
+Next: real desktop/message root windows and USER handle/shared-entry ownership.
+Read server/window.c:get_desktop_window around2314 and
+win32u/winstation.c:get_desktop_window around791. With force0 and no root, Wine
+tries explorer.exe /desktop via NtCreateUserProcess, then retries force1 if it
+cannot start Explorer. An older untraced continuation hit unsupported NT89;
+that is this bootstrap path, not proof that full child-process launch must be
+implemented before root objects. Keep Wine's truthful fallback/capability errors;
+do not fabricate a successful process or HWND, and do not pretend WinSta0 is a
+service station to skip the path. Force1 must create actual owned desktop and
+Message windows with real USER handles, class references, geometry and shared
+state. Native AROS graphics/window-driver integration remains required for
+visible windows/text/input; the PE frontend has no FreeType provider yet.
+
+Desktop provider: server_desktop.c/.h, guarded close in object.c. Manager uses
+real thread IDs/channels, pins the process default independently of thread
+bindings, and retains stations. Window providers must retain/release desktop
+users for actual windows. Native complete_work checks shared poison before
+any service completion; thread retirement calls desktops_forget before thread
+finish. Desktop teardown precedes station/shared-store destruction.
+
+The GUI probe is a diagnostic window/EDIT program, not the required complete
+editor. The native controller/harness still applies W-CON-specific shutdown
+assertions to diagnostics; a real GUI acceptance profile must use its own
+checks while preserving W-CON separately. Do not relax console acceptance or
+mark the full editor/two-instance/x64 goal complete from these prerequisites.
+
+All sessions terminal, no live QEMU/build. Our workload disks and replay
+worktree are removed; final PE/HOST/runtime evidence and accepted cohorts stay.
+
 ## Shared-object store qualified; implement desktop ownership next
 
 Wine candidate is clean at `30ca3f8` (50 patches). Full replay, store HOST,

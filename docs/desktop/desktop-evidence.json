@@ -1,0 +1,84 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Genuine Wine ARM64 desktop ownership, thread/default bindings and published RO metadata; station/shared-object/class/registry/TLS/DLL/W-CON regression.",
+  "wine_backend_commit": "365b23c1911fdc4aa3148e9f50adb2672bd48717",
+  "patch_count": 51,
+  "replay_tree": "eb883170f4610e95e1745c1ef21d5bc469f870d3",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-desktop-final-host/result.json",
+    "sha256": "3ec9d5dc878bc8358ef53d3004dcdf49dc89998b942a2511ce71c2465b35cfda"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-desktop-final-pe/result.json",
+    "sha256": "da12e83e879797f8c5d9f43107e8b8a372d7a8ca69c29a614be8cd87026a61e3"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-desktop-final-pe/replay.json",
+    "sha256": "d0d932c6893401683677bbd9d0415f3f6b9c2e5b652bc4929d0249da12dca66e"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-desktop-final-runtime/result.json",
+    "sha256": "d448311fb1918e748a89c4ac242e06d7b8384af4270d570863cd39f836f6e4ff"
+  },
+  "assertions": [
+    "Windows creates actual desktops and reads flags, zero keys and initial monitor/key epochs through a real RO-mapped Wine session",
+    "Windows binds current and default desktops; three actual Windows threads verify correct handles and matching backing locators",
+    "default/current handles resist server close with DEVICE_BUSY and real NtClose with HANDLE_NOT_CLOSABLE",
+    "Windows direct NtClose of an unbound last handle invalidates the shared ID; reuse changes identity at the same offset",
+    "Windows checks Unicode alias lookup, original-case qualified names, published shared flags and input-desktop identity",
+    "HOST tests existing/new thread default inheritance, busy window-user count, cross-station refusal and station lifetime after handle closure",
+    "HOST close-guard failure preserves the handle on initial write refusal and poisons partial publication; all stopped-client owners are freed",
+    "controller checks publication poison/owner failure before every native completion, including direct NtClose",
+    "native retirement detaches bindings before registry finish; rundown leaves zero desktops, bindings, default reference, shared slots and domain resources",
+    "73 TLS clears,65534-byte registry transfer, Win32u lifecycle, class bytes and W-CON file/thread/stdout/exit0 remain qualified"
+  ],
+  "diagnosis": {
+    "receipt": {
+      "receipt": "artifacts/w-gui-desktop-close-debug/close-desktop-status.json",
+      "sha256": "f517049a6ff7188dc81182b8f9c602a225bdcd91a672d224eaa15875b7008989"
+    },
+    "initial_fault": "wrong BUSY NTSTATUS0xc000009e; real Windows fixture exited258",
+    "corrected_status": "0x80000011 checked against pinned ntstatus.h in the PE gate"
+  },
+  "direct_init": {
+    "server": {
+      "receipt": "artifacts/w-gui-after-desktop-debug/server-services.json",
+      "sha256": "df54ca4af5676f1e63ddafe35eeb2d35fda9afc13e5c89ddf12c13fe8d85cdc9"
+    },
+    "nt": {
+      "receipt": "artifacts/w-gui-after-desktop-debug/next-services.json",
+      "sha256": "272338adcceb27e76a725e9ab8e842fce9591415917c6b8202653293d0d954d7"
+    },
+    "observation": "Real Win32u creates and binds Default, consumes published desktop metadata, and registers built-in Desktop atom0x8001 and Message classes.",
+    "scope": "Independent debugger evidence; application class/window and rendering not accepted."
+  },
+  "native_marker": "[WCONDESKTOP] live=0 bindings=0 default=0 PASS",
+  "limits": [
+    "process-local session0 profile,64 desktops/bindings; no cross-process server qualification",
+    "no ACL evaluator or generic-right mapping; limited flags and fixed shared-section extent",
+    "window-user busy behavior and injected write failures are HOST evidence; native fault injection not qualified",
+    "input selection is object state only; no physical events, windows, queued messages, clipboard or font rasterization",
+    "no interactive editor or translated x64 execution acceptance"
+  ],
+  "runtime_image_removed": true,
+  "application_entry": {
+    "receipt": "artifacts/w-gui-desktop-process-debug/application-entry.json",
+    "sha256": "e7f6f683fbd7eac84c12d3d89da74a7161d3f5ec5e33c6baa512f460081b8344",
+    "pc": "0x204001000",
+    "scope": "Hardware-breakpoint proof of actual mainCRTStartup entry, not window creation."
+  },
+  "next_boundary": {
+    "receipt": "artifacts/w-gui-desktop-process-debug/server-services.json",
+    "sha256": "b980ddf20611124e7ea3f4487696bc292bf4738d7922a603cc69dff5d7533848",
+    "opcode": 144,
+    "request": "get_desktop_window",
+    "force": 0,
+    "status": "0xc00000bb",
+    "source": "Wine server/window.c and win32u/winstation.c:get_desktop_window"
+  },
+  "loader_refusals": [
+    "NtFsControlFile FSCTL_GET_OBJECT_ID remains explicitly unsupported; the actual loader falls back.",
+    "ProcessDebugPort query remains unsupported; pinned loader_init initializes port0 and tolerates it."
+  ]
+}

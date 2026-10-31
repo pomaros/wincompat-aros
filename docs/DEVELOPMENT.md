@@ -533,3 +533,11 @@ runs require WCONSHARED live0/slots0 after all class owners release their slots.
 Use wine-aros/tools/test-server-shared.py for allocator/publication checks and
 its test-server-classes.py for interleaved ownership and real NLS class behavior.
 [Evidence and scope](desktop/shared-objects-evidence.json).
+
+The class profile enables the desktop provider and validates its PE layouts.
+The Windows fixture checks default/current bindings, Unicode aliases, RO shared
+metadata, last-close invalidation and worker inheritance before W-CON. Native
+rundown requires WCONDESKTOP live0/bindings0/default0. All service completions
+check shared-store poison, including direct NtClose through the pre-close guard.
+[Evidence](desktop/desktop-evidence.json); HOST write-failure tests use Wine's
+ tools/test-desktop.py and do not replace native exception/fault qualification.
