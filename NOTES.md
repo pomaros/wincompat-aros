@@ -3,6 +3,20 @@
 
 # Journal
 
+## Nested ARM64 guest callbacks qualified under QEMU
+
+Patch0033 supplies a per-thread guest callback chain and NtCallbackReturn
+restoration, entering the original ntdll KiUserCallbackDispatcher. Win32u guest
+objects bind the helper directly. The33-patch replay and nine-object rebuild
+pass. A Windows fixture passes on coherent AROS/QEMU: nested explicit/normal
+returns, copied arguments, main plus two worker threads, invalid-entry/stack
+refusals, then file/output/exit checks and zero domain resources. Evidence lives
+in wincompat-aros/docs/desktop/callback-evidence.json. No debugger was needed;
+no speculative kernel or Apple change was made. The callback table is controlled
+by the fixture: user32 windows, exception unwind, forced simultaneous overlap,
+server transport and x64 execution are not qualified.
+
+
 ## Guest Win32u profile and real NT locks
 
 The explicit guest PE profile builds nine genuine Win32u implementation objects

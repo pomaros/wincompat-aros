@@ -1,0 +1,29 @@
+{
+  "scope": "Real Wine ntdll callback dispatcher with controlled Windows callback table; not user32 GUI qualification",
+  "wine_commit": "70c64b45a1736806186c9eb642c590d71d399426",
+  "patches": 33,
+  "tree": "af5da2717402499d43c2e23c62e63d80292bbdb4",
+  "checks": [
+    "Nested copied callback arguments",
+    "Explicit NtCallbackReturn pointer, length and status",
+    "Normal return through original KiUserCallbackDispatcherReturn",
+    "No active callback refusal before and after nesting",
+    "Invalid index, absent entry, null inputs/outputs and stack exhaustion refuse without changing outputs or chain",
+    "Nested path on main thread and both original console workers",
+    "Console file roundtrip, checked worker results, stdout reread, exit0 and resource drain"
+  ],
+  "limits": [
+    "Controlled callback table, not user32 window procedures",
+    "No exception unwind through helper or fault-to-NTSTATUS mapping",
+    "No forced simultaneous callback overlap test",
+    "No server transport, native-to-guest scheduling, GUI rendering or x64 execution"
+  ],
+  "receipts": {
+    "artifacts/w-gui-callbacks-final-pe/result.json": "2d143f7e91c17f457e01b0a582cae916417bfb44b67c0ce2e9f03ab261ba0c61",
+    "artifacts/w-gui-callbacks-final-pe/replay.json": "fb6fe652f6a75908274c2d3afa5e21a37dca1c1faf58dea57592987fe33d6770",
+    "artifacts/w-gui-callbacks-final-pe/runtime-command.json": "91269ba67eb62b147a7f32dba6f56ff0d862294002de7f10fe4b6cef140380dc",
+    "artifacts/w-gui-callbacks-objects/result.json": "68068fa06ec2482ddbea487e86fc5ba827832a49792ac4f8b677ed7ecd751431",
+    "artifacts/w-gui-callbacks-final-runtime/result.json": "a4cd594847cf5413c579d180b8f7a8229db2cc50dbab998edbcd1c0085314ca3"
+  },
+  "runtime_result": "PASS_COHERENT_AROS"
+}

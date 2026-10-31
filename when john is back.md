@@ -187,3 +187,28 @@ Link dependency inventory: artifacts/w-gui-full-compile-audit/unresolved.json,
 real wine_server_call transport and guest KeUserModeCallback/NtCallbackReturn
 nesting, then resolve self-imported GetStockObject and module startup. Read the
 server/callback section in docs/desktop/WIN32U-PORT.md. No stub success added.
+
+### Nested guest callbacks
+
+The candidate Wine worktree is at70c64b45a1736806186c9eb642c590d71d399426,
+33 patches, replay tree af5da2717402499d43c2e23c62e63d80292bbdb4. The helper
+uses private TEB cpu_data[15] at0x368; do not repurpose it. Native mailbox0x378
+is unchanged. NtCallbackReturn restores nested guest frames, including normal
+return through genuine ntdll KiUserCallbackDispatcher. Win32u's guest header
+binds KeUserModeCallback directly to the helper. No native pointers are passed.
+Read wine-aros/docs/AROS-CALLBACKS.md for lifetime and exception limitations.
+
+Final fixture/build/command: artifacts/w-gui-callbacks-final-pe. Object rebuild:
+artifacts/w-gui-callbacks-objects. Runtime: artifacts/w-gui-callbacks-final-runtime.
+Checks cover copied arguments, nested explicit and normal returns, refusals,
+per-thread chain restoration on the main thread and both console workers.
+This is a controlled callback table, not GUI windows. Exceptions through the
+helper, native-initiated callbacks and forced simultaneous overlap are untested.
+Next work: real Wine server transport/session state and module/native-window
+integration; keep the full desktop/two-instance/x64 objective. No question
+requires John's input, and no physical hardware was touched.
+
+Final callback runtime verdict: PASS_COHERENT_AROS. Session59967 is terminal;
+initial session48995 and build/replay sessions36256/78471 are terminal too.
+Supervisor removed the final runtime System.img; replay worktree removed.
+Both source worktrees remain useful. No new generic core revision or product pin.

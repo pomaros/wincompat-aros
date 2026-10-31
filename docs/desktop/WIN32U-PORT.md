@@ -72,9 +72,10 @@ boundaries are `wine_server_call`, `KeUserModeCallback` and module initializatio
 The PE `wine_server_call` export in ntdll/loader.c forwards to WINE_UNIX_CALL.
 Linking that export alone cannot make the server protocol work in this backend.
 The Unix ARM64 `KeUserModeCallback` constructs a copied callback frame and enters
-KiUserCallbackDispatcher; `NtCallbackReturn` restores its previous frame. A guest
-implementation must preserve nesting, return values and argument lifetime, with
-no native dereference of private pointers. Simply calling a window procedure
+KiUserCallbackDispatcher; `NtCallbackReturn` restores its previous frame. The [guest callback implementation](callback-evidence.json) preserves nested
+frames and copied arguments using the original ntdll dispatcher. It requires
+its own per-thread state and does not perform native pointer dereferences.
+Exception unwinding and native-initiated callbacks are separate work. Simply calling a window procedure
 cannot replace this contract. GetStockObject also has an internal definition
 and imported call sites under this profile; resolve that declaration boundary
 without introducing a circular gdi32 bootstrap dependency.
