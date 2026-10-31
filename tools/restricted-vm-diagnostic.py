@@ -35,6 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
+    p.add_argument('--dynamic-domain-proof', action='store_true', help='require API v17 twelve-domain allocation and cleanup')
     p.add_argument('--region-fault-proof', action='store_true', help='require API v16 dynamic-region guard/write fault repair')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
     p.add_argument('--memory-proof', action='store_true', help='require API v14 private memory lifecycle and guard workload')
@@ -53,6 +54,8 @@ def main():
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
+    if a.dynamic_domain_proof and not a.region_fault_proof:
+        p.error('--dynamic-domain-proof requires --region-fault-proof')
     if a.region_fault_proof and not a.shared_memory_proof:
         p.error('--region-fault-proof requires --shared-memory-proof')
     if a.shared_memory_proof and not a.memory_proof:
@@ -202,6 +205,7 @@ def main():
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['fault_proof']=a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
+        result['dynamic_domain_proof']=a.dynamic_domain_proof
         result['region_fault_proof']=a.region_fault_proof
         result['shared_memory_proof']=a.shared_memory_proof
         result['memory_proof']=a.memory_proof
@@ -221,6 +225,7 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
+            *(['--expect',r'\[ISOVM\] domain-growth domains=12 runs=12 joined=12 retained_pages=0 PASS'] if a.dynamic_domain_proof else []),
             *(['--expect',r'\[ISOVM\] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS'] if a.shared_memory_proof else []),

@@ -142,3 +142,8 @@ uncommitted-page repair or dynamic executable publication.
 The v16 region-fault workload also requires the replaced-fault marker: two held
 handlers, page replacement, one release/re-reserve and two stale-resume refusals.
 Use the matching probe revision; earlier v16 compiled probes lack this phase.
+
+For API v17 add `--dynamic-domain-proof` to the region-fault workload. It requires
+twelve simultaneously created domains, twelve completed clients and zero
+retained pages after teardown. Its page accounting includes domain metadata;
+do not use this probe against a v16 SDK.

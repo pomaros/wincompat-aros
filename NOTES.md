@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — Execution domains allocate on demand
+
+Candidate 0f8f8aa034f (API v17) replaces the four-domain array with page-arena
+records, coordinator registration and unlink-before-free acknowledgement.
+Domain metadata is included in accounting. Thirty-two managed domains pass the
+HOST model; target kernel/probe/payload compile, including a twelve-domain
+create/run/join/close guest phase. Runtime qualification is pending. The sixteen
+thread slots and fixed code/table/stack storage remain implementation work.
+
 ## 2026-10-31 — Metadata avoids waiting allocation callbacks
 
 Candidate 1e4bbb62055 replaces reservation/shared metadata AllocVec with owned

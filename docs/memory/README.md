@@ -303,8 +303,7 @@ space embeds its registration record; the adapter's physical-ownership list is
 linked rather than indexed by a handle. The model checks 32 simultaneous spaces
 and complete retirement, plus handle reuse and exhaustion refusals.
 
-This removes the registry's four-space limit only. Native execution domains,
-thread slots still require dynamic allocation; increasing
+This removes the registry's four-space limit only. Native execution-thread slots still require dynamic allocation; increasing
 constants is not their completion criterion. The freestanding one-CPU MMU proof
 passes with the changed registry; full AROS/SMP qualification remains separate.
 
@@ -341,3 +340,23 @@ or one shared page/two views therefore both retain 2056 pages under the fixed
 at each page allocation and at publication, checks exact cleanup and exclusion,
 and compiles native targets. The earlier frozen v16 cohort predates this fix;
 its runtime result cannot qualify non-waiting metadata allocation/accounting.
+
+## Dynamic execution domains
+
+The API v17 candidate allocates each domain record from the page arena before
+coordinator publication. Managed creation registers a privately owned record;
+legacy run passes its prepared domain into the thread claim. Failure to claim
+retains native ownership for rollback. Lookup traverses registered records;
+there is no domain array or fixed domain-count limit.
+
+Retirement cancels admission and waits for threads, service pins and region
+unmaps. The release acknowledgement unlinks and clears the domain; native code
+then frees its metadata page using the saved size. Accounting retains metadata
+until that acknowledgement. A domain without execution threads retains 1027
+pages with the existing fixed table slab (1024 tables, code, data, metadata).
+The thread-slot pool remains capped at sixteen, and table/code/stack storage
+still needs replacement. Thirty-two domains pass the HOST lifecycle model; the
+compiled twelve-domain AROS phase is a pending runtime assertion.
+
+[Dynamic domain evidence](dynamic-domain-evidence.json) separates the HOST
+lifecycle model and target compilation from pending guest qualification.

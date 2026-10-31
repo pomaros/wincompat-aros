@@ -1,0 +1,9 @@
+{
+  "source_commit": "0f8f8aa034f84f6af5a4504bfc8b655c1fc7390b",
+  "lifecycle_result": "HOST_PASS",
+  "semantic_controls": 26,
+  "lifecycle_receipt": "artifacts/w-mem-dynamic-domain-lifecycle-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-dynamic-domain-compile/result.json",
+  "limits": "Actual coordinator helpers with model backing callbacks, including 32 domains. Native twelve-domain guest phase compiled but unexecuted; thread slots remain fixed."
+}

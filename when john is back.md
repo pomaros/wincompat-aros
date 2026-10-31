@@ -32,7 +32,17 @@ assertions, not completed evidence. Inspect failures via the independent
 debugger before speculative fixes.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **1e4bbb62055**, after frozen 2dd3267decf.
+`work/w-mem-commit`, clean **0f8f8aa034f**, API v17, after 1e4bbb62055.
+Domain records now allocate on demand from the page arena and unlink only on
+release acknowledgement; R_DOMAINS is removed. HOST lifecycle **84329** passed
+32 managed domains and 26 semantic controls; receipt
+`artifacts/w-mem-dynamic-domain-lifecycle-host/result.json`. Clean target objects
+pass: `artifacts/w-mem-dynamic-domain-compile/result.json`. The compiled guest
+phase creates/runs/closes twelve domains; add `--dynamic-domain-proof` to all
+v16 flags for its eventual coherent cohort. It is not executed. Domain metadata
+changes retained-page counts (1027 pages for an idle domain). R_THREADS=16 is
+still fixed; next replace context records and per-thread VA-slot allocation.
+Frozen build **35472** remains at API v16/2dd3267decf and excludes these changes.
 The metadata follow-up replaces AllocVec/FreeVec with checked, non-waiting page
 arena storage and includes metadata in resource accounting. Extracted wrapper
 failure-injection HOST checks and clean target kernel/probe/payload objects pass;
@@ -63,7 +73,7 @@ compile. [Channel evidence](docs/memory/owned-channel-evidence.json),
 passed 24 extracted controls. None of these component checks qualifies the
 later features in AROS; only the frozen v13 cohort has the runtime PASS above.
 
-**Outstanding full-goal work:** replace native R_DOMAINS=4/R_THREADS=16 and
+**Outstanding full-goal work:** replace native R_THREADS=16 and
 fixed code/table/stack limitations with managed scalable storage; implement
 executable publication including privileged aliases (`r_sync` still cleans only
 fixed code); native suspend/resume and wait/wake/cancel with teardown; broader
