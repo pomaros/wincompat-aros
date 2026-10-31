@@ -82,8 +82,11 @@ open; the new four cases do not claim those requirements.
 The live build21746 excludes all timeout changes.
 
 **Next implementation:** guest deadline qualification, then full combined W-MEM
-acceptance, independent layout inspection with CODE=0x400000000, W-CON interface
-and upstream suitability audit. Keep all requirements of the active goal.
+acceptance and independent layout inspection with CODE=0x400000000.
+[W-CON contract](docs/memory/W-CON-CONTRACT.md) and
+[preliminary upstream classification](docs/memory/UPSTREAM-REVIEW.md) are written;
+reconcile them against final qualified behavior and finish hunk/configuration
+review before claiming those audits complete. Keep all goal requirements.
 Scheduler lock order is coordinator → TaskSpin → list locks. Never acquire
 the coordinator from a scheduler hook holding TaskSpin: context save already
 acquires the coordinator. Parking occurs after full save; wake serializes flags

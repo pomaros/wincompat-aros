@@ -7,6 +7,11 @@ W-MEM is active. Its prerequisite is the qualified W-ISO SDK/image, retained
 unchanged. Completion requires the entire integrated scenario below; component
 tests and partial VM demonstrations are intermediate evidence only.
 
+The [W-CON consumer contract](W-CON-CONTRACT.md) describes the native table,
+scalar service boundary, ownership and unsupported Windows semantics.
+The [review classification](UPSTREAM-REVIEW.md) separates generic candidates,
+experimental PomAROS facilities and private integration without submitting them.
+
 ## Source audit and ownership
 
 `rom/kernel/mapping` already supplies ordered reservations, page generations,

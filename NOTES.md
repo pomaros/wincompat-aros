@@ -3,6 +3,23 @@
 
 # Journal
 
+## 2026-10-31 — Consumer contract and review decomposition
+
+Reviewed the API28 public header, scalar trap cases, native memory wrappers and
+changed-file inventory against W-ISO. Added the [W-CON consumer contract](docs/memory/W-CON-CONTRACT.md)
+with controller ownership, service/callback and fault protocols, wait generation
+ordering and unsupported Windows semantics. It distinguishes the implementation
+from qualified API24 and pending API27/API28 guest work. Added a
+[preliminary upstream classification](docs/memory/UPSTREAM-REVIEW.md) by source
+group; no submission, visibility change or product pin update. Local links in
+the five changed documentation files and diff whitespace checks pass.
+
+The previous turn made source/configuration progress (ab1924adc2e and successful
+API28 configuration99390). This turn re-polled build21746 live in distribution;
+its log advanced through network/font/codecs and datatype compilation. No
+restart occurred. API28 build remains configured but not launched, pending the
+end of that heavy build. W-MEM runtime and full acceptance remain open.
+
 ## 2026-10-31 — Timed-wait guest scenario prepared
 
 Core ab1924adc2e adds four guest modes for elapsed expiration, controller wake,

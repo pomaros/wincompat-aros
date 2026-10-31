@@ -74,6 +74,11 @@ No Wine PE has run; W-CON remains downstream of that work.
 
 ## Upstream review opportunities
 
+The [W-MEM review classification](memory/UPSTREAM-REVIEW.md) records a preliminary
+source-group disposition; qualification and submission review remain open. The
+[W-CON consumer contract](memory/W-CON-CONTRACT.md) records the API boundary and
+unsupported Windows semantics.
+
 After W-MEM and again after W-CON, classify generic patches as suitable for upstream,
 PomAROS-maintained, or private integration. Prepare standalone tests and describe
 benefits beyond Wine. Record prior POSIX refusal and review each change on its
