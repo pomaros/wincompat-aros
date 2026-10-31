@@ -1,0 +1,110 @@
+{
+  "result": "DEBUGGER_OBSERVATION_CONFIRMED",
+  "scope": "Wine loader reaches NtContinue; no Windows console entry or successful context restore yet",
+  "runtime_result": "FAIL",
+  "debugger_exit": 0,
+  "run": "artifacts/w-con-continue-boundary",
+  "capture": {
+    "stop": "T05thread:p01.01;",
+    "registers": {
+      "pc": 8590348096,
+      "sp": 4295240816,
+      "x0": 4295240816,
+      "x1": 1,
+      "x18": 8606711808,
+      "x30": 17179869500
+    },
+    "context": {
+      "flags": 4194311,
+      "cpsr": 0,
+      "x": [
+        8657047552,
+        8606777344,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        8606711808,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "sp": 4295241728,
+      "pc": 8590354960,
+      "fpcr": 0,
+      "fpsr": 0
+    }
+  },
+  "inputs": {
+    "artifacts/w-con-continue-boundary/continue-capture.json": "639ed9a2aac49032860478e4a9d4a5fc8303951258f2eb28b8f917d624f9af16",
+    "artifacts/w-con-continue-boundary/windows-context.bin": "c50b8f13b807a2ea3eea2bdae51f810b11f535f0c9c8ca77e41acca656f3ec50",
+    "artifacts/w-con-continue-boundary/result.json": "f432127e65b824870f4e0ead6b69edac699147c4fc8b1cacb95470c948ebb58f",
+    "artifacts/inspect-continue.py": "a5a9c6559549fc78196068bbecebb2c5ebfcd311be41ac644e769ab221a365c1"
+  },
+  "next": "Qualify generic API30 context restore then adapt Wine NtContinue",
+  "candidate": {
+    "core_commit": "a45bc86104d",
+    "api": 30,
+    "runtime_qualified": false,
+    "checks": {
+      "w-con-restore-host": {
+        "result": "HOST_PASS",
+        "receipt": "artifacts/w-con-restore-host/result.json",
+        "sha256": "597ce794ece3df2cc010cec8279e46b408acbe1aae12780f0893fdd5173b2de7",
+        "scope": "Actual context copy/restore helpers; modeled MMU, HOST only.",
+        "inputs": {
+          "arch/aarch64-apple/kernel/restricted.c": "2bd273cac05acce937422228be825e0af4ae2c3121f906e45f7f812eb199a04e",
+          "developer/debug/test/kernel/restricted_restore_host/test.c": "20fbb4958157291e0267dcf59773771e35a2c7ad9d5c92d3a46ac3dd6ce63317",
+          "developer/debug/test/kernel/restricted_restore_host/run.py": "3224390f2067c5461d034abc4b0d333f43e3ff766203228aec50ba832aed99ee",
+          "arch/aarch64-apple/include/aros/apple/restricted.h": "ecfda10bb6cb281d9705cb9a45fea4a2c6ee7460581e8eb6ef92a82121c7c1c7"
+        }
+      },
+      "w-con-restore-continuation-host": {
+        "result": "HOST_PASS",
+        "receipt": "artifacts/w-con-restore-continuation-host/result.json",
+        "sha256": "fd88120e07be72e0d631325d209058583b06ab132469da742d3ed9ae61a33a4f",
+        "scope": "Actual continuation helpers and SVC cases; modeled MMU/service, HOST only.",
+        "inputs": {
+          "arch/aarch64-apple/kernel/restricted.c": "2bd273cac05acce937422228be825e0af4ae2c3121f906e45f7f812eb199a04e",
+          "developer/debug/test/kernel/restricted_continuation_host/test.c": "d60d76f68e9a992841ff84d061a8addea077a2b94e6ab83ec7fcc2c7e2e17870",
+          "developer/debug/test/kernel/restricted_continuation_host/run.py": "6f20c70e446993c73ca84142f559297c9596087a5a0fe84b2713c0dfd1429e49",
+          "arch/aarch64-apple/include/aros/apple/restricted.h": "ecfda10bb6cb281d9705cb9a45fea4a2c6ee7460581e8eb6ef92a82121c7c1c7"
+        }
+      },
+      "w-con-restore-admission-host": {
+        "result": "HOST_PASS",
+        "receipt": "artifacts/w-con-restore-admission-host/result.json",
+        "sha256": "766c64cb55549cced61f3f4c9a0ade5a593d03204434f647c4b28776211291a1",
+        "scope": "Actual outer trap admission; inner service/scheduler stubs, HOST only.",
+        "inputs": {
+          "arch/aarch64-apple/kernel/restricted.c": "2bd273cac05acce937422228be825e0af4ae2c3121f906e45f7f812eb199a04e",
+          "developer/debug/test/kernel/restricted_admission_host/test.c": "d5778c090376c073680352d67ea1adc9e2469d15f2538b7afe9a5534881e7f66",
+          "developer/debug/test/kernel/restricted_admission_host/run.py": "e2b55d56f4b93da70cbce939a693de1d3e0740578d7485132e0c17617f7f3188",
+          "arch/aarch64-apple/include/aros/apple/restricted.h": "ecfda10bb6cb281d9705cb9a45fea4a2c6ee7460581e8eb6ef92a82121c7c1c7"
+        }
+      }
+    },
+    "next": "Coherent build and full W-MEM regression including restore-context probe"
+  }
+}

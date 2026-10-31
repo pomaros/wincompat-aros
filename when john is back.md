@@ -12,7 +12,34 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: actual NLS data consumed by Wine locale_init
+## Latest: NtContinue inspected; generic context restoration candidate
+
+Actual loader reaches NtContinue0x200064f40. Debugger32104 is terminal,
+exit0; exploratory overallFAIL. Context flags0x400007, entry path
+RtlUserThreadStart0x200066a10, x0 console entry0x204001000, x1 PEB0x201010000,
+x18 TEB0x201000000 and aligned SP verified. No console entry yet.
+Evidence: docs/console/continue-evidence.json. Runtime disk removed under
+profile lock and no-consumer check; capture and input identities retained.
+
+Canonical aros-core task branch work/w-con-context commits API30 at a45bc86104d.
+Editable worktree ../Build/w-con-context-work; frozen source
+../Build/w-con-context-source. Main/public origin not changed by this candidate.
+Generic SVC0xa550 copies an800-byte ARM64 register record from admitted owned
+memory, validates PC/SP/NZCV and pending-work state, then changes the return
+frame. Windows CONTEXT stays out of the kernel. Kernel TLS/root stay intact.
+HOST restore, continuation and admission fixtures pass; native payload assembly
+compiles. QEMU probe compares all100 context words and requires drained backing.
+Neither that probe nor Wine NtContinue is runtime-qualified yet.
+Coherent SDK ../Build/wincompat-con-context-candidate uses the frozen source;
+configuration session26429 completed successfully. Core/distribution build is
+running in session41723; poll that handle, do not restart on an observation
+timeout. Logs/explicit lock/receipt: artifacts/w-con-context-build.
+Command: python3 artifacts/w-con-context-build/build.py.
+Then package matching SDK/image and run full W-MEM regression plus the new
+restore-context marker before adapting Wine. Preserve API29 references.
+No product locks changed; no question for John. Goal remains active.
+
+## Previous: actual NLS data consumed by Wine locale_init
 
 Wine sourcef04ad34e91f94edbd54d8eaa2ca646c48461ffe1, patch0017,17-patch replay.
 NLS/profile dispatch shares protocol12 staged transfer; NtQueryDefaultLocale
@@ -22,8 +49,7 @@ Pinned locale.nls,l_intl.nls,c_1252.nls,c_437.nls are injected using --wine-nls-
 Actual QEMU inspector exit0 checks all four file samples and real zero tails,
 then locale_init return, PEB0xa0/0xa8/0xb0 tables and NlsAnsiCodePage1252.
 See docs/console/nls-evidence.json and artifacts/w-con-nls-loader-debug.
-Next continue the actual loader past locale_init and inspect the next missing
-service or fault before changes. Native unmap/shutdown, other NLS types and UI
+The following NtContinue boundary is described above. Native unmap/shutdown, other NLS types and UI
 language calls remain unqualified; no console entry yet.
 HOST NLS/view/protect/virtual checks pass. First heap/query regression remained
 in UEFI; independent QMP capture PC0x7fdf74ac and identical ARM64 BOOTAA64 hashes

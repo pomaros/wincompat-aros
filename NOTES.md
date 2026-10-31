@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-10-31 — NtContinue boundary and context restoration candidate
+
+The independent debugger captures the actual loader's NtContinue context,
+including RtlUserThreadStart, console entry, PEB, TEB and aligned SP. It does
+not execute the console. [Evidence](docs/console/continue-evidence.json).
+Generic core candidate a45bc86104d adds copied ARM64 context restore at API30;
+HOST sanitizer restore/continuation/admission checks pass. A native register
+snapshot probe compiles; coherent SDK construction precedes runtime testing.
+The API29 references and product locks are unchanged. No Wine adapter or
+runtime success is claimed. Debugger session terminated and its disk cleaned.
+
 ## 2026-10-31 — Actual Wine NLS initialization passes
 
 Patch0017 maps real pinned locale/case/1252/437 files through staged protocol12;
