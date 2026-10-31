@@ -243,7 +243,7 @@ def main():
         inputs += [ROOT/'tests/w-con/wine-layout.c']
         inputs += sorted(x for x in wine_include.rglob('*') if x.is_file())
     if a.wine_process:
-        inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c']
+        inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
     if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
@@ -269,6 +269,11 @@ def main():
             (out/'process-layout-check.log').write_text(layout.stdout+layout.stderr)
             result['process_layout_check']={'command':process_layout_cmd,'exit':layout.returncode}
             if layout.returncode or layout.stderr: raise RuntimeError('process layout check failed')
+            file_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/file-layout.c')]
+            layout=subprocess.run(file_layout_cmd,capture_output=True,text=True,timeout=60)
+            (out/'file-layout-check.log').write_text(layout.stdout+layout.stderr)
+            result['file_layout_check']={'command':file_layout_cmd,'exit':layout.returncode}
+            if layout.returncode or layout.stderr: raise RuntimeError('file layout check failed')
         for name in [probe,runner]:
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
@@ -278,7 +283,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=[str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),'-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=[str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),'-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),

@@ -6,11 +6,14 @@
 #include <string.h>
 #include <pthread.h>
 #include <proto/exec.h>
+#include <proto/dos.h>
+#include <dos/dos.h>
 #include <aros/debug.h>
 #include <aros/apple/restricted.h>
 #include "../pe/image.h"
 #include "virtual.h"
 #include "process.h"
+#include "file.h"
 APTR KernelBase;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[];
@@ -18,6 +21,7 @@ static const struct AROSRestrictedAPI *api;
 static uint64_t domain;
 static struct AROSRestrictedResult result;
 static struct wine_aros_vm vm;
+static struct wine_aros_files files;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -31,6 +35,36 @@ static int reserve_vm(void *p,uint64_t a,uint64_t n) { (void)p;return api->reser
 static int commit_vm(void *p,uint64_t a,unsigned n) { (void)p;return api->commit_memory(domain,a,n); }
 static int decommit_vm(void *p,uint64_t a) { (void)p;return api->decommit_memory(domain,a); }
 static int release_vm(void *p,uint64_t a) { (void)p;return api->release_memory(domain,a); }
+/* C: is the actual isolated run volume. NT names have already been checked
+ * and converted by the Wine backend; this provider only owns native locks. */
+static uint32_t dos_status(LONG error)
+{
+    switch(error) {
+    case ERROR_OBJECT_NOT_FOUND:return 0xc0000034u;
+    case ERROR_DIR_NOT_FOUND:return 0xc000003au;
+    case ERROR_OBJECT_WRONG_TYPE:return 0xc0000103u;
+    case ERROR_NO_FREE_STORE:return 0xc0000017u;
+    case ERROR_READ_PROTECTED:case ERROR_WRITE_PROTECTED:case ERROR_DELETE_PROTECTED:return 0xc0000022u;
+    default:return 0xc0000001u;
+    }
+}
+static uint32_t open_directory(void *unused,const char *relative,uint64_t *native)
+{
+    (void)unused;char name[272];struct FileInfoBlock info;
+    size_t length=strlen(relative);if(length>256)return 0xc0000033u;
+    memcpy(name,"VMWORK0:",8);memcpy(name+8,relative,length+1);
+    BPTR lock=Lock((CONST_STRPTR)name,ACCESS_READ);
+    if(!lock)return dos_status(IoErr());
+    if(!Examine(lock,&info)) {uint32_t status=dos_status(IoErr());UnLock(lock);return status;}
+    if(info.fib_DirEntryType<=0) {UnLock(lock);return 0xc0000103u;}
+    *native=(uint64_t)lock;
+    bug("[WCONPROCESS] real AROS directory opened name=%s\n",name);
+    return 0;
+}
+static void close_directory(void *unused,uint64_t native)
+{
+    (void)unused;UnLock((BPTR)native);
+}
 static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
 {
     if(page<pe->headers_size) return 1;
@@ -111,6 +145,8 @@ int main(void)
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
+    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory};
+    CHECK(wine_aros_files_init(&files,&file_ops));
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE)) {
@@ -136,6 +172,10 @@ int main(void)
             bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
+            } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || (words[1]==0xf && words[2]==1)) {
+                wine_aros_files_dispatch(&files,work.bytes);
+                bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
             } else {
                 /* Exploration stop: leave the actual call pending for debugger
                  * inspection. Supervisor bounds the run; no synthetic NT success. */
@@ -147,6 +187,7 @@ int main(void)
     CHECK(!pthread_join(thread,NULL));
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; startup not qualified\n",(long)result.status,(unsigned long)result.value,nt_count);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
+    wine_aros_files_destroy(&files);CHECK(!files.objects);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);
     return 20;
