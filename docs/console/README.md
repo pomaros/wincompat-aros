@@ -377,3 +377,7 @@ types and broader locale/UI-language configuration are separate work.
 at beginning/middle/end, page padding, LCID and Wine-installed PEB table pointers
 after locale_init returns, plus its NlsAnsiCodePage1252 value. This is actual Wine
 consumption, not complete process initialization or console acceptance.
+
+The [thread-exit query capture](thread-query-evidence.json) observes a successful
+last-thread query and arrival at real NtTerminateThread. Actual termination,
+join and process cleanup are separate, incomplete acceptance requirements.

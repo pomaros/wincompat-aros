@@ -1,0 +1,69 @@
+{
+  "result": "ACTUAL_LAST_THREAD_QUERY_RETURNS_FALSE_AND_WINE_REACHES_SELF_TERMINATION",
+  "scope": "One worker query and arrival at self termination; native exit, joins, stdout and process cleanup unqualified. Exploratory harness FAIL, debugger_exit0.",
+  "core": "93305c7a54eb563c13b40663d2fdc77f008d6c2a",
+  "wine_source": "8546f6806562c66383c31e512969de766466eaa9",
+  "capture": {
+    "query_entry": "T05thread:p01.01;",
+    "query_arguments": [
+      18446744073709551614,
+      12,
+      4295897036,
+      4,
+      0
+    ],
+    "query_teb": 8606908416,
+    "query_return": "T05thread:p01.01;",
+    "return_teb": 8606908416,
+    "status": 0,
+    "last": 0,
+    "terminate_entry": "T05thread:p01.01;",
+    "terminate_arguments": [
+      18446744073709551614,
+      0
+    ],
+    "terminate_teb": 8606908416,
+    "result": "ACTUAL_LAST_THREAD_QUERY_RETURNS_FALSE_AND_WINE_REACHES_SELF_TERMINATION"
+  },
+  "replay": {
+    "result": "PASS_PATCH_REPLAY",
+    "base": "db11d0fe6a169c457e23d007e20404643d067aa8",
+    "source_commit": "8546f6806562c66383c31e512969de766466eaa9",
+    "replay_commit": "c1798e3d1f2c807d0ac4579a293edc39b93e4eba",
+    "tree": "9414ad20066f46c11dc1e15b3a9078035b0f7eb1",
+    "patches": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a",
+      "0007-ntdll-shared-handles-and-fragmented-registry.patch": "9a9adc2d50d00be4c3c80e7b8a8d9252be65fa9c8c6fb67341c7fb4df79c3df7",
+      "0008-ntdll-aros-system-version-metadata.patch": "8b705aa970602ddb62089f363a65342498ec6a70716228af0facf34496c1c180",
+      "0009-ntdll-aros-user-token-and-registry.patch": "6d4de9646449bf29581af589fd311e6439e38777a5dfab9a1532112f8ddac1fc",
+      "0010-ntdll-aros-object-namespace.patch": "6aa18dec9974f9b00990d4bae1894c9bb39046825c9cdba156ad9b1476c47aa5",
+      "0011-ntdll-aros-process-image-information.patch": "d6816d867980110f0de517893cf3be410e8191a72b7792eb242f898b1b3fc508",
+      "0012-ntdll-aros-protect-virtual-memory.patch": "5da149f3284722293ea4d5d66f1a2e71da377d635d91b8d8257c18b984d8e800",
+      "0013-ntdll-aros-readonly-file-backing.patch": "7e528ec7ed713f6c3900d44a12fd592b0e517415ec346ec1c2680d89359b324a",
+      "0014-ntdll-aros-image-sections.patch": "45cae5dd21f7c769e4f4b42d84c3e44c17ecdec772839e78c877350fa9ceb429",
+      "0015-ntdll-aros-image-views.patch": "1c475b4490443aa3d2c5009fa4ed0fcde3a678a7c2029664508fa297942920b6",
+      "0016-ntdll-aros-mapped-file-identity.patch": "0a3b280750ec169478faeb860d5309a6c586e2e90b19fc3e7e7dc4bdd161287e",
+      "0017-ntdll-aros-nls-readonly-views.patch": "17f3bc701b403eb999f6125c2db3f38c0ffe526833dc1c9b9c100a3a6f57b704",
+      "0018-ntdll-aros-context-restore.patch": "bdcf3e99d169d99d8ecedc0e09df69eedf99a22ff8c9fc121d1491b6fcc52864",
+      "0019-ntdll-aros-create-file-contract.patch": "9b6c9e6a39e08d2d891aa3e166069234a17584b43059eb6bf457c50e60b102e4",
+      "0020-ntdll-aros-file-io.patch": "076e20340229707b1a3ef9bf8ad14386242818419942974ab3471e97e18a70ee",
+      "0021-ntdll-aros-event-objects.patch": "65f1f6bbca8a483409549edc894b1f4395a096c5db27fd28d15db9f44b474a27",
+      "0022-ntdll-aros-event-transport.patch": "bf207cbb801da978d29966af5e79f7d1240c3793f075521ad659e762bf2110e4",
+      "0023-ntdll-aros-thread-objects.patch": "1ea9c2521bce918af1c9f4ec1b0daaa2055678e7501bfdc1f29c81184cf4c7ff",
+      "0024-ntdll-aros-thread-transport.patch": "606f16cf2a02561494cc73d9656c425ff27992145498f5f1e810a5d97ab46c02",
+      "0025-ntdll-aros-object-waits.patch": "17d0cf61a6e22a0653bd40853c67c82ff520a38737562c5c096f20eb0d6ba0ac",
+      "0026-ntdll-aros-last-thread-query.patch": "77fa52ff04ff73256a8b7fb8c7227f0682e81890667f33d93ed6a6a181458b4a"
+    }
+  },
+  "receipts": {
+    "artifacts/w-con-thread-query-debug/result.json": "edde5b57caef2e96b813ae86b8668acfaf7097c1439a13063d34651a012b06a1",
+    "artifacts/w-con-thread-query-debug/runtime/serial.log": "028bafc6f8450781f3694356414992184f062c301689d3cbd9b189ebe7c71ff3",
+    "artifacts/w-con-thread-query-debug/thread-query-capture.json": "626df5133f15379e112418966db1552d753c697d8c13801ec0edcdf973630fca",
+    "artifacts/w-con-thread-query-checks/result.json": "38c091f46b2566ed1f55ac5b8a488dec61b976b025c3a7ef06ccbf066ae15e7c"
+  }
+}

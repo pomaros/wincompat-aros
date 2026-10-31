@@ -3,6 +3,16 @@
 
 # Journal
 
+## Native last-thread query reaches Wine self termination
+
+Integrate patch26 query routing. Six sanitized HOST suites and Windows/AROS
+compilation pass; 26-patch replay matches tree9414ad20066f46c11dc1e15b3a9078035b0f7eb1.
+The independent debugger observes class12 returning success/false to the same
+worker, followed by NtTerminateThread(-2,0). Native termination/join remains
+unimplemented. See docs/console/thread-query-evidence.json. Exploratory harness
+FAIL is retained; debugger_exit0 is limited evidence. Runtime disk removed under
+lock after no-consumer check; replay worktree removed. No product pins changed.
+
 ## 2026-10-31 — Both workers start; an event wait and worker return succeed
 
 Protocol19/native coordination retains event/thread references, deadlines and

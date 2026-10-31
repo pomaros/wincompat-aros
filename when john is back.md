@@ -11,6 +11,27 @@ expected exit and drained services/domain. **Incomplete.** Do not reduce the
 criterion or equate exploratory captures with full acceptance. No question is
 pending for John. QEMU only; no M1/GPU/Apple-source work.
 
+## Latest integrated increment: thread exit query
+
+Wine source is clean at8546f68 (26 patches), replay tree
+9414ad20066f46c11dc1e15b3a9078035b0f7eb1. The previous patch25 capture below
+is retained history; use patch26 for the next run. Six HOST suites, pinned
+Windows layout, AROS objects/assembly and complete patch replay pass in
+artifacts/w-con-thread-query-checks/. Native run6126 is terminal exit1
+(exploratory), debugger_exit0. Its capture proves ThreadAmILastThread returns
+success/false to the same worker (TEB0x201030000), then real Wine reaches
+NtTerminateThread(-2,0). See docs/console/thread-query-evidence.json.
+No native exit or join is claimed. The debugger disk and replay worktree are
+removed; no guest/build is live. Integration routes syscall0x25/protocol1 to
+wine_aros_thread_query_dispatch using the trusted work.channel.
+
+Next implement self NtTerminateThread0x53 admission and guest EXIT SVC0xa541,
+retiring the thread ledger only after actual native join. Then implement
+ThreadBasicInformation for GetExitCodeThread, stdout and process shutdown.
+Class12 supports self or query-limited handles (query-information implies it),
+exact ULONG size, optional null data/ReturnLength, and owning-process membership
+even for a retained dead handle, matching pinned Wine. Class0 is unsupported.
+
 ## Verified boundary
 
 The actual console creates its file (FILE_CREATED), writes34 bytes, resets its
