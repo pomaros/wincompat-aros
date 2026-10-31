@@ -181,3 +181,9 @@ complete GUI/document/two-instance/x64 goal. No question blocks this work.
 Sessions23105/2878/76258 are terminal; replay worktree removed, runtime disk
 removed by supervisor. Both Wine source worktrees remain useful. Latest quota
 check:24 percent remaining. No physical hardware touched.
+
+Link dependency inventory: artifacts/w-gui-full-compile-audit/unresolved.json,
+120 externals including normal NT/CRT imports. No DLL link attempted. Prioritize
+real wine_server_call transport and guest KeUserModeCallback/NtCallbackReturn
+nesting, then resolve self-imported GetStockObject and module startup. Read the
+server/callback section in docs/desktop/WIN32U-PORT.md. No stub success added.

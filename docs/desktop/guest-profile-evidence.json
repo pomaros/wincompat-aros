@@ -37,6 +37,18 @@
     "artifacts/w-gui-full-compile-audit/result.json": "89a432b80e37e12c080571f79a7d91d50eb4aae0994ec7e07ca0ecb2fc4dd4f1",
     "artifacts/w-gui-locks-pe/result.json": "0e91e7abcc0f7e1b3c1039e98edbc478c1a5f445163020fa3f76dd2367896e3c",
     "artifacts/w-gui-locks-pe/runtime-command.json": "ff139f6dab44eda10b68d1f3dfcecc5f533d34daa889f5f28c46e7454dee98c1",
-    "artifacts/w-gui-locks-runtime/result.json": "38735f58d242a6a50635ec148f9a0d2df35a86b2be53b1c518d8694c97c08f56"
+    "artifacts/w-gui-locks-runtime/result.json": "38735f58d242a6a50635ec148f9a0d2df35a86b2be53b1c518d8694c97c08f56",
+    "artifacts/w-gui-full-compile-audit/unresolved.json": "2c4cc8273629d98e792d8c6fbb9fd127fbe37eddcce1c68675c57d5f175dca60"
+  },
+  "link_dependency_audit": {
+    "method": "External symbols minus definitions across successfully compiled implementation objects, excluding syscall.c; not an attempted DLL link",
+    "external_symbols": 120,
+    "critical": [
+      "wine_server_call PE export forwards to Unix call; needs real server transport",
+      "KeUserModeCallback is Unix-side, not an existing PE export",
+      "NtCallbackReturn must restore nested guest callback state",
+      "GetStockObject is compiled internally but callers retain an import slot; adjust guest declaration/link contract"
+    ],
+    "caution": "120 includes existing NT and CRT imports, not 120 missing implementations"
   }
 }

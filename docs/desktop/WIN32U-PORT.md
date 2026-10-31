@@ -61,3 +61,20 @@ explicit object ownership, event delivery and cleanup. Qualify the window/edit
 probe before the document and concurrent-instance acceptance. Preserve W-CON
 as the baseline. No success reply for0x147a, GUI rendering or x64 execution is
 established by this build profile.
+
+## Server and callback link contract
+
+The object dependency inventory contains120 external symbols after subtracting
+compiled definitions (excluding syscall.c). Many are existing NT/CRT imports;
+this is not a count of missing services or a completed DLL link. The critical
+boundaries are `wine_server_call`, `KeUserModeCallback` and module initialization.
+
+The PE `wine_server_call` export in ntdll/loader.c forwards to WINE_UNIX_CALL.
+Linking that export alone cannot make the server protocol work in this backend.
+The Unix ARM64 `KeUserModeCallback` constructs a copied callback frame and enters
+KiUserCallbackDispatcher; `NtCallbackReturn` restores its previous frame. A guest
+implementation must preserve nesting, return values and argument lifetime, with
+no native dereference of private pointers. Simply calling a window procedure
+cannot replace this contract. GetStockObject also has an internal definition
+and imported call sites under this profile; resolve that declaration boundary
+without introducing a circular gdi32 bootstrap dependency.
