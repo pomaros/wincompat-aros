@@ -3,6 +3,20 @@
 
 # Journal
 
+## Complete console path observed; final qualification prepared
+
+Patch30 preserves real Wine process detach before final native EXIT. Three HOST
+suites, Windows/AROS compilation and30-patch replay pass. The independent debug
+capture verifies both exit phases and all application checks; native joins,
+independent68-byte stdout reread, exit0 and zero domain resources follow.
+See docs/console/process-exit-evidence.json. The first capture left QEMU stopped
+on GDB detach; QMP status proved this, and explicit resume fixed observation.
+
+Enable maintained no-debugger acceptance gates for the real process marker,
+unique Windows PASS, independently reread stdout, file preflight and rc0. Full
+qualification/audit are pending. Both diagnostic disks and replay worktree were
+removed after no-consumer/lock checks. Core/image/product pins unchanged.
+
 ## Native stdout write reaches NtTerminateProcess
 
 Patch29 binds a typed inherited output stream with explicit lease ownership.

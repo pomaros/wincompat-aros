@@ -3,17 +3,13 @@
 
 # W-CON: first Windows ARM64 execution
 
-Status: implementation in progress. The genuine Windows ARM64 acceptance PE
-passes through Wine's loader and NtContinue, writes34 bytes to its actual AROS
-file, resets its position, reads identical bytes, closes the file and creates
-its unnamed manual-reset event. The independent debugger then stops at the
-first NtCreateThreadEx call. A subsequent [thread-start capture](thread-start-evidence.json)
-observes successful suspended creation, native resume, child LdrInitializeThunk/
-NtContinue and actual worker entry followed by its event wait. [File/event runtime evidence](file-runtime-evidence.json)
-records actual return statuses and output bytes; it is exploratory evidence,
-not full application acceptance. A subsequent [event-wait capture](wait-runtime-evidence.json) records both
-workers created/resumed and one successful wait/worker return0, stopping at
-ThreadAmILastThread. Both worker exits/join, stdout and shutdown are incomplete.
+Status: final qualification pending. The genuine Windows ARM64 acceptance PE
+executes through Wine, verifies its file roundtrip and two worker results/exit
+codes, writes stdout, performs real Wine DLL process detach and exits0. The
+native caller independently rereads its68-byte stdout, and all domain counters
+drain to zero. The [complete debugger capture](process-exit-evidence.json) is
+exploratory evidence; a source-bound run without debugger and final requirement
+audit are required before W-CON completion.
 
 The coherent DOS50.88/FAT correction passes the complete memory regression and
 native create/truncate/sharing/preservation checks. The file data transport is

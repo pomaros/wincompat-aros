@@ -28,6 +28,7 @@
 #include "event.h"
 #include "thread.h"
 #include "wait.h"
+#include "exit.h"
 #include <unistd.h>
 #include <sys/utsname.h>
 /* Fail compilation if the generic restore record drifts from Wine's transport. */
@@ -52,6 +53,9 @@ static struct wine_aros_files files;
 static struct wine_aros_events events;
 static struct wine_aros_threads threads;
 static struct wine_aros_waits waits;
+static struct wine_aros_exit process_exit;
+static unsigned joined_workers;
+static uint32_t worker_exits;
 static struct wine_aros_thread *main_object;
 static struct wine_aros_handles handles;
 static struct wine_aros_names names;
@@ -364,6 +368,9 @@ static void *thread_client(void *opaque)
 }
 static void create_thread(struct AROSRestrictedWork *work)
 {
+    if(process_exit.started) {
+        wine_aros_thread_create_reply(work->bytes,0xc000010au,0,NULL);CHECK(api->complete(work));return;
+    }
     struct wine_aros_thread_request request;
     uint32_t status=wine_aros_thread_parse_create(work->bytes,&request);
     struct native_thread *t=NULL;
@@ -417,6 +424,7 @@ static void service_children(void)
                  * fault/cancellation; guest ULONG exits are zero-extended. */
                 CHECK(t->ran && t->result.status>=0 && (uint64_t)t->result.status<=UINT32_MAX);
                 CHECK(wine_aros_thread_finish(&threads,t->object,(uint32_t)t->result.status));
+                ++joined_workers;worker_exits|=(uint32_t)t->result.status;
             }
             CHECK(api->release_memory(domain,t->teb));*link=t->next;free(t);continue;
         }
@@ -516,6 +524,7 @@ int main(void)
     CHECK(wine_aros_system_init(&system_info,WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release));
     bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
     CHECK(wine_aros_threads_init(&threads,&handles,1));
+    CHECK(wine_aros_exit_init(&process_exit,&threads));
     uint64_t main_handle;CHECK(!wine_aros_thread_prepare(&threads,0x1fffff,0,&main_object,&main_handle) && !main_handle && wine_aros_thread_id(main_object)==1);
     const struct wine_aros_wait_ops wait_ops={NULL,wait_clock,wake_waiter};
     CHECK(wine_aros_waits_init(&waits,&events,&threads,&wait_ops));
@@ -567,6 +576,8 @@ int main(void)
             } else if((words[1]==4 || words[1]==0x5b) && words[2]==19) {
                 CHECK(wine_aros_thread_by_channel(&threads,work.channel));
                 CHECK(wine_aros_waits_dispatch(&waits,work.channel,work.bytes));CHECK(api->complete(&work));
+            } else if(words[1]==0x2c && words[2]==1) {
+                wine_aros_exit_dispatch(&process_exit,work.channel,work.bytes);CHECK(api->complete(&work));
             } else if(words[1]==0x53 && words[2]==1) {
                 wine_aros_thread_terminate_dispatch(&threads,work.channel,work.bytes);CHECK(api->complete(&work));
             } else if(words[1]==0x25 && words[2]==1) {
@@ -635,10 +646,15 @@ int main(void)
         }
     }
     CHECK(!pthread_join(thread,NULL));
+    CHECK(!result.status && !result.denied && !result.rejected);
+    CHECK(process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status);
+    CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==68);
+    CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
+    struct AROSRestrictedWork orphan;CHECK(!api->take(&orphan));
     CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.status));
     wine_aros_waits_destroy(&waits);CHECK(!waits.count && !waits.head);
     CHECK(wine_aros_threads_destroy(&threads));
-    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; startup not qualified\n",(long)result.status,(unsigned long)result.value,nt_count);
+    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     CHECK(wine_aros_views_destroy(&views));
@@ -649,5 +665,9 @@ int main(void)
     wine_aros_handles_destroy(&handles);CHECK(!handles.objects);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);
-    return 20;
+    struct AROSRestrictedLifetime life;api->lifetime(&life);
+    CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects &&
+          !life.metadata_pages && !life.table_pages && !life.waits && !life.timed_waits && !life.suspended_threads);
+    bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0\n");
+    return 0;
 }

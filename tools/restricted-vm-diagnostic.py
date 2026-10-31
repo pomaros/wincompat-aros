@@ -255,7 +255,7 @@ def main():
             result['scope']='coherent AROS Wine NT virtual-memory allocation/decommit/recommit/release with guest stack parameters; not full W-CON'
             result['wine_virtual_sha256']=sha(wine_virtual)
     if a.wine_process:
-        result['scope']='EXPLORATORY real Wine LdrInitializeThunk with console image and tracked parameters; not full W-CON acceptance'
+        result['scope']=('EXPLORATORY real Wine Windows console; debugger capture requires review' if a.debugger_script else 'coherent AROS execution of genuine Windows ARM64 console through Wine: file, two threads, independently reread stdout and drained shutdown')
         result['wine_metadata']={'version':wine_version,'build':wine_build,'backend_commit':wine_backend_commit}
         result['wine_nls_data']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_data.items()}
         result['wine_system_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_modules.items()}
@@ -275,7 +275,7 @@ def main():
     if a.wine_process:
         inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
-        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','wait.c','wait.h','tests/wait-layout.c']]
+        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','wait.c','wait.h','tests/wait-layout.c','exit.c','exit.h']]
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
@@ -367,7 +367,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','wait.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','wait.c','exit.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),
@@ -405,7 +405,7 @@ def main():
             if wine_dispatcher: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0'
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
             if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
-            if a.wine_process: expected=r'\[WCONPROCESS\] full-console-acceptance-not-yet-implemented'
+            if a.wine_process: expected=r'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0'
             if a.wine_query: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
@@ -466,6 +466,7 @@ def main():
             *(['--linger','45'] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
+            *(['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else []),
             *(['--expect',r'\[ISOVM\] low-address fixed=0x7ffe0000 domains=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 exclusions=4 kernel_exclusions=2 retained_pages=0 PASS'] if a.low_address_proof else []),
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
@@ -535,6 +536,18 @@ def main():
         if verdict['result']!='PASS' or verdict['cpus'] != cpus or len(matches)!=1 or serial.count('['+prefix+'] observed-command-rc=0')!=1:
             raise RuntimeError('runtime verdict or unique serial result mismatch')
         if '['+prefix+'] FAIL' in serial: raise RuntimeError('guest assertion failed')
+        if a.wine_process:
+            application='[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS'
+            stdout='[WCONBOOT] stdout bytes=68 verified=1'
+            file_preflight='[WCONPROCESS] native DOS open-info created=1 truncated=1 exclusive=2 preserved=1 cleanup=1'
+            if any(serial.count(marker)!=1 for marker in (application,stdout,file_preflight)):
+                raise RuntimeError('console output, independent reread or native file preflight missing/duplicated')
+            if '[WCONPROCESS] FAIL' in serial or '[WCONPROCESS] unsupported NT service' in serial:
+                raise RuntimeError('Windows controller failure or unsupported service')
+            result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':68,
+                'stdout':application+'\n','file_roundtrip':True,'windows_threads':2,
+                'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
+                'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         result['result'] = 'PASS_COHERENT_AROS' if a.coherent else 'DIAGNOSTIC_PASS'

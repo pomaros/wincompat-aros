@@ -11,50 +11,37 @@ expected exit and drained services/domain. **Incomplete.** Do not reduce the
 criterion or equate exploratory captures with full acceptance. No question is
 pending for John. QEMU only; no M1/GPU/Apple-source work.
 
-## Latest integrated increment: actual stdout write reaches process shutdown
+## Latest integrated increment: complete debugger execution; qualify next
 
-Wine source is clean atc2544ba (29 patches), replay tree
-38918df061ce5038b900bcb5563078a05a48894f. Use patch29 for the next run;
-older captures below are retained history. Three output-stream HOST suites,
-two file-I/O regression suites, Windows layout, AROS objects/assembly and complete
-patch replay pass. Receipts: artifacts/w-con-output-checks/ and
-artifacts/w-con-output-file-regression/.
+Wine source clean at24891f9fca11ba862b6f10be48ea3aff3ec91c91 (30 patches),
+replay tree3d6cff3427168cc61621e394bb0f6040b4ae74bc. Three process-exit HOST
+suites, Windows/AROS compilation and complete replay pass in
+artifacts/w-con-process-exit-checks/. Native run41590 is terminal exit1
+(exploratory), debugger_exit0: all application checks,68-byte WriteFile, actual
+LdrShutdownProcess, final native EXIT0, both native joins, independent stdout
+reread and zero domain resources. See docs/console/process-exit-evidence.json.
 
-Native run91654 is terminal exit1 (exploratory), debugger_exit0. It verifies
-WaitAll, values100/101, both exit codes0, then actual stdout handle4 with the
-exact68-byte PASS payload. NtWriteFile returns0 with IOSB status0/information68.
-The program reaches NtTerminateProcess(NULL,0), pinned syscall0x2c at0x200064c60.
-See docs/console/output-evidence.json. Independent stdout reread, complete process
-shutdown and resource drain have NOT executed. Runtime disk and replay worktree
-are removed; no guest/build is live. The native command and debugger are retained.
+The earlier run47942 reached the final syscall but did not resume after GDB
+D. QMP captured exact breakpoint PC; the corrected script records status=debug,
+then explicit QMP cont before observing cleanup. No runtime patch was needed.
+Both diagnostic disks and replay worktree are removed; no guest/build is live.
 
-Patch29 adds typed WINE_AROS_OUTPUT8 and file_bind_output with write/release ops.
-Lease ownership transfers only on successful handle insertion; close/destroy
-releases exactly once. Stream read/seek/section and async writes are unsupported.
-Actual short counts and provider failures are returned. WineProcess initializes
-files and binds Output() before serializing params.stdout_handle. Native callback
-uses DOS Write with no Seek; release drops the borrowed lease without Close.
-The final files_destroy asserts zero leases. No duplicate native-file ownership.
+The maintained driver now has full process acceptance gates instead of the old
+impossible marker: unique native process PASS, exact Windows PASS, stdout reread
+verified, native file preflight, command rc0, coherent image/inputs and the SMP
+platform gate. Run a fresh output without --debugger-script using the other
+arguments in artifacts/w-con-process-exit-checks/native-resume-command.json.
+Do not mark W-CON complete from the debugger run. Retain the original coherent
+W-MEM regression; inspect every requirement and finalize docs/cleanup/remotes.
 
-WineRun redirects synchronous SystemTags via SYS_Output to real
-VMWORK0:w-con-stdout.txt; it retains ownership, closes then reopens/read-compares
-that file after child return. This is implemented but NOT runtime reached yet.
-It prints the captured bytes and stdout verified marker only after comparison.
-The driver already hashes/compiles WineRun; its final acceptance still requires
-an intentionally impossible marker until process cleanup is implemented.
-
-Next implement two-phase RtlExitUserProcess: NtTerminateProcess(NULL,status),
-actual LdrShutdownProcess, final current-process(-1) termination. Preserve loader
-cleanup and actual native join. EXIT's argument is result.status, not result.value
-(shared domain word); this was caught and fixed by the patch28 exit-code capture.
-Normal native exits are0..UINT32_MAX; negative status is fault/cancellation.
-Native affinity is inherited1 here, normal native priority0 maps to Windows8;
-this does not establish Windows workers executing on both CPUs.
-
-Complete the domain/service cleanup checks and the maintained driver acceptance
-markers, then run the full unchanged console without a debugger. Keep the full
-coherent W-MEM regression receipt and audit every W-CON criterion before marking
-the goal complete. Generic core and product pins have not changed in this lot.
+Process exit state admits only a sole live caller; NULL handle returns for real
+DLL detach, -1 ends it. New native thread creation refuses after shutdown starts.
+Forced peer/process-handle termination is explicitly unsupported, not simulated.
+Normal EXIT values come from result.status; result.value is shared domain data.
+The controller checks both shutdown phases, two joins, actual68 output bytes,
+zero waits/names/service work, all object ledgers closed and all domain counters0.
+WineRun owns SYS_Output capture and independently closes/reopens/read-compares it.
+Main WineProcess now returns0 only after those checks. No product pins changed.
 
 ## Verified boundary
 

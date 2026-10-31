@@ -369,9 +369,11 @@ requirement does not upgrade API29 runtime evidence to context restoration.
 For real loader exploration add `--wine-process /path/to/console.exe` to the
 virtual backend plus heap-layout-check flags, excluding query mode. See
 [the process bootstrap](console/README.md#process-loader-exploration).
-Its receipts remain exploratory/failing until the full console acceptance exists;
-unsupported NT services are held for the independent debugger, not acknowledged
-as success. On debugger-only exits verify no disk consumer, hold the profile lock
+With --debugger-script its receipts remain exploratory/failing; unsupported NT
+services are held for independent inspection, never acknowledged as success.
+Without a debugger, process qualification requires the full Windows PASS line,
+native exit0 and two joined workers, independent stdout reread and zero domain
+backing. The driver rejects missing/duplicate markers or controller failures. On debugger-only exits verify no disk consumer, hold the profile lock
 and remove the disposable runtime/System.img after preserving captures.
 
 The process mode also links Wine file.c/file.h and compile-checks the pinned
@@ -445,3 +447,10 @@ synchronous SYS_Output redirection and owns the capture file; after child return
 it closes/reopens and compares the complete bytes before emitting its verification
 marker. [Output evidence](console/output-evidence.json) separates successful NT
 write from independent reread and full shutdown acceptance.
+
+Process exit links Wine exit.c/exit.h. The sole-thread shutdown profile admits
+NULL-handle detach phase and current-process final EXIT, refusing live peers.
+The controller checks both phases, native joins and drained wait/name/service
+state before freeing objects/domain. A debugger detach can leave QEMU stopped:
+query QMP status and explicitly resume before observing native cleanup. That
+observation remains exploratory; acceptance runs omit --debugger-script.
