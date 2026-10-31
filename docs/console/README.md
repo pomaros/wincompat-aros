@@ -332,3 +332,18 @@ mapping and metadata. Failed release retains ownership for retry.
 full copied headers, samples of all twelve sections, preserved x18. Wine next requests NtAreMappedFilesTheSame before relocating
 this DLL. The native unmap and failure paths have HOST-provider tests only;
 this observation does not establish DLL initialization or console entry.
+
+## Image identity and DLL relocation
+
+The mapped-file comparison uses VM metadata to distinguish missing addresses,
+private allocations, a single view, bootstrap system images and native file
+backing. Views retain section/file references until native mapping retirement.
+The native file provider compares DOS locks, not names or file contents.
+Wine's own loader applies DLL relocations through NtProtectVirtualMemory after
+its duplicate-image checks. System-image comparison evidence does not qualify
+DOS-to-DOS identity, nor does successful relocation prove DLL initialization.
+
+[Identity evidence](identity-evidence.json) confirms system-image inequality,
+24 successful kernel32 protection calls and one exact DIR64 relocation, then
+actual DOS inequality against mapped kernelbase and entry into NLS initialization.
+Positive native alias identity and complete process acceptance remain separate.

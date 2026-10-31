@@ -1,0 +1,221 @@
+{
+  "scope": "Real Wine mapped-image comparison and kernel32 relocation under AROS/QEMU; subsequent kernelbase mapping and NLS entry observed",
+  "result": "DEBUGGER_OBSERVATION_CONFIRMED",
+  "debugger_exits": [
+    0,
+    0
+  ],
+  "source": {
+    "version": "11.0",
+    "build": "wine-11.0-aros-5ecbf3db4acc",
+    "backend_commit": "5ecbf3db4acce8b8bdc37a8513ed1dd24de3c95a"
+  },
+  "kernel32_relocation": {
+    "rva": 271320,
+    "original": 6442722792,
+    "before": 6442722792,
+    "after": 9663948264,
+    "expected": 9663948264
+  },
+  "protection_calls": [
+    {
+      "base": 9663741952,
+      "size": 196608,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9663938560,
+      "size": 131072,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664069632,
+      "size": 65536,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664135168,
+      "size": 65536,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664200704,
+      "size": 65536,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664266240,
+      "size": 65536,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664331776,
+      "size": 65536,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664397312,
+      "size": 393216,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664790528,
+      "size": 131072,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664921600,
+      "size": 262144,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9665183744,
+      "size": 65536,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9665249280,
+      "size": 327680,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9663741952,
+      "size": 196608,
+      "new": 32,
+      "status": 0
+    },
+    {
+      "base": 9663938560,
+      "size": 131072,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9664069632,
+      "size": 65536,
+      "new": 4,
+      "status": 0
+    },
+    {
+      "base": 9664135168,
+      "size": 65536,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9664200704,
+      "size": 65536,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9664266240,
+      "size": 65536,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9664331776,
+      "size": 65536,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9664397312,
+      "size": 393216,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9664790528,
+      "size": 131072,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9664921600,
+      "size": 262144,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9665183744,
+      "size": 65536,
+      "new": 2,
+      "status": 0
+    },
+    {
+      "base": 9665249280,
+      "size": 327680,
+      "new": 2,
+      "status": 0
+    }
+  ],
+  "boundary": {
+    "comparisons": [
+      {
+        "first": 8589934592,
+        "second": 9663676416,
+        "status": 3221225684
+      },
+      {
+        "first": 8589934592,
+        "second": 9665576960,
+        "status": 3221225684
+      },
+      {
+        "first": 9663676416,
+        "second": 9665576960,
+        "status": 3221225684
+      }
+    ],
+    "next_file": {
+      "name": "\\??\\C:\\console.exe.manifest",
+      "access": 2148532224,
+      "share": 5,
+      "options": 16,
+      "attributes": 64,
+      "status": 3221225659
+    },
+    "nls_stop": "T05thread:p01.01;",
+    "nls_args": {
+      "pc": 8590351008,
+      "x0": 4295240176,
+      "x1": 8590665408,
+      "x2": 4295240168,
+      "x18": 8606711808
+    }
+  },
+  "artifacts": {
+    "artifacts/w-con-identity-loader-debug/result.json": "98885ba4d099f5ba0243d3e69ccce4e3b545c52a0cf3ca4c43c1d4e37069c52f",
+    "artifacts/w-con-identity-loader-debug/identity-capture.json": "07c14d831c40166bd4b1e0ca768cb414c69966c92e46f25070a790df28d34025",
+    "artifacts/w-con-nls-boundary-debug/result.json": "89f230bac0758f71984ebdd5bd6d71bad0ed6bafca8ecddea991ef563338f863",
+    "artifacts/w-con-nls-boundary-debug/nls-boundary-capture.json": "8d3297286641a245df4e9ce956d2ceeb230cdade085f219cecb3e48a791e0396",
+    "artifacts/w-con-after-kernel32-relocation/result.json": "433e605bd60de5e9d9dd9d7f44f13088b6ccd20492b28bfdc4320a5f4232c8c5",
+    "artifacts/w-con-after-kernel32-relocation/runtime/stopped-registers.txt": "69d1640841ea0a2f82fbfc2e71f2e2cb60a5f023ef5907992bbf521532bdd048",
+    "artifacts/w-con-identity-view-backend/result.json": "1369b8b0c80186a7cdb8a8874fc8790529ab283c932dfd5f5d4f9ae637ad06ef",
+    "artifacts/w-con-identity-view-backend/replay.json": "caf4d36ccd52793842d3157b73a0a03350f9bc013bcf5ba10d0f947677eb8dda",
+    "artifacts/w-con-identity-file-backend/result.json": "967d69212fbe20565e8ee73163730b79a7059601f2bdea4c24a6eb95e5f2c035",
+    "artifacts/w-con-identity-directory-regression/result.json": "db86ef66a16ee6ffed8c8f66d820f3f36dadfaa44551fbee65e14bd413590278"
+  },
+  "next": "Implement actual pinned NLS data mapping for NtInitializeNlsFiles0x9e, then needed NtGetNlsSectionPtr0x9b and locale APIs. Inspect pinned unix/env.c and nls/ inputs.",
+  "limits": [
+    "Native identity tested for distinct DLL files; hard-link positive identity is HOST tested",
+    "Kernelbase mapping/protection calls observed but its relocations not independently sampled",
+    "Manifest FILE_SYNCHRONOUS_IO_ALERT shape returns NOT_SUPPORTED; not claimed missing-file semantics",
+    "Native complete view unmap, console entry/stdout/file writes/Windows threads/full shutdown unqualified"
+  ],
+  "regression_scope": "File/view/section tests and directory regression rerun; no dispatcher or core change, prior coherent heap/query regression retained"
+}

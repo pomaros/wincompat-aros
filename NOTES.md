@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-31 — Kernel32 relocation verified; loader reaches NLS
+
+Patch0016 retains section/file identity throughout view lifetime and compares
+VM provenance, including explicit bootstrap system images and native DOS locks.
+HOST sanitizer file/view/section tests and directory regression pass; actual
+hard-link identity differs from equal-byte distinct files. Sixteen-patch replay
+matches source5ecbf3d tree9e2de75d15b80ca643087fc32b21310b429fdc0f.
+AROS inspector verifies system-image NOT_SAME_DEVICE,24 successful protection
+returns, and kernel32 DIR64 rva0x423d8 from0x1800425e8 to0x2400425e8 exactly.
+Ordinary exploratory run then maps kernelbase0x2401d0000 and holds NT0x9e;
+independent stopped-register capture retained. Next debugger verifies all three
+image comparisons, including actual native DOS inequality, and observes
+console.exe.manifest open(access0x80100000,share5,options0x10) NOT_SUPPORTED,
+then actual NtInitializeNlsFiles at0x200065aa0. No NLS data or console acceptance.
+Both debugger exits0; overall exploratory results remain FAIL. No assembly/core
+change, so targeted backend regressions suffice; prior heap/query proof retained.
+Sessions59486/73360/6334 terminal; owned debugger disks removed with locks and
+no-consumer checks, normal-run disk removed by harness, replay worktree removed.
+[Evidence](docs/console/identity-evidence.json). W-CON active.
+
 ## 2026-10-31 — Wine maps the real kernel32.dll image
 
 Patch0015 adds staged protocol12 view preparation/copy/publication and unmap.

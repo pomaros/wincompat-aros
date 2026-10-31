@@ -109,6 +109,16 @@ static uint32_t read_file(void *unused,uint64_t native,uint64_t offset,void *buf
     *read=(size_t)actual;return 0;
 }
 static void close_file(void *unused,uint64_t native) {(void)unused;CHECK(Close((BPTR)native));}
+static uint32_t same_file(void *unused,uint64_t first,uint64_t second)
+{
+    (void)unused;BPTR a=DupLockFromFH((BPTR)first);if(!a)return dos_status(IoErr());
+    BPTR b=DupLockFromFH((BPTR)second);
+    if(!b) {uint32_t status=dos_status(IoErr());UnLock(a);return status;}
+    LONG same=SameLock(a,b);UnLock(b);UnLock(a);
+    if(same==LOCK_SAME)return 0;
+    if(same==LOCK_DIFFERENT || same==LOCK_SAME_VOLUME)return 0xc00000d4u;
+    return 0xc0000001u;
+}
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
 {
     struct wcon_pe pe;
@@ -244,7 +254,7 @@ int main(void)
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
-    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file};
+    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     sections.files=&files;sections.validate=validate_section;
     views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view};
@@ -293,6 +303,11 @@ int main(void)
             } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
+            } else if(words[1]==0x6c && words[2]==1) {
+                const uint64_t system_images[]={regions[0].base,regions[1].base};
+                uint64_t status=wine_aros_views_same(&views,&vm,system_images,2,words[4],words[5]);
+                memset(work.bytes,0,256);memcpy(work.bytes,&status,8);
                 CHECK(api->complete(&work));
             } else if((words[1]==0x28 || words[1]==0x2a) && words[2]==12) {
                 wine_aros_views_dispatch(&views,work.channel,work.bytes);

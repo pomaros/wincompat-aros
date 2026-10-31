@@ -12,7 +12,28 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: real kernel32.dll mapped; file identity comparison next
+## Latest: kernel32 relocated, kernelbase mapped, NLS initialization next
+
+Wine source5ecbf3db4acce8b8bdc37a8513ed1dd24de3c95a, patch0016. Views retain
+section refs and native file leases; DOS SameLock compares actual file objects.
+HOST file/view/section and directory tests pass;16-patch replay matches.
+Actual debugger confirms24 protection returns and kernel32 DIR64 delta exactly.
+A later run maps kernelbase0x2401d0000; follow-up debugger confirms three
+NOT_SAME_DEVICE returns (two system-image cases, one actual DOS pair).
+See docs/console/identity-evidence.json and artifacts/w-con-nls-boundary-debug.
+Next NtInitializeNlsFiles0x9e at0x200065aa0 takes pointer outputx0, LCID*x1,
+LARGE_INTEGER*x2. Pinned ntdll/unix/env.c:2232 maps real nls/locale.nls read-only;
+ntdll/locale.c:368 caches pointer/LCID. NtGetNlsSectionPtr at0x200065a40 (0x9b)
+will need actual case/codepage data. Reuse pinned nls/ files, record hashes and
+licenses; no synthetic locale tables. Extend owned packaging beyond .dll inputs
+and support actual non-image RO data mapping/metadata/lifetime as needed.
+Before NLS, console.exe.manifest NtOpenFile options0x10 (synchronous alert)
+returns NOT_SUPPORTED. This is an explicit unsupported shape, not NAME_NOT_FOUND;
+loader proceeds. General file shapes still need work.
+Native positive alias identity and view-unmap/full shutdown remain unqualified.
+Sessions59486/73360/6334 terminal, runtime disks removed, no question for John.
+
+## Previous: real kernel32.dll mapped; file identity comparison next
 
 Wine source6b602317f3c241ebf4195f641d2b12a870adba92, patch0015 view.c/h,
 protocol12, real unrelocated private image mapping in WineProcess.c.
