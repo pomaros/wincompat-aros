@@ -83,7 +83,7 @@ not publicly published pending their coherent qualification. The v16 candidate c
   separate physical ownership, pending close and orphan reclamation.
 - Region guard/permission faults on alternate stacks; continuation checks bind
   physical page, page generation and monotonic reservation identity. Scalar
-  own-domain protection repairs pages. Compiled replacement tests hold a fault
+  own-domain protection repairs pages. The qualified replacement tests hold a fault
   handler while its page is decommitted or its reservation recreated, then
   require stale-resume refusal.
 - Caller-owned linked W-BUF registrations and service channels, removing those
@@ -94,8 +94,8 @@ Latest clean adapter **16769**: twenty controls; target kernel/service objects
 compile. [Channel evidence](docs/memory/owned-channel-evidence.json),
 [registry evidence](docs/memory/owned-registry-evidence.json), and
 [memory evidence index](docs/memory/README.md). Lifecycle diagnostic **29646**
-passed 24 extracted controls. None of these component checks qualifies the
-later features in AROS; only the frozen v13 cohort has the runtime PASS above.
+passed 24 extracted controls. These component checks do not qualify later candidates. The separate v16
+coherent pass above covers its included region/fault/registry implementation.
 
 **Outstanding full-goal work:** replace
 fixed code/stack limitations with managed scalable storage; resolve the native
