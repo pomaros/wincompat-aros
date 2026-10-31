@@ -236,3 +236,9 @@ each case. CLOCK checks that expiration never precedes the requested interval;
 late notification cannot overwrite the expiration latched during suspension.
 The phase requires drained wait/deadline/suspension and backing counters. Use
 the matching API28 SDK; the API27 suspension image cannot qualify it.
+
+The API28 retirement probe adds a separate `timed-retirement` marker: a native
+Task is removed after its finite wait is acknowledged PARKED. Deadlines and
+wait ownership must clear, stale operations fail and the result buffer remain
+untouched. For the frozen ab1924adc2e SDK use the test-only bce25486287 probe
+via `--probe-source`; the driver verifies identical production trees.

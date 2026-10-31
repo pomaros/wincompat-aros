@@ -1,0 +1,21 @@
+{
+  "result": "COMPILE_PASS_NOT_EXECUTED",
+  "probe_revision": "bce2548628758a3cb240c37b52500a2ce9c120e5",
+  "base_source": "ab1924adc2e",
+  "changed_paths": [
+    "developer/debug/test/kernel/restricted_vm/RestrictedTasks.c"
+  ],
+  "receipt": "artifacts/w-mem-timeout-retirement-compile/result.json",
+  "receipt_sha256": "5f1a6b403acba288173267861a4a0fce262322d236970b8b9be0dab5e237f02a",
+  "checks": [
+    "remove a native Task after its restricted finite wait has PARKED acknowledgement",
+    "wait/deadline/suspend counts clear on native retirement",
+    "stale channel state/wake refused",
+    "domain close drains backing",
+    "removed invocation never writes its native result buffer"
+  ],
+  "limits": [
+    "compiled only; no guest execution",
+    "run with API28 SDK and explicit matching test-only probe source"
+  ]
+}

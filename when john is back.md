@@ -26,7 +26,7 @@ No validated reference was removed. Cleanup **17144** is terminal PASS in
 admission failure receipts remain. Do not try to package/run those removed paths.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **ab1924adc2e**, API28. Timed waits follow the frozen corrected API27 cohort.
+`work/w-mem-commit`, clean **bce25486287**, API28. Timed waits follow the frozen corrected API27 cohort.
 The wait scenario covers two domains/four threads, early/controller/peer wake,
 foreign/stale identities, native-SVC refusals, actual parked acknowledgement,
 selected GP/SIMD/FP/TLS state, migration and parked close. Nine HOST controls
@@ -41,7 +41,11 @@ inner-handler fixtures. New frozen source `../Build/w-mem-suspend-source` at
 d4e68e64233 and `artifacts/w-mem-suspend-build/CORE.lock`/`build.py` prepare
 the corrected cohort. Configuration **1071** passed for SDK
 `../Build/wincompat-mem-suspend-candidate`; build **21746** has passed core compilation and is live in distribution.
-Do not restart that live build. The corrected runtime needs every API24
+Do not restart that live build. Qualification chain **49839** is live, waiting for build21746 to finish.
+`artifacts/w-mem-suspend-qualification-chain/run.py` automatically packages
+`w-mem-suspend-distribution` then runs `w-mem-suspend-regression`; it stops on
+first failure. Do not launch those package/runtime paths separately.
+The corrected runtime needs every API24
 flag plus `--reserved-fault-proof --wait-proof --suspend-proof`.
 
 **Suspension component:** API27 adds controller-only counted suspend/resume.
@@ -76,9 +80,12 @@ late wake preserving the expiration, close with a deadline and zero accounting.
 Frozen `../Build/w-mem-timeout-source` is ab1924adc2e; configuration **99390**
 passed for `../Build/wincompat-mem-timeout-candidate`. Its lock/build script
 are in `artifacts/w-mem-timeout-build`. Configuration is terminal PASS; the API28 build has not started. Launch
-that script after the API27 heavy build completes. Dedicated idle-only,
-context retirement with outstanding deadline and broader race coverage remain
-open; the new four cases do not claim those requirements.
+that script after the API27 heavy build completes. Dedicated idle-only and broader race coverage remain open.
+A fifth, separate context-retirement case compiles at bce25486287; its frozen
+test-only probe is `../Build/w-mem-timeout-probe`. Use that path as
+`--probe-source` against the unchanged ab1924adc2e API28 SDK. The only difference
+is RestrictedTasks.c. Driver `--timeout-proof` requires both timed markers.
+[Retirement compile evidence](docs/memory/timeout-retirement-evidence.json).
 The live build21746 excludes all timeout changes.
 
 **Next implementation:** guest deadline qualification, then full combined W-MEM

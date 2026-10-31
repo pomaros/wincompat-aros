@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Deadline retirement probe and queued coherent run
+
+Core test-only bce25486287 removes a native task while its finite restricted
+wait is parked, then requires cleared timer/wait counts, stale-channel refusal,
+drained backing and an untouched native result buffer. The C probe compiles;
+[receipt](docs/memory/timeout-retirement-evidence.json). Frozen probe
+`w-mem-timeout-probe` differs from the API28 SDK source only in RestrictedTasks.c;
+use `--probe-source` rather than retargeting that configured SDK.
+
+Build21746 was repeatedly confirmed live and progressed into preferences.
+Qualification chain49839 waits for its successful terminal receipt, packages a
+fresh isolated distribution, then runs all API27 coherent gates. It stops on
+first failure. No duplicate runtime should be started while this chain is live.
+API28 build has not started. Previous turn made documentation progress; this
+turn added compiled guest assertions and the bounded qualification chain.
+
 ## 2026-10-31 — Consumer contract and review decomposition
 
 Reviewed the API28 public header, scalar trap cases, native memory wrappers and
