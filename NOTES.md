@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-31 — Scheduling releases the coordinator; invalid-stack recovery passes
+
+Core db1ab8da955 defers all three restricted scheduling paths until after
+coordinator unlock. This allows context-save stack failure to take that lock
+without recursive acquisition. Native Wait frames bypass the lock. Executable
+cache synchronization broadcasts with ic ialluis after cleaning owned backing.
+
+[Actual AROS proof](docs/isolation/stack-coordinator-evidence.json) passes
+invalid stack through YIELD, COLLECT and STATUS, each returning status -3 and
+releasing all backing. The complete owner/worker/callback/fault regression also
+passes (heartbeat 2304, after-fault 1039). SMP compiles, but restricted migration
+is not qualified. Shared native slot publication/reaping is the next task;
+the audit records the required lock ordering and publication protocol.
+
 ## 2026-10-31 — Remote native retirement passes on two CPUs
 
 [Supervised mixed-SDK proof](docs/isolation/retirement-fence-evidence.json)

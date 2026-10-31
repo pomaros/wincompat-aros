@@ -87,3 +87,7 @@ Use `restricted-vm-diagnostic.py --remote-retire-proof` for the separate native
 two-CPU retirement workload. Mixed SDKs must bind Exec, kernel and task.resource
 to the same private bridge version; all three are overridden together. The
 receipt does not qualify restricted admission or a coherent distribution.
+
+Add `--stack-proof` to `--owner-proof` for the cohort with invalid-stack
+recovery tests. It requires successful YIELD, COLLECT and STATUS termination
+with all three domains drained, in addition to the full lifetime workload.

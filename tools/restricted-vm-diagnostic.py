@@ -33,6 +33,7 @@ def main():
     p.add_argument('--stage2', type=Path, required=True)
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
+    p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
     p.add_argument('--owner-proof', action='store_true', help='require external owner retirement and retained backing reclamation')
     p.add_argument('--retirement-proof', action='store_true', help='require external native worker removal and lease reclamation')
     p.add_argument('--lifetime-proof', action='store_true', help='require cancellation and close-drain results')
@@ -41,6 +42,8 @@ def main():
     p.add_argument('--service-proof', action='store_true', help='require native worker and owned-buffer results')
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     a = p.parse_args()
+    if a.stack_proof and (not a.owner_proof or a.remote_retire_proof):
+        p.error('--stack-proof extends the restricted --owner-proof workload')
     if a.remote_retire_proof and any((a.owner_proof, a.retirement_proof, a.lifetime_proof, a.fault_proof, a.callback_proof, a.service_proof)):
         p.error('native remote retirement is a separate workload')
     out = a.out.resolve(); build = a.build.resolve(); res = a.resources.resolve()
@@ -174,6 +177,7 @@ def main():
             *(['--linger','45'] if a.remote_retire_proof else []),
             '--run',('Run ' if a.remote_retire_proof else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
+            *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[SMP\] Exec two-core tasks PASS'] if a.remote_retire_proof else [])]
         result['runtime_command'] = cmd
         log = (out/'harness.log').open('w')

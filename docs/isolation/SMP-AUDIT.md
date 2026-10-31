@@ -15,9 +15,13 @@ task's IRQ-depth admission state. Contenders cooperate with the mapping
 rendezvous using AROSAppleMemoryRendezvousPoll, including while masked.
 
 Lock order: PageMapLock before coordinator before scheduler/task locks.
-No native allocator, blocking Exec call or PageMutationBegin runs while the
-coordinator is held. Native slot publication/reaping and stack-failure finish
-still require the complete shared lifetime protocol before SMP admission.
+No native allocator, blocking Exec call, scheduler dispatch or PageMutationBegin
+runs while the coordinator is held. Scheduling SVCs return a pending-switch
+result; the wrapper unlocks before entering the scheduler. Invalid restricted
+stacks finish under the coordinator during context save. Native Wait frames
+return before taking this lock, preserving task-lock ordering. The three
+scheduling paths pass [invalid-stack recovery](stack-coordinator-evidence.json).
+Native slot publication/reaping still require shared lifetime coordination.
 
 ## Remote task lifetime gap
 
@@ -62,8 +66,8 @@ The current private-root operations broadcast TLBI with barriers; exception
 entry/return flush local translations when switching roots. The existing shared
 mapping implementation provides a stopped-CPU rendezvous. Integrating the
 private-domain mutation contract must account for scheduler migration, final
-root retirement and lock ordering. Executable cache synchronization currently
-uses local ic iallu and needs a cross-CPU instruction-visibility audit.
+root retirement and lock ordering. Executable cache synchronization uses broadcast ic ialluis after cleaning the
+owned backing. Cross-CPU instruction visibility still needs the migration test.
 
 ## Required runtime proof
 
@@ -75,3 +79,20 @@ no retained backing, and mutation/reuse after remote TLB synchronization.
 Negative controls must reject missing handoff, premature release and missing
 remote synchronization. Freeze source only when the full implementation is ready
 for the final coherent build; preserve the existing admission reference.
+
+## Next implementation: native slot lifecycle
+
+A shared native lifecycle lock must serialize slot allocation, normal release,
+and abandoned-owner reaping. Its masked waiters must cooperate with the memory
+rendezvous; an ordinary spin loop can prevent the page-mapping owner from
+receiving the remote acknowledgement. Order it before PageMapLock and the
+service coordinator. Retain Forbid around native nonwaiting allocation so a
+remote terminal freeze cannot interrupt ownership publication halfway through.
+
+The lifecycle lock alone does not protect exception-side readers. Slot metadata
+publication, reaper claims and lifetime snapshots must also use the coordinator
+or an explicit release/acquire state transition. Do not expose a partially
+initialized slot or let two reapers release one slot. Neither page allocation
+nor page release can run under the service coordinator. In particular, a
+retirement SVC must release that coordinator before entering the native reaper.
+Add adversarial remote-owner and competing-reaper tests before enabling admission.

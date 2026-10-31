@@ -20,20 +20,20 @@ hardware-specific code stays private. No upstream submission is authorized.
 
 ## Authoritative source and build locations
 
-- Canonical `../aros-core` and its public review branch are at `633061a2003`:
+- Canonical `../aros-core` and its public review branch are at `db1ab8da955`:
   restricted execution, worker, callbacks, fault upcalls, cancellation/drain, worker and owner retirement.
 - Active implementation worktree `../Build/w-iso-integration-source`, branch
-  `work/w-iso-integration`, is at `633061a2003`: integrated terminal freeze and
+  `work/w-iso-integration`, is at `db1ab8da955`: integrated terminal freeze and
   remote dispatch retirement fence, paired Exec/kernel/task API v5. HOST,
   compilation and two-CPU native retirement diagnostic pass.
-- Mixed diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
-  a0f996de7bd through `DEVELOPMENT-DELTA.json`; the implementation worktree
-  has advanced to 633061a2003, so rebuild before using it with that source. Base SDK is
-  a550b6b4740; image base is 9b25c2456d7. Never label this coherent qualification.
-  Focused kernel/stage2 builds pass. The retained command script is
-  `artifacts/w-iso-entry-candidate/focused-build.py`; exact commands and hashes
-  are in the delta. Regenerate a changed kernel mmakefile with source
-  `tools/genmf/genmf.py config/make.tmpl .../mmakefile.src .../mmakefile`.
+- Mixed UP diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
+  db1ab8da955. Focused kernel/stage2 build 51204 completed exit 0. The full owner
+  regression plus three invalid-stack scheduling cases passes in
+  `artifacts/w-iso-stack-coordinator` (session 72909 completed).
+- Mixed SMP SDK `../Build/wincompat-iso-smp-diagnostic` also matches db1ab8da955;
+  focused Exec/kernel/task/stage2 build 21285 completed exit 0. This latest
+  build is compilation evidence only; the remote-removal runtime below was
+  executed at the earlier source cohort.
 - Frozen detached source `../Build/w-iso-admission-qualified-source` remains
   at `06ca9a527f8`, with coherent SDK `../Build/wincompat-iso-admission-qualified`.
   Build session **54950** completed, exit 0, target `apple-wanderer-payloads`.
@@ -193,8 +193,9 @@ Diagnostic SDK `../Build/wincompat-iso-smp-diagnostic` is a separate cloned SMP
 baseline. All 307 Exec/kernel objects and all 25 task.resource objects were
 forced to rebuild; all three modules consume private bridge API v5. Paired
 stage2 was linked too. `DEVELOPMENT-DELTA.json` binds their hashes and records
-the bridge consumers. Native binaries are from 517b60013e7; source branch HEAD
-633061a2003 adds only a RemoteRun startup-barrier correction.
+the bridge consumers. The passing retirement run used native binaries from 517b60013e7 and probe
+source through 633061a2003. The diagnostic SDK has since advanced to db1ab8da955
+for stack coordination; retain that distinction in future claims.
 
 First remote run `artifacts/w-iso-remote-retirement-smp` failed before the
 workload: synchronous startup kept Initial CLI alive, so CPU 1 had not started.
@@ -223,8 +224,9 @@ Intermediate async attempt failed compilation (DOS buffer signedness);
 stdout redirection. Shell convertRedir rejects this with ERROR_TOO_MANY_LEVELS;
 live QMP captured the startup failure. The successful run removes that duplicate.
 
-Next: restricted SMP admission stays disabled. Implement shared slot
-publication/reaping and exception/stack-finish synchronization, respecting
+Next: restricted SMP admission stays disabled. Stack-failure serialization
+and scheduler unlock-before-dispatch now pass the three actual AROS negative
+stack cases. Implement shared slot publication/reaping, respecting
 PageMapLock -> coordinator -> scheduler/task ordering. Audit instruction cache
 visibility, migration root/TLS and remote owner/worker retirement before enabling
 admission. Then run full restricted two-CPU proof and build the coherent latest
