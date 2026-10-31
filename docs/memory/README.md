@@ -781,3 +781,8 @@ four dispatch controls, three admission controls and 41 lifecycle/accounting
 controls, with six AArch64 objects compiled. Host timer/clock models do not
 qualify real interrupt entry or wakeup while AROS idles. The guest deadline,
 suspended-expiry, close/retirement and race workload still must run coherently.
+
+The API28 guest workload checks finite waits against CLOCK, wake before expiry,
+expiry while suspended, late notification and domain cancellation. Its
+[compile evidence](timeout-guest-evidence.json) does not qualify execution;
+`--timeout-proof` requires the marker from a matching coherent AROS image.

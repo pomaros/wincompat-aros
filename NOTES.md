@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Timed-wait guest scenario prepared
+
+Core ab1924adc2e adds four guest modes for elapsed expiration, controller wake,
+suspended expiration with a late notification, and close with an active timer.
+Each checks zero and overflowing intervals; returned waits check selected
+register/FP state. Teardown requires zero wait/deadline/suspension and backing
+counters. The C probe and assembly compile; this is not AROS execution evidence.
+[Receipt](docs/memory/timeout-guest-evidence.json). The driver requires the
+new marker with `--timeout-proof`, after the existing suspension gate.
+
+The prior goal turn was a verified wait: build21746 reported core success and
+entered distribution. It remains live in distribution; no restart or reference
+change occurred. API28 source was frozen separately at ab1924adc2e, and SDK
+configuration99390 was started. Full acceptance, idle-only/race coverage and
+outstanding-deadline context-retirement coverage remain open.
+
 ## 2026-10-31 — Timed waits component passes ownership and delivery checks
 
 Core de0df32198a/API28 adds monotonic timed waits, post-handler timer expiry,

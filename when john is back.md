@@ -26,7 +26,7 @@ No validated reference was removed. Cleanup **17144** is terminal PASS in
 admission failure receipts remain. Do not try to package/run those removed paths.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **de0df32198a**, API28. Timed waits follow the frozen corrected API27 cohort.
+`work/w-mem-commit`, clean **ab1924adc2e**, API28. Timed waits follow the frozen corrected API27 cohort.
 The wait scenario covers two domains/four threads, early/controller/peer wake,
 foreign/stale identities, native-SVC refusals, actual parked acknowledgement,
 selected GP/SIMD/FP/TLS state, migration and parked close. Nine HOST controls
@@ -40,8 +40,8 @@ afterwards with three controls; kernel compilation passes.
 inner-handler fixtures. New frozen source `../Build/w-mem-suspend-source` at
 d4e68e64233 and `artifacts/w-mem-suspend-build/CORE.lock`/`build.py` prepare
 the corrected cohort. Configuration **1071** passed for SDK
-`../Build/wincompat-mem-suspend-candidate`; build **21746** is live in core.
-Do not restart either live build. The corrected runtime needs every API24
+`../Build/wincompat-mem-suspend-candidate`; build **21746** has passed core compilation and is live in distribution.
+Do not restart that live build. The corrected runtime needs every API24
 flag plus `--reserved-fault-proof --wait-proof --suspend-proof`.
 
 **Suspension component:** API27 adds controller-only counted suspend/resume.
@@ -49,7 +49,7 @@ Running members receive a scheduling IPI; PARKED acknowledges completed save.
 Ready members park under TaskSpin. Wake preserves suspension; resume preserves
 waiting. Close clears both and native FreezeTasks keeps its independent freeze.
 Fifteen HOST controls and five target objects pass:
-[evidence](docs/memory/suspend-evidence.json). This is excluded from live94838.
+[evidence](docs/memory/suspend-evidence.json). The removed API26 candidate did not contain suspension.
 The guest suspension workload compiles at ddfd2b06f03 but has not executed:
 [evidence](docs/memory/suspend-guest-evidence.json). A CPU1 reader publishes
 ready, then loops without SVC over a shared flag. CPU0 writer publishes the
@@ -58,8 +58,8 @@ it parked through partial resume. Normal resume migrates to CPU0 and checks
 selected registers/FP state. Close requires a PC inside the no-SVC region.
 The wait workload also covers both wait/suspend orderings and closing both
 reasons. Driver `--suspend-proof` requires `--wait-proof` and both new markers.
-Real suspension qualification still requires
-a matching future SDK. Do not pair this probe with the live API26 build.
+Real suspension qualification requires packaging and executing the corrected
+API27 SDK after build21746 completes.
 
 **Timeout component:** de0df32198a/API28 adds WAIT_FOR and CLOCK. Timers
 expire after handlers/EOI and before scheduling; expiry clears WAIT only,
@@ -68,10 +68,17 @@ close wins by restoring the native frame. Deadline ownership is cleared on
 finish, close and context retirement; lifetime reports waits/timed_waits/
 suspended_threads. 21 wait, four dispatch, three admission and 41 lifecycle
 controls pass with exact input hashes, plus six target compilations:
-[evidence](docs/memory/timeout-evidence.json). No guest deadline scenario yet.
-Next: test zero/overflow, actual elapsed expiry, early/late wake, expiry while
-suspended, close/retirement with deadline outstanding, idle progress and
-concurrent races. Extend the API28 probe and driver; do not use API27 binaries.
+[evidence](docs/memory/timeout-evidence.json). Guest scenario ab1924adc2e
+compiles: zero/overflow, elapsed expiry, controller wake, suspended expiry,
+late wake preserving the expiration, close with a deadline and zero accounting.
+[Compile evidence](docs/memory/timeout-guest-evidence.json). Driver accepts
+`--timeout-proof` after `--suspend-proof`; no guest execution yet.
+Frozen `../Build/w-mem-timeout-source` is ab1924adc2e; configuration **99390**
+is live for `../Build/wincompat-mem-timeout-candidate`. Its lock/build script
+are in `artifacts/w-mem-timeout-build`. Poll the configuration before launching
+that script; do not overlap heavy builds unnecessarily. Dedicated idle-only,
+context retirement with outstanding deadline and broader race coverage remain
+open; the new four cases do not claim those requirements.
 The live build21746 excludes all timeout changes.
 
 **Next implementation:** guest deadline qualification, then full combined W-MEM

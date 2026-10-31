@@ -1,0 +1,22 @@
+{
+  "result": "COMPILE_PASS_NOT_EXECUTED",
+  "source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "receipt": "artifacts/w-mem-timeout-guest-compile/result.json",
+  "receipt_sha256": "96c7a862f4965307656ec068061fe50c087eb1dad7cfd07fa8b2711876c4ed37",
+  "cases": [
+    "zero interval expires immediately",
+    "duration overflow refused",
+    "ordinary expiry never before requested elapsed time",
+    "controller wake before deadline",
+    "expiry while suspended preserves PARKED and the latched expiration through late wake",
+    "domain close cancels a parked finite wait",
+    "selected register/FP state survives returns",
+    "wait/deadline/suspension and backing accounting drains"
+  ],
+  "limits": [
+    "Not executed in AROS",
+    "Not proof of all-register preservation",
+    "API27 live build cannot run this API28 probe",
+    "No claim of scheduler latency bound or dedicated idle-only coverage"
+  ]
+}

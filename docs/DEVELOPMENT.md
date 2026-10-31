@@ -228,3 +228,11 @@ Its compilation cannot qualify wait/wake; use a corrected coherent cohort.
 Run the core restricted_admission_host fixture as well as operation fixtures
 when adding native SVC numbers: direct helper tests cannot prove trap admission.
 [Admission defect and evidence](memory/admission-evidence.json).
+
+For API28 add `--timeout-proof` after `--suspend-proof`. Four guest cases
+exercise finite expiration, controller wake, expiry while suspended and domain
+close with a pending deadline. Zero and overflowing durations are checked in
+each case. CLOCK checks that expiration never precedes the requested interval;
+late notification cannot overwrite the expiration latched during suspension.
+The phase requires drained wait/deadline/suspension and backing counters. Use
+the matching API28 SDK; the API27 suspension image cannot qualify it.
