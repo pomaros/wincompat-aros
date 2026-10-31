@@ -324,3 +324,20 @@ and target compilation.
 API v13 two-domain/four-thread cohort on coherent two-CPU AROS, including all
 four contexts migrating, held-worker cancellation and CPU-bound/orphan teardown.
 Later region/registry/fault changes require their separate coherent cohort.
+
+## Metadata allocation and accounting
+
+Native reservation and shared-object metadata uses the non-waiting page arena,
+with checked page-rounded size and exact release length. Exec `AllocVec` can
+invoke low-memory callbacks that Wait and invalidate a Forbid-only unpublished
+ownership transaction; it is not used by these paths. Metadata page ownership
+transfers on successful publication and rolls back on failure. Domain accounting
+includes reservation metadata, and shared-object accounting includes its own
+metadata once independently of views. Tests with two one-page private regions
+or one shared page/two views therefore both retain 2056 pages under the fixed
+1024-page table-slab layout, including metadata.
+
+[Metadata allocation evidence](metadata-allocation-evidence.json) injects failure
+at each page allocation and at publication, checks exact cleanup and exclusion,
+and compiles native targets. The earlier frozen v16 cohort predates this fix;
+its runtime result cannot qualify non-waiting metadata allocation/accounting.

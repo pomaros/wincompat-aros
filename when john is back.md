@@ -32,7 +32,15 @@ assertions, not completed evidence. Inspect failures via the independent
 debugger before speculative fixes.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **2dd3267decf**. Commits after 5c are not integrated
+`work/w-mem-commit`, clean **1e4bbb62055**, after frozen 2dd3267decf.
+The metadata follow-up replaces AllocVec/FreeVec with checked, non-waiting page
+arena storage and includes metadata in resource accounting. Extracted wrapper
+failure-injection HOST checks and clean target kernel/probe/payload objects pass;
+[receipt](docs/memory/metadata-allocation-evidence.json). Frozen build **35472**
+excludes this fix and must not qualify metadata allocation under memory pressure.
+Its guest uses older expected page counts; the new probe expects 2056 pages for
+private/shared region scenarios. Dynamic native domain/thread storage remains
+the next implementation step, using the page arena rather than Exec callbacks. Commits after 5c are not integrated
 or publicly published pending coherent qualification. The v16 candidate contains:
 
 - Private fixed reservations, eager zero commit, decommit/recommit, guards and

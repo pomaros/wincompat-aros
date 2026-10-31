@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — Metadata avoids waiting allocation callbacks
+
+Candidate 1e4bbb62055 replaces reservation/shared metadata AllocVec with owned
+page-arena storage: Exec low-memory callbacks could Wait inside the unpublished
+Forbid transaction. Metadata now participates in page accounting and exact
+cleanup. Extracted wrapper failure injection and clean target compilation pass;
+[receipt](docs/memory/metadata-allocation-evidence.json). Frozen build 35472
+continues at 2dd3267decf and does not include this fix or its changed page counts.
+
 ## 2026-10-31 — Managed domains qualified on coherent two-CPU AROS
 
 Core 5c95317a722 passes the complete v13 domain workload: two domains, four

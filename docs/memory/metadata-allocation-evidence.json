@@ -1,0 +1,8 @@
+{
+  "source_commit": "1e4bbb62055045c81034824d043f257c77b3b2e3",
+  "host_result": "HOST_PASS",
+  "host_receipt": "artifacts/w-mem-metadata-allocation-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-metadata-compile/result.json",
+  "limits": "Extracted production wrappers with injected page-allocator/publication failures. Native allocation under remote retirement and updated accounting remain unqualified in AROS."
+}
