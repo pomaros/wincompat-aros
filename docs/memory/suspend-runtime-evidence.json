@@ -1,0 +1,33 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "source_commit": "d4e68e6423391291f95c0bc4d00c5a0e6f15631c",
+  "api": 27,
+  "receipt": "artifacts/w-mem-suspend-regression/result.json",
+  "receipt_sha256": "150bf826fd31c817ff96efc475c2fd3add2a6ed6c2c9abe6a8e45e0d201c51b4",
+  "supervisor": {
+    "result": "PASS",
+    "failures": [],
+    "seconds": 64.4,
+    "cpus": 2,
+    "image_kept": false
+  },
+  "input_count": 17918,
+  "new_gates": [
+    "reserved-page fault first commit and stale repair refusal",
+    "generation wait/wake with two domains and four threads",
+    "independent wait and suspension ownership",
+    "CPU-bound counted suspension, partial resume, final resume and close"
+  ],
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=3937 after_fault=2271 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "preserve": [
+    "../Build/w-mem-suspend-source",
+    "../Build/wincompat-mem-suspend-candidate",
+    "artifacts/w-mem-suspend-distribution/Resources"
+  ],
+  "limits": [
+    "API28 timed waits not included",
+    "complete register wait probe not included",
+    "full combined goal and independent updated layout audit incomplete",
+    "no Wine PE execution"
+  ]
+}

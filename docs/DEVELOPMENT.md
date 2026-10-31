@@ -240,5 +240,10 @@ the matching API28 SDK; the API27 suspension image cannot qualify it.
 The API28 retirement probe adds a separate `timed-retirement` marker: a native
 Task is removed after its finite wait is acknowledged PARKED. Deadlines and
 wait ownership must clear, stale operations fail and the result buffer remain
-untouched. For the frozen ab1924adc2e SDK use the test-only bce25486287 probe
+untouched. For the frozen ab1924adc2e SDK use the test-only 7c9bc1b8ead probe
 via `--probe-source`; the driver verifies identical production trees.
+
+That probe also requires `wait-context`: x1–x30, the specified x0 result, both
+lanes of all SIMD registers, FP state, NZCV, TLS and SP across nine returned
+waits. Cancellation paths do not return through this checker. Its source tree
+is `w-mem-full-context-probe`; retain the SDK production identity separately.

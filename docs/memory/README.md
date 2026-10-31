@@ -791,3 +791,9 @@ The API28 guest workload checks finite waits against CLOCK, wake before expiry,
 expiry while suspended, late notification and domain cancellation. Its
 [compile evidence](timeout-guest-evidence.json) does not qualify execution;
 `--timeout-proof` requires the marker from a matching coherent AROS image.
+
+The [coherent API27 run](suspend-runtime-evidence.json) qualifies reserved-page
+repair, native/peer wait and counted CPU-bound suspension with the earlier
+regression phases. The [full wait context probe](full-wait-context-evidence.json)
+extends GP/SIMD/FP/TLS checks but has only compilation evidence; it belongs to
+the API28 test-only probe override, not that API27 runtime result.

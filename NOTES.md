@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-10-31 — Suspension and wait cohort qualifies in coherent AROS
+
+Build21746 and qualification chain49839 completed successfully. API27 runtime
+passed all required gates on two CPUs in 64.4 seconds with 17,918 input hashes,
+no supervisor failures and command rc0. Reserved faults, waits, independent
+suspension ordering and CPU-bound suspend/resume/close passed along with all
+prior phases. [Evidence](docs/memory/suspend-runtime-evidence.json). Core main
+and origin review/memory-domain-substrate advanced to exact d4e68e64233.
+The disposable runtime disk was removed; qualified image/source/SDK retained.
+
+Test-only 7c9bc1b8ead expands returned-wait checks to all preserved GP and SIMD
+registers, FP/NZCV, TLS and SP; target C/assembly compilation passes.
+[Evidence](docs/memory/full-wait-context-evidence.json). It does not qualify
+all context transitions. Frozen w-mem-full-context-probe replaces unused
+w-mem-timeout-probe, removed after clean-state/ancestry/consumer checks.
+
+API28 build65321 started against unchanged frozen ab1924adc2e SDK sources.
+Use the full-context probe override for its eventual runtime. Product pins and
+all earlier qualified references remain intact; no Wine PE or full W-MEM
+completion is claimed.
+
 ## 2026-10-31 — Deadline retirement probe and queued coherent run
 
 Core test-only bce25486287 removes a native task while its finite restricted

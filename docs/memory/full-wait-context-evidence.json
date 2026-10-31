@@ -1,0 +1,21 @@
+{
+  "result": "COMPILE_PASS_NOT_EXECUTED",
+  "probe_revision": "7c9bc1b8eadce26d148ee30415bce77c4be5e49e",
+  "base_sdk_source": "ab1924adc2e",
+  "receipt": "artifacts/w-mem-full-wait-context-final-compile/result.json",
+  "receipt_sha256": "a4c3e164989ddd6548a92acc1bb5a791e087cec605be84a765e4591be2ec0125",
+  "checked_state": [
+    "x1-x30 against pre-trap snapshots; x0 checked as specified return",
+    "both 64-bit lanes of v0-v31 with distinct full-width sentinels",
+    "NZCV captured before comparison instructions",
+    "FPCR and FPSR",
+    "TPIDR_EL0 and x18",
+    "SP restored against saved pre-frame address"
+  ],
+  "coverage": "Six indefinite wait returns and three finite wait returns; cancellation does not return through the checker",
+  "limits": [
+    "Not executed in AROS",
+    "Does not by itself prove all-register preservation on fault/callback/native return or CPU-bound suspension",
+    "Production SDK unchanged; use test-only probe override"
+  ]
+}

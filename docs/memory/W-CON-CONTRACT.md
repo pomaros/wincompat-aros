@@ -142,10 +142,11 @@ clears deadline ownership before releasing context memory.
 
 ## Qualification boundary
 
-The retained API24 coherent AROS reference qualifies the memory/publication and
-continuation behavior described by its evidence. Later reserved-fault,
-wait/suspend and timed-wait additions require their matching coherent runtime
-receipts. HOST controls and compiled guest assertions are not substitutes.
+The retained API27 coherent AROS reference qualifies the memory/publication,
+continuation, reserved-fault and wait/suspend behavior described by its evidence.
+Timed waits and the expanded all-register wait probe require their matching
+coherent runtime receipts. HOST controls and compiled guest assertions are not
+substitutes.
 
 Before connecting W-CON, finish the combined W-MEM scenario, complete context
 and layout audits, and bind the adapter to a qualified SDK. Then demonstrate

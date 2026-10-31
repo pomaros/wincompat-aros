@@ -6,101 +6,66 @@
 ## Active goal: W-MEM
 
 **Integrated core main and origin review/memory-domain-substrate:**
-**f83999044ef**, API24. Runtime **25812** PASS_COHERENT_AROS, supervisor
-PASS/no failures, 64.3 seconds, 17,918 inputs.
-[Runtime evidence](docs/memory/shared-code-runtime-evidence.json).
-Ten dynamic-continuation cases and shared executable publication/rewrite in
-two domains/three views pass, alongside every earlier W-MEM/W-ISO phase.
-Build **7933** and package **85264** are terminal PASS. Preserve source
-`../Build/w-mem-shared-code-source`, SDK `../Build/wincompat-mem-shared-code-candidate`,
-image `artifacts/w-mem-shared-code-distribution/Resources`. No VM is live;
-the disposable runtime disk was removed. Earlier validated references and
-product pins remain intact. No Wine PE has run.
+**d4e68e64233**, API27. Build21746 and qualification chain49839 are terminal
+PASS. Runtime `artifacts/w-mem-suspend-regression/result.json` is
+PASS_COHERENT_AROS: supervisor PASS, no failures, 64.4 seconds, two CPUs,
+17,918 inputs. [Evidence](docs/memory/suspend-runtime-evidence.json).
+Reserved first-commit faults, stale repairs, two-domain wait/wake, independent
+wait/suspension ordering, CPU-bound nested suspend/resume/close and all prior
+phases pass. Disposable runtime disk removed; no QEMU remains live.
+Preserve `../Build/w-mem-suspend-source`, SDK
+`../Build/wincompat-mem-suspend-candidate`, image
+`artifacts/w-mem-suspend-distribution/Resources`. All earlier qualified
+references and product pins remain intact. No Wine PE has run.
 
-**Superseded API26 candidate:** build **94838** completed compilation, but
-641e38fb7a9 has the proven outer-admission defect. Its clean detached source
-`../Build/w-mem-wait-source` and SDK `../Build/wincompat-mem-wait-candidate`
-were removed after terminal-state, consumer, provenance and ancestry checks.
-No validated reference was removed. Cleanup **17144** is terminal PASS in
-`artifacts/w-mem-wait-superseded-cleanup/result.json`; build/configuration and
-admission failure receipts remain. Do not try to package/run those removed paths.
+**Live API28 build:** session **65321**, core stage, source
+`../Build/w-mem-timeout-source` **ab1924adc2e**, SDK
+`../Build/wincompat-mem-timeout-candidate`. Configuration99390 passed.
+`artifacts/w-mem-timeout-build/build.py` runs core then distribution;
+`build-result.json` and logs record the exact state. Do not restart or retarget.
+After success package a fresh `w-mem-timeout-distribution`; runtime needs every
+API27 flag plus `--timeout-proof --probe-source ../Build/w-mem-full-context-probe`.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **bce25486287**, API28. Timed waits follow the frozen corrected API27 cohort.
-The wait scenario covers two domains/four threads, early/controller/peer wake,
-foreign/stale identities, native-SVC refusals, actual parked acknowledgement,
-selected GP/SIMD/FP/TLS state, migration and parked close. Nine HOST controls
-and five target objects pass; the guest scenario has not run.
-[Guest workload evidence](docs/memory/wait-guest-evidence.json).
+`work/w-mem-commit`, clean **7c9bc1b8ead**. Production changes after qualified
+API27 are de0df32198a timed waits. Remaining commits only strengthen the probe.
+Frozen `../Build/w-mem-full-context-probe` is 7c9bc1b8ead, differs from API28
+SDK source only in RestrictedTasks.c and payload.S. It adds native retirement
+of a parked timed waiter and full preserved-register checks around waits.
+The driver requires timed-wait, timed-retirement and wait-context markers.
+The older unused test-only `w-mem-timeout-probe` at bce25486287 was removed
+following clean-state, ancestry and consumer checks; its commit/evidence remain.
 
-**Native admission correction:** d4e68e64233 fixes the outer gate through
-R_RESUME. The actual filter fails its new baseline before the fix and passes
-afterwards with three controls; kernel compilation passes.
-[Evidence](docs/memory/admission-evidence.json). This gap was not covered by
-inner-handler fixtures. New frozen source `../Build/w-mem-suspend-source` at
-d4e68e64233 and `artifacts/w-mem-suspend-build/CORE.lock`/`build.py` prepare
-the corrected cohort. Configuration **1071** passed for SDK
-`../Build/wincompat-mem-suspend-candidate`; build **21746** has passed core compilation and is live in distribution.
-Do not restart that live build. Qualification chain **49839** is live, waiting for build21746 to finish.
-`artifacts/w-mem-suspend-qualification-chain/run.py` automatically packages
-`w-mem-suspend-distribution` then runs `w-mem-suspend-regression`; it stops on
-first failure. Do not launch those package/runtime paths separately.
-The corrected runtime needs every API24
-flag plus `--reserved-fault-proof --wait-proof --suspend-proof`.
+**API28 evidence:** 21 wait, four dispatch, three admission and 41 lifecycle
+HOST controls plus six target objects pass at the production component:
+[timeout evidence](docs/memory/timeout-evidence.json). Four timed guest cases
+compile at ab1924adc2e; context-retirement probe compiles at bce25486287;
+full wait checks compile at 7c9bc1b8ead:
+[context evidence](docs/memory/full-wait-context-evidence.json).
+These are NOT runtime qualification. Checks cover x1–x30, x0 return value,
+all 32 full SIMD registers, FPCR/FPSR, NZCV captured before comparisons,
+TPIDR_EL0/x18 and SP across six indefinite and three finite returned waits.
+Other full-context transitions remain an audit requirement.
 
-**Suspension component:** API27 adds controller-only counted suspend/resume.
-Running members receive a scheduling IPI; PARKED acknowledges completed save.
-Ready members park under TaskSpin. Wake preserves suspension; resume preserves
-waiting. Close clears both and native FreezeTasks keeps its independent freeze.
-Fifteen HOST controls and five target objects pass:
-[evidence](docs/memory/suspend-evidence.json). The removed API26 candidate did not contain suspension.
-The guest suspension workload compiles at ddfd2b06f03 but has not executed:
-[evidence](docs/memory/suspend-guest-evidence.json). A CPU1 reader publishes
-ready, then loops without SVC over a shared flag. CPU0 writer publishes the
-exit flag while the reader remains counted-suspended; 256 snapshots must keep
-it parked through partial resume. Normal resume migrates to CPU0 and checks
-selected registers/FP state. Close requires a PC inside the no-SVC region.
-The wait workload also covers both wait/suspend orderings and closing both
-reasons. Driver `--suspend-proof` requires `--wait-proof` and both new markers.
-Real suspension qualification requires packaging and executing the corrected
-API27 SDK after build21746 completes.
-
-**Timeout component:** de0df32198a/API28 adds WAIT_FOR and CLOCK. Timers
-expire after handlers/EOI and before scheduling; expiry clears WAIT only,
-retaining suspension. A result is delivered once during save/dispatch and
-close wins by restoring the native frame. Deadline ownership is cleared on
-finish, close and context retirement; lifetime reports waits/timed_waits/
-suspended_threads. 21 wait, four dispatch, three admission and 41 lifecycle
-controls pass with exact input hashes, plus six target compilations:
-[evidence](docs/memory/timeout-evidence.json). Guest scenario ab1924adc2e
-compiles: zero/overflow, elapsed expiry, controller wake, suspended expiry,
-late wake preserving the expiration, close with a deadline and zero accounting.
-[Compile evidence](docs/memory/timeout-guest-evidence.json). Driver accepts
-`--timeout-proof` after `--suspend-proof`; no guest execution yet.
-Frozen `../Build/w-mem-timeout-source` is ab1924adc2e; configuration **99390**
-passed for `../Build/wincompat-mem-timeout-candidate`. Its lock/build script
-are in `artifacts/w-mem-timeout-build`. Configuration is terminal PASS; the API28 build has not started. Launch
-that script after the API27 heavy build completes. Dedicated idle-only and broader race coverage remain open.
-A fifth, separate context-retirement case compiles at bce25486287; its frozen
-test-only probe is `../Build/w-mem-timeout-probe`. Use that path as
-`--probe-source` against the unchanged ab1924adc2e API28 SDK. The only difference
-is RestrictedTasks.c. Driver `--timeout-proof` requires both timed markers.
-[Retirement compile evidence](docs/memory/timeout-retirement-evidence.json).
-The live build21746 excludes all timeout changes.
-
-**Next implementation:** guest deadline qualification, then full combined W-MEM
-acceptance and independent layout inspection with CODE=0x400000000.
+**Next implementation:** qualify API28, complete the combined multi-domain
+W-MEM scenario, independent layout inspection with CODE=0x400000000,
+all-context transition audit and remaining idle/race coverage.
 [W-CON contract](docs/memory/W-CON-CONTRACT.md) and
-[preliminary upstream classification](docs/memory/UPSTREAM-REVIEW.md) are written;
-reconcile them against final qualified behavior and finish hunk/configuration
-review before claiming those audits complete. Keep all goal requirements.
+[preliminary review classification](docs/memory/UPSTREAM-REVIEW.md) are written;
+reconcile them against final behavior and finish hunk/configuration review.
+Keep the complete goal; no upstream submission is authorized.
+
 Scheduler lock order is coordinator → TaskSpin → list locks. Never acquire
-the coordinator from a scheduler hook holding TaskSpin: context save already
-acquires the coordinator. Parking occurs after full save; wake serializes flags
-and list transitions with TaskSpin. Incoming dispatch re-parks a native signal
-wakeup. External FreezeTasks retains its freeze, but wake changes its eventual
-thaw destination so the wake is not lost. Context retirement clears ownership
-before task/context memory is freed; do not keep unprotected raw Task pointers.
+the coordinator from a scheduler hook holding TaskSpin. Wake and timeout clear
+only WAIT; resume clears only SUSPEND. Native FreezeTasks retains ownership.
+Context retirement clears pending deadline ownership before memory release.
+Never keep an unprotected raw Task pointer. On a hang use the independent
+debugger before speculative fixes.
+
+**Removed API26 candidate:** build94838 completed but source641e38fb7a9 had
+the proven outer-admission defect. Source `w-mem-wait-source` and SDK
+`wincompat-mem-wait-candidate` were removed; cleanup17144 receipt and original
+build/admission evidence remain. Do not retry those paths.
 
 **Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
 assertion; debugger **47363** showed a live owner context after pthread_join,
