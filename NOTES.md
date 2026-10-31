@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Wine opens its current-user registry key
+
+Patch0009 provides TokenUser and open-existing NtCreateKey with per-key grants.
+HOST sanitizer/layout/AROS-object tests pass; nine-patch replay matches source
+4e4476c and tree eca0619db45de7b8c1ca001f362f54bc8360fd9e. Integration a192d3f
+uses native getuid and provisions the corresponding Wine local-user key.
+GDB observes Wine constructing the correct SID path, NtCreateKey returning
+status0/handle12, then entry to NtOpenDirectoryObject. The exploration remains
+FAIL by design, debugger_exit0; it is not full process acceptance.
+Coherent dispatcher heap/query regression passes with rc0 and zero retained
+pages. Both sessions are terminal; disposable disks, replay worktree and HOST
+temporary executables removed. Core/SDK/image/product pins unchanged.
+Next: NT object-directory semantics and actual DLL loading. Full W-CON active.
+Evidence: wincompat-aros/docs/console/token-evidence.json.
+
 ## 2026-10-31 — Actual metadata reaches Wine, next user token
 
 Added bounded SystemWineVersionInformation copyback, using clean Wine VERSION/

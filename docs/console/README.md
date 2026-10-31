@@ -255,5 +255,7 @@ acceptance. Names are copied under admitted service-channel ownership.
 The [system metadata exploration](system-evidence.json) supplies the actual
 Wine/backend version and AROS uname identity through the NT output boundary.
 The debugger reads the four strings in Wine's own buffer and observes its next
-TokenUser query. Token identity, user registry creation and the remaining loader
-services are separate work; metadata success is not console acceptance.
+TokenUser query. The [user identity exploration](token-evidence.json) verifies that Wine builds
+the expected SID path, opens the provisioned user key successfully (handle12),
+and reaches NtOpenDirectoryObject. Absent-key creation, later loader services
+and console acceptance are separate work.

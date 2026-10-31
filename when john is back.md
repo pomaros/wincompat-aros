@@ -12,40 +12,31 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: actual Wine/AROS metadata, next TokenUser
+## Latest: actual user token and HKCU opening
 
-Wine work/w-con is clean at20c76e92dad68435c517ff831bd9b898543a9f11.
-Patch0008 adds system.[ch], protocol7 and pinned class/ULONG checks. Native
-integration0f68bb2 obtains actual uname from SDK posixc (include path added) and
-builds provenance from clean Wine VERSION/Git commit. GDB at next NtQueryInformationToken
-confirms Wine's own buffer0x2000b4170 contains43 bytes/four strings:
-11.0, wine-11.0-aros-20c76e92dad6, AROS,1.12.
-Evidence: docs/console/system-evidence.json. Metadata copy is real; full W-CON is not done.
+Wine work/w-con is clean at4e4476c (patch0009); integration a192d3f.
+Native getuid binds the process identity; pinned Wine local_user_sid mapping is
+S-1-5-21-0-0-0-1000. Protocol8 serializes TOKEN_USER with a guest-relative SID.
+Protocol6 NtCreateKey opens only existing provisioned keys with per-key rights.
+No impersonation, privileges, ACL enforcement, registry mutation/persistence claim.
 
-Next syscall0x21: NtQueryInformationToken, x0=-6 (current effective token),
-x1=1 (TokenUser), x2=0x100042678, x3=88, x4=0x1000426ec (ULONG result length).
-Pinned ntdll/reg.c:183 RtlFormatCurrentUserKeyPath uses TOKEN_USER.User.Sid to
-build \Registry\User\<SID>. reg.c:224 RtlOpenCurrentUser then invokes NtCreateKey
-(id0x1d), KEY_ALL_ACCESS, title0,classNULL,options0,dispositionNULL. Handle this
-as a coherent next lot: explicit process/profile token identity, valid guest-
-relative SID serialization, and actual per-user registry state/rights/lifetime.
-Do not return success with a null/fabricated output or silently bypass Wine's
-RtlOpenCurrentUser. Existing registry profile is read-only; persistent/full
-Windows registry and security semantics are not claimed. No question pending.
+HOST sanitizers, pinned Windows layouts, AROS object checks and nine-patch replay
+pass. GDB captures Wine's constructed user path at actual NtCreateKey, then
+status0/handle12 at its caller return, then NtOpenDirectoryObject at0x2000651e0.
+Session89530 is terminal; exploratory verdict FAIL is intentional, debugger_exit0.
+Capture: artifacts/w-con-token-loader-debug/user-key-capture.json.
+Its disposable disk was removed under lock after lsof found no consumer.
+Full W-CON is incomplete; user-key success is not console entry or process shutdown.
 
-Session37643 terminal: HOST backend PASS then first native compile failed because
-sys/utsname.h needs SDK include/aros/posixc. Fixed include path, no OS changes.
-Session8308 terminal: metadata call succeeds, held TokenUser yields exploratory
-FAIL. A late live attach found the already removed QMP endpoint; no capture from
-that attempt is claimed. Session52511 terminal: preinstalled NtQueryInformationToken
-breakpoint succeeds and metadata-consumed-capture.json retained. Its mailbox is
-the PREVIOUS metadata reply, not a TokenUser request; registers identify the call.
-Session70101 terminal: eight-patch replay identical, heap/memory/query dispatcher
-regression PASS_COHERENT_AROS,rc0,zero resources. Eight-patch replay
-35b1a98c36c8ac77650dc35887c4dfcb5a15d91f matches tree
-97fa7705330d5d2f1e6014475a4422d86912d558. Replay worktree removed.
-All profile disks removed, including debugger disk under exclusive lock and
-no lsof consumers. Temporary HOST executable removed; core/SDK/image unchanged.
+Next: implement actual NT object-directory semantics for \KnownDlls (loader.c
+open_known_dll_ntdir), then main-image process information and real DLL file/
+section loading. Distinguish NT object directories from filesystem directory
+handles. Use existing shared handle namespace; do not fabricate successful
+handles or patch out Wine loader behavior. Preserve API29 frozen SDK/image.
+Session9641 terminal: PASS_COHERENT_AROS heap/query regression, rc0 and zero
+retained pages; disk removed by harness. Replay worktree and temporary HOST
+executables removed. No live batch process. No questions for John.
+See docs/console/token-evidence.json for final batch results.
 
 ## Earlier: registry values consumed, next system information
 
