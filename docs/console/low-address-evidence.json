@@ -95,5 +95,24 @@
     "w-con-low-va-debug",
     "w-con-low-va-debug-stepped",
     "w-con-low-va-debug-geometry"
-  ]
+  ],
+  "fix_candidate": {
+    "source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+    "worktree": "../Build/w-con-low-map-fix",
+    "branch": "work/w-con-low-map-fix",
+    "result": "HOST_PRIMITIVE_PASS_NATIVE_OBJECTS_COMPILED_GUEST_NOT_RUN",
+    "host_receipt": "artifacts/w-con-low-map-eviction-controls/result.json",
+    "host_sha256": "a1a01c22c9d9a152310bf368cac7a28ef43d33231a5c2a5bdb7fa54341255ea2",
+    "source_binding": "Recorded HOST inputs rechecked unchanged after commit",
+    "negative_controls": 13,
+    "native_compile": "artifacts/w-con-low-map-eviction-controls/native-object-check.json",
+    "policy": "Exclude kernel readonly_start..writable_end and retained allocation containing boot EL1 SP; evict exact privileged UXN leaf only in private domain root before private/shared commit",
+    "limits": [
+      "Full native linked build and QEMU not run",
+      "Kernel image and boot allocation are conservative whole-range exclusions, not a minimal transition island",
+      "Missing footprint disables low reservations",
+      "Block mappings are not split",
+      "Full W-CON still incomplete"
+    ]
+  }
 }

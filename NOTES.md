@@ -3,6 +3,16 @@
 
 # Journal
 
+## Low-address private-map correction candidate
+
+Core 3fd6fde6b281 adds privileged leaf eviction and native transition-range
+exclusions after the debugger-confirmed inherited identity-map collision.
+HOST sanitizer replay plus 13 negative controls pass; native changed objects
+compile. No new linked kernel or QEMU result, no core integration. Details and
+continuation in [handoff](when%20john%20is%20back.md) and
+[evidence](docs/console/low-address-evidence.json).
+
+
 
 ## First Wine ntdll PE code execution under AROS
 

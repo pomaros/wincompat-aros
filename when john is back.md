@@ -5,6 +5,33 @@
 
 ## Active goal: W-CON
 
+### Low-map fix candidate: 3fd6fde6b281
+
+Canonical-core task worktree ../Build/w-con-low-map-fix, branch
+work/w-con-low-map-fix, clean commit 3fd6fde6b281d6fffe9fb76eb755c78368646eac. Not merged/pushed;
+main/review and product pins stay unchanged. Primitive HOST sanitizer suite and
+13 semantic controls PASS (artifacts/w-con-low-map-eviction-controls/result.json).
+All receipt input hashes were rechecked after commit. restricted.c and
+startup_prepare.c cross-compile to AROS objects; commands and logs in that same
+artifact folder. One existing startup char-pointer signedness warning. These
+are component objects against the prior SDK, NOT a linked/qualified kernel.
+
+Implementation excludes the complete loaded kernel range (vectors, CPU anchors,
+static AP stacks) and retained boot allocation containing EL1 SP during validated
+memory import. This intentionally pins whole ranges. The ramdisk's retained boot
+image API is NOT the stage2 stack. Native low reservations fail closed if bounds
+are unavailable. Before private/shared commit, an unowned inherited low leaf can
+be removed only if privileged/UXN and matching the observed physical page; owned
+pages/guards keep the normal service path. Trusted roots are never mutated by
+this operation. Unsupported blocks still fail closed rather than being split.
+
+Next: review footprint assumptions against loader layout, add native exclusion
+coverage, build/link a diagnostic candidate in a separate build (do not mutate
+frozen SDK), then isolated QEMU low-memory regression. Once it passes, coherent
+full W-MEM and NT memory runs are required before integration. No live build,
+QEMU or debugger; host sessions96882/38818 and dry-run68056 terminal. Source
+worktree is needed for continuation; no new obsolete SDK/image was created.
+
 ### Low-address candidate: actual commit failure diagnosed
 
 Core candidate0e5b2104bde7fe16acb1c3fae03c0105c8e940ac remains frozen detached
@@ -26,7 +53,7 @@ to derive table levels from TCR instead of the HOST fixture's39-bit assumption.
 All three exploratory disks were removed after locks/lsof; captures retained.
 No build/QEMU/debugger is live.
 
-**Next core work:** inspect native root clone and exception transition footprint,
+**Original failure follow-up (candidate above implements the first fix):** inspect native root clone and exception transition footprint,
 then implement safe low-page replacement in isolated roots. Native vector entry
 saves onto the EL1 stack and reads CPU metadata before switching to trusted root;
 return also restores registers after switching back. Those mappings must remain
