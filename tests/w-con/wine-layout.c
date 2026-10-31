@@ -15,3 +15,11 @@ _Static_assert(offsetof(PEB,NumberOfProcessors)==0xb8,"cpu count");
 _Static_assert(offsetof(PEB,OSPlatformId)==0x124,"platform");
 _Static_assert(offsetof(PEB,OSMajorVersion)==0x118,"major");
 _Static_assert(0x2000+sizeof(TEB32)+0x800<=4*4096,"debug area fits TEB reservation");
+
+_Static_assert(sizeof(MEMORY_BASIC_INFORMATION)==48,"memory query size");
+_Static_assert(offsetof(MEMORY_BASIC_INFORMATION,AllocationBase)==8,"query allocation");
+_Static_assert(offsetof(MEMORY_BASIC_INFORMATION,AllocationProtect)==16,"query allocation protection");
+_Static_assert(offsetof(MEMORY_BASIC_INFORMATION,RegionSize)==24,"query size");
+_Static_assert(offsetof(MEMORY_BASIC_INFORMATION,State)==32,"query state");
+_Static_assert(offsetof(MEMORY_BASIC_INFORMATION,Protect)==36,"query protection");
+_Static_assert(offsetof(MEMORY_BASIC_INFORMATION,Type)==40,"query type");

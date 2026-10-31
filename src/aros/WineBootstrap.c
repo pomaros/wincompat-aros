@@ -28,7 +28,9 @@ static int reserve_vm(void *p,uint64_t address,uint64_t bytes) { (void)p;return 
 static int commit_vm(void *p,uint64_t address,unsigned access) { (void)p;return api->commit_memory(domain,address,access); }
 static int decommit_vm(void *p,uint64_t address) { (void)p;return api->decommit_memory(domain,address); }
 static int release_vm(void *p,uint64_t address) { (void)p;return api->release_memory(domain,address); }
-#ifdef WCON_WINE_HEAP
+#ifdef WCON_WINE_QUERY
+#define NT_REQUESTS 26
+#elif defined(WCON_WINE_HEAP)
 #define NT_REQUESTS 24
 #else
 #define NT_REQUESTS 21
@@ -92,6 +94,11 @@ int main(void)
         CHECK(!heap_exports[i].forwarder && permissions(&pe,heap_exports[i].rva)==5);
     }
 #endif
+#ifdef WCON_WINE_QUERY
+    struct wcon_pe_export ntquery;
+    CHECK(wcon_pe_find_export(&pe,image,pe.image_size,"NtQueryVirtualMemory",&ntquery)==WCON_PE_OK);
+    CHECK(!ntquery.forwarder && permissions(&pe,ntquery.rva)==5);
+#endif
     image_bytes=pe.image_size;
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
     CHECK(api->reserve_memory(domain,IMAGE_BASE,pe.image_size));
@@ -139,6 +146,14 @@ int main(void)
                 ++nt_requests;continue;
             }
 #endif
+#ifdef WCON_WINE_QUERY
+            if(nt_requests>=23 && nt_requests<25) {
+                CHECK(protocol==3 && words[1]==0x23);
+                wine_aros_vm_dispatch(&vm,work.bytes);
+                CHECK(le32(work.bytes)==0 && api->complete(&work));
+                ++nt_requests;continue;
+            }
+#endif
             CHECK(protocol==1 && words[1]==(nt_requests<16?0x46:0xffff));
             uint64_t status=UINT64_C(0xc000001c); /* STATUS_INVALID_SYSTEM_SERVICE */
             if(words[1]==0x46) { KrnSwitch();status=0; }
@@ -150,6 +165,15 @@ int main(void)
             CHECK(words[0]==2 && transferred==pe.image_size);
             for(uint32_t page=0;page<pe.image_size;page+=4096)
                 CHECK(api->protect_memory(domain,IMAGE_BASE+page,permissions(&pe,page)));
+#ifdef WCON_WINE_QUERY
+            unsigned char *page_protection=malloc(pe.image_size/4096);CHECK(page_protection);
+            for(uint32_t page=0;page<pe.image_size;page+=4096) {
+                unsigned access=permissions(&pe,page);
+                page_protection[page/4096]=access==5?0x20:access==3?4:access==1?2:1;
+            }
+            CHECK(wine_aros_vm_register_image(&vm,IMAGE_BASE,pe.image_size,page_protection));
+            free(page_protection);
+#endif
             memset(work.bytes,0,256);uint64_t target=IMAGE_BASE+entry.rva;memcpy(work.bytes,&target,sizeof(target));
 #ifdef WCON_WINE_DISPATCHER
             target=IMAGE_BASE+ntyield.rva;memcpy(work.bytes+8,&target,8);
@@ -157,6 +181,9 @@ int main(void)
 #ifdef WCON_WINE_VIRTUAL
             target=IMAGE_BASE+ntalloc.rva;memcpy(work.bytes+24,&target,8);
             target=IMAGE_BASE+ntfree.rva;memcpy(work.bytes+32,&target,8);
+#ifdef WCON_WINE_QUERY
+            target=IMAGE_BASE+ntquery.rva;memcpy(work.bytes+64,&target,8);
+#endif
 #ifdef WCON_WINE_HEAP
             for(unsigned i=0;i<3;++i) {
                 target=IMAGE_BASE+heap_exports[i].rva;memcpy(work.bytes+40+i*8,&target,8);
@@ -183,7 +210,7 @@ int main(void)
 #ifdef WCON_WINE_HEAP
     /* Wine deliberately retains its process heap. Process teardown releases
      * those reservations only after the isolated thread has joined. */
-    CHECK(vm.regions && !vm.poisoned && wine_aros_vm_destroy(&vm) && !vm.regions);
+    CHECK(vm.regions && !vm.poisoned && wine_aros_vm_destroy(&vm) && !vm.regions && !vm.images);
 #else
     CHECK(!vm.regions && !vm.poisoned && wine_aros_vm_destroy(&vm));
 #endif
@@ -191,7 +218,9 @@ int main(void)
     CHECK(api->close_domain(domain)==1);free(image);
     struct AROSRestrictedLifetime life;api->lifetime(&life);
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects && !life.waits && !life.timed_waits);
-#ifdef WCON_WINE_HEAP
+#ifdef WCON_WINE_QUERY
+    bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0\n");
+#elif defined(WCON_WINE_HEAP)
     bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0\n");
 #elif defined(WCON_WINE_VIRTUAL)
     bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0\n");

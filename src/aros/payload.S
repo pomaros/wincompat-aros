@@ -184,6 +184,52 @@ HeapBytes:
  add x9, x9, #1
  cmp x9, #512
  b.lo HeapBytes
+#ifdef WCON_WINE_QUERY
+ sub sp, sp, #64
+ ldr x24, [x19, #576]
+ mov x0, #-1
+ ldr x1, [x19, #512]
+ mov x2, #0
+ mov x3, sp
+ mov x4, #48
+ add x5, sp, #48
+ blr x24
+ cbnz w0, Failed
+ ldr x9, [sp, #48]
+ cmp x9, #48
+ b.ne Failed
+ ldr x9, [sp, #8]
+ cmp x9, x21
+ b.ne Failed
+ ldr w9, [sp, #32]
+ cmp w9, #0x1000
+ b.ne Failed
+ ldr w9, [sp, #36]
+ cmp w9, #0x20
+ b.ne Failed
+ ldr w9, [sp, #40]
+ mov w10, #0x1000000
+ cmp w9, w10
+ b.ne Failed
+ mov x0, #-1
+ mov x1, x27
+ mov x2, #0
+ mov x3, sp
+ mov x4, #48
+ mov x5, #0
+ blr x24
+ cbnz w0, Failed
+ ldr x9, [sp, #8]
+ cmp x9, x25
+ b.ne Failed
+ ldr w9, [sp, #36]
+ cmp w9, #4
+ b.ne Failed
+ ldr w9, [sp, #40]
+ cmp w9, #0x20000
+ b.ne Failed
+ add sp, sp, #64
+#endif
  ldr x24, [x19, #568]
  mov x0, x25
  mov x1, #0
