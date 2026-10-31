@@ -1,0 +1,15 @@
+{
+  "result": "HOST_PASS_NOT_GUEST_QUALIFIED",
+  "source_commit": "bdd3097abdbf5d61d81cea0f6c671be2bc5c6fa1",
+  "scope": "Actual continuation helpers and SVC cases; modeled MMU/service, HOST only.",
+  "receipt": "artifacts/w-mem-continuation-transitions-clean/result.json",
+  "receipt_sha256": "d22284b776c223350da98be8cea748168cf4c81bfbf32db7870b6c1434038bba",
+  "semantic_controls": 8,
+  "compile_receipt": "artifacts/w-mem-continuation-compile/result.json",
+  "limitations": [
+    "Synthetic page identity and service completion; actual helper and SVC case source extracted.",
+    "Full native fault entry and SMP scheduling are not tested by this fixture.",
+    "Guest code has only the API version updated; dynamic continuation workloads remain to implement.",
+    "The active coherent v22 build a1c105b1e8a excludes v23 continuation integration."
+  ]
+}

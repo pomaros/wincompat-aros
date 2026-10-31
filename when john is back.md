@@ -73,14 +73,18 @@ full W-MEM acceptance remain open. No Wine PE has run.
 actual page walker and owning-space identity query. Eleven mapping controls
 and the adapter suite pass; kernel/service target objects compile.
 [Evidence](docs/memory/execute-identity-evidence.json). Initial mutant survival
-exposed a missing RO/NX test, corrected before the passing run. No dynamic
-continuation is enabled yet. Next: capture/revalidate code identities for fault
-PCs, registered handlers, pending callback entry and saved callback return;
-exercise page replacement and revocation, then guest runtime. Frozen v22 build
+exposed a missing RO/NX test, corrected before the passing run. API v23 candidate bdd3097abdb captures/revalidates code identities for fault
+PCs, registered handlers, pending callback entry and saved callback return.
+Next: add a real guest workload for dynamic faulting code/handlers and callback
+entry/return with controller replacement/revocation. The HOST fixture extracts
+actual SVC cases and helpers; eight intended semantic controls pass in the
+initial run. Clean stricter-assertion replay **43869** is terminal HOST_PASS in
+`artifacts/w-mem-continuation-transitions-clean`. Kernel/probe/payload compile
+in `artifacts/w-mem-continuation-compile`. [Evidence](docs/memory/continuation-identity-evidence.json). Frozen v22 build
 95918 excludes this later component and must not be retargeted.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **b2c8b68023a**, API v22 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **bdd3097abdb**, API v23 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.

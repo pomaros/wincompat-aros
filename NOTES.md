@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-31 — Dynamic continuation identity integration candidate
+
+Core bdd3097abdb, API v23, binds dynamic fault and callback continuations to
+physical backing, generation and reservation incarnation. Handler dispatch,
+fault resumption, callback collection and callback return revalidate identities.
+A refused submit preserves the existing pending callback identity.
+
+Clean HOST replay 43869 passes eight semantic controls against extracted actual
+SVC cases. Kernel/probe/payload target objects compile. [Evidence](docs/memory/continuation-identity-evidence.json).
+The guest probe version is updated but dedicated dynamic continuation phases
+remain to implement. This is not runtime qualification. The frozen v22 build
+95918 is still live; it excludes this later integration. No product pin changes.
+
+
 ## 2026-10-31 — Executable page identity prerequisite
 
 Core b2c8b68023a admits execute queries only for hardware EL0 read-only leaves

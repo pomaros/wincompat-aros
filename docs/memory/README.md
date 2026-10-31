@@ -560,8 +560,8 @@ HOST wrapper/alias checks and lifecycle controls to the candidate. Target kernel
 service, protection adapter, guest and assembly compilation pass. The compiled
 guest phase publishes and rewrites private code in two domains with forced CPU
 migration, then checks write/scalar refusals and cleanup. This is not guest
-qualification until its matching coherent runtime passes. Shared executable
-views and dynamic continuation identities require additional implementation.
+qualification until its matching coherent runtime passes. Shared executable views require additional implementation. Dynamic continuation
+identity integration is described below.
 
 ## Coherent explicit-stack qualification
 
@@ -587,3 +587,21 @@ RO/NX and malformed writable/executable refusals in synthetic 4 KiB/16 KiB
 page tables. Dynamic fault/callback continuation admission requires capturing
 this identity and revalidating it before entry or restoration; that integration
 is separate from the query component.
+
+## Dynamic continuation identity integration candidate
+
+API v23 captures physical page, page generation and reservation incarnation for
+dynamic executable PCs. Immutable image PCs use the retained image backing and
+domain identity. Registered fault handlers are checked before fault dispatch;
+faulting PCs are checked again before restoration. Pending callback entries are
+checked at collection, and saved callback return PCs are checked before restoring
+the complete frame. A refused submission leaves the pending identity intact.
+
+Replacement, permission revocation or re-publication invalidates saved dynamic
+identities. A stale handler causes ordinary terminal fault handling; stale callback
+entry/return terminates with status -4. A stale fault-resume request is denied
+without restoring the frame. Active handler unregister remains refused.
+[Transition evidence](continuation-identity-evidence.json) tests extracted actual
+SVC cases with modeled page/service providers. These semantics require a
+matching guest workload before runtime qualification; the frozen v22 publication
+SDK excludes this integration.
