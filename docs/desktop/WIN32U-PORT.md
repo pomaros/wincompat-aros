@@ -203,6 +203,7 @@ remain separate from pixels, presentation and input.
 [Ordinary window lifecycle](window-lifecycle-evidence.json) adds native server
 creation/destruction, retained class/desktop ownership, actual queue preparation,
 parent/owner relationships and shared USER metadata. The diagnostic application
-obtains its main HWND; initialization of window metadata (server147) is its next
-unsupported request. Native presentation and interactive behavior require further
+obtains its main HWND; [scalar metadata](window-info-evidence.json) initializes its styles and
+private storage. Its next unsupported request is get_window_rectangles156,
+screen-relative at96 DPI. Native presentation and interactive behavior require further
 providers and acceptance beyond this handle allocation.

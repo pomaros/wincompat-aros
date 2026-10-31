@@ -663,3 +663,10 @@ class name for window lookup: create_class replies with its base atom, which
 may differ from the registered versioned atom. Windows checks real RO metadata,
 class retention and main/child/owned destruction. [Evidence](desktop/window-lifecycle-evidence.json)
 distinguishes server window ownership from native presentation and messages.
+
+
+Window metadata qualification uses server146/147/148 in the desktop provider.
+Preserve exact scalar widths, previous values, unaligned extra-byte accesses,
+size/index failures and pending nonclient paint. Windows checks actual get/set
+results before destroying its windows. [Evidence](desktop/window-info-evidence.json)
+keeps scalar metadata separate from geometry, paint delivery and presentation.

@@ -3,6 +3,33 @@
 
 # When John is back
 
+## Window metadata accepted; next geometry/position operations
+
+Candidate e85e8508d668a07c1492699df2581f9697d8e4fe clean,69 patches.
+HOST/layout/AROS compilation,69-patch replay, queue regression, PE and strict
+coherent QEMU pass: docs/desktop/window-info-evidence.json. Window metadata
+146/147/148 stores real scalar fields and bounded extra bytes, preserves old
+values, handles Unicode width/edge rules and pending PAINT_NONCLIENT0x40.
+Root set-info denial, malformed indexes and unaligned partial accesses checked.
+Actual Windows main/child/owned lifecycle plus original W-CON/all gates drain.
+Core/SDK/image/product pins unchanged.
+
+GUI debugger25572 terminal: genuine main HWND0x10028 completes init_window_info147,
+then server156 get_window_rectangles returns NOT_SUPPORTED. Actual request
+relative3(COORDS_SCREEN), DPI96. Boundary artifacts/w-gui-after-window-info-debug/window-info-boundary.json.
+Next implement coherent155/156 geometry and position ownership from pinned
+server/window.c, coordinate spaces/DPI and parent chains, actual stored rectangles,
+linked/z-order state and paint state. Initial normal-window rectangles are truly
+empty before position; do not substitute screen-sized invented geometry. Native
+presentation/input/messages remain separate required providers. Source includes
+linked/layered scalar fields for metadata's TOPMOST/layered rules; no linking
+provider yet. Full editor/two-instance/x64 goal remains active/unqualified.
+
+All sessions terminal: HOST51844,queue20439,replay45348,strict24262,GUI25572.
+Commands artifacts/w-gui-window-info-pe/runtime-command.json and debug-command.json.
+Disposable runtime/debug disks, replay worktree and /tmp/wine-window-info cleaned;
+accepted SDK/image/final binaries/receipts preserved. Product pins/M1 untouched.
+
 ## Ordinary window lifecycle accepted; next window metadata group
 
 Wine candidate4d1b181370036c5ad999ecaa5e9662e48dd3308f clean,68 patches.

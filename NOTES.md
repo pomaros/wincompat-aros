@@ -3,6 +3,19 @@
 
 # Journal
 
+## Window metadata qualified; main window requests screen rectangles
+
+Patch0069 implements real get/init/set window information: style/exstyle,
+Unicode mode,64-bit id/instance/userdata and class-sized extra bytes. Bounds
+validation precedes mutation; unaligned partial accesses preserve neighboring
+bytes and return real previous values. Style changes apply Wine's window-edge
+rules and retain pending nonclient paint, without pretending to deliver paint.
+HOST sanitizers, layouts/AROS compile,69-patch replay, queue regression, PE and
+coherent Windows QEMU pass; W-CON/prior resource gates drain. Actual GUI finishes
+init_window_info147 and reaches get_window_rectangles156 for main HWND0x10028,
+SCREEN-relative3 at96 DPI. Geometry/presentation are next; no visible pixels,
+editor/two-instance or x64 acceptance. No OS/product pin change.
+
 ## Ordinary window lifecycle qualified; application main HWND allocated
 
 Patch0068 creates real thread-owned window records with class/window references,

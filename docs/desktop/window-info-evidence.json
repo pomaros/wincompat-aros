@@ -1,0 +1,47 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native Wine window scalar and extra-byte metadata through actual Windows ARM64 requests; no painting/presentation",
+  "wine_backend_commit": "e85e8508d668a07c1492699df2581f9697d8e4fe",
+  "patch_count": 69,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-window-info-host/result.json",
+    "sha256": "2a97b58cff2a5ee168a8a7bc7af4282a1c21e4ff00e0225c705a6d5a0b5803fa"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-window-info-host/replay.json",
+    "sha256": "c0ede3839d70198558e00f49ed63c25e30dd10f15697d4d3c39053175b7b917d"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-window-info-queue-regression/result.json",
+    "sha256": "7f6b419ff1c7ce2c70a3d6f63630ff40757070ebe5f2196e96e3ab8ad4cf8a20"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-window-info-pe/result.json",
+    "sha256": "1e3655c65fa51cf76e84c7c7a3e0ec6cc47ced6ec8d32943fab357ce5f73aea9"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-window-info-runtime/result.json",
+    "sha256": "cd4283ae49e6f82caf94aa54349d6445198c56e9a809dc52325a18b1bd6174ee"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-window-info-debug/window-info-boundary.json",
+    "sha256": "4aab3e9bcfe4df2b3a876249da38a69130d50531b1d2b5d6b694e83cd92105be"
+  },
+  "checks": [
+    "Native fields retain actual style/exstyle, 64-bit id/instance/user data, signed Unicode flag and class-sized extra bytes",
+    "HOST sanitizer checks old values, built-in size-field behavior, modal/static/frame edge rules, pending nonclient paint, detached-root denial and malformed indexes",
+    "Unaligned partial little-endian extra-byte writes preserve neighbors; invalid writes preserve storage; zero-size end reads succeed",
+    "Pinned layouts/AROS compilation, full69-patch replay, queue regression, PE and coherent QEMU pass",
+    "Actual Windows verifies init/get/set calls, old values, edge rules, opaque64 data, partial extra-byte writes, invalid accesses and Unicode changes before window destruction",
+    "Independent actual GUI initializes its real main window metadata, then requests get_window_rectangles156 for HWND0x10028, SCREEN-relative3,96 DPI",
+    "W-CON file/two joined workers/independent stdout/exit and all prior resource gates drain"
+  ],
+  "limits": [
+    "Pending nonclient paint is native state, not paint/message delivery",
+    "All created windows remain unlinked until geometry/z-order operations are implemented; activation/last-active changes are separate",
+    "No native pixels, interactive editor, two-instance or translated Windows x64 acceptance"
+  ]
+}

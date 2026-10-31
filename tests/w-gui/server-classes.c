@@ -370,11 +370,51 @@ static void native_window_destroy(UINT handle,NTSTATUS expected)
 {
     SERVER_START_REQ(destroy_window) {req->handle=handle;if(wine_server_call(req)!=expected)fail(425);} SERVER_END_REQ;
 }
+static UINT64 native_window_get(UINT handle,int offset,UINT size,NTSTATUS expected)
+{
+    UINT64 value=0;
+    SERVER_START_REQ(get_window_info) {
+        req->handle=handle;req->offset=offset;req->size=size;
+        if(wine_server_call(req)!=expected || (!expected && reply->last_active!=handle))fail(428);
+        value=reply->info;
+    } SERVER_END_REQ;
+    return value;
+}
+static UINT64 native_window_set(UINT handle,int offset,UINT size,UINT64 value,NTSTATUS expected)
+{
+    UINT64 old=0;
+    SERVER_START_REQ(set_window_info) {
+        req->handle=handle;req->offset=offset;req->size=size;req->new_info=value;
+        if(wine_server_call(req)!=expected)fail(429);old=reply->old_info;
+    } SERVER_END_REQ;
+    return old;
+}
+static void native_window_metadata(UINT handle)
+{
+    SERVER_START_REQ(init_window_info) {
+        req->handle=handle;req->style=WS_OVERLAPPEDWINDOW;req->ex_style=WS_EX_DLGMODALFRAME;req->is_unicode=1;
+        if(wine_server_call(req))fail(430);
+    } SERVER_END_REQ;
+    if(native_window_get(handle,GWL_STYLE,99,0)!=WS_OVERLAPPEDWINDOW ||
+       native_window_set(handle,GWL_STYLE,99,0,0)!=WS_OVERLAPPEDWINDOW ||
+       native_window_get(handle,GWL_EXSTYLE,0,0)!=(WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE))fail(431);
+    UINT64 value=0xfedcba9876543210;
+    if(native_window_set(handle,GWLP_USERDATA,0,value,0) || native_window_get(handle,GWLP_USERDATA,0,0)!=value ||
+       native_window_set(handle,GWLP_USERDATA,0,0,0)!=value)fail(432);
+    if(native_window_set(handle,3,8,0x8877665544332211,0) || native_window_get(handle,4,3,0)!=0x443322 ||
+       native_window_set(handle,5,2,0xaabb,0)!=0x4433 || native_window_get(handle,3,8,0)!=0x88776655aabb2211)fail(433);
+    native_window_set(handle,9,8,1,0xc0010585u);native_window_get(handle,-1,1,0xc0010585u);
+    if(native_window_get(handle,16,0,0) || native_window_get(handle,3,8,0)!=0x88776655aabb2211)fail(434);
+    if(native_window_set(handle,GWLP_WNDPROC,0,0,0)!=1 || native_window_get(handle,GWLP_WNDPROC,0,0))fail(435);
+    native_window_set(handle,GWLP_WNDPROC,0,1,0);
+    native_window_set(handle,GWL_STYLE,0,WS_OVERLAPPEDWINDOW,0);
+}
 static void native_window_checks(const void *view)
 {
     WCHAR name[32]=L"v1!Native-0000000000000000";UINT atom=0;
     struct obj_locator cls=create(name,0x2233440000,&atom,0);
     UINT main=native_window_create(root_main[0],0,name,WS_OVERLAPPEDWINDOW);
+    native_window_metadata(main);
     UINT child=native_window_create(main,0,name,WS_CHILD);
     UINT owned=native_window_create(root_main[0],main,name,WS_POPUP);
     const struct user_entry *entry=(const struct user_entry *)view+(((main&0xffff)-FIRST_USER_HANDLE)/2);
