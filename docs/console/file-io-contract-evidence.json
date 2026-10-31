@@ -65,5 +65,13 @@
   },
   "maximum_transfer_bytes": 128,
   "native_provider": "DOS50.88 OpenWithInfo/Seek/Read/Write candidate; coherent build not yet qualified",
-  "windows_file_io_executed": false
+  "windows_file_io_executed": false,
+  "native_provider_compile": {
+    "result": "AROS_COMPILED_NOT_EXECUTED",
+    "core_commit": "a58239cae6dd3da0d0fc6879a0097de4877b4ad2",
+    "receipt": "artifacts/w-con-file-info-smp-build/integration-build.json",
+    "receipt_sha256": "1e7e1f669baab7ab36e02bc8026491c5a8b8f79da79dc24565e702da3ba45f22",
+    "binary_sha256": "f93814323ce4cbe8777aaa795bb51faefbb9fb4a5c6cb7e6d0d19c78df73b846",
+    "runtime_qualified": false
+  }
 }

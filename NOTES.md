@@ -3,6 +3,14 @@
 
 # Journal
 
+## 2026-10-31 — SMP core and WineProcess link pass
+
+The corrected a58239cae6d SMP core build completes with exit0, including the
+new DOS/FAT implementation. WineProcess and the complete patched backend link
+against that SDK without diagnostics. Distribution construction remains active
+in session65707; no QEMU execution is claimed. The compilation receipt is bound
+in [file I/O evidence](docs/console/file-io-contract-evidence.json).
+
 ## 2026-10-31 — File data contract and corrected SMP build
 
 Wine patch0020 passes six sanitized HOST suites, pinned layouts, AROS backend

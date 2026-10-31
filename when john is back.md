@@ -41,8 +41,7 @@ the same running handle). Command: python3 artifacts/w-con-file-info-smp-build/b
 Poll that exact handle; do not restart merely because time elapsed. Source/SDK:
 ../Build/w-con-file-info-source -> ../Build/wincompat-con-file-info-smp-candidate.
 It runs core then full distribution, with logs and terminal build-result.json
-in artifacts/w-con-file-info-smp-build. Configure --smp succeeded. The current stage is
-core. No QEMU run has started, and no new runtime disk exists yet.
+in artifacts/w-con-file-info-smp-build. Configure --smp succeeded. The core step finished with exit0; the current stage is distribution. No QEMU run has started, and no new runtime disk exists yet.
 
 After a verified BUILD_PASS_NOT_EXECUTED run
 python3 artifacts/w-con-file-info-smp-build/qualify.py (package plus full memory
@@ -55,8 +54,9 @@ src/aros/WineProcess.c has native overwrite_file/write_file providers and
 DOS50.88 runtime guard. Its native preflight writes a separate disposable probe,
 requires two sharing refusals to preserve its bytes, then checks actual
 truncation and deletes the probe. This must pass before Windows entry; it is
-separate native evidence, not Windows file-I/O acceptance. Its syntax check
-against the new SDK headers passes; link and execution remain unverified. The active goal still requires actual
+separate native evidence, not Windows file-I/O acceptance. Its full
+compile/link against the new SMP SDK passes (integration-build.json); execution
+remains unverified. The active goal still requires actual
 Windows read/write, stdout, two Windows threads and complete teardown.
 
 ## Thread consumer finding
