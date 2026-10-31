@@ -11,38 +11,48 @@ expected exit and drained services/domain. **Incomplete.** Do not reduce the
 criterion or equate exploratory captures with full acceptance. No question is
 pending for John. QEMU only; no M1/GPU/Apple-source work.
 
-## Latest integrated increment: actual native thread exit and Windows WaitAll
+## Latest integrated increment: both Windows exit codes and PASS write request
 
-Wine source is clean at6ffbf3b (27 patches), replay tree
-8d36f8a9012807536a33a021f5f34c809462ec99. Use patch27 for the next run;
-patch24/25/26 captures described below are retained history. Seven sanitized
-HOST suites, pinned Windows layout, AROS objects/assembly and complete patch
-replay pass in artifacts/w-con-thread-exit-checks/.
+Wine source is clean at3479ebc (28 patches), replay tree
+7cc35a192f2e6bdfc69d28d4b7c82bb0d1bde573. Use patch28 for the next run;
+older capture descriptions below are retained history. Eight sanitized HOST
+suites, pinned Windows layout, AROS objects/assembly and complete patch replay
+pass in artifacts/w-con-thread-basic-checks/.
 
-Native run51106 is terminal exit1 (exploratory), debugger_exit0. It observes
-parent NtWaitForMultipleObjects(handles44/48,WaitAll,10s) returning0 and actual
-worker values100/101. Both self NtTerminateThread(-2,0) calls appear in serial;
-registry readiness is published only after native pthread join. The parent
-then reaches NtQueryInformationThread(handle44,class0,size48), used by
-GetExitCodeThread. See docs/console/thread-exit-evidence.json. Both Windows
-exit-code results, stdout and process shutdown are not yet qualified.
-The disposable disk and replay worktree are removed; no guest/build is live.
+Native run56644 is terminal exit1 (exploratory), debugger_exit0. It verifies
+parent WaitAll success, values100/101, both GetExitCodeThread queries returning0,
+TEBs/IDs and the native scheduling profile (affinity1, priority/base8). The app
+closes both thread handles and its event, then reaches NtWriteFile(stdout=0)
+with the exact68-byte PASS message. See docs/console/thread-basic-evidence.json.
+This proves the write request, NOT output delivery or process shutdown.
+All three diagnostic runtime disks and the replay worktree are removed;
+no guest/build is live. Native commands are retained in the checks directory.
 
-Protocol1 self NtTerminateThread0x53 admits only the trusted live caller's
-pseudo-handle(-2); reply word1 carries exact ULONG status. Guest then invokes
-EXIT SVC0xa541. Admission leaves registry membership and readiness unchanged;
-service_children joins the native caller, cancels waits, finishes the Wine
-object, releases TEB and frees its native descriptor. Other-thread termination
-is unsupported. Class12 query is implemented; class0 remains unsupported.
+Two integration errors were observed and corrected, with failed evidence kept:
+- Initial run92837: SetTaskPri(NULL,0) faulted on NULL task. The API requires
+  a task pointer; use FindTask(NULL), then SetTaskPri(task,0). No core fix.
+- Run65206: GetExitCodeThread returned21. Native EXIT stores x0 in result.status;
+  result.value snapshots shared domain data. service_children now checks normal
+  status in0..UINT32_MAX and finishes the ledger from status, only after join.
+  Negative native status means fault/cancellation. Main ledger uses status too.
 
-Next implement ThreadBasicInformation and verify both GetExitCodeThread results,
-then stdout and two-phase RtlExitUserProcess shutdown. Preserve real Wine DLL
-thread/process cleanup. Basic information includes exit status, TEB, IDs,
-affinity, priority and base priority: define scheduling fields from the native
-provider/profile rather than inventing placeholder values. Pinned Wine accepts
-partial lengths for class0 and copies min(length,48), including null data.
-The generic task.resource exposes QueryTaskTagList and SetTaskAffinity; inspect
-its supported attributes if needed. No OS change has been made for this lot.
+Class0 emits all48 bytes with zero padding, min(length,48) and null-data support.
+Scheduling metadata is established after bind/before publication and retained
+through exit. native_schedule sets normal native priority0 and queries actual
+allowed CPUs through task.resource; Windows normal priority/base are8. Native
+workers inherited affinity1 here; this is not a claim of both-CPU execution.
+No Windows priority/affinity setters or dynamic boosts are implemented.
+
+Next bind a genuine stdout handle through the Wine file/object layer, preserve
+actual write counts/errors and verify delivered bytes. Current file provider
+always Seek()s and owns Close(); a borrowed non-seekable native Output() needs
+explicit stream and ownership semantics, not a fake file offset or fake success.
+Initialize files/output before serializing process parameters (currently params
+are built before files_init). Then implement two-phase RtlExitUserProcess:
+NtTerminateProcess(NULL,status), actual LdrShutdownProcess, final current-process
+termination. Drain services/domain and qualify the full unchanged console.
+Native controller still returns20 and driver requires an impossible acceptance
+marker intentionally. Change those only with complete output/exit/cleanup checks.
 
 ## Verified boundary
 

@@ -145,4 +145,10 @@ passes, W-CON remains incomplete.
 [Worker exits and parent WaitAll](thread-exit-evidence.json) are observed under
 QEMU with values100/101. Self termination admission retains live membership
 until native return/join; only then does the wait predicate become ready.
-ThreadBasicInformation, stdout and complete process teardown remain incomplete.
+[ThreadBasicInformation](thread-basic-evidence.json) returns both exit codes0;
+stdout delivery and complete process teardown remain incomplete.
+
+Native EXIT returns its argument in AROSRestrictedResult.status, not value
+(which snapshots shared domain data). After native join, accept normal unsigned
+32-bit status as the Windows exit code; classify negative status as a native
+fault/cancellation. Never derive an exit code from the shared data snapshot.

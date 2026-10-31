@@ -386,3 +386,7 @@ The [native thread-exit capture](thread-exit-evidence.json) observes both worker
 self-termination calls and successful parent WaitAll with values100/101. Registry
 readiness follows native join. Windows exit-code queries, stdout and process
 shutdown remain separate, incomplete acceptance requirements.
+
+The [basic-thread capture](thread-basic-evidence.json) verifies both exit codes0
+and arrival at the exact68-byte PASS write request. Stdout is not yet bound;
+message delivery and process cleanup are not claimed.

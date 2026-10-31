@@ -3,6 +3,23 @@
 
 # Journal
 
+## Both exit-code queries reach the exact PASS stdout request
+
+Patch28 adds retained basic thread information; eight sanitized HOST suites,
+Windows/AROS compilation and full replay pass. Native capture verifies WaitAll,
+values100/101, both GetExitCodeThread results0, handle closes and NtWriteFile's
+exact68-byte PASS message. Stdout remains handle0: delivery and process shutdown
+are not proven. See docs/console/thread-basic-evidence.json.
+
+Two actual failures were preserved and corrected in integration. SetTaskPri
+requires FindTask(NULL), not a null task; the first run crashed there. The next
+run exposed exit21 because result.value was used; EXIT returns in result.status,
+while value snapshots domain data. Native joins now publish the correct status.
+Actual inherited affinity is1 and native priority0 maps to Windows normal8;
+this run is not both-CPU Windows scheduling evidence. All diagnostic disks were
+removed under their locks after no-consumer checks; replay worktree removed.
+Core/image/product pins are unchanged. Full console acceptance is incomplete.
+
 ## Native worker exits release the real Windows WaitAll
 
 Integrate patch27 self-termination routing. Seven sanitized HOST suites and

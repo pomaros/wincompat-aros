@@ -6,6 +6,8 @@
 #include <string.h>
 #include <pthread.h>
 #include <proto/exec.h>
+#include <proto/task.h>
+#include <resources/task.h>
 #include <proto/dos.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
@@ -38,7 +40,8 @@ _Static_assert(offsetof(struct AROSRestrictedContext,nzcv)==264,"restore NZCV");
 _Static_assert(offsetof(struct AROSRestrictedContext,simd)==272,"restore SIMD");
 _Static_assert(offsetof(struct AROSRestrictedContext,fpcr)==784,"restore FPCR");
 _Static_assert(offsetof(struct AROSRestrictedContext,fpsr)==792,"restore FPSR");
-APTR KernelBase;
+APTR KernelBase,TaskResBase;
+static uint64_t main_affinity;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[];
 static const struct AROSRestrictedAPI *api;
@@ -308,13 +311,28 @@ static void publish(struct wcon_pe *pe,struct region *r)
     }
     CHECK(wine_aros_vm_register_image(&vm,r->base,r->size,protection));free(protection);
 }
+/* This backend exposes normal Windows priority (8), mapped to native priority0,
+ * with no dynamic boost or priority/affinity setters. Capture the actual native
+ * allowed CPUs before entry and retain that profile after join. */
+static uint64_t native_schedule(void)
+{
+    struct Task *task=FindTask(NULL);CHECK(task);
+    SetTaskPri(task,0);
+    unsigned count=KrnGetCPUCount();CHECK(count && count<=64);
+    void *mask=KrnAllocCPUMask();CHECK(mask);KrnClearCPUMask(mask);
+    struct TagItem tags[]={{TaskTag_CPUAffinity,(IPTR)mask},{TAG_DONE,0}};
+    QueryTaskTagList(task,tags);
+    uint64_t affinity=0;
+    for(unsigned cpu=0;cpu<count;++cpu)if(KrnCPUInMask(cpu,mask))affinity|=UINT64_C(1)<<cpu;
+    KrnFreeCPUMask(mask);CHECK(affinity);return affinity;
+}
 struct native_thread {
     struct native_thread *next;
     struct wine_aros_thread *object;
     pthread_t native;
     struct AROSRestrictedResult result;
     struct AROSRestrictedWork creation;
-    uint64_t handle,id,channel,teb,entry,argument;
+    uint64_t handle,id,channel,teb,entry,argument,affinity;
     int finished,ran,configured,ready,published;
 };
 static struct native_thread *children;
@@ -322,6 +340,7 @@ static uint64_t next_teb=UINT64_C(0x201020000);
 static void *thread_client(void *opaque)
 {
     struct native_thread *t=opaque;
+    __atomic_store_n(&t->affinity,native_schedule(),__ATOMIC_RELEASE);
     t->ran=api->run_domain_stacks(domain,t->id|UINT64_C(0x8000000000000000),STACK_BYTES,4096,&t->result);
     __atomic_store_n(&t->finished,1,__ATOMIC_RELEASE);return NULL;
 }
@@ -375,8 +394,11 @@ static void service_children(void)
                 CHECK(wine_aros_thread_abort(&threads,t->object));
                 wine_aros_thread_create_reply(t->creation.bytes,0xc0000017u,0,NULL);CHECK(api->complete(&t->creation));
             } else {
-                CHECK(t->ran && !t->result.status);
-                CHECK(wine_aros_thread_finish(&threads,t->object,(uint32_t)t->result.value));
+                /* EXIT returns x0 in status. value snapshots the shared domain word,
+                 * which is not a per-thread exit code. Negative status is a native
+                 * fault/cancellation; guest ULONG exits are zero-extended. */
+                CHECK(t->ran && t->result.status>=0 && (uint64_t)t->result.status<=UINT32_MAX);
+                CHECK(wine_aros_thread_finish(&threads,t->object,(uint32_t)t->result.status));
             }
             CHECK(api->release_memory(domain,t->teb));*link=t->next;free(t);continue;
         }
@@ -385,6 +407,7 @@ static void service_children(void)
             unsigned required=AROS_RESTRICTED_THREAD_PARKED|AROS_RESTRICTED_THREAD_SUSPENDED;
             if((state&required)==required) {
                 CHECK(wine_aros_thread_bind(&threads,t->object,t->channel,t->teb));
+                CHECK(wine_aros_thread_set_schedule(&threads,t->object,__atomic_load_n(&t->affinity,__ATOMIC_ACQUIRE),8,8));
                 struct wine_aros_thread_info info;CHECK(wine_aros_thread_snapshot(t->object,&info));
                 wine_aros_thread_create_reply(t->creation.bytes,0,t->handle,&info);
                 CHECK(api->complete(&t->creation));t->published=1;
@@ -396,7 +419,8 @@ static void service_children(void)
 }
 static void *client(void *unused)
 {
-    (void)unused;CHECK(api->run_domain_stacks(domain,3,STACK_BYTES,4096,&result));
+    (void)unused;__atomic_store_n(&main_affinity,native_schedule(),__ATOMIC_RELEASE);
+    CHECK(api->run_domain_stacks(domain,3,STACK_BYTES,4096,&result));
     __atomic_store_n(&finished,1,__ATOMIC_RELEASE);return NULL;
 }
 int main(void)
@@ -404,6 +428,7 @@ int main(void)
     CHECK(DOSBase->dl_lib.lib_Version>50 ||
           (DOSBase->dl_lib.lib_Version==50 && DOSBase->dl_lib.lib_Revision>=88));
     check_open_info();
+    TaskResBase=OpenResource((CONST_STRPTR)"task.resource");CHECK(TaskResBase);
     KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");CHECK(KernelBase);
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
     api=(const void *)pointer;CHECK(api->version==30 && api->size==sizeof(*api));
@@ -490,6 +515,7 @@ int main(void)
         } else if(words[0]==12) {
             CHECK(index==3 && !published && words[1]>=STACK_BYTES && !(words[1]&15));publish(&pe[0],&regions[0]);publish(&pe[1],&regions[1]);published=1;
             CHECK(wine_aros_thread_bind(&threads,main_object,work.channel,TEB));
+            CHECK(wine_aros_thread_set_schedule(&threads,main_object,__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),8,8));
             uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,1,1,0,PEB};
             memcpy(work.bytes,reply,256);CHECK(api->complete(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
@@ -585,7 +611,7 @@ int main(void)
         }
     }
     CHECK(!pthread_join(thread,NULL));
-    CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.value));
+    CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.status));
     wine_aros_waits_destroy(&waits);CHECK(!waits.count && !waits.head);
     CHECK(wine_aros_threads_destroy(&threads));
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; startup not qualified\n",(long)result.status,(unsigned long)result.value,nt_count);

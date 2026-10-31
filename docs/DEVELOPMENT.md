@@ -429,3 +429,11 @@ wake generation before registration and uses actual WAIT/WAIT_FOR between
 collections. The native clock provider must use the API30 CLOCK epoch. The
 [event-wait capture](console/wait-runtime-evidence.json) observes one successful
 worker return, not both exits, native WaitAll or complete teardown.
+
+Process thread integration obtains the actual allowed CPU mask through
+QueryTaskTagList before native entry and establishes priority0 with
+SetTaskPri(FindTask(NULL),0), mapped to Windows normal8. Capture scheduling
+metadata before publication and retain it after join. Native EXIT returns its
+argument in result.status; result.value is shared domain data. The
+[basic-thread evidence](console/thread-basic-evidence.json) records the two
+integration failures that established these requirements and their correction.
