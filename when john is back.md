@@ -39,20 +39,19 @@ preserves the full objective: two multi-thread domains, dynamic private/shared
 memory, guarded alternate fault stacks, context/wait operations and teardown
 under in-flight work, qualified in coherent two-CPU AROS with W-ISO regression.
 
-First integrated lot: core main and origin review/memory-domain-substrate at
-**9777796652d** add KrnMappingReserveAt. Clean sanitized HOST receipt
+First integrated lot: core commit **9777796652d** adds KrnMappingReserveAt. Clean sanitized HOST receipt
 `artifacts/w-mem-fixed-reservation/result.json` passes 17 semantic controls,
 including overlap and range refusal. No W-MEM guest or physical-backing result
 is claimed. Session 19787 completed; work/w-mem-map and its temporary worktree
-were removed after integration. No builds or VMs are running for W-MEM.
+were removed after integration. The newer build session above is active.
 
 After candidate regression: continue the production domain/thread split using the documented
 [contract](docs/memory/README.md#domainthread-integration-contract). Restricted
 currently owns one context/root plus an embedded space. The candidate service
 references that space and has its own channel. Buffer registration retains the domain
 independently of execution members; thread exit must cancel only its own
-requests, not close that registry entry. Give per-thread worker channels their
-own persistent generations instead of indexing them by the shared domain handle.
+requests, not close that registry entry. The candidate already gives worker
+channels persistent generations independent of the shared domain handle.
 Shared-view validation and backing/alias retention remain to implement. Rebuild
 both restricted and restricted_service consumers together: request layout changed.
 The full remaining acceptance is in the W-MEM document; do not stop at the
