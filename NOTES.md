@@ -3,6 +3,23 @@
 
 # Journal
 
+## 2026-10-31 — Windows console enters and calls NtCreateFile
+
+The full coherent API30 QEMU suite passes37 required markers, rc0 and zero
+retained backing. Generic core changes and the extended HOST admission check
+are integrated/pushed to aros-core/main11fb65d52c7; the frozen production SDK
+remains bound to a45bc86104d. The owned task worktree/branch were removed.
+Actual Wine NtContinue restores distinct GP/SIMD/FP/NZCV patterns and preserves
+x18 for FULL. A separate unmodified run reaches mainCRTStartup through kernel32
+BaseThreadInitThunk. Its real NtCreateFile targets the roundtrip file with
+access0xc0100080, disposition5 and options0x60; stack ULONG padding is nonzero.
+The missing writable-file path is next. Stdout, Windows threads and complete
+shutdown remain unqualified. All debugger runs exit0 but keep exploratory FAIL
+receipts; their disks were removed under locks after no-consumer checks.
+[Kernel evidence](docs/memory/context-restore-evidence.json),
+[Wine/console evidence](docs/console/context-evidence.json). Product pins and
+previous qualified references are unchanged. No upstream submission was made.
+
 ## 2026-10-31 — Wine context adapter prepared against API30
 
 Patch0018 adds full-context conversion and an explicit alert-provider admission

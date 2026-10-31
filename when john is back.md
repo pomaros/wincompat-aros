@@ -8,60 +8,61 @@
 The goal is unchanged: an actual Windows ARM64 console PE through real Wine
 process initialization, verified stdout, file write/read, two Windows threads
 synchronized/joined, expected exit and no residual service/domain resources.
-**Not complete.** No console entry, Windows file I/O, Windows thread creation,
+**Not complete.** Console entry and its first NtCreateFile call are observed. No
+successful Windows file I/O, Windows thread creation,
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: NtContinue inspected; generic context restoration candidate
+## Latest: real console entry and NtCreateFile reached
 
-Actual loader reaches NtContinue0x200064f40. Debugger32104 is terminal,
-exit0; exploratory overallFAIL. Context flags0x400007, entry path
-RtlUserThreadStart0x200066a10, x0 console entry0x204001000, x1 PEB0x201010000,
-x18 TEB0x201000000 and aligned SP verified. No console entry yet.
-Evidence: docs/console/continue-evidence.json. Runtime disk removed under
-profile lock and no-consumer check; capture and input identities retained.
+Generic API30 restoration is qualified by the full coherent two-CPU W-MEM
+regression:37 required markers, normal rc0 and retained_pages0.
+Evidence: docs/memory/context-restore-evidence.json and
+artifacts/w-con-context-regression/result.json (PASS_COHERENT_AROS).
+Canonical aros-core/main and origin/main are11fb65d52c7. The qualified production
+source is a45bc86104d;11fb changes only a HOST admission test, with identical
+production. The integrated task worktree/branch were removed. Frozen source
+../Build/w-con-context-source and SDK ../Build/wincompat-con-context-candidate
+remain paired. Image: artifacts/w-con-context-distribution/Resources.
+API29 references and all product locks remain intact.
 
-Canonical aros-core task branch work/w-con-context commits API30 at a45bc86104d.
-Test-only follow-up11fb65d52c7 adds explicit native refusal/restricted admission
-for RESTORE_CONTEXT to the outer-trap HOST fixture; it passes and only that
-HOST test differs from a45bc86104d. Production inputs match the frozen source.
-Editable worktree ../Build/w-con-context-work; frozen source
-../Build/w-con-context-source. Main/public origin not changed by this candidate.
-Generic SVC0xa550 copies an800-byte ARM64 register record from admitted owned
-memory, validates PC/SP/NZCV and pending-work state, then changes the return
-frame. Windows CONTEXT stays out of the kernel. Kernel TLS/root stay intact.
-HOST restore, continuation and admission fixtures pass; native payload assembly
-compiles. QEMU probe compares all100 context words and requires drained backing.
-Neither that probe nor Wine NtContinue is runtime-qualified yet.
-Coherent SDK ../Build/wincompat-con-context-candidate uses the frozen source;
-configuration session26429 completed successfully. Core/distribution build is
-running in session41723; poll that handle, do not restart on an observation
-timeout. Logs/explicit lock/receipt: artifacts/w-con-context-build.
-Command: python3 artifacts/w-con-context-build/build.py.
-Core build has finished exit0; distribution build remains live in session41723.
-Wine source8fe6a9b9947f4a7e1bcfeb728fc9cb95bd332619 adds patch0018: protocol14
-admission, explicit alert-provider callback, generic context conversion and
-SVC0xa550. FULL preserves x18 unless X18 selected. Native process requiresAPI30;
-its empty-APC profile admits no APC producers and checks the live native channel.
-HOST context admission/layout and AROS object checks pass in
-artifacts/w-con-context-backend.18-patch replay matches tree
-1ff6f0ea95a63b5199e6ff8fec26f11c2ad09196; replay worktree removed.
-WineProcess/dispatcher link against the newSDK passes; receipt
-artifacts/w-con-context-build/wine-integration-compile.json (build-only).
+Wine source8fe6a9b9947f4a7e1bcfeb728fc9cb95bd332619, patch0018,18-patch replay
+tree1ff6f0ea95a63b5199e6ff8fec26f11c2ad09196. Protocol14 validates full context
+and checks an explicit alert provider before generic SVC0xa550 restoration.
+The initial process profile admits no user-APC producers; it checks that the
+native service channel is live. Delivery/partial/debug contexts remain unsupported.
+FULL preserves x18; X18 replacement is separately selected. Host admission/layout,
+AROS object and native integration compilation checks pass.
 
-After41723 actually finishes successfully, run
-python3 artifacts/w-con-context-build/qualify.py
-It packages the matching SDK/image, then runs the full W-MEM suite with
---restore-context-proof. The driver requires its actual register/cleanup marker.
-Only after that gate, run the argv in
-artifacts/w-con-context-build/wine-debug-command.json.
-Its inspector artifacts/inspect-wine-restore.py deliberately supplies distinct
-GP/SIMD/FP/NZCV values at the genuine NtContinue boundary and checks them at
-RtlUserThreadStart; requested X18 differs from current TEB and must be ignored
-for FULL. This debugger workload is exploratory, not console acceptance.
-Then run the unmodified loader to the real console entry and inspect next NT.
-Preserve API29 references. No generic/QEMU or Wine context runtime pass yet.
-No product locks changed; no question for John. Goal remains active.
+Actual QEMU observations (all debugger_exit0, exploratory overallFAIL):
+- artifacts/w-con-wine-context-debug: distinct GP/SIMD/FP/NZCV values restored
+  through genuine NtContinue, all checked at RtlUserThreadStart. The debugger
+  deliberately modifies this test's input; FULL ignores the requested new x18.
+- artifacts/w-con-console-entry-debug: unmodified context reaches console entry
+  0x204001000, x0 PEB0x201010000 and x18 TEB0x201000000. LR0x240036ee0 matches
+  the return from kernel32 BaseThreadInitThunk's blr at0x240036edc.
+- artifacts/w-con-console-create-debug: unmodified console instructions reach
+  real NtCreateFile0x200065180 for \??\C:\w-con-roundtrip.txt, root0, access
+  0xc0100080, normal attributes0x80, share0, disposition5 (OVERWRITE_IF), options
+  0x60 (synchronous nonalert, nondirectory), allocationNULL and EA NULL/length0.
+  Stack ULONG slots have nonzero unspecified upper halves: marshal low32 only.
+Evidence/captures/input identities: docs/console/context-evidence.json.
+
+Next: implement NtCreateFile0x55 and actual writable file/position/read services,
+starting from captured arguments. Wine file.[ch] currently supports directory
+and synchronous readonly open/read with retained section identity. Keep real
+native DOS backing, typed handles, offsets, copied buffers and close ownership.
+Then follow actual WriteFile/SetFilePointer/ReadFile calls with the debugger;
+stdout and two Windows threads plus clean process teardown still remain.
+Do not call W-CON complete at console entry or a file-only result.
+
+Build41723, qualification43537 and debuggers54201/28214/99433 are terminal.
+All three debugger runtime disks were removed under exclusive profile locks
+and empty lsof checks; the ordinary regression removed its own runtime disk.
+The replay worktree and integrated core task worktree/branch are gone.
+No live process needs polling. Reproduction argv/scripts are retained under
+artifacts/w-con-context-build; do not reuse output directories. No question
+needs John. QEMU only; no changes to his M1/GPU work.
 
 ## Proposed iteration improvement (not applied)
 

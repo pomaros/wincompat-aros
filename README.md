@@ -9,7 +9,8 @@ OS facilities and does not depend on AROS upstream accepting our POSIX work.
 
 Start with the [plan](docs/PLAN.md), then the [roadmap](docs/ROADMAP.md).
 The demanding end-to-end target is [Diablo IV through Battle.net](docs/DIABLO-IV.md).
-No Windows application execution is qualified by this repository bootstrap.
+The Windows console reaches its first file-creation call through Wine;
+full file/thread/stdout/shutdown acceptance remains incomplete.
 
 ## Repository ownership
 
@@ -37,6 +38,8 @@ same rule. This keeps each change in one authoritative home.
 - [W-ISO P0–P8 experiment audit](docs/isolation/EXPERIMENT-AUDIT.md) and [independent layout inspector](tools/restricted-layout-debugger.py).
 - [W-MEM implementation and acceptance](docs/memory/README.md), with the [requirement audit](docs/memory/ACCEPTANCE-AUDIT.md).
 - [W-CON implementation and acceptance workload](docs/console/README.md).
+- [Actual Wine context restoration and console entry](docs/console/context-evidence.json).
+- [API30 context restoration and full memory regression](docs/memory/context-restore-evidence.json).
 - [W-CON native backend contract](docs/memory/W-CON-CONTRACT.md): ownership, operations and unsupported Windows semantics.
 - [W-BUF owned-buffer boundary](docs/buffers/README.md) and [acceptance](docs/buffers/ACCEPTANCE.md).
 - [W-ISO mechanism evidence](docs/w2/README.md) and [continuation / questions](when%20john%20is%20back.md).

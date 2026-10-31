@@ -3,19 +3,21 @@
 
 # W-CON: first Windows ARM64 execution
 
-Status: implementation in progress. The acceptance PE compiles and its machine,
-subsystem and thirteen kernel32 imports are verified. A relocated Wine ntdll
-PE routine and its NtYieldExecution thunk run under coherent AROS/QEMU; the
-console EXE has not run. The [process-entry exploration](process-entry-evidence.json)
-enters actual LdrInitializeThunk with the console image, tracked process
-parameters and a native registered stack, reaching the first NtOpenFile.
-This is not loader completion or console acceptance.
-[Bootstrap evidence](bootstrap-evidence.json) records the build-only receipts.
-Wine11.0 is pinned at db11d0fe6a169c457e23d007e20404643d067aa8. Host tools build
-successfully; these are macOS tools, not an AROS Wine runtime. The genuine
-ARM64 ntdll/kernel32/kernelbase DLLs also compile and pass format inspection:
-[DLL build evidence](pe-dll-evidence.json). Only ntdll has guest execution
-evidence at this stage, as described below.
+Status: implementation in progress. The genuine Windows ARM64 acceptance PE
+passes through Wine's loader and NtContinue, enters mainCRTStartup through
+kernel32 BaseThreadInitThunk and calls NtCreateFile for its roundtrip file.
+[Context and console observations](context-evidence.json) distinguish a
+register-pattern test from the unmodified console path. File creation/I/O,
+stdout, two Windows threads and complete process shutdown are not qualified.
+
+The acceptance image's ARM64 machine, console subsystem and thirteen kernel32
+imports are verified. Wine11.0 is pinned at
+db11d0fe6a169c457e23d007e20404643d067aa8; host tools are macOS build tools.
+The actual ARM64 ntdll/kernel32/kernelbase DLLs are built from that source;
+[DLL build evidence](pe-dll-evidence.json) is separate from guest execution.
+Earlier [bootstrap](bootstrap-evidence.json) and
+[initial loader exploration](process-entry-evidence.json) describe the narrower
+steps preceding the actual console transition.
 
 ## Acceptance workload
 

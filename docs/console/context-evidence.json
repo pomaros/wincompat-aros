@@ -1,0 +1,185 @@
+{
+  "result": "ACTUAL_WINDOWS_CONSOLE_REACHES_FILE_CREATION",
+  "scope": "Actual Wine full-context restore, unmodified console entry and NtCreateFile call; no successful file I/O, stdout, Windows threads or complete shutdown",
+  "core_runtime_evidence": "../memory/context-restore-evidence.json",
+  "wine_commit": "8fe6a9b9947f4a7e1bcfeb728fc9cb95bd332619",
+  "patch_count": 18,
+  "runs": {
+    "registers": {
+      "runtime_result": "FAIL",
+      "debugger_exit": 0,
+      "run": "artifacts/w-con-wine-context-debug",
+      "capture": {
+        "stop": "T05thread:p01.01;",
+        "requested_x18": 1161981756646125586,
+        "target_stop": "T05thread:p01.01;",
+        "gp": [
+          8657047552,
+          8606777344,
+          1161981756646125570,
+          1161981756646125571,
+          1161981756646125572,
+          1161981756646125573,
+          1161981756646125574,
+          1161981756646125575,
+          1161981756646125576,
+          1161981756646125577,
+          1161981756646125578,
+          1161981756646125579,
+          1161981756646125580,
+          1161981756646125581,
+          1161981756646125582,
+          1161981756646125583,
+          1161981756646125584,
+          1161981756646125585,
+          8606711808,
+          1161981756646125587,
+          1161981756646125588,
+          1161981756646125589,
+          1161981756646125590,
+          1161981756646125591,
+          1161981756646125592,
+          1161981756646125593,
+          1161981756646125594,
+          1161981756646125595,
+          1161981756646125596,
+          1161981756646125597,
+          1161981756646125598
+        ],
+        "sp": 4295241728,
+        "nzcv": 2952790016,
+        "fpcr": 4194304,
+        "fpsr": 134217744,
+        "simd": [
+          22774453838368689433609168766116460288,
+          22774453838368689470502656913535563522,
+          22774453838368689507396145060954666756,
+          22774453838368689544289633208373769990,
+          22774453838368689581183121355792873224,
+          22774453838368689618076609503211976458,
+          22774453838368689654970097650631079692,
+          22774453838368689691863585798050182926,
+          22774453838368689728757073945469286160,
+          22774453838368689765650562092888389394,
+          22774453838368689802544050240307492628,
+          22774453838368689839437538387726595862,
+          22774453838368689876331026535145699096,
+          22774453838368689913224514682564802330,
+          22774453838368689950118002829983905564,
+          22774453838368689987011490977403008798,
+          22774453838368690023904979124822112032,
+          22774453838368690060798467272241215266,
+          22774453838368690097691955419660318500,
+          22774453838368690134585443567079421734,
+          22774453838368690171478931714498524968,
+          22774453838368690208372419861917628202,
+          22774453838368690245265908009336731436,
+          22774453838368690282159396156755834670,
+          22774453838368690319052884304174937904,
+          22774453838368690355946372451594041138,
+          22774453838368690392839860599013144372,
+          22774453838368690429733348746432247606,
+          22774453838368690466626836893851350840,
+          22774453838368690503520325041270454074,
+          22774453838368690540413813188689557308,
+          22774453838368690577307301336108660542
+        ],
+        "result": "ACTUAL_WINE_FULL_CONTEXT_RESTORED"
+      },
+      "sha256": {
+        "artifacts/w-con-wine-context-debug/result.json": "7af5797df6f37031679998a0e9ce60da1960aa2f5ee99287b0e571c08c554acd",
+        "artifacts/w-con-wine-context-debug/restore-capture.json": "45c329934c790a8bd31a02aa59fe97a147098d666270e2005b2e6591caa3fce7",
+        "artifacts/w-con-wine-context-debug/WineBootstrap": "bd3410c2e87bad74fdf64fc93a26c1a00dbcc59d13ca4d03302de0b82b4b8966"
+      },
+      "context_modified_by_debugger": true
+    },
+    "entry": {
+      "runtime_result": "FAIL",
+      "debugger_exit": 0,
+      "run": "artifacts/w-con-console-entry-debug",
+      "capture": {
+        "continue_stop": "T05thread:p01.01;",
+        "thread_start_stop": "T05thread:p01.01;",
+        "thread_start": {
+          "pc": 8590354960,
+          "sp": 4295241728,
+          "x0": 8657047552,
+          "x1": 8606777344,
+          "x18": 8606711808,
+          "x30": 0
+        },
+        "console_stop": "T05thread:p01.01;",
+        "console_entry": {
+          "pc": 8657047552,
+          "sp": 4295241696,
+          "x0": 8606777344,
+          "x18": 8606711808,
+          "x30": 9663901408
+        },
+        "result": "ACTUAL_WINDOWS_CONSOLE_ENTRY_REACHED"
+      },
+      "sha256": {
+        "artifacts/w-con-console-entry-debug/result.json": "4e503dd3001d7a9787a39efff4fa7caa69c53106a20ff3d3c95a9a1372d02df7",
+        "artifacts/w-con-console-entry-debug/console-entry-capture.json": "43eedc3736cf3af6e838de947440934a436a12582600bbf2d7a58efdbe9f1a5a",
+        "artifacts/w-con-console-entry-debug/WineBootstrap": "bd3410c2e87bad74fdf64fc93a26c1a00dbcc59d13ca4d03302de0b82b4b8966"
+      },
+      "context_modified_by_debugger": false
+    },
+    "create_file": {
+      "runtime_result": "FAIL",
+      "debugger_exit": 0,
+      "run": "artifacts/w-con-console-create-debug",
+      "capture": {
+        "entry_stop": "T05thread:p01.01;",
+        "create_stop": "T05thread:p01.01;",
+        "registers": {
+          "pc": 8590348672,
+          "sp": 4295241280,
+          "x18": 8606711808,
+          "x30": 9665766120
+        },
+        "arguments": [
+          4295241544,
+          3222274176,
+          4295241408,
+          4295241376,
+          0,
+          128,
+          0,
+          5
+        ],
+        "stack_arguments": [
+          8589934688,
+          0,
+          8589934592
+        ],
+        "object_attributes_hex": "30000000000000000000000000000000b02e040001000000400000000000000000000000000000000000000000000000",
+        "path": "\\??\\C:\\w-con-roundtrip.txt",
+        "root_directory": 0,
+        "result": "ACTUAL_CONSOLE_REACHES_NTCREATEFILE"
+      },
+      "sha256": {
+        "artifacts/w-con-console-create-debug/result.json": "b6a3e98305711052328bbd5a85fc0641bffed33ccfe36f39678edc3015036c8e",
+        "artifacts/w-con-console-create-debug/create-file-capture.json": "99d8edd572f722e6deb69ac2b35f21231b8a54a67266d912f778934b459effc5",
+        "artifacts/w-con-console-create-debug/WineBootstrap": "bd3410c2e87bad74fdf64fc93a26c1a00dbcc59d13ca4d03302de0b82b4b8966"
+      },
+      "context_modified_by_debugger": false
+    }
+  },
+  "create_file_semantics": {
+    "desired_access": "0xc0100080",
+    "file_attributes": "0x80",
+    "share_access": 0,
+    "create_disposition": 5,
+    "create_options_ulong": "0x60",
+    "ea_buffer": 0,
+    "ea_length_ulong": 0,
+    "note": "Stack ULONG slots contain nonzero unspecified upper halves; marshal only low32 bits."
+  },
+  "kernel32_entry_return": {
+    "observed_lr": "0x240036ee0",
+    "base_thread_init_thunk_guest": "0x240036ed4",
+    "call_instruction_guest": "0x240036edc",
+    "return_guest": "0x240036ee0"
+  }
+}

@@ -106,8 +106,22 @@ Repair through the controller, drain any service request, then use
 not a caller-supplied context. Reservation incarnation, page identity and code
 identity must still match. First commit into the original empty reservation is
 accepted only with the expected generation transition; replacement cycles fail
-closed. These rules do not implement arbitrary NT `SetContextThread` or an SEH
-handler changing PC/registers. Such an API needs a separately validated design.
+closed. This saved-fault operation does not accept caller-supplied replacement
+registers. Arbitrary NT SetContextThread and SEH handler edits remain outside
+this operation's contract.
+
+API30 additionally provides self `RESTORE_CONTEXT` (SVC0xa550): x0 points to an
+800-byte generic ARM64 record, x1 is its exact size. The record contains31 GP
+registers, SP, PC, NZCV,32 complete SIMD registers, FPCR and FPSR. The kernel
+preflights readable owned mappings or the caller's normal stack, copies before
+validation, checks executable owned PC and aligned normal-stack SP, and rejects
+non-NZCV PSTATE bits or oversized FP values. Pending service, wait, callback or
+fault state refuses restoration. Success resumes the requested PC through
+exception return; refusal returns x0=0 with other registers unchanged. Kernel
+TLS/root and exception metadata are preserved. Callers synchronize concurrent
+writers to source memory. Windows structures and APC semantics belong in Wine.
+[Coherent restoration and full memory regression](context-restore-evidence.json)
+checks every restored register, wrong-size refusal and drained backing.
 
 The implementation saves GP/SIMD and system context, including x18. Coherent
 guest checks compare complete preserved state across yield, callback/fault

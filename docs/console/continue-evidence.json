@@ -62,11 +62,11 @@
     "artifacts/w-con-continue-boundary/result.json": "f432127e65b824870f4e0ead6b69edac699147c4fc8b1cacb95470c948ebb58f",
     "artifacts/inspect-continue.py": "a5a9c6559549fc78196068bbecebb2c5ebfcd311be41ac644e769ab221a365c1"
   },
-  "next": "Qualify generic API30 context restore then adapt Wine NtContinue",
+  "next": "Implement actual file create/write/read path observed in context-evidence.json",
   "candidate": {
     "core_commit": "a45bc86104d",
     "api": 30,
-    "runtime_qualified": false,
+    "runtime_qualified": true,
     "checks": {
       "w-con-restore-host": {
         "result": "HOST_PASS",
@@ -122,6 +122,7 @@
         }
       }
     },
-    "next": "Coherent build and full W-MEM regression including restore-context probe"
+    "next": "Wine adapter/console observations recorded in context-evidence.json",
+    "runtime_evidence": "../memory/context-restore-evidence.json"
   }
 }
