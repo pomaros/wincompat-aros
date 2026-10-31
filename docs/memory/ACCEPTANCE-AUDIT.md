@@ -5,29 +5,29 @@
 
 **Overall: incomplete.** A successful component or earlier coherent cohort does
 not close a requirement changed by a later candidate. The current evidence
-separates qualified API27 behavior from API28 and strengthened guest assertions
-awaiting execution. Wine PE and game execution belong to later milestones.
+separates qualified API28 behavior from the expanded acceptance probe, which
+fails during combined close. Wine PE and game execution belong to later milestones.
 
 | Requirement | Evidence inspected | Status / remaining proof |
 |---|---|---|
 | Exact-address reserve, commit/decommit/release, zero/recommit and refusal semantics | API27 coherent `private-memory` phase; mapping/space negative controls | Qualified in API27; repeat in final coherent cohort |
 | Private isolation at identical VAs; explicit shared objects/views and retained contents | API27 `shared-domains`, `private-memory`, `shared-memory`; physical table inspection | Qualified separately; combined scenario pending |
 | Permissions, guards, ownership and generations | Coherent negative accesses and stale-continuation phases; current-source MMU/buffer/space controls | Qualified API27 behavior; retain exact final-source binding |
-| Remote invalidation, executable publication and alias W^X | Private/shared publication and rewrite phases on two CPUs; alias quiescence controls | API27 passes; added revisit of the original execution CPU is compiled only |
+| Remote invalidation, executable publication and alias W^X | Private/shared publication and rewrite phases on two CPUs; alias quiescence controls | API28 regression passes; revisit marker observed in failed expanded run, not full qualification |
 | Replace fixed prototype capacities with managed allocation | Coherent twelve-domain, thirty-two-thread and sparse-table growth; large stacks and multi-page images | Qualified API27; native API retains documented VA/layout limits |
 | Guarded alternate stacks and repairable read/write faults | `fault-stack`, `region-fault`, `reserved-fault`, `large-stacks` | Qualified API27; combined eight-fault sequence pending |
 | One-shot continuation identity, nested faults, handler removal/replacement | Fault policy and dynamic continuation phases; nine current-source continuation controls | Qualified defined policy; arbitrary Windows SEH context editing is not this API |
 | Multiple threads, create/start/exit/join, domain/controller ownership | Four-thread shared domains, growth and close/orphan phases | Qualified API27; final combined scenario pending |
 | TLS/x18 and complete saved context | Selected-register API27 checks; compiled full wait and yield/callback/fault snapshots | Incomplete until expanded guest probes pass; native return and asynchronous suspension evidence must be assessed with their actual scope |
 | Counted suspend/resume and wait/wake, independent park reasons | API27 CPU-bound loop, nested suspension, wait ordering and parked close | Qualified API27; do not substitute a suspend request for PARKED acknowledgement |
-| Finite waits, late wake ordering, timeout cleanup and native retirement | API28 HOST controls and compiled timed/retirement probes | Coherent API28 run pending; assess timer/idle behavior and races against actual run |
+| Finite waits, late wake ordering, timeout cleanup and native retirement | API28 coherent timed-wait, timed-retirement and wait-context phases; HOST controls | Qualified in coherent API28; preserve final regression |
 | W-BUF services, callbacks, cancellation, no late writes and worker acknowledgement | API27 service/callback/lifetime phases; current buffer controls | Qualified API27; four held-worker combined close pending |
 | Native AROS coexistence and two-CPU migration | Coherent heartbeat, native SMP and task-list churn; migration assertions | Qualified API27; retain in the final workload |
-| Full combined demonstration with no residual ownership | `combined` probe: two domains/four threads, shared barrier, private values, eight repairs, waits, recommit, four held workers, snapshots | Compiled only; complete coherent runtime marker and clean supervisor required |
+| Full combined demonstration with no residual ownership | `combined` probe: two domains/four threads, shared barrier, private values, eight repairs, waits, recommit, four held workers, snapshots | Fails immediate state(work)==CANCELLED assertion at line1199 after domain close; debugger investigation required before correction |
 | Preserve W-ISO regression and exact source/binary provenance | Retained W-ISO reference; API27 coherent regression; refreshed root/entry/buffer/MMU controls | Reference retained; final API28 integration must bind matching source, SDK, image and probe |
 | W-CON interface and limits | [Consumer contract](W-CON-CONTRACT.md) reviewed against native header/trap implementation | Written; reconcile with the final qualified cohort |
 | Generic changes and optional upstream disposition | [Review classification](UPSTREAM-REVIEW.md), canonical core routing and authorized review branch | Preliminary classification written; no submission or acceptance claim; final changed-hunk review pending |
-| Integration and cleanup | Qualified core/review at API27; private evidence commits; frozen candidates isolated | Pending for API28/final probe; retain validated references and remove only our unused candidates |
+| Integration and cleanup | Qualified core/review at API28 (7c9bc1b8ead); private evidence; frozen candidates isolated | Final probe pending; retain validated references and remove only our unused candidates |
 
 ## Acceptance sequence
 

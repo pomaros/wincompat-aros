@@ -1,0 +1,22 @@
+{
+  "result": "DIAGNOSED_TEST_ASSUMPTION",
+  "scope": "Independent RSP observation, not runtime qualification",
+  "production_source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "failed_probe": "be487e65ce9",
+  "capture": "artifacts/w-mem-acceptance-close-debug/close-state-capture.json",
+  "capture_sha256": "c22d7b76a640c5098b151bfba28673a0b7929ee052cacc25ca50637d4202946c",
+  "observed_work_words": [
+    131,
+    5,
+    32,
+    4,
+    0,
+    131,
+    768
+  ],
+  "state_return": 2,
+  "state_meaning": "AROS_RESTRICTED_RUNNING",
+  "correction": "684bdaf05e1 waits boundedly for client cancellation acknowledgement while retaining worker lease; CANCELLED, duplicate completion, no-late-write and zero-resource assertions retained",
+  "qualification": "artifacts/w-mem-close-ack-regression/result.json: FAIL at line1227 final lifetime assertion; earlier cancellation, joins and snapshot checks passed",
+  "next_debug": "artifacts/w-mem-close-lifetime-debug; capture final lifetime counters before assertion"
+}

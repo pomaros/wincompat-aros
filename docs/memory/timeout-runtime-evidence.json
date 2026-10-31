@@ -1,0 +1,33 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "api": 28,
+  "production_source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "probe_source_commit": "7c9bc1b8eadce26d148ee30415bce77c4be5e49e",
+  "integrated_core_commit": "7c9bc1b8eadce26d148ee30415bce77c4be5e49e",
+  "receipt": "artifacts/w-mem-timeout-regression/result.json",
+  "receipt_sha256": "2538ef5c54f9564b47adec13ab3e95a39db8dc0a852edce02499dafb9a531eed",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 62.3,
+    "failures": [],
+    "cpus": 2,
+    "image_kept": false
+  },
+  "input_count": 17918,
+  "new_gates": [
+    "finite waits: zero/overflow, expiration, wake, suspended expiration and late wake",
+    "parked timed native task retirement, stale channel refusal and untouched native result",
+    "full preserved state across nine returned waits"
+  ],
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=4190 after_fault=2255 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "preserve": [
+    "../Build/w-mem-timeout-source",
+    "../Build/w-mem-full-context-probe",
+    "../Build/wincompat-mem-timeout-candidate",
+    "artifacts/w-mem-timeout-distribution/Resources"
+  ],
+  "limits": [
+    "combined and full yield/callback/fault probe are separate and pending",
+    "no Wine PE execution"
+  ]
+}

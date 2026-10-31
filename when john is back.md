@@ -6,30 +6,39 @@
 ## Active goal: W-MEM
 
 **Integrated core main and origin review/memory-domain-substrate:**
-**d4e68e64233**, API27. Build21746 and qualification chain49839 are terminal
-PASS. Runtime `artifacts/w-mem-suspend-regression/result.json` is
-PASS_COHERENT_AROS: supervisor PASS, no failures, 64.4 seconds, two CPUs,
-17,918 inputs. [Evidence](docs/memory/suspend-runtime-evidence.json).
-Reserved first-commit faults, stale repairs, two-domain wait/wake, independent
-wait/suspension ordering, CPU-bound nested suspend/resume/close and all prior
-phases pass. Disposable runtime disk removed; no QEMU remains live.
-Preserve `../Build/w-mem-suspend-source`, SDK
-`../Build/wincompat-mem-suspend-candidate`, image
-`artifacts/w-mem-suspend-distribution/Resources`. All earlier qualified
-references and product pins remain intact. No Wine PE has run.
+**7c9bc1b8ead**, API28. Build65321 and qualification chain61116 are terminal
+PASS. Runtime `artifacts/w-mem-timeout-regression/result.json` is
+PASS_COHERENT_AROS on two CPUs, including timed waits, native waiter retirement
+and full preserved-register checks across nine returned waits.
+[Evidence](docs/memory/timeout-runtime-evidence.json).
+Production source/SDK/image are ab1924adc2e; the qualified test-only probe is
+7c9bc1b8ead. Preserve `../Build/w-mem-timeout-source`, SDK
+`../Build/wincompat-mem-timeout-candidate`, image
+`artifacts/w-mem-timeout-distribution/Resources` and full-context-probe.
+All earlier qualified references and product pins remain intact. No Wine PE ran.
 
-**Live API28 build:** session **65321**, distribution stage (core completed successfully), source
-`../Build/w-mem-timeout-source` **ab1924adc2e**, SDK
-`../Build/wincompat-mem-timeout-candidate`. Configuration99390 passed.
-`artifacts/w-mem-timeout-build/build.py` runs core then distribution;
-`build-result.json` and logs record the exact state. Do not restart or retarget.
-Qualification chain **61116** is live and awaits build65321. It will package
-`w-mem-timeout-distribution` and run `w-mem-timeout-regression` with every API27
-flag plus `--timeout-proof --probe-source ../Build/w-mem-full-context-probe`.
-Do not separately launch those paths while the chain is live.
+**Expanded acceptance failed:** chain57697 is terminal FAIL, probe be487e65ce9,
+`artifacts/w-mem-acceptance-regression`. Earlier context-transitions and
+code-revisit assertions pass, but combined close fails line1199:
+`state(work)==CANCELLED` immediately after close_domain. This does not qualify
+the combined scenario. Existing domain-close tests wait for cancellation;
+inspect the independent debugger before deciding whether the test or OS needs
+correction. Stopped-guest evidence is retained in runtime/stopped-guest.json.
+Debugger captured state=2 (RUNNING) for phase4/id0 after close; see
+[diagnostic evidence](docs/memory/combined-close-debug-evidence.json). Test-only
+commit684bdaf05e1 adds bounded cancellation acknowledgement before completing
+the held worker. Fresh frozen source `../Build/w-mem-close-ack-probe`; runtime
+`artifacts/w-mem-close-ack-regression`, session44523 terminal FAIL at line1227
+(final lifetime counters). Cancellation, joins, two snapshots and all four
+unchanged output sentinels passed. Next debugger session48424 is live:
+`artifacts/w-mem-close-lifetime-debug`, script
+`artifacts/w-mem-close-debug-tools/lifetime.py` captures final counters.
+Exploratory reproduction `w-mem-acceptance-close-debug` uses the same immutable
+inputs and `artifacts/w-mem-close-debug-tools/state.py`; its outer FAIL is
+expected for debugger runs. Inspect close-state-capture.json and debugger.log.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **be487e65ce9**. Production changes after qualified
+`work/w-mem-commit`, clean **684bdaf05e1**. Production changes after qualified
 API27 are de0df32198a timed waits. Remaining commits only strengthen the probe.
 Frozen `../Build/w-mem-full-context-probe` is 7c9bc1b8ead, differs from API28
 SDK source only in RestrictedTasks.c and payload.S. It adds native retirement
@@ -44,7 +53,7 @@ HOST controls plus six target objects pass at the production component:
 compile at ab1924adc2e; context-retirement probe compiles at bce25486287;
 full wait checks compile at 7c9bc1b8ead:
 [context evidence](docs/memory/full-wait-context-evidence.json).
-These are NOT runtime qualification. Checks cover x1–x30, x0 return value,
+The API28 runtime above now qualifies the timed and full-wait probes. Checks cover x1–x30, x0 return value,
 all 32 full SIMD registers, FPCR/FPSR, NZCV captured before comparisons,
 TPIDR_EL0/x18 and SP across six indefinite and three finite returned waits.
 Other full-context transitions remain an audit requirement. Commit29d390ae04e
@@ -59,8 +68,8 @@ It includes full SIMD checks plus two domains/four threads, same-VA private
 values, shared release/acquire slots, eight alternate-stack repairs, migration,
 four parked waits with decommit/recommit-zero and close under four held worker
 leases. The final two snapshots must show four unchanged cancelled outputs.
-After the queued timeout run passes, run a fresh coherent diagnostic against
-its same image/SDK with `--probe-source ../Build/w-mem-acceptance-probe` and all
+The first coherent acceptance attempt failed as described above. After debugger
+diagnosis, run a fresh coherent diagnostic against the same image/SDK with `--probe-source ../Build/w-mem-acceptance-probe` and all
 API28 flags plus `--combined-proof --context-proof`. Do not relabel the queued7c probe result
 as combined coverage. `lifetime.pending` counts abandoned contexts, not held
 worker requests; request ownership is checked through `state(work)`.
