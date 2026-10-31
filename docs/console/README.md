@@ -347,3 +347,17 @@ DOS-to-DOS identity, nor does successful relocation prove DLL initialization.
 24 successful kernel32 protection calls and one exact DIR64 relocation, then
 actual DOS inequality against mapped kernelbase and entry into NLS initialization.
 Positive native alias identity and complete process acceptance remain separate.
+
+## NLS initialization
+
+The initial process profile uses system/user LCID0x0409 (en-US). The native
+provider reads pinned locale.nls, l_intl.nls, c_1252.nls and c_437.nls from the
+isolated volume. Staged transfer publishes read-only MEM_MAPPED views; the VM
+ledger refuses executable or writable upgrades. Wine locale_init consumes the
+actual tables and fills its PEB pointers and codepage state. Other NLS section
+types and broader locale/UI-language configuration are separate work.
+
+[NLS evidence](nls-evidence.json) verifies the four actual file mappings, samples
+at beginning/middle/end, page padding, LCID and Wine-installed PEB table pointers
+after locale_init returns, plus its NlsAnsiCodePage1252 value. This is actual Wine
+consumption, not complete process initialization or console acceptance.

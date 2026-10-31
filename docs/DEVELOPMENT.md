@@ -390,3 +390,9 @@ observations are recorded in [section evidence](console/section-evidence.json).
 Process mode links view.c/view.h for staged image transfer and publication.
 Use a bounded debugger to verify mapped bytes independently; a successful map
 return alone does not prove image content, DLL initialization or teardown.
+
+Add `--wine-nls-dir ../Build/w-con-wine-source/nls` for the initial en-US
+process profile. The directory must belong to the clean Wine source used for
+the backend. The driver records the four selected input hashes, injects files
+into the disposable system32 directory and compile-checks NLS output/PEB layouts.
+This supplies actual Wine data; it is not a general language-pack installer.

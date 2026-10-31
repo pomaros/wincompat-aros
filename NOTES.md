@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — Actual Wine NLS initialization passes
+
+Patch0017 maps real pinned locale/case/1252/437 files through staged protocol12;
+protocol13 returns the explicit en-US LCID. Data is MEM_MAPPED/RO, with refused
+writable/executable upgrades. Native provider reads DOS files, zero-pads pages
+and publishes real permissions. HOST sanitizer NLS/view/protect/virtual tests,
+AROS objects and pinned layout checks pass;17-patch replay matches sourcef04ad34
+treead035c3ffed1b5f1758ba29364bf8c940b6f6b52.
+QEMU debugger exit0 verifies all four byte-sampled mappings and zero tails,
+LCID0x409, locale_init return, Wine-installed PEB tables and ANSI codepage1252.
+This establishes NLS consumption, not console entry or full shutdown.
+First heap/query regression failed before AROS in UEFI. Independent QMP capture
+PC0x7fdf74ac and EFI inspection show identical correct ARM64 loaders in reference
+and runtime. Cause remains unknown; no code correction inferred. Fresh-profile
+repeat with unchanged binaries passes coherent AROS, rc0 and retained_pages0.
+Sessions36811/58681/55221 terminal; owned runtime disks and replay worktree
+removed, with locked no-consumer check for debugger disk. No product/core pins
+changed. [Evidence](docs/console/nls-evidence.json). W-CON active.
+
 ## 2026-10-31 — Kernel32 relocation verified; loader reaches NLS
 
 Patch0016 retains section/file identity throughout view lifetime and compares

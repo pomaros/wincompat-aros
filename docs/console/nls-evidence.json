@@ -1,0 +1,152 @@
+{
+  "scope": "Actual Wine locale_init consumes four pinned NLS files under AROS/QEMU; not Windows console acceptance",
+  "result": "DEBUGGER_OBSERVATION_CONFIRMED",
+  "runtime_result": "FAIL",
+  "debugger_exit": 0,
+  "source": {
+    "version": "11.0",
+    "build": "wine-11.0-aros-f04ad34e91f9",
+    "backend_commit": "f04ad34e91f94edbd54d8eaa2ca646c48461ffe1"
+  },
+  "profile": {
+    "system_lcid": 1033,
+    "user_lcid": 1033,
+    "name": "en-US"
+  },
+  "nls_files": {
+    "locale.nls": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-source/nls/locale.nls",
+      "sha256": "868e5d3a3f115c2649706f566f9741aa3e2c6927c10b3f07d5e4c76b0e403115"
+    },
+    "l_intl.nls": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-source/nls/l_intl.nls",
+      "sha256": "ad190cb85aa387d3d92a9d97ff254e20bf982a2ea9c11c2cad651ba0f8d20584"
+    },
+    "c_1252.nls": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-source/nls/c_1252.nls",
+      "sha256": "e2634ee32da7977d762d2d45be2053309ee718572a7d8bb0034180dc1b0b6b76"
+    },
+    "c_437.nls": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-source/nls/c_437.nls",
+      "sha256": "04d741575060dfcd57d8650f70e65db154944bae95e8dfbe058fadee639e21d0"
+    }
+  },
+  "capture": {
+    "tables": [
+      {
+        "name": "locale.nls",
+        "base": 9669574656,
+        "extent": 798720,
+        "file_bytes": 794914,
+        "samples": [
+          {
+            "offset": 0,
+            "sha256": "33124f54b8f1f369b5f389813dba7ee7e2bddaad91474a15bd6a2860f08baff3"
+          },
+          {
+            "offset": 397457,
+            "sha256": "cc820b9b7f615f5974ffad88291fcde183b9bfe4a8cddaeed507862bdc2667aa"
+          },
+          {
+            "offset": 794786,
+            "sha256": "1e09b5a5c94f5e20bfa0ef0b598923bc36de2df1959fd0fd8f9bd8b53dd5e131"
+          }
+        ]
+      },
+      {
+        "name": "l_intl.nls",
+        "base": 9670426624,
+        "extent": 8192,
+        "file_bytes": 5564,
+        "samples": [
+          {
+            "offset": 0,
+            "sha256": "08813fba025febf86f38f63c160b6cb1e2f66fa421b290f3bcf798b518cbbe83"
+          },
+          {
+            "offset": 2782,
+            "sha256": "79fd8574c77475001fecac8f75a59ad34eba8cb3784009bcd52afdae7eec9161"
+          },
+          {
+            "offset": 5436,
+            "sha256": "2feba1c744adfb5c215478eb814497f1ebefeb844a486c779edeeb8a60d27d99"
+          }
+        ]
+      },
+      {
+        "name": "c_1252.nls",
+        "base": 9670492160,
+        "extent": 69632,
+        "file_bytes": 66082,
+        "samples": [
+          {
+            "offset": 0,
+            "sha256": "94dedbbcb716799ce48c74f8a5555303bd29d875f90af1a8f900f6321fb2deca"
+          },
+          {
+            "offset": 33041,
+            "sha256": "65c84bfd7153d36cf2a544cd0ceec2bc32777109782fccf36d3b14ae6217f5f3"
+          },
+          {
+            "offset": 65954,
+            "sha256": "65c84bfd7153d36cf2a544cd0ceec2bc32777109782fccf36d3b14ae6217f5f3"
+          }
+        ]
+      },
+      {
+        "name": "c_437.nls",
+        "base": 9670623232,
+        "extent": 69632,
+        "file_bytes": 66594,
+        "samples": [
+          {
+            "offset": 0,
+            "sha256": "82f03ee15d76c61b091d2ff7ca05515e7066a3b329aa1f1c15c712afac3330af"
+          },
+          {
+            "offset": 33297,
+            "sha256": "65c84bfd7153d36cf2a544cd0ceec2bc32777109782fccf36d3b14ae6217f5f3"
+          },
+          {
+            "offset": 66466,
+            "sha256": "65c84bfd7153d36cf2a544cd0ceec2bc32777109782fccf36d3b14ae6217f5f3"
+          }
+        ]
+      }
+    ],
+    "lcid": 1033,
+    "peb_tables": {
+      "ansi": 9670492160,
+      "oem": 9670623232,
+      "case": 9670426624
+    },
+    "ansi_codepage": 1252
+  },
+  "artifacts": {
+    "artifacts/w-con-nls-loader-debug/result.json": "24296e5f8bf31f55ff1aa19efc4f0f1b53535398647e38d5f37b89dfad8f1489",
+    "artifacts/w-con-nls-loader-debug/nls-capture.json": "3b407d0ef614afc378874f14f739335702dbc301fabe8e85e6cdec9955cfc825",
+    "artifacts/w-con-nls-loader-debug/debugger.log": "85b113f9a30f0af7b42e90d5785f46462fe110d0681bb6a78790a4f51f1abb88",
+    "artifacts/w-con-nls-loader-debug/runtime/serial.log": "4ca9d73d637f375f74d5f3666fc4afef56f6a295dab0f5af85a78c09e05c7b48",
+    "artifacts/w-con-nls-backend/result.json": "803350ed875dcd70360a02b64d0dc5ffbea082d0f9aa89a257e91d7c7c5220a9",
+    "artifacts/w-con-nls-backend/replay.json": "ca534b2ea2486ba26d688c8c1a1e470af8cc1f74e8e64fad72b62f68debfd8d7",
+    "artifacts/w-con-nls-view-regression/result.json": "0edbf3f7529bc8a7abe49e07bf338e6c04a531b1e73f3a5baf84dfbe8bf9bd1e",
+    "artifacts/w-con-nls-protect-regression/result.json": "26a08aac95cc53eb0a1c2dbe5bdb53feb5434ef5c2d7008710901f865f47e7c4",
+    "artifacts/w-con-nls-virtual-regression/result.json": "f6271e4b3371ddd4e484d4d7c50fd65a50446770e5c2371e6605bf7d0ea4dbba",
+    "artifacts/w-con-nls-query-regression-ready/result.json": "d5c939d406a800efed385b6ef7deb56810c0a245dedf5c4c326f90d789e29dc6",
+    "artifacts/w-con-nls-query-regression/result.json": "e5bc690b35f247bbe5766eca4343525453cf39a557207668b448f17e06e3da39",
+    "artifacts/w-con-nls-query-regression/boot-inspection.json": "fe251a145b140e9d0ea911ab7943b23fd0e04e4c33015d3d590ffcea97c00e24",
+    "artifacts/w-con-nls-query-regression/efi-inspection.json": "56e76dd5d5e6ae2388334e261c77e7f4012b6278c8dcb3e7ed82477f098d821f"
+  },
+  "limits": [
+    "Only locale/case/codepage mapping and default locale; not full NLS/UI language support",
+    "NLS format validation relies on pinned clean upstream inputs; samples are not a full-image hash",
+    "Native NLS unmap and permission-upgrade rejection are not guest exercised; HOST tests and existing kernel permission contract only",
+    "Console entry/stdout/files/Windows threads/full shutdown unqualified"
+  ],
+  "regression": {
+    "result": "PASS_COHERENT_AROS",
+    "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+    "same_compiled_binaries_as_firmware_failure": true,
+    "initial_failure": "UEFI-only failure; PC captured, ARM64 bootloader matches reference. Cause unknown; unchanged-code fresh-profile repeat passed."
+  }
+}

@@ -27,6 +27,7 @@ def sha(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-system-dll',type=Path,action='append',default=[],help='inject a pinned DLL into the disposable C:windows/system32 directory; repeat per DLL')
     p.add_argument('--build', type=Path, default=BASE/'Build/pomaros-vm-common-reference')
     p.add_argument('--resources', type=Path, required=True)
@@ -77,6 +78,8 @@ def main():
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     a = p.parse_args()
     wine_modules={}
+    wine_data={}
+    if a.wine_nls_dir and not a.wine_process:p.error('--wine-nls-dir requires --wine-process')
     if a.wine_system_dll and not a.wine_process:p.error('--wine-system-dll requires --wine-process')
     for item in a.wine_system_dll:
         module=item.resolve(strict=True);name=module.name.lower()
@@ -163,6 +166,9 @@ def main():
             wine_backend_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=wine_root,text=True).strip()
             version_match=re.fullmatch(r'Wine version ([0-9A-Za-z.+~-]+)',(wine_root/'VERSION').read_text().strip())
             if not version_match: p.error('unrecognized Wine VERSION')
+            if a.wine_nls_dir:
+                if a.wine_nls_dir.resolve(strict=True)!=(wine_root/'nls').resolve():p.error('NLS inputs must come from the clean pinned Wine tree')
+                wine_data={name:(wine_root/'nls'/name).resolve(strict=True) for name in ['locale.nls','l_intl.nls','c_1252.nls','c_437.nls']}
             wine_version=version_match[1]
             wine_build='wine-'+wine_version+'-aros-'+wine_backend_commit[:12]
     cpus = 2 if smp else 1
@@ -248,12 +254,13 @@ def main():
     if a.wine_process:
         result['scope']='EXPLORATORY real Wine LdrInitializeThunk with console image and tracked parameters; not full W-CON acceptance'
         result['wine_metadata']={'version':wine_version,'build':wine_build,'backend_commit':wine_backend_commit}
+        result['wine_nls_data']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_data.items()}
         result['wine_system_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_modules.items()}
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
-    inputs += list(paired.values())+list(wine_modules.values())
+    inputs += list(paired.values())+list(wine_modules.values())+list(wine_data.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
@@ -265,7 +272,7 @@ def main():
     if a.wine_process:
         inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
-        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h']]
+        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c']]
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
@@ -288,6 +295,11 @@ def main():
             result['wine_layout_check']={'command':layout_cmd,'exit':layout.returncode}
             if layout.returncode or layout.stderr: raise RuntimeError('Wine layout check failed')
         if a.wine_process:
+            nls_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/nls-layout.c')]
+            nls_layout=subprocess.run(nls_layout_cmd,capture_output=True,text=True,timeout=60)
+            (out/'nls-layout-check.log').write_text(nls_layout.stdout+nls_layout.stderr)
+            result['nls_layout_check']={'command':nls_layout_cmd,'exit':nls_layout.returncode}
+            if nls_layout.returncode or nls_layout.stderr:raise RuntimeError('NLS layout check failed')
             process_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/process-layout.c')]
             layout=subprocess.run(process_layout_cmd,capture_output=True,text=True,timeout=60)
             (out/'process-layout-check.log').write_text(layout.stdout+layout.stderr)
@@ -402,7 +414,7 @@ def main():
         result['retirement_proof']=a.retirement_proof or a.owner_proof
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
         run_image = res/'System.img'
-        if wine_modules:
+        if wine_modules or wine_data:
             # This is workload preparation, never a mutation of the qualified OS image.
             # The pinned qemu-product-check disk contract places WORK at 64 MiB.
             work_offset = 64 * 1024 * 1024
@@ -426,7 +438,7 @@ def main():
             '--accel','tcg','--cpus',str(cpus),'--timeout','90','--gdb',str(port),'--gdb-wait',
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
-            *[arg for name,path in wine_modules.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
+            *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
             *(['--linger','45'] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',

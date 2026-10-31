@@ -137,8 +137,17 @@ static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
     return 0;
 }
 
-struct image_view {uint64_t base,size;unsigned char *bytes,*protection;unsigned registered;};
+struct image_view {uint64_t base,size;unsigned char *bytes,*protection;unsigned registered,data;};
 static uint64_t next_view=UINT64_C(0x240000000);
+static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,void **object)
+{
+    if(!api->reserve_memory(domain,v->base,v->size)) {free(v->bytes);free(v->protection);free(v);return 0xc0000018u;}
+    for(uint64_t offset=0;offset<v->size;offset+=4096)if(!api->commit_memory(domain,v->base+offset,3)) {
+        CHECK(api->release_memory(domain,v->base));free(v->bytes);free(v->protection);free(v);return 0xc0000017u;
+    }
+    next_view=(v->base+v->size+65535)&~UINT64_C(65535);
+    *base=v->base;*size=v->size;*object=v;return 0;
+}
 static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t *base,uint64_t *size,void **object)
 {
     (void)unused;struct wcon_pe pe;
@@ -150,12 +159,28 @@ static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t
     if(!v->bytes || !v->protection) {free(v->bytes);free(v->protection);free(v);return 0xc0000017u;}
     CHECK(wcon_pe_copy_image(&pe,v->bytes,v->size)==WCON_PE_OK);
     for(uint64_t offset=0;offset<v->size;offset+=4096)v->protection[offset/4096]=permissions(&pe,(uint32_t)offset);
-    if(!api->reserve_memory(domain,v->base,v->size)) {free(v->bytes);free(v->protection);free(v);return 0xc0000018u;}
-    for(uint64_t offset=0;offset<v->size;offset+=4096)if(!api->commit_memory(domain,v->base+offset,3)) {
-        CHECK(api->release_memory(domain,v->base));free(v->bytes);free(v->protection);free(v);return 0xc0000017u;
+    return reserve_view(v,base,size,object);
+}
+
+static uint32_t begin_data(void *unused,const char *file,uint64_t *base,uint64_t *size,void **object)
+{
+    (void)unused;char path[96];size_t n=strlen(file);if(n>64)return 0xc0000033u;
+    memcpy(path,"windows/system32/",17);memcpy(path+17,file,n+1);
+    uint64_t native,length;uint32_t status=open_file(NULL,path,&native,&length);if(status)return status;
+    if(!length || length>64*1024*1024) {close_file(NULL,native);return 0xc000007bu;}
+    struct image_view *v=calloc(1,sizeof(*v));if(!v) {close_file(NULL,native);return 0xc0000017u;}
+    v->data=1;v->size=(length+4095)&~UINT64_C(4095);v->base=next_view;
+    v->bytes=calloc(1,v->size);v->protection=malloc(v->size/4096);
+    if(!v->bytes || !v->protection || next_view>UINT64_C(0x300000000)-v->size)status=0xc0000017u;
+    for(uint64_t at=0;!status && at<length;) {
+        size_t actual;status=read_file(NULL,native,at,v->bytes+at,(size_t)(length-at),&actual);
+        if(!status && !actual)status=0xc0000011u;
+        if(!status)at+=actual;
     }
-    next_view=(v->base+v->size+65535)&~UINT64_C(65535);
-    *base=v->base;*size=v->size;*object=v;return 0;
+    close_file(NULL,native);
+    if(status) {free(v->bytes);free(v->protection);free(v);return status;}
+    memset(v->protection,1,v->size/4096);
+    return reserve_view(v,base,size,object);
 }
 static int copy_view(void *unused,void *object,uint64_t offset,void *bytes,size_t length)
 {
@@ -171,9 +196,10 @@ static uint32_t publish_view(void *unused,void *object)
     for(uint64_t i=0;i<v->size/4096;++i) {
         unsigned access=v->protection[i];v->protection[i]=access==5?0x20:access==3?4:access==1?2:1;
     }
-    if(!wine_aros_vm_register_image(&vm,v->base,v->size,v->protection))return 0xc0000001u;
+    if(!(v->data?wine_aros_vm_register_readonly(&vm,v->base,v->size):
+         wine_aros_vm_register_image(&vm,v->base,v->size,v->protection)))return 0xc0000001u;
     v->registered=1;
-    bug("[WCONPROCESS] image view published base=%lx bytes=%lu\n",(unsigned long)v->base,(unsigned long)v->size);
+    bug("[WCONPROCESS] %s view published base=%lx bytes=%lu\n",v->data?"NLS":"image",(unsigned long)v->base,(unsigned long)v->size);
     return 0;
 }
 static int release_view(void *unused,void *object)
@@ -257,7 +283,8 @@ int main(void)
     const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     sections.files=&files;sections.validate=validate_section;
-    views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view};
+    views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data};
+    views.lcid=0x0409; /* deterministic initial en-US application profile */
     CHECK(wine_aros_registry_init(&registry,&handles));
     /* Explicit volatile profile configuration, not per-call canned answers. */
     const char *session_key="\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
@@ -295,7 +322,7 @@ int main(void)
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
         } else {
             CHECK(published && words[0]==3);
-            int view_chunk=words[1]==0x28 && words[2]==12 && words[3];
+            int view_chunk=(words[1]==0x28 || words[1]==0x9e || words[1]==0x9b) && words[2]==12 && words[3];
             if(!view_chunk)CHECK(++nt_count<1024);
             if(!view_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
@@ -309,7 +336,7 @@ int main(void)
                 uint64_t status=wine_aros_views_same(&views,&vm,system_images,2,words[4],words[5]);
                 memset(work.bytes,0,256);memcpy(work.bytes,&status,8);
                 CHECK(api->complete(&work));
-            } else if((words[1]==0x28 || words[1]==0x2a) && words[2]==12) {
+            } else if(((words[1]==0x28 || words[1]==0x2a || words[1]==0x9e || words[1]==0x9b) && words[2]==12) || (words[1]==0x15 && words[2]==13)) {
                 wine_aros_views_dispatch(&views,work.channel,work.bytes);
                 CHECK(api->complete(&work));
             } else if((words[1]==0x4a || words[1]==0x51) && words[2]==11) {

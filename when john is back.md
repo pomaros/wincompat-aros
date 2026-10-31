@@ -12,7 +12,27 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: kernel32 relocated, kernelbase mapped, NLS initialization next
+## Latest: actual NLS data consumed by Wine locale_init
+
+Wine sourcef04ad34e91f94edbd54d8eaa2ca646c48461ffe1, patch0017,17-patch replay.
+NLS/profile dispatch shares protocol12 staged transfer; NtQueryDefaultLocale
+uses13. Native data views are MEM_MAPPED/RO; writable/executable upgrades refused.
+Pinned locale.nls,l_intl.nls,c_1252.nls,c_437.nls are injected using --wine-nls-dir
+../Build/w-con-wine-source/nls. Profile en-US0x409 is explicit, not host-derived.
+Actual QEMU inspector exit0 checks all four file samples and real zero tails,
+then locale_init return, PEB0xa0/0xa8/0xb0 tables and NlsAnsiCodePage1252.
+See docs/console/nls-evidence.json and artifacts/w-con-nls-loader-debug.
+Next continue the actual loader past locale_init and inspect the next missing
+service or fault before changes. Native unmap/shutdown, other NLS types and UI
+language calls remain unqualified; no console entry yet.
+HOST NLS/view/protect/virtual checks pass. First heap/query regression remained
+in UEFI; independent QMP capture PC0x7fdf74ac and identical ARM64 BOOTAA64 hashes
+prove failure before AROS, cause unknown. Repeat with identical binaries passes PASS_COHERENT_AROS, rc0, retained_pages0;
+see artifacts/w-con-nls-query-regression-ready/result.json.
+Sessions36811/58681/55221 terminal, all disks removed. NLS debugger disk cleaned
+under lock/no-consumer check; no question for John.
+
+## Previous: kernel32 relocated, kernelbase mapped, NLS initialization next
 
 Wine source5ecbf3db4acce8b8bdc37a8513ed1dd24de3c95a, patch0016. Views retain
 section refs and native file leases; DOS SameLock compares actual file objects.
