@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Thread queues and input](docs/desktop/queue-evidence.json): native shared state and typed wait handles; actual GUI advances to window properties.
 - [Desktop/Message roots](docs/desktop/root-windows-evidence.json): actual Wine HWNDs and RO metadata; the next boundary is the message queue.
 - [Class window references](docs/desktop/class-window-evidence.json): retained metadata and busy removal; HOST checks plus QEMU regression.
 - [USER handle mechanism](docs/desktop/user-handles-evidence.json): pinned header publication and identity; HOST evidence only.

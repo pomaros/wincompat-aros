@@ -24,3 +24,5 @@ RtlOpenCurrentUser
 NtSetValueKey
 NtOpenDirectoryObject
 memcmp
+NtWaitForSingleObject
+NtSetEvent

@@ -1,0 +1,67 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Thread queue/input ownership, typed wait handles and empty-queue Windows diagnostics; no Windows message delivery or visible GUI acceptance",
+  "wine_backend_commit": "ca4f4da76f72138de69bb8b58abf291d1a513042",
+  "patch_count": 55,
+  "host": {
+    "receipt": "artifacts/w-gui-queues-host/result.json",
+    "sha256": "ffbe56dad406a0449615d191bbc608ac2ba71355acd3310bfc4d0dfdcf8d0edc"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-queues-pe/result.json",
+    "sha256": "6704bb60d39649d894c92eb16d120accfc2398fff998968d4245ce76e16cf5e4"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-queues-host/replay.json",
+    "sha256": "31944ec3a0d8d7788bfca8e4dab0db9f8a7492617e332ac18ee44434060a1e42"
+  },
+  "replay_tree": "9b9af82b3acfba9724faeaa7f41a02b2324d821e",
+  "runtime": {
+    "receipt": "artifacts/w-gui-queues-runtime/result.json",
+    "sha256": "0e260901d9a4c6f2f9792bbf653a8787817aaabc8e3a52329d526e95e0067878"
+  },
+  "wait_regression": {
+    "receipt": "artifacts/w-gui-queues-wait-regression/result.json",
+    "sha256": "a6efb1a9a19b7e3a77375e50a5126184ca0d944d699ff0dd17d2b7f1b4bbcb71"
+  },
+  "event_regression": {
+    "receipt": "artifacts/w-gui-queues-event-regression/result.json",
+    "sha256": "0fd938b39d820282c987de5ebe08f7881958bdcc85a4aac54653f9e7c2383332"
+  },
+  "debugger": {
+    "receipt": "artifacts/w-gui-after-queue-debug/queue-boundary.json",
+    "sha256": "7845e5179ad57e875ea70d6a5d5d4e638e850e37a266a8e429eb712fa41e24fe"
+  },
+  "server_trace": {
+    "receipt": "artifacts/w-gui-after-queue-debug/server-services.json",
+    "sha256": "0717cc61f960ba57791891bd8061e8b08c931d6e82be45130006bca67931e046"
+  },
+  "assertions": [
+    "Windows main and two actual worker threads read real queue/input slots through the read-only Wine session",
+    "Stable per-thread locators, real access timestamp, empty masks/hooks/keys and key epoch1 are verified",
+    "Windows obtains a distinct typed queue handle; actual NtWaitForSingleObject times out on the empty queue and NtSetEvent refuses it",
+    "Windows mask updates publish actual shared bytes; status and close succeed",
+    "HOST actual pending wait/wake/collection and retained event after public-handle close pass",
+    "HOST desktop migration replaces input identity while retaining queue identity",
+    "HOST six compound-retirement write failures poison before resume and drain native ownership",
+    "Base wait/event sanitizer/layout/native compilation regressions pass",
+    "Coherent API31 QEMU preserves roots/desktop/classes/registry65534-byte/TLS73/Win32u/W-CON and zero queue/domain resources",
+    "Actual GUI caller consumes queue locator id7 offset1051168 then reaches window-property request168"
+  ],
+  "native_marker": "[WCONQUEUE] live=0 active=0 PASS",
+  "next_boundary": {
+    "opcode": 168,
+    "request": "get_window_property",
+    "handle": "0x10020",
+    "property": "__wine_display_device_guid",
+    "status": "0xc00000bb"
+  },
+  "limits": [
+    "No PostMessage/SendMessage payloads, timers, hooks, input attachment, activation or native message producer qualified",
+    "Native queue wait proof covers empty immediate timeout; actual pending queue wake is HOST-only evidence",
+    "No visible window, drawing, font rasterization, editor, two-instance or x64 acceptance",
+    "KUSER tick epoch alignment and hung-window timing not qualified",
+    "Debugger run intentionally fails acceptance and proves observations only"
+  ],
+  "runtime_images_removed": true
+}

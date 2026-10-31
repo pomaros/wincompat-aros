@@ -551,3 +551,12 @@ Teardown requires WCONUSER live0/roots0 in addition to the previous markers.
 The controller explicitly refuses NtCreateUserProcess: the genuine Wine caller
 can then use its root fallback. [Evidence](desktop/root-windows-evidence.json)
 separates this diagnostic from presentation or message-queue qualification.
+
+
+The class profile also links server_queue.c and checks its pinned PE layouts.
+The Windows fixture reads queue/input shared state on main and workers, checks
+an empty native wait, masks/status and wrong-type NtSetEvent refusal. Native
+thread retirement forgets queues before desktop bindings and thread registry;
+process rundown requires WCONQUEUE live0/active0 and destroys queues before
+roots and their backing. [Evidence](desktop/queue-evidence.json) distinguishes
+empty-queue native checks from HOST producer-bit wake tests and message delivery.

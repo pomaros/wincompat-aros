@@ -469,6 +469,30 @@ static void system_basic_checks(void)
     if(!count || count!=info.NumberOfProcessors || count!=NtCurrentTeb()->Peb->NumberOfProcessors)fail(200);
     if(NtQuerySystemInformation(SystemBasicInformation,NULL,64,&required)!=STATUS_ACCESS_VIOLATION)fail(201);
 }
+static void queue_checks(void *view,SIZE_T size)
+{
+    struct obj_locator locator={0},input={0};DWORD tid=(DWORD)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
+    SERVER_START_REQ(get_msg_queue) {if(wine_server_call(req))fail(286);locator=reply->locator;} SERVER_END_REQ;
+    const shared_object_t *queue=object(view,size,locator);
+    if(queue->id!=locator.id || (queue->seq&1) || queue->shm.queue.access_time<=0 || queue->shm.queue.wake_bits || queue->shm.queue.changed_bits)fail(287);
+    for(unsigned i=0;i<NB_HOOKS;++i)if(queue->shm.queue.hooks_count[i])fail(288);
+    SERVER_START_REQ(get_msg_queue) {if(wine_server_call(req) || reply->locator.id!=locator.id || reply->locator.offset!=locator.offset)fail(289);} SERVER_END_REQ;
+    SERVER_START_REQ(get_thread_input) {req->tid=tid;if(wine_server_call(req))fail(290);input=reply->locator;} SERVER_END_REQ;
+    const shared_object_t *state=object(view,size,input);
+    if(state->id!=input.id || (state->seq&1) || state->shm.input.keystate_serial!=1 || state->shm.input.foreground ||
+       state->shm.input.active || state->shm.input.focus || state->shm.input.capture || state->shm.input.cursor_count)fail(291);
+    for(unsigned i=0;i<256;++i)if(state->shm.input.keystate[i])fail(292);
+    HANDLE handle=0;
+    SERVER_START_REQ(get_msg_queue_handle) {if(wine_server_call(req) || reply->idle_event)fail(293);handle=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
+    LARGE_INTEGER timeout;timeout.QuadPart=0;
+    if(!handle || NtWaitForSingleObject(handle,FALSE,&timeout)!=STATUS_TIMEOUT || NtSetEvent(handle,NULL)!=STATUS_INVALID_HANDLE)fail(294);
+    SERVER_START_REQ(set_queue_mask) {req->wake_mask=QS_POSTMESSAGE;req->changed_mask=QS_POSTMESSAGE;req->poll_events=0;
+        if(wine_server_call(req) || reply->wake_bits || reply->changed_bits)fail(295);} SERVER_END_REQ;
+    if(queue->shm.queue.wake_mask!=QS_POSTMESSAGE || queue->shm.queue.changed_mask!=QS_POSTMESSAGE)fail(296);
+    SERVER_START_REQ(get_queue_status) {req->clear_bits=~0u;if(wine_server_call(req) || reply->wake_bits || reply->changed_bits)fail(297);} SERVER_END_REQ;
+    SERVER_START_REQ(set_queue_mask) {req->wake_mask=0;req->changed_mask=0;req->poll_events=0;if(wine_server_call(req))fail(298);} SERVER_END_REQ;
+    if(NtClose(handle))fail(299);
+}
 static void class_checks(void)
 {
     desktop_thread_checks();
@@ -483,6 +507,7 @@ static void class_checks(void)
     if(NtMapViewOfSection(section,(HANDLE)-1,&one,0,0,NULL,&first,ViewUnmap,0,PAGE_READONLY) ||
        NtMapViewOfSection(section,(HANDLE)-1,&two,0,0,NULL,&second,ViewUnmap,0,PAGE_READONLY) ||
        one==two || first!=second || NtClose(section))fail(147);
+    queue_checks(one,first);
     WCHAR name[32]=L"v1!Editor-0000000000000000";
     UINT64 thread=(UINT64)NtCurrentTeb()->ClientId.UniqueThread;
     for(unsigned i=0;i<16;++i)name[10+i]=(WCHAR)(L"0123456789abcdef"[(thread>>(4*(15-i)))&15]);

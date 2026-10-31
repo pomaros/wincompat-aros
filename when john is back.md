@@ -3,6 +3,40 @@
 
 # When John is back
 
+## Native queues qualified; next real boundary is the Desktop display property
+
+Candidate ca4f4da (55 patches) is clean. Queue HOST/layout/native compilation,
+base wait/event regressions, Windows PE build,55-patch replay and coherent API31
+QEMU pass. Authoritative receipts: docs/desktop/queue-evidence.json. Actual main
+and two workers verify RO queue/input metadata, typed empty waits, masks/status,
+wrong-type SetEvent refusal and close. HOST verifies real pending/wake/collect,
+wait retention after close, desktop migration and six injected retirement errors.
+No Windows message payload or native producer has been qualified.
+
+Reproduce runtime: artifacts/w-gui-queues-pe/runtime-command.json. Debugger:
+artifacts/w-gui-queues-pe/debug-command.json, using unchanged
+artifacts/inspect-direct-win32u-root-fallback.py. Actual GUI consumes queue id7,
+offset1051168; next missing request is get_window_property168 for HWND0x10020,
+name __wine_display_device_guid. Trace and extracted boundary:
+artifacts/w-gui-after-queue-debug/server-services.json and queue-boundary.json.
+Do not invent a display GUID: implement genuine window property ownership and
+normal absent-property behavior, then inspect the real display initialization.
+Visible window/presentation/font/input and full editor/two-instance/x64 remain open.
+
+Queue manager attaches desktop switch_input transaction callback. It replaces
+input identity before dropping the old retained desktop; queue identity stays.
+Native wait.extra_acquire admits typed queue handles through retained private
+events. Queue NtSetEvent remains invalid. Close preserves admitted wait refs.
+Native worker retirement calls queues_forget before desktops_forget/registry
+finish. Process rundown closes queue handles/registry owners before desktop,
+USER, classes and shared store. Failed compound slot retirement latches poison
+before any client resumes. KUSER tick epoch/hung-window timing remains unqualified.
+
+All five sessions (runtime96022, debugger91068, replay2132, wait16633,event25193)
+are terminal. Replay worktree and disposable workload/runtime disks removed;
+accepted PE/HOST/runtime evidence and frozen SDK/image cohorts preserved.
+No core, product pin, M1/GPU or Apple sources changed.
+
 ## Desktop/Message root ownership qualified; real GUI reaches queue boundary
 
 Source147f15a (54 patches) is clean. HOST/layout/AROS compilation, full replay,
