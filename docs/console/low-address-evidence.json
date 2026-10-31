@@ -113,6 +113,11 @@
       "Missing footprint disables low reservations",
       "Block mappings are not split",
       "Full W-CON still incomplete"
-    ]
+    ],
+    "build": "artifacts/w-con-low-map-fix-build/build-result.json",
+    "build_state": "RUNNING: session32131, core then distribution",
+    "probe_source": "f50c2bca0ef",
+    "probe_compile": "artifacts/w-con-low-map-fix-build/probe-compile.json",
+    "guest_command": "artifacts/w-con-low-map-fix-build/guest-command.json"
   }
 }

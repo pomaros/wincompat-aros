@@ -322,7 +322,11 @@ real guest read/write, zero/recommit, guard fault, foreign-controller refusals
 and closure in two domains at0x7ffe0000, plus null/window-crossing/overflow
 refusals. Retain the complete W-MEM regression flags for a changed core. The
 API28 frozen candidate does not supply this capability; use a fresh coherent
-SDK/image built from the low-address source cohort.
+SDK/image built from the low-address source cohort. For the replacement
+candidate use the test-only low-map probe: the driver additionally requires
+`kernel_exclusions=2`, proving that native code and API data inside the low
+window cannot be reserved. The older probe without this check cannot satisfy
+this strengthened gate.
 
 
 Add `--wine-virtual ../Build/w-con-wine-source/dlls/ntdll/aros/virtual.c` to the

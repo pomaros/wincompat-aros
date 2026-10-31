@@ -5,6 +5,40 @@
 
 ## Active goal: W-CON
 
+### Live coherent build and strengthened probe
+
+Previous turn made concrete progress: native fix committed and HOST checked.
+The fix source ../Build/w-con-low-map-fix is now frozen **detached** at
+3fd6fde6b28; work/w-con-low-map-fix retains it. Fresh SMP SDK configured at
+../Build/wincompat-con-low-map-fix-candidate. **Build session32131 is live**,
+last polled successfully; it runs artifacts/w-con-low-map-fix-build/build.py
+(core then distribution). Poll that handle; do not restart because observation
+expires. Configure session11384 completed0. Logs and build-result.json in the
+same artifact directory; terminal success must say BUILD_PASS_NOT_EXECUTED.
+
+Test-only worktree ../Build/w-con-low-map-probe, branch work/w-con-low-map-probe,
+commit f50c2bca0ef adds actual refusal checks for low native run_domain code and
+API data pages; both must lie inside the low admitted window. Driver now requires
+kernel_exclusions=2 in the low-address marker. Probe compiles against the prior
+API29 SDK (session94349 terminal0), not yet executed. Runtime driver will rebuild
+against the new coherent SDK, with --probe-source and identical production-tree
+verification. Prepared full runtime argv: artifacts/w-con-low-map-fix-build/
+guest-command.json. No QEMU is running.
+
+After build success, package with tools/package-restricted-candidate.py --build
+../Build/wincompat-con-low-map-fix-candidate --efi
+../Build/wincompat-iso-entry-efi/BOOTAA64.EFI --out
+artifacts/w-con-low-map-fix-distribution --smp, then run that guest-command argv
+from wincompat-aros. If it fails, inspect using the independent debugger before
+changing code. The initial failing cohort remains intact.
+
+Source audit confirmed stage2.ld includes the full EL1 stack before image_end;
+stage2_ownership.c requires the module allocation to cover that image and RETAIN
+it. Memory import precedes the runtime/EL0 proof in stage2_main.c. Runtime
+transition exclusions therefore use the retained allocation containing SP, not
+the ramdisk boot-image bounds. Kernel text/data bounds cover vectors, anchors
+and static AP stacks. Native execution must still prove the complete path.
+
 ### Low-map fix candidate: 3fd6fde6b281
 
 Canonical-core task worktree ../Build/w-con-low-map-fix, branch
@@ -28,8 +62,8 @@ this operation. Unsupported blocks still fail closed rather than being split.
 Next: review footprint assumptions against loader layout, add native exclusion
 coverage, build/link a diagnostic candidate in a separate build (do not mutate
 frozen SDK), then isolated QEMU low-memory regression. Once it passes, coherent
-full W-MEM and NT memory runs are required before integration. No live build,
-QEMU or debugger; host sessions96882/38818 and dry-run68056 terminal. Source
+full W-MEM and NT memory runs are required before integration. At the end of that earlier iteration no build, QEMU or debugger was live;
+host sessions96882/38818 and dry-run68056 are terminal. Source
 worktree is needed for continuation; no new obsolete SDK/image was created.
 
 ### Low-address candidate: actual commit failure diagnosed
