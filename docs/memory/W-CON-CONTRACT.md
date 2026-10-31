@@ -208,3 +208,14 @@ facility, separate from the restricted kernel API30.
 [Actual file/event evidence](../console/file-runtime-evidence.json) covers the
 coherent memory regression and exploratory Windows file roundtrip. It does not
 qualify Windows thread creation, stdout or complete process shutdown.
+
+## Qualified Wine consumer
+
+[W-CON runtime](../console/runtime-evidence.json) and its
+[requirement audit](../console/ACCEPTANCE-AUDIT.md) qualify the unchanged Windows
+ARM64 console on the coherent API30/DOS50.88 cohort. Actual Wine uses files,
+two native-backed Windows threads, waits, output and process detach. Native
+EXIT places its argument in result.status; result.value is shared domain data.
+Metadata retires only after native join. Process shutdown with live peers is
+explicitly unsupported by this initial Wine profile; the generic cancellation
+mechanisms retain their separately qualified W-MEM contract.

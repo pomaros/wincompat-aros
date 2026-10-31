@@ -9,11 +9,12 @@ OS facilities and does not depend on AROS upstream accepting our POSIX work.
 
 Start with the [plan](docs/PLAN.md), then the [roadmap](docs/ROADMAP.md).
 The demanding end-to-end target is [Diablo IV through Battle.net](docs/DIABLO-IV.md).
-The Windows console writes and reads its file, synchronizes two native-backed
-Windows workers and completes WaitAll with checked worker values100/101.
-Both Windows exit codes are verified as0 and stdout writes68 bytes successfully.
-Independent output reread and process shutdown acceptance are incomplete.
-See the [actual thread-exit capture](docs/console/thread-exit-evidence.json).
+**W-CON is qualified on AROS/QEMU:** an unchanged Windows ARM64 console runs
+through genuine Wine11.0, verifies file I/O and two synchronized/joined workers,
+writes independently checked stdout and exits0 with zero domain resources.
+See the [runtime evidence](docs/console/runtime-evidence.json) and
+[requirement audit](docs/console/ACCEPTANCE-AUDIT.md). This qualifies one console
+profile; GUI, x86/x64 translation and games are later milestones.
 
 ## Repository ownership
 
@@ -41,6 +42,7 @@ same rule. This keeps each change in one authoritative home.
 - [W-ISO P0–P8 experiment audit](docs/isolation/EXPERIMENT-AUDIT.md) and [independent layout inspector](tools/restricted-layout-debugger.py).
 - [W-MEM implementation and acceptance](docs/memory/README.md), with the [requirement audit](docs/memory/ACCEPTANCE-AUDIT.md).
 - [W-CON implementation and acceptance workload](docs/console/README.md).
+- [W-CON final requirement audit](docs/console/ACCEPTANCE-AUDIT.md) and [generic upstream review candidates](docs/console/UPSTREAM-REVIEW.md).
 - [Actual Wine context restoration and console entry](docs/console/context-evidence.json).
 - [API30 context restoration and full memory regression](docs/memory/context-restore-evidence.json).
 - [W-CON native backend contract](docs/memory/W-CON-CONTRACT.md): ownership, operations and unsupported Windows semantics.

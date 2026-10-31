@@ -20,7 +20,7 @@ recorded receipt text retain their original names and identities.
 | W-BUF | Owned buffer access boundary | W-SVC | Actual generic copy/admission code validates domain ownership, bounds, permissions and lifetime; valid copies and deterministic rejection/no-late-write cases pass sanitized HOST and real-MMU QEMU checks | PASS — nine HOST and seven real-MMU negative controls; [evidence](buffers/README.md) |
 | W-ISO | Isolated execution and service bridge proof | W-BUF | Two processes map different bytes at the same VA; isolation, invalid-pointer rejection, callback/reentry, cleanup and native-process coexistence pass in generic AArch64 runtime | PASS — [coherent two-CPU AROS evidence](isolation/coherent-smp-evidence.json), [acceptance](isolation/ACCEPTANCE.md), [P0–P8 audit](isolation/EXPERIMENT-AUDIT.md); 33 semantic controls, no Wine execution |
 | W-MEM | Memory, faults and thread substrate | W-ISO | Reserve/commit/decommit, private/shared mappings, guards, resumable faults, TLS/x18, thread contexts, waits and teardown pass with negative controls and SMP coverage | DONE — [final coherent API28 runtime](memory/final-runtime-evidence.json), [requirement audit](memory/ACCEPTANCE-AUDIT.md) and [W-CON contract](memory/W-CON-CONTRACT.md); two domains/four threads, complete context checks, executable rewrite/revisit and zero-resource close under held work; QEMU only, no Wine PE |
-| W-CON | Minimal ARM64 Wine console | W-MEM | Pinned build loads an ARM64 PE, writes/reads a file, runs and joins two threads, returns checked output/exit status; Wine server exits without leaks | IN PROGRESS — [complete debugger execution](console/process-exit-evidence.json): file roundtrip, two joined workers, checked exit codes, independent stdout reread and exit0 with zero domain resources. Final no-debugger qualification and audit pending |
+| W-CON | Minimal ARM64 Wine console | W-MEM | Pinned build loads an ARM64 PE, writes/reads a file, runs and joins two threads, returns checked output/exit status; Wine server exits without leaks | PASS — [coherent runtime](console/runtime-evidence.json) and [requirement audit](console/ACCEPTANCE-AUDIT.md): unchanged Windows ARM64 PE, file roundtrip, two joined workers with checked results/exits, independent stdout reread, exit0 and zero domain resources; QEMU only |
 | W-GUI | ARM64 desktop integration | W-CON | Native window, input/focus, resize, clipboard and clean close pass; targeted Wine tests have a recorded result inventory | TODO |
 | W-CPU | x64 CPU translation | W-CON and translator audit | Select and port translator; x64 PE exceptions, atomics, SIMD, JIT invalidation, callbacks and multithreaded execution pass | TODO |
 | W-WOW | WoW64 and Battle.net prerequisites | W-CPU | 32-bit probe and mixed-bitness process tree pass; launcher dependencies, TLS/certificates, fonts, DNS/HTTPS and child lifetime qualified | TODO |
@@ -62,8 +62,10 @@ full context preservation and synchronization. The final coherent two-CPU
 regression passes with source-bound SDK/image and test-only probe identities.
 See the completion audit and final receipt above.
 
-W-CON is next: implement the minimal Wine ARM64 backend against this contract
-and qualify a real PE with file I/O and two threads. The Windows console entry executes and reaches NtCreateFile; complete file/thread/exit acceptance is pending.
+W-CON qualifies the unchanged Windows ARM64 console against the native contract.
+Its exact source/SDK/image, real Wine DLLs, output and cleanup are bound in the
+runtime evidence. W-GUI and the translator assessment for W-CPU follow this
+console baseline; neither desktop nor x86/x64 compatibility is established.
 
 ## Early parallel assessments (no extra agents required)
 
@@ -84,7 +86,9 @@ is complete; any upstream submission still needs separate review and approval. T
 [W-CON consumer contract](memory/W-CON-CONTRACT.md) records the API boundary and
 unsupported Windows semantics.
 
-After W-MEM and again after W-CON, classify generic patches as suitable for upstream,
+The [W-CON ownership/review classification](console/UPSTREAM-REVIEW.md) identifies
+DOS/FAT correctness and API candidates separately from architectural extensions.
+After each milestone, classify generic patches as suitable for upstream,
 PomAROS-maintained, or private integration. Prepare standalone tests and describe
 benefits beyond Wine. Record prior POSIX refusal and review each change on its
 own merits. Actual submission requires separate authorization and is never a

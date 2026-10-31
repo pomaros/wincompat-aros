@@ -3,19 +3,15 @@
 
 # Windows thread and wait implementation plan
 
-One [actual native-backed Windows child](thread-start-evidence.json) is observed
-created suspended, resumed through Wine startup and entering its event wait.
-Wait coordination is implemented with HOST tests and an
-[actual event-wait observation](wait-runtime-evidence.json). Both worker exits,
-native WaitAll/join and full exit integration remain unqualified. The [thread object layer](thread-object-evidence.json)
-passes HOST lifetime/rollback checks and AROS compilation; its creation/resume transport is separately covered by the thread-start evidence. The acceptance workload
-remains [the complete console program](../../tests/w-con/console.c), including
-file roundtrip, two synchronized/joined Windows threads, stdout and clean exit.
-The retained event object layer and unnamed create/set transport pass HOST
-checks and native compilation; [transport evidence](event-transport-evidence.json)
-is separate from the observed native event creation and unimplemented waits. The [actual file/event capture](file-runtime-evidence.json) reaches thread
-creation. Its OBJECT_ATTRIBUTES padding is nonzero: Length and Attributes are
-ULONG fields and must be loaded as32 bits, not compared as padded64-bit words.
+The [complete console runtime](runtime-evidence.json) qualifies two native-backed
+Windows threads, actual Wine startup/exit, event synchronization, WaitAll,
+values100/101, both exit codes0 and complete process/output cleanup. The
+[requirement audit](ACCEPTANCE-AUDIT.md) distinguishes HOST checks, debugger
+observations and final acceptance. Wider thread/APC/forced-termination behavior
+is outside this initial profile.
+
+The observed NtCreateThreadEx OBJECT_ATTRIBUTES padding is nonzero: Length and
+Attributes are ULONG fields and must be loaded as32 bits, not padded64-bit words.
 The two output attributes and initial suspension match the consumer below.
 
 ## Pinned Wine consumer requirements
@@ -26,9 +22,9 @@ attributes: PS_ATTRIBUTE_CLIENT_ID and PS_ATTRIBUTE_TEB_ADDRESS. It initializes
 activation-context state before NtResumeThread when the Win32 caller did not ask
 for a suspended thread. Thus even CreateThread with flags0 requires correct
 initial suspension, both output records, and resume semantics.
-The process-mode [layout gate](../../tests/w-con/wine-layout.c) checks the ARM64
-attribute IDs/strides,72-byte list, CLIENT_ID and48-byte THREAD_BASIC_INFORMATION
-against the pinned headers. These are compile checks, not thread execution. A handle pointing
+The process-mode Wine backend tests/thread-layout.c gate checks ARM64 attribute
+IDs/strides,72-byte list, CLIENT_ID and48-byte THREAD_BASIC_INFORMATION against
+the pinned headers; the runtime receipt binds that compiled fixture. These are compile checks, not thread execution. A handle pointing
 to an already running pthread would violate the consumer's ordering.
 
 GetExitCodeThread queries ThreadBasicInformation and uses its ExitStatus.
@@ -118,8 +114,10 @@ contention; do not replace it with native pthread exit.
 
 Pinned loader.c RtlExitUserProcess first calls NtTerminateProcess(NULL,status),
 then LdrShutdownProcess, then NtTerminateProcess(current-process,status).
-The first phase must retain the caller so DLL process-detach can execute while
-other live threads are terminated. The final phase ends the caller. Record
+The qualified first phase retains the sole caller for DLL process-detach;
+it refuses if any other pending/live thread exists. General forced-peer
+termination is future work and must cancel/join those peers before claiming
+success. The final phase ends the caller. Record
 process-exit state explicitly and drain native joins, service work and retained
 wait objects before releasing the domain. A successful reply to both calls
 without ending the execution would leave Wine in its termination loop.
@@ -137,8 +135,8 @@ The final unchanged Windows PE must check worker values100/101 and exit codes0,
 close its objects, write the unique PASS message through an actual stdout
 handle, and call ExitProcess(0). Native joins, pending requests/waits and domain
 backing must drain. Record compilation, component tests, exploratory debugger
-captures and full application acceptance separately. Until that end-to-end run
-passes, W-CON remains incomplete.
+captures and full application acceptance separately. The source-bound no-debugger run in runtime-evidence.json satisfies these
+requirements for the specified console.
 
 ## Native exit evidence
 
@@ -146,7 +144,8 @@ passes, W-CON remains incomplete.
 QEMU with values100/101. Self termination admission retains live membership
 until native return/join; only then does the wait predicate become ready.
 [ThreadBasicInformation](thread-basic-evidence.json) returns both exit codes0;
-stdout delivery and complete process teardown remain incomplete.
+[Final console acceptance](runtime-evidence.json) also verifies independently
+reread stdout and complete process teardown.
 
 Native EXIT returns its argument in AROSRestrictedResult.status, not value
 (which snapshots shared domain data). After native join, accept normal unsigned

@@ -1,0 +1,144 @@
+{
+  "result": "PASS_W_CON",
+  "scope": "Qualified unchanged Windows ARM64 console through genuine pinned Wine on coherent AROS/QEMU; not arbitrary Windows application or game compatibility",
+  "core": "93305c7a54eb563c13b40663d2fdc77f008d6c2a",
+  "wine_base": "db11d0fe6a169c457e23d007e20404643d067aa8",
+  "wine_backend": "24891f9fca11ba862b6f10be48ea3aff3ec91c91",
+  "patch_count": 30,
+  "patch_tree": "3d6cff3427168cc61621e394bb0f6040b4ae74bc",
+  "integration_source_commit": "fac18c8",
+  "patch_repository_commit": "e7b0849",
+  "architecture": "Windows ARM64 / AROS AArch64",
+  "accel": "tcg",
+  "cpus": 2,
+  "seconds": 62.3,
+  "console": {
+    "pe_sha256": "6c0d30f6884b31f424282d7dda0c6b1f1f2d3824ca96e0a920c89bf653dde2b7",
+    "stdout_bytes": 68,
+    "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+    "file_roundtrip": true,
+    "windows_threads": 2,
+    "worker_values": [
+      100,
+      101
+    ],
+    "worker_exit_codes": [
+      0,
+      0
+    ],
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "modules": [
+    {
+      "module": "ntdll",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll",
+      "sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+      "inspection": "artifacts/w-con-bootstrap/ntdll-pe.txt",
+      "imports": []
+    },
+    {
+      "module": "kernel32",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/kernel32/aarch64-windows/kernel32.dll",
+      "sha256": "5c3e87e6ff67ceb923019f0251f1d9c2bf782fa2c22719d7df828c519c7cd96e",
+      "inspection": "artifacts/w-con-bootstrap/kernel32-pe.txt",
+      "imports": [
+        "Name: kernelbase.dll",
+        "Name: ntdll.dll"
+      ]
+    },
+    {
+      "module": "kernelbase",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/kernelbase/aarch64-windows/kernelbase.dll",
+      "sha256": "c6317f93b239624cfe8855b23bb37fa33e3ac8b364d688717f6e245418ce51f1",
+      "inspection": "artifacts/w-con-bootstrap/kernelbase-pe.txt",
+      "imports": [
+        "Name: ntdll.dll"
+      ]
+    }
+  ],
+  "native_binaries": {
+    "System/C/WineBootstrap": {
+      "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-console-acceptance/WineBootstrap",
+      "sha256": "fb923fe7a1be8c7b8a348db9b08addb829aa7d8f515b2c27c16dc6078016ed0c",
+      "bytes": 3942632
+    },
+    "System/C/WineRun": {
+      "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-console-acceptance/WineRun",
+      "sha256": "63c44f41d46664d9ddb500e2de6f2bbd4793f2b5d04ecfd11cdec556e51be8c0",
+      "bytes": 33496
+    }
+  },
+  "memory_regression": {
+    "result": "PASS_COHERENT_AROS",
+    "core": "93305c7a54eb563c13b40663d2fdc77f008d6c2a",
+    "flags": {
+      "service_proof": true,
+      "callback_proof": true,
+      "fault_proof": true,
+      "dynamic_domain_proof": true,
+      "dynamic_thread_proof": true,
+      "dynamic_table_proof": true,
+      "task_list_proof": true,
+      "large_stack_proof": true,
+      "reserved_fault_proof": true,
+      "wait_proof": true,
+      "suspend_proof": true,
+      "timeout_proof": true,
+      "combined_proof": true,
+      "context_proof": true,
+      "suspend_context_proof": true,
+      "native_context_proof": true,
+      "restore_context_proof": true,
+      "shared_code_proof": true,
+      "continuation_proof": true,
+      "dynamic_code_proof": true,
+      "large_code_proof": true,
+      "region_fault_proof": true,
+      "shared_memory_proof": true,
+      "memory_proof": true,
+      "low_address_proof": true,
+      "domain_proof": true,
+      "fault_stack_proof": true,
+      "owner_proof": true,
+      "retirement_proof": true,
+      "lifetime_proof": true
+    }
+  },
+  "supervision": {
+    "fresh_profile": true,
+    "exclusive_lock": true,
+    "timeout_seconds": 90,
+    "linger_seconds": 45,
+    "debugger_breakpoints": false,
+    "independent_preflight": true,
+    "runtime_disk_removed_by_harness": true,
+    "qualified_base_image_preserved": true
+  },
+  "privacy": {
+    "wine-aros": "PRIVATE",
+    "wincompat-aros": "PRIVATE",
+    "checked_with": "gh repo view after connector metadata returned404",
+    "external_upstream_submissions": false,
+    "product_pin_changes": false
+  },
+  "limits": [
+    "Only this console profile is qualified; no GUI, x86/x64 translation, Battle.net or Diablo IV execution.",
+    "Process termination refuses pending/live peers; the console joins both workers first.",
+    "Alertable/APC delivery, arbitrary NT context setters, named synchronization and broader loader profiles are not qualified.",
+    "File transport is bounded to128 bytes per call and the implemented open/stream shapes.",
+    "Native Windows workers inherit affinity1 in this cohort; separate retained W-MEM evidence qualifies SMP mechanisms."
+  ],
+  "receipts": {
+    "artifacts/w-con-console-acceptance/result.json": "5b1d590473a7d17c0d6d5becb0e351109dd6e39c9d7924854b79289ce999e38e",
+    "artifacts/w-con-console-acceptance/runtime/verdict.json": "66291dfce19603b5607aa9acf2f79045e1c04dd5b0e0102ea6bd7b4e7c2f8899",
+    "artifacts/w-con-console-acceptance/runtime/serial.log": "822bb58932ffc8e17f85fcca0a61e1418e8bcbd07187353f4ee84abf09a9bd00",
+    "artifacts/w-con-process-exit-checks/result.json": "978b9b32eff7b4dd7a8774288d574517ab5473e7c4863e38b59fd41285ce1302",
+    "artifacts/w-con-process-exit-checks/replay.json": "132bebca2e7556c650c341db43d578c072fe65baa1bdd018c765c4f659134300",
+    "artifacts/w-con-fat-lock-regression/result.json": "ee404d4c6c855d25a318c37cbeeff064fe04004418ebb7faeb43ac47479281d6",
+    "artifacts/w-con-pe-relocatable/result.json": "890ef42d32ad8d4db321abe81d480a062fec3dd1e4680f87bdcec09de7943e54",
+    "docs/console/process-exit-evidence.json": "80e0d926e139714eb37f2ec499da7037837c10e92e15a645b1e4bf72f8850822"
+  }
+}

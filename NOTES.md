@@ -3,6 +3,27 @@
 
 # Journal
 
+## W-CON qualified: unchanged Windows ARM64 console and clean shutdown
+
+The no-debugger coherent run passes in62.3 seconds with no supervisor failures.
+The unchanged PE verifies34-byte file I/O, two synchronized/joined workers,
+values100/101 and both exit codes0; stdout68 bytes are independently reread by
+the native caller. Real Wine process detach, native exit0 and zero domain/
+service resources complete. All19082 recorded inputs match after the run.
+See docs/console/runtime-evidence.json and the requirement-by-requirement audit.
+The full W-MEM regression on the same core is preserved; no extra kernel change
+was required for final Wine shutdown. No GUI/x86/x64/game/M1 claim is made.
+
+Both private repositories and integrated source revisions were verified; public
+core remains93305c7a54e and upstream push is disabled. Replay trees and diagnostic
+disks are removed. The supervisor removed the successful run's temporary disk,
+so an optional host disk read was unavailable; independent native output reread
+and complete receipts establish acceptance. The superseded file-info source was
+retired after73 clean submodule reviews and no-consumer checks; local branch
+commits were contained in pinned or published refs. Qualified references remain.
+Roadmap, plan, consumer/backend contracts, upstream classification and handover
+identify the completed console profile and explicit capability limits.
+
 ## Complete console path observed; final qualification prepared
 
 Patch30 preserves real Wine process detach before final native EXIT. Three HOST

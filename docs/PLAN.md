@@ -7,7 +7,8 @@
 
 Provide a maintainable Windows execution environment for AArch64 AROS, first
 for native Windows ARM64 programs and then x64/x86 software through instruction
-translation. Deliver against our maintained PomAROS core without waiting for
+translation. The [qualified W-CON console](console/ACCEPTANCE-AUDIT.md) establishes
+the first application profile; broader compatibility follows separate gates. Deliver against our maintained PomAROS core without waiting for
 AROS upstream. Keep generic changes independently reviewable so selected work
 can be offered upstream later with concrete benefits and regression evidence.
 
@@ -67,10 +68,10 @@ Apple GPTK, D3DMetal and Rosetta are not required runtime dependencies.
 
 ## Address-space feasibility gate
 
-The proposed design adds an isolated execution mode alongside AROS's shared
-native environment. It is a hypothesis to prove, not an established capability
-or a silently adopted OS policy. Two compatibility processes must be able to
-map different contents at the same virtual address. Existing native applications
+The design adds an isolated execution mode alongside AROS's shared native
+environment. W-MEM qualifies this mode on the maintained generic core, including
+two compatibility domains mapping different contents at the same virtual address.
+This does not claim that stock upstream AROS supplies those extensions. Existing native applications
 must continue functioning under their supported shared-space model.
 
 Prototype how an isolated process reaches DOS/Exec/GUI services. AROS APIs often

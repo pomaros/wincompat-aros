@@ -3,13 +3,12 @@
 
 # W-CON: first Windows ARM64 execution
 
-Status: final qualification pending. The genuine Windows ARM64 acceptance PE
-executes through Wine, verifies its file roundtrip and two worker results/exit
-codes, writes stdout, performs real Wine DLL process detach and exits0. The
-native caller independently rereads its68-byte stdout, and all domain counters
-drain to zero. The [complete debugger capture](process-exit-evidence.json) is
-exploratory evidence; a source-bound run without debugger and final requirement
-audit are required before W-CON completion.
+Status: **W-CON qualified on coherent AROS/QEMU**. The unchanged Windows ARM64
+console executes through genuine Wine, checks its file roundtrip and two worker
+results/exit codes, writes independently reread stdout and exits0 after real
+Wine process detach. All domain resources drain. See the [runtime evidence](runtime-evidence.json),
+[requirement audit](ACCEPTANCE-AUDIT.md) and [upstream classification](UPSTREAM-REVIEW.md).
+Earlier mechanism/debugger captures below retain their narrower scope.
 
 The coherent DOS50.88/FAT correction passes the complete memory regression and
 native create/truncate/sharing/preservation checks. The file data transport is
@@ -27,7 +26,7 @@ Earlier [bootstrap](bootstrap-evidence.json) and
 steps preceding the actual console transition.
 
 The [thread and wait plan](THREAD-PLAN.md) records pinned Wine consumer
-requirements and the remaining native lifecycle work; it is not qualification.
+requirements, implementation boundaries and qualified lifecycle evidence.
 
 ## Acceptance workload
 
@@ -174,10 +173,9 @@ at0x378. The diagnostic commits four zeroed TEB pages and a mailbox page, but
 initializes only that private field. This is not complete Windows thread setup.
 The controller detects premature caller exit instead of spinning indefinitely.
 
-No production core change was required. Full process initialization, pointers
-and stack-argument marshaling, virtual memory, files, handles, Windows threads
-and waits remain necessary for the acceptance console. The original W-CON
-criteria are unchanged.
+That scalar diagnostic required no production core change. The full console
+acceptance additionally exercises process initialization, pointer/stack
+marshalling, memory, files, handles, threads and waits; its evidence is separate.
 
 
 ## Low-address prerequisite
@@ -195,8 +193,8 @@ is unchanged. The kernel image and retained boot stack allocation remain
 excluded, and unsupported block descriptors are not split. The same coherent
 SDK also passes the real Wine heap diagnostic. The earlier failing cohort and
 its independent debugger finding are retained in that evidence record.
-This adds mapping capability; populating KUSER_SHARED_DATA and initializing the
-Wine process remain separate backend work.
+This adds generic mapping capability. The Wine backend separately populates
+KUSER_SHARED_DATA and initializes the process used by full console acceptance.
 
 
 The Wine-specific reservation ledger is prepared in patch0002 of wine-aros:
@@ -240,15 +238,11 @@ the pinned headers. Parameters are owned by the NT VM ledger so Wine can release
 the initial block. The initial thread uses run_domain_stacks with256KiB;
 arbitrary replacement SP values are outside the native registered stack contract.
 
-Only implemented allocation/free/query, directory/close and registry-profile
-and Wine metadata services are dispatched. An unsupported
-NT call is held for debugger inspection, within the external supervisor deadline.
-The expected acceptance marker is intentionally unavailable: exploratory startup
-must not receive PASS_COHERENT_AROS from an intermediate loader call. Debugger
-captures and failed harness receipts establish observations, not full acceptance.
-Standard-stream handles, Windows stdout, shared user data/time, ordinary file
-data/section services,
-NtContinue, thread synchronization and complete loader startup need integration.
+The controller dispatches the implemented memory, loader, file, object, thread,
+wait and exit services. Unsupported NT calls are held for bounded debugger
+inspection. Debugger captures retain an exploratory failing harness verdict;
+no-debugger acceptance requires the complete Windows PASS output, independent
+stdout reread, two native joins, exit0 and zero domain resources.
 
 The [directory backend exploration](directory-evidence.json) extends this path
 through real AROS directory open and volume query. The provider uses the existing
@@ -275,8 +269,8 @@ and console acceptance are separate work.
 The [NT namespace exploration](namespace-evidence.json) provisions a real empty
 KnownDlls object directory, distinct from DOS directory handles. GDB verifies
 its name, successful return and handle16 in Wine, followed by the actual
-ProcessImageInformation query. Named sections and file-based DLL loading remain
-separate work; the empty namespace does not imply that DLLs are loaded.
+ProcessImageInformation query. Named sections remain unsupported. File-based DLL loading has separate evidence;
+the empty namespace by itself does not imply that DLLs are loaded.
 
 The [process image information exploration](image-info-evidence.json) returns
 64-byte metadata from the actual PE. GDB verifies successful copyback and every
@@ -288,8 +282,7 @@ Wine makes four console sections writable, applies their relocation delta and
 restores original permissions. The bootstrap uses explicit unrelocated image
 copying for the main PE; ntdll retains bootstrap relocation. The relocation
 pointer is checked before and after Wine's operations, preventing a double delta
-from being mistaken for successful loading. This does not yet execute the
-console entry or load its kernel32 imports.
+from being mistaken for successful loading. That relocation capture alone does not establish console entry or loaded imports.
 
 ## Initial-thread activation state
 
@@ -304,8 +297,8 @@ replacing Wine's activation lookup or inventing a redirection result.
 fault at Wine RtlFindActivationContextSectionString, then correct embedded state
 and the function's own STATUS_SXS_KEY_NOT_FOUND result. Wine proceeds through
 KnownDlls section lookup (actual absent-name result) to NtOpenFile for
-C:\windows\system32\kernel32.dll. Opening/mapping that file, full manifest
-handling and Windows thread creation remain separate work.
+C:\windows\system32\kernel32.dll. Opening/mapping that file and Windows thread creation have separate evidence;
+full manifest handling remains outside the qualified profile.
 
 ## Read-only DLL backing
 
@@ -358,7 +351,8 @@ DOS-to-DOS identity, nor does successful relocation prove DLL initialization.
 [Identity evidence](identity-evidence.json) confirms system-image inequality,
 24 successful kernel32 protection calls and one exact DIR64 relocation, then
 actual DOS inequality against mapped kernelbase and entry into NLS initialization.
-Positive native alias identity and complete process acceptance remain separate.
+Positive native alias identity is a separate capability; full process acceptance
+is recorded in runtime-evidence.json.
 
 ## NLS initialization
 
@@ -374,20 +368,23 @@ at beginning/middle/end, page padding, LCID and Wine-installed PEB table pointer
 after locale_init returns, plus its NlsAnsiCodePage1252 value. This is actual Wine
 consumption, not complete process initialization or console acceptance.
 
-The [thread-exit query capture](thread-query-evidence.json) observes a successful
-last-thread query and arrival at real NtTerminateThread. Actual termination,
-join and process cleanup are separate, incomplete acceptance requirements.
+## Threads, output and shutdown
 
-The [native thread-exit capture](thread-exit-evidence.json) observes both worker
-self-termination calls and successful parent WaitAll with values100/101. Registry
-readiness follows native join. Windows exit-code queries, stdout and process
-shutdown remain separate, incomplete acceptance requirements.
+The [thread contract](THREAD-PLAN.md) specifies distinct native channels/TEBs,
+initial suspension, real Wine startup/cleanup, retained objects, event waits,
+WaitAll and checked exit codes. Historical captures separate [first startup](thread-start-evidence.json),
+[wait return](wait-runtime-evidence.json), [native exits](thread-exit-evidence.json)
+and [basic queries](thread-basic-evidence.json).
 
-The [basic-thread capture](thread-basic-evidence.json) verifies both exit codes0
-and arrival at the exact68-byte PASS write request. Stdout is not yet bound;
-message delivery and process cleanup are not claimed.
+The inherited output stream owns a provider lease, not the native caller's file
+handle. DOS Write returns actual counts/errors without seeking. The launcher
+uses synchronous SYS_Output redirection and independently closes/reopens and
+compares the file after process return. [Output capture](output-evidence.json)
+is narrower than the final qualification, which includes that reread.
 
-The [stdout capture](output-evidence.json) observes a real inherited output
-handle, successful68-byte write and arrival at process shutdown. The launcher
-independently rereads redirected stdout after return; that step and domain
-cleanup are not yet runtime-qualified.
+Sole-thread process shutdown preserves both NtTerminateProcess phases and real
+LdrShutdownProcess. The native controller joins callers before retiring their
+metadata, closes object/memory ledgers and the domain, and checks zero resources.
+[Debugger evidence](process-exit-evidence.json) observes the actual detach path;
+[final runtime](runtime-evidence.json) qualifies the entire console without
+breakpoints. Forced process termination with live peers is explicitly unsupported.
