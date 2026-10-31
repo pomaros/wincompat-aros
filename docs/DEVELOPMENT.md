@@ -129,3 +129,7 @@ For API v14 add `--memory-proof` to the domain workload. It requires the private
 memory marker covering fixed reservations, zero/recommit, independent roots,
 a guard fault, foreign-controller refusals and closed-region reclamation.
 The v13 frozen cohort uses `--domain-proof` without this additional flag.
+
+For API v15 add `--shared-memory-proof` to `--memory-proof`. It requires a
+separate shared-memory marker for two views, shared data, independent permissions,
+retained contents on recommit, orphan reclamation and zero residual pages.

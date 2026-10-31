@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Shared controller handles and orphan reclamation compiled
+
+Candidate 3502cb36be8 (API v15) adds controller-owned shared-object handles,
+explicit attach/commit/close, one-time physical accounting and orphan reclamation.
+Native freeing occurs after a coordinator release claim, with acknowledgement
+before metadata removal. Target kernel/probe/payload objects compile cleanly.
+The compiled guest phase covers two roots sharing a counter, independent
+permissions, recommit preservation and final close/orphan cleanup. No v15 guest
+execution is claimed. Frozen v13 build 54824 passed core and builds distribution.
+
 ## 2026-10-31 — Shared backing and view lifetime adapter
 
 Candidate 5f2617c5de7 adds a registered anonymous backing ledger and retained

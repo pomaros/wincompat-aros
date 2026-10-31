@@ -234,8 +234,27 @@ The mapping engine's `shared` flag describes file writeback; anonymous shared
 views use its anonymous resident state with the separate backing ledger as
 owner. This does not add file writeback or permit executable aliases. The ledger
 and all views use the same native coordinator. Kernel allocation/free and the
-controller handle API remain outside this adapter. Shared controller entry points
-and coherent guest qualification are pending.
+controller handle API remain outside this adapter. API v15 supplies controller handles and explicit attach/commit/close operations;
+coherent guest qualification is pending.
 
 [Shared backing evidence](shared-backing-evidence.json) records the seventeen
 HOST controls and target compilation separately from runtime qualification.
+
+Shared-object handles come from a monotonic counter and never repeat; exhaustion
+refuses creation. The controller must own both the object and destination domain.
+Attach accepts an empty reservation of matching size; each page is committed
+separately. Decommit/release reuse the memory API but transfer no shared backing
+ownership. Physical pages are counted once per object, independently of its views.
+The controller closes the object, releases views (or closes their domains), then
+retries close. Creator retirement stops admission and the native reaper claims
+objects after every view detaches. A release claim retains metadata/accounting
+until native page freeing and its coordinator acknowledgement finish.
+
+The compiled v15 guest assertions share a counter between two isolated roots,
+recommit without clearing shared contents, fault one read-only view while the
+other remains writable, retain pages through pending close, reject stale handles
+and reap creator-orphaned backing. Both memory-control SVCs are denied to the
+restricted payload. These tests require execution in a matching coherent cohort.
+
+[Shared controller evidence](shared-controller-evidence.json) binds twenty-four
+coordinator semantic controls and target compilation to the API v15 candidate.

@@ -19,35 +19,31 @@ original W-ISO reference cohorts and product pins.
 
 **Next coherent cohort:** frozen `../Build/w-mem-managed-source` at
 **5c95317a722**, SDK `../Build/wincompat-mem-managed-candidate`.
-Configuration **20782** passed. Build session **54824** is running the core;
+Configuration **20782** passed. Build session **54824** passed the core and is running the distribution;
 poll this handle before packaging. Build script and lock under
-`artifacts/w-mem-managed-build`. This is API v13 and excludes the dirty region
-adapter changes. Do not edit its source or start duplicate builds.
+`artifacts/w-mem-managed-build`. This is API v13 and excludes the later memory-region and shared-object
+changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **5f2617c5de7** (API v14), following d349fdd2be0.
-Shared anonymous backing adapter is committed: registered page ledger, retained
-views, private-alias refusal, independent permissions, close/drain and borrowed
-ownership rules. HOST suite session **5304** passed seventeen semantic controls;
-receipt `artifacts/w-mem-shared-adapter-host/result.json`. Clean target objects:
-`artifacts/w-mem-shared-adapter-compile/result.json`. No native shared-object
-handle API or guest execution yet. Next wire create/map/close shared objects to
-controller generation handles, account physical ownership separately from views,
-and add a two-domain shared-data guest phase. Executable publication remains pending.
-Private regions are wired into native controller reserve/commit/decommit/protect/
-release operations. Domain close detaches all regions and retains accounting
-until retirement. Allocation/free remain outside the coordinator. Direct payload
-allocation syscalls, shared/executable backing and runtime qualification are pending.
-Clean target kernel/probe/payload compile: `artifacts/w-mem-memory-api-compile`.
-Lifecycle suite session **2061** passed 21 controls including retained regions;
-its receipt is `artifacts/w-mem-memory-api-lifecycle-host/result.json`.
-The compiled guest probe checks identical private VAs, zero/recommit, a guard
-fault, foreign-controller refusals and final region reclaim; run a matching
-v14 cohort with `--memory-proof --domain-proof --fault-stack-proof` and the
-existing full SMP lifecycle flags. No v14 guest result exists.
-Frozen v13 source stays unchanged while build **54824** runs; it uses only
-`--domain-proof`, not `--memory-proof`. Do not replace that live build.
-[Region component evidence](docs/memory/private-region-evidence.json).
+work/w-mem-commit, clean **3502cb36be8** (API v15), following 5f2617c5de7.
+Shared objects now have controller-owned monotonic handles, attach/commit/close,
+physical accounting once per object, retained release acknowledgement and orphan
+reaping. Clean target kernel/probe/payload compilation passes at
+`artifacts/w-mem-shared-api-compile/result.json`. Lifecycle suite **29848**
+passed 24 semantic controls, including foreign/stale shared handles; receipt
+`artifacts/w-mem-shared-api-lifecycle-host/result.json`.
+The compiled shared-memory guest phase checks two roots, shared counter values,
+independent permissions, recommit preservation, pending close and orphan reclaim.
+It has not executed. A matching v15 coherent cohort needs
+`--shared-memory-proof --memory-proof --domain-proof --fault-stack-proof` plus
+all existing SMP lifecycle flags. Frozen v13 build **54824** uses domain proof
+only and must finish separately; its core passed, distribution is live.
+Next implementation gaps include dynamic domain/thread storage, executable
+publication, broader fault repair, suspend/resume and wait/wake/cancel. Preserve
+all qualified references. [Shared adapter evidence](docs/memory/shared-backing-evidence.json).
+Private reserve/commit/decommit/protect/release is included in v15. Direct
+restricted-payload allocation syscalls remain pending. Prior private component
+receipts remain linked from [region evidence](docs/memory/private-region-evidence.json).
 This candidate is not integrated or publicly published yet. It contains:
 
 - ffac1545b75: anonymous reserve/commit/decommit, distinct RESERVED state, actual

@@ -1,0 +1,9 @@
+{
+  "source_commit": "3502cb36be8f2b27aa71fb7320e0170ad2081c24",
+  "lifecycle_result": "HOST_PASS",
+  "semantic_controls": 24,
+  "lifecycle_receipt": "artifacts/w-mem-shared-api-lifecycle-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-shared-api-compile/result.json",
+  "limits": "Extracted coordinator with model callbacks plus target compilation. Real shared adapter is separately tested with synthetic PTEs. API v15 shared guest assertions are unexecuted."
+}
