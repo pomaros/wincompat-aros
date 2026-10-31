@@ -130,3 +130,121 @@ int wcon_pe_find_export(const struct wcon_pe *p,const void *storage,size_t capac
     }
     return WCON_PE_NOT_FOUND;
 }
+
+int wcon_pe_find_ordinal(const struct wcon_pe *p,const void *storage,size_t capacity,
+    uint32_t ordinal,struct wcon_pe_export *result)
+{
+    if(!p || !storage || !result || capacity<p->image_size) return WCON_PE_RANGE;
+    const unsigned char *image=storage;
+    uint32_t at=p->directories[0][0],size=p->directories[0][1];
+    if(!size) return WCON_PE_NOT_FOUND;
+    if(size<40 || !range(p->image_size,at,size)) return WCON_PE_FORMAT;
+    uint32_t first=u32(image+at+16),count=u32(image+at+20),table=u32(image+at+28);
+    if(ordinal<first || ordinal-first>=count) return WCON_PE_NOT_FOUND;
+    if(count>p->image_size/4 || !range(p->image_size,table,(size_t)count*4)) return WCON_PE_RANGE;
+    uint32_t target=u32(image+table+(ordinal-first)*4);
+    if(!target) return WCON_PE_NOT_FOUND;
+    if(target>=p->image_size) return WCON_PE_RANGE;
+    struct wcon_pe_export found={target,NULL};
+    if(target>=at && target-at<size) {
+        if(!memchr(image+target,0,size-(target-at))) return WCON_PE_FORMAT;
+        found.forwarder=(const char *)image+target;
+    }
+    *result=found;return WCON_PE_OK;
+}
+static unsigned lower(unsigned c) { return c>='A' && c<='Z' ? c+('a'-'A') : c; }
+static size_t module_length(const char *name)
+{
+    size_t n=strlen(name);
+    if(n>=4 && name[n-4]=='.' && lower((unsigned char)name[n-3])=='d' &&
+       lower((unsigned char)name[n-2])=='l' && lower((unsigned char)name[n-1])=='l') n-=4;
+    return n;
+}
+static int module_equal(const char *a,const char *b)
+{
+    size_t n=module_length(a);
+    if(n!=module_length(b)) return 0;
+    for(size_t i=0;i<n;++i) if(lower((unsigned char)a[i])!=lower((unsigned char)b[i])) return 0;
+    return 1;
+}
+static int resolve_export(const struct wcon_pe_module *modules,size_t count,
+    const char *dll,const char *name,uint32_t ordinal,unsigned depth,uint64_t *address)
+{
+    if(depth>=32) return WCON_PE_FORMAT;
+    const struct wcon_pe_module *m=NULL;
+    for(size_t i=0;i<count;++i) if(module_equal(modules[i].name,dll)) { m=&modules[i];break; }
+    if(!m) return WCON_PE_NOT_FOUND;
+    struct wcon_pe_export symbol;
+    int rc=name ? wcon_pe_find_export(m->pe,m->image,m->capacity,name,&symbol) :
+        wcon_pe_find_ordinal(m->pe,m->image,m->capacity,ordinal,&symbol);
+    if(rc) return rc;
+    if(!symbol.forwarder) { *address=m->base+symbol.rva;return WCON_PE_OK; }
+    const char *dot=strrchr(symbol.forwarder,'.');
+    char target[256];
+    if(!dot || dot==symbol.forwarder || (size_t)(dot-symbol.forwarder)>=sizeof(target) || !dot[1]) return WCON_PE_FORMAT;
+    memcpy(target,symbol.forwarder,(size_t)(dot-symbol.forwarder));target[dot-symbol.forwarder]=0;
+    name=dot+1;ordinal=0;
+    if(*name=='#') {
+        const char *n=++name;
+        if(!*n) return WCON_PE_FORMAT;
+        while(*n) { if(*n<'0' || *n>'9' || ordinal>(UINT32_MAX-(unsigned)(*n-'0'))/10) return WCON_PE_FORMAT;
+            ordinal=ordinal*10+(unsigned)(*n++-'0'); }
+        name=NULL;
+    }
+    return resolve_export(modules,count,target,name,ordinal,depth+1,address);
+}
+int wcon_pe_bind_imports(const struct wcon_pe_module *modules,size_t count,
+    struct wcon_pe_fixup *scratch,size_t capacity,size_t *used)
+{
+    if(!modules || !count || !scratch || !used) return WCON_PE_RANGE;
+    for(size_t i=0;i<count;++i) {
+        const struct wcon_pe_module *m=&modules[i];
+        if(!m->name || !*m->name || !m->pe || !m->image || m->capacity<m->pe->image_size ||
+           (m->base&65535) || m->base>UINT64_MAX-m->pe->image_size) return WCON_PE_RANGE;
+        for(size_t j=0;j<i;++j) {
+            const struct wcon_pe_module *n=&modules[j];
+            if(module_equal(m->name,n->name) ||
+               (m->base<n->base+n->pe->image_size && n->base<m->base+m->pe->image_size)) return WCON_PE_OVERLAP;
+        }
+    }
+    size_t planned=0;
+    for(size_t i=0;i<count;++i) {
+        const struct wcon_pe_module *m=&modules[i];const unsigned char *image=m->image;
+        uint32_t start=m->pe->directories[1][0],size=m->pe->directories[1][1];
+        if(!size) continue;
+        int terminated=0;
+        for(size_t pos=0;range(size,pos,20);pos+=20) {
+            const unsigned char *d=image+start+pos;
+            uint32_t lookup=u32(d),name=u32(d+12),iat=u32(d+16);
+            if(!lookup && !u32(d+4) && !u32(d+8) && !name && !iat) { terminated=1;break; }
+            if(!name || name>=m->pe->image_size || !memchr(image+name,0,m->pe->image_size-name) || !iat) return WCON_PE_FORMAT;
+            if(!lookup) lookup=iat;
+            for(size_t j=0;;++j) {
+                size_t at=(size_t)lookup+j*8,slot=(size_t)iat+j*8;
+                if(!range(m->pe->image_size,at,8) || !range(m->pe->image_size,slot,8)) return WCON_PE_RANGE;
+                uint64_t thunk=u64(image+at),value;
+                if(!thunk) break;
+                uint32_t directory=m->pe->directories[12][0],extent=m->pe->directories[12][1];
+                if(slot<directory || !range(extent,slot-directory,8)) return WCON_PE_RANGE;
+                if(slot<(uint64_t)start+size && start<slot+8) return WCON_PE_OVERLAP;
+                int rc;
+                if(thunk>>63) {
+                    if(thunk&UINT64_C(0x7fffffffffff0000)) return WCON_PE_FORMAT;
+                    rc=resolve_export(modules,count,(const char *)image+name,NULL,(uint32_t)(thunk&65535),0,&value);
+                } else {
+                    if(thunk>UINT32_MAX || !range(m->pe->image_size,(size_t)thunk,3) ||
+                       !memchr(image+(size_t)thunk+2,0,m->pe->image_size-(size_t)thunk-2)) return WCON_PE_FORMAT;
+                    rc=resolve_export(modules,count,(const char *)image+name,(const char *)image+(size_t)thunk+2,0,0,&value);
+                }
+                if(rc) return rc;
+                if(planned==capacity) return WCON_PE_CAPACITY;
+                for(size_t k=0;k<planned;++k)
+                    if(scratch[k].module==i && slot<scratch[k].rva+UINT64_C(8) && scratch[k].rva<slot+8) return WCON_PE_OVERLAP;
+                scratch[planned++]=(struct wcon_pe_fixup){i,(uint32_t)slot,value};
+            }
+        }
+        if(!terminated) return WCON_PE_FORMAT;
+    }
+    for(size_t i=0;i<planned;++i) put64(modules[scratch[i].module].image+scratch[i].rva,scratch[i].value);
+    *used=planned;return WCON_PE_OK;
+}

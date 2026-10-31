@@ -36,9 +36,77 @@ static void fixture(void)
     put(file+1024,12288,4);assert(wcon_pe_materialize(&p,image,sizeof(image),0x200000000ULL)==WCON_PE_RELOCATION);
     puts("PASS synthetic ARM64 PE: exact DIR64 relocation, zero fill and malformed/refusal cases");
 }
+static void forwarders(void)
+{
+    unsigned char data[3][4096]={{0}};struct wcon_pe pe[3]={{0}};
+    struct wcon_pe_module modules[3];const char *names[]={"app.exe","a.dll","b.dll"};
+    for(unsigned i=0;i<3;++i) {
+        pe[i].image_size=4096;
+        modules[i]=(struct wcon_pe_module){names[i],&pe[i],data[i],4096,UINT64_C(0x200000000)+i*65536};
+        if(!i) continue;
+        pe[i].directories[0][0]=256;pe[i].directories[0][1]=256;
+        put(data[i]+256+16,7,4);put(data[i]+256+20,1,4);put(data[i]+256+24,1,4);
+        put(data[i]+256+28,320,4);put(data[i]+256+32,324,4);put(data[i]+256+36,328,4);
+        put(data[i]+320,768,4);put(data[i]+324,336,4);strcpy((char *)data[i]+336,"Symbol");
+    }
+    pe[0].directories[1][0]=1024;pe[0].directories[1][1]=40;
+    pe[0].directories[12][0]=1200;pe[0].directories[12][1]=16;
+    put(data[0]+1024,1100,4);put(data[0]+1036,1150,4);put(data[0]+1040,1200,4);
+    strcpy((char *)data[0]+1150,"A.DLL");put(data[0]+1100,UINT64_C(0x8000000000000007),8);
+    struct wcon_pe_fixup scratch[4];size_t used=0;
+    assert(wcon_pe_bind_imports(modules,3,scratch,4,&used)==WCON_PE_OK && used==1);
+    assert(get(data[0]+1200)==modules[1].base+768);
+    put(data[1]+320,368,4);strcpy((char *)data[1]+368,"b.Symbol");
+    assert(wcon_pe_bind_imports(modules,3,scratch,4,&used)==WCON_PE_OK);
+    assert(get(data[0]+1200)==modules[2].base+768);
+    put(data[2]+320,368,4);strcpy((char *)data[2]+368,"a.#7");
+    used=55;
+    assert(wcon_pe_bind_imports(modules,3,scratch,4,&used)==WCON_PE_FORMAT);
+    assert(used==55 && get(data[0]+1200)==modules[2].base+768);
+    /* Invalid named-export ordinal must not index beyond the function table. */
+    put(data[2]+328,1,2);struct wcon_pe_export symbol={111,NULL};
+    assert(wcon_pe_find_export(&pe[2],data[2],4096,"Symbol",&symbol)==WCON_PE_FORMAT);
+    assert(symbol.rva==111 && !symbol.forwarder);
+    puts("PASS ordinal import, named forwarder, cyclic ordinal forwarder refusal, malformed export ordinal");
+}
+static void graph(char **paths)
+{
+    struct wcon_pe pe[4];struct wcon_pe_module modules[4];
+    unsigned char *files[4],*images[4],*original[4];
+    struct wcon_pe_fixup *scratch=calloc(16384,sizeof(*scratch));assert(scratch);
+    for(unsigned i=0;i<4;++i) {
+        FILE *f=fopen(paths[i],"rb");assert(f);assert(!fseek(f,0,SEEK_END));long length=ftell(f);assert(length>0);rewind(f);
+        files[i]=malloc((size_t)length);assert(files[i]);assert(fread(files[i],1,(size_t)length,f)==(size_t)length);fclose(f);
+        assert(wcon_pe_open(files[i],(size_t)length,&pe[i])==WCON_PE_OK);
+        images[i]=malloc(pe[i].image_size);original[i]=malloc(pe[i].image_size);assert(images[i] && original[i]);
+        const char *name=strrchr(paths[i],'/');name=name?name+1:paths[i];
+        modules[i]=(struct wcon_pe_module){name,&pe[i],images[i],pe[i].image_size,UINT64_C(0x200000000)+i*UINT64_C(0x1000000)};
+        assert(wcon_pe_materialize(&pe[i],images[i],pe[i].image_size,modules[i].base)==WCON_PE_OK);
+        memcpy(original[i],images[i],pe[i].image_size);
+    }
+    size_t used=12345;
+    assert(wcon_pe_bind_imports(modules,3,scratch,16384,&used)==WCON_PE_NOT_FOUND);
+    assert(used==12345);
+    for(unsigned i=0;i<4;++i)assert(!memcmp(original[i],images[i],pe[i].image_size));
+    assert(wcon_pe_bind_imports(modules,4,scratch,1,&used)==WCON_PE_CAPACITY);
+    assert(used==12345);
+    for(unsigned i=0;i<4;++i)assert(!memcmp(original[i],images[i],pe[i].image_size));
+    uint64_t saved_base=modules[3].base;modules[3].base=modules[2].base;
+    assert(wcon_pe_bind_imports(modules,4,scratch,16384,&used)==WCON_PE_OVERLAP);modules[3].base=saved_base;
+    assert(wcon_pe_bind_imports(modules,4,scratch,16384,&used)==WCON_PE_OK);
+    unsigned application=0;
+    for(size_t i=0;i<used;++i) {
+        assert(get(images[scratch[i].module]+scratch[i].rva)==scratch[i].value);
+        int owned=0;for(unsigned j=0;j<4;++j)if(scratch[i].value>=modules[j].base && scratch[i].value-modules[j].base<pe[j].image_size)owned=1;
+        assert(owned);application+=scratch[i].module==0;
+    }
+    assert(application==13);
+    printf("PASS bound real Wine graph modules=4 imports=%zu application=13 missing_dependency=refused small_plan=refused overlap=refused no_partial_write=1 (not executed)\n",used);
+    for(unsigned i=0;i<4;++i){free(files[i]);free(images[i]);free(original[i]);}free(scratch);
+}
 int main(int argc,char **argv)
 {
-    fixture();
+    fixture();forwarders();
     for(int i=1;i<argc;++i) {
         FILE *f=fopen(argv[i],"rb");assert(f);assert(!fseek(f,0,SEEK_END));long length=ftell(f);assert(length>0);rewind(f);
         unsigned char *file=malloc((size_t)length);assert(file);assert(fread(file,1,(size_t)length,f)==(size_t)length);fclose(f);
@@ -69,5 +137,6 @@ int main(int argc,char **argv)
         assert(absent.rva==1234 && !absent.forwarder);
         free(image);free(file);
     }
+    if(argc==5) graph(argv+1);
     return 0;
 }

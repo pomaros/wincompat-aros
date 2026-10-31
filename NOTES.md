@@ -4,6 +4,16 @@
 # Journal
 
 
+## W-CON eager import graph
+
+The real console/ntdll/kernel32/kernelbase graph resolves1,362 imports before
+writing any IAT. HOST sanitizer checks cover named/ordinal imports, forwarded
+exports, missing dependencies, cycles, capacity and overlapping addresses;
+failed plans leave every image unchanged. The component also compiles with
+the qualified AROS SDK. [Evidence](docs/console/import-evidence.json).
+No PE has executed; guest mappings/transport and Wine NT initialization remain.
+
+
 ## W-CON bootstrap image loader
 
 The original PE bootstrap component validates and materializes ARM64 images,

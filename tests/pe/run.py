@@ -26,6 +26,8 @@ def main():
             if run.returncode or run.stderr:raise RuntimeError(f'step {i} failed or emitted diagnostics')
         if 'PASS synthetic ARM64 PE:' not in run.stdout or run.stdout.count('PASS materialized ')!=len(a.pe):
             raise RuntimeError('missing fixture or real-module checks')
+        if 'PASS ordinal import,' not in run.stdout or (len(a.pe)==4 and 'PASS bound real Wine graph modules=4' not in run.stdout):
+            raise RuntimeError('missing import/forwarder checks')
         if hashes()!=result['inputs']:raise RuntimeError('inputs changed')
         result['result']='HOST_PASS_NOT_EXECUTED'
     except Exception as e:result['error']=str(e)

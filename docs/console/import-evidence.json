@@ -1,0 +1,28 @@
+{
+  "result": "HOST_PASS_AND_AROS_OBJECT_ONLY",
+  "receipt": "artifacts/w-con-import-graph-verified/result.json",
+  "receipt_sha256": "b99b745cebc1efa626747d68ae87e389368c787f8c2cec0122ec59d2e12093b2",
+  "target_object": "artifacts/w-con-import-graph-verified/image-aros.o",
+  "target_object_sha256": "617ca5abec3b38f811231c3250497aa5f5d4265e1ecbbe276ed8363cc28c71fc",
+  "real_graph": {
+    "modules": 4,
+    "eager_imports": 1362,
+    "application_imports": 13
+  },
+  "checks": [
+    "All imports planned before any IAT modification",
+    "Missing dependency leaves every module byte and output count unchanged",
+    "Insufficient plan capacity leaves every module unchanged",
+    "Overlapping module VA ranges refused",
+    "Named and ordinal imports resolved",
+    "Case-insensitive DLL names with optional .dll suffix",
+    "Forwarded named export resolved, cyclic ordinal forwarder refused",
+    "Malformed export ordinal refused without modifying output",
+    "All installed addresses refer to the supplied module graph"
+  ],
+  "limits": [
+    "No PE execution or guest mapping",
+    "Delay imports require separate runtime support",
+    "No Windows NT service backend or Wine process initialization yet"
+  ]
+}

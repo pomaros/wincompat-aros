@@ -14,7 +14,7 @@ struct wcon_pe {
     uint32_t directories[16][2];
 };
 enum wcon_pe_error { WCON_PE_OK, WCON_PE_FORMAT, WCON_PE_RANGE,
-    WCON_PE_ARCH, WCON_PE_RELOCATION, WCON_PE_OVERLAP, WCON_PE_NOT_FOUND };
+    WCON_PE_ARCH, WCON_PE_RELOCATION, WCON_PE_OVERLAP, WCON_PE_NOT_FOUND, WCON_PE_CAPACITY };
 /* Output is unchanged on failure. Files remain caller-owned and immutable. */
 int wcon_pe_open(const void *, size_t, struct wcon_pe *);
 /* Caller supplies separate fresh writable storage >= image_size. On failure
@@ -25,4 +25,19 @@ struct wcon_pe_export { uint32_t rva; const char *forwarder; };
  * module/symbol, never called as code. Output unchanged on failure. */
 int wcon_pe_find_export(const struct wcon_pe *, const void *, size_t,
     const char *, struct wcon_pe_export *);
+int wcon_pe_find_ordinal(const struct wcon_pe *, const void *, size_t,
+    uint32_t, struct wcon_pe_export *);
+struct wcon_pe_module {
+    const char *name;
+    const struct wcon_pe *pe;
+    unsigned char *image;
+    size_t capacity;
+    uint64_t base;
+};
+struct wcon_pe_fixup { size_t module; uint32_t rva; uint64_t value; };
+/* Caller owns an unpublished graph and scratch space. Resolve every eager
+ * import before writing any IAT slot. Failure leaves images and used unchanged;
+ * scratch is unspecified. Delay imports require separate runtime support. */
+int wcon_pe_bind_imports(const struct wcon_pe_module *, size_t,
+    struct wcon_pe_fixup *, size_t, size_t *);
 #endif

@@ -94,8 +94,11 @@ its relocation table cannot silently satisfy the eventual file-content test.
 
 Named export lookup finds ntdll's dispatcher pointers and initialization
 entries. Wine's CreateFileW is an import thunk, while CtrlRoutine is a forwarded
-export; these are different cases. Import binding and forwarded-name recursion
-still need implementation before publishing a loaded module graph.
+export; these are different cases. Eager imports and forwarded-name recursion are implemented with an unpublished
+fixup plan; the entire graph must resolve before any IAT byte is written.
+[Import evidence](import-evidence.json) records1,362 bindings across the actual
+four-module graph, plus ordinal/forwarder-cycle and no-partial-write controls.
+Delay imports need runtime support separately.
 
 The source audit confirms that Wine's ARM64 NT thunk passes the syscall number
 in x8 and the original return address in x9 to its indirect dispatcher. AROS
@@ -103,3 +106,17 @@ must supply a restricted dispatcher, not jump to Wine's Unix native code under
 the isolated root. The original Wine loader_init initializes heaps, process
 parameters, DLL dependencies and thread entry; bypassing that initialization
 would not establish W-CON.
+
+## Next guest integration
+
+The first guest integration must create owned module mappings, populate the
+validated images through the copied-service boundary, then publish per-section
+permissions before calling any Wine entry. Native staging buffers and guest
+addresses are different objects. Do not publish partially resolved images or
+pass guest pointers to native services.
+
+A useful initial diagnostic is an actual relocated ntdll pure-function call,
+which can verify the mapping/transport/executable publication path before full
+process initialization. That would be a Wine DLL diagnostic, not completion of
+W-CON. Completion still requires the existing console PE with its file and
+thread operations, real NT backend state, exit status and clean service teardown.

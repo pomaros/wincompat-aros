@@ -35,8 +35,14 @@ Wine DLLs. AROS object compilation passes. Neither result executes PE code.
 Receipt: artifacts/w-con-pe-loader-cohort/result.json; docs/console/loader-evidence.json.
 The executable now has a volatile initialized data pointer so relocation is
 required; its authoritative build is artifacts/w-con-pe-relocatable.
-Next implement module import binding/forwarder recursion, guest loader transport,
-and real ntdll initialization/NT backend. All commands this lot are terminal.
+Module import binding/forwarder recursion is implemented: the actual four-module
+graph resolves1,362 eager imports (application13) before changing any IAT.
+Missing modules, insufficient scratch capacity, overlapping VAs, bad ordinals
+and forwarded cycles are tested. HOST sanitizer suite and AROS object compile
+pass: artifacts/w-con-import-graph-verified, docs/console/import-evidence.json.
+Next implement guest loader transport/publication and real ntdll initialization/NT
+backend. A relocated ntdll pure-function guest diagnostic can first verify the
+transport without claiming W-CON completion. All commands this lot are terminal.
 
 ## W-MEM qualified
 
