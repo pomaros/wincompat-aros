@@ -3,6 +3,28 @@
 
 # Journal
 
+## First GUI PE build and loader exploration
+
+Built eight genuine ARM64 Wine GUI/CRT DLLs and a Windows GUI diagnostic with
+an EDIT child, resize/focus handling and a message loop. The source-bound
+[build receipt](docs/desktop/build-evidence.json) verifies imports and leaves
+all three qualified W-CON DLL hashes unchanged. Compilation initially needed
+the recorded LLVM tool PATH; the diagnostic uses explicit Win32 headers to
+avoid requiring unrelated generated IDL headers.
+
+A fresh coherent QEMU profile executes the loader with these inputs.
+[Debugger evidence](docs/desktop/loader-evidence.json) observes image mappings
+and ongoing imports at the 35-second observation deadline, not window creation
+or a diagnosed failure. The exploratory harness intentionally reports FAIL;
+debugger_exit is zero. Runtime session 97076 and both builds are terminal.
+Disposable disk images were removed with exclusive profile lock and no lsof
+consumer. Logs, binaries and identities remain. No generic core changes.
+
+The [boundary audit](docs/desktop/BOUNDARIES.md) identifies win32u host init,
+server state and user callback requirements, plus FEX ARM64EC metadata/NT hooks.
+Next: inspect GUI initialization with a longer bounded observation or a selected
+loader breakpoint; do not patch a presumed missing service from this capture.
+
 ## Desktop application and translated x64 goal
 
 John authorized going beyond the first Wine window. The active goal requires

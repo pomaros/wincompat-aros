@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper
+ * First GUI diagnostic, not the complete editor acceptance workload.
+ */
+#include <stdarg.h>
+#include <windef.h>
+#include <winbase.h>
+#include <wingdi.h>
+#include <winuser.h>
+static HWND editor;
+static unsigned paints;
+static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
+{
+    switch (message)
+    {
+    case WM_CREATE:
+        editor = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"Wine on AROS",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_AUTOVSCROLL,
+                8, 8, 440, 240, window, (HMENU)1, GetModuleHandleW(0), 0);
+        if (!editor) return -1;
+        return 0;
+    case WM_SIZE:
+        if (editor) MoveWindow(editor, 8, 8, LOWORD(lp) > 16 ? LOWORD(lp)-16 : 1,
+                              HIWORD(lp) > 16 ? HIWORD(lp)-16 : 1, TRUE);
+        return 0;
+    case WM_SETFOCUS:
+        if (editor) SetFocus(editor);
+        return 0;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        if (!BeginPaint(window, &ps)) return 0;
+        ++paints;
+        EndPaint(window, &ps);
+        return 0;
+    }
+    case WM_DESTROY:
+        PostQuitMessage(paints ? 0 : 3);
+        return 0;
+    }
+    return DefWindowProcW(window, message, wp, lp);
+}
+void mainCRTStartup(void)
+{
+    WNDCLASSW wc = {0};
+    MSG msg;
+    HWND window;
+    int result;
+    wc.lpfnWndProc = window_proc;
+    wc.hInstance = GetModuleHandleW(0);
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wc.lpszClassName = L"PomAROSWineDiagnostic";
+    if (!RegisterClassW(&wc)) ExitProcess(1);
+    window = CreateWindowExW(0, wc.lpszClassName, L"Wine ARM64 — document probe",
+                            WS_OVERLAPPEDWINDOW, 80, 60, 480, 320,
+                            0, 0, wc.hInstance, 0);
+    if (!window) ExitProcess(2);
+    ShowWindow(window, SW_SHOW);
+    UpdateWindow(window);
+    while ((result = GetMessageW(&msg, 0, 0, 0)) > 0)
+    {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    ExitProcess(result < 0 ? 4 : (UINT)msg.wParam);
+}

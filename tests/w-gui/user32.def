@@ -1,0 +1,15 @@
+LIBRARY user32.dll
+EXPORTS
+BeginPaint
+CreateWindowExW
+DefWindowProcW
+DispatchMessageW
+EndPaint
+GetMessageW
+MoveWindow
+PostQuitMessage
+RegisterClassW
+SetFocus
+ShowWindow
+TranslateMessage
+UpdateWindow

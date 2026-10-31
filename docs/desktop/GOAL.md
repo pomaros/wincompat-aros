@@ -28,6 +28,8 @@ alone cannot complete this goal. Status belongs in the [roadmap](../ROADMAP.md).
 - Bind sources, binaries, SDK, image, commands and bounded supervisor results.
   Full W-CPU exception/atomic/SIMD/callback/thread qualification is a later gate.
 
+See the [source-boundary audit](BOUNDARIES.md) and [PE build evidence](build-evidence.json).
+
 ## Implementation order
 
 1. Audit the pinned Wine win32u/user32/GDI split, driver boundary, server calls

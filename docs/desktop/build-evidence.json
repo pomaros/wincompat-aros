@@ -1,0 +1,257 @@
+{
+  "result": "PE_BUILD_PASS_NOT_EXECUTED",
+  "scope": "Eight genuine Wine GUI/dependency PE DLLs and diagnostic window PE compile; no GUI runtime claim",
+  "wine_backend": "24891f9fca11ba862b6f10be48ea3aff3ec91c91",
+  "modules": [
+    {
+      "name": "user32",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/user32/aarch64-windows/user32.dll",
+      "sha256": "80baa76c494cbc1eb43c846178c711cb3cd3db891555eb4eecf54da322b19b99",
+      "imports_including_delay": [
+        "gdi32.dll",
+        "sechost.dll",
+        "advapi32.dll",
+        "kernelbase.dll",
+        "win32u.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "imm32.dll",
+        "combase.dll"
+      ]
+    },
+    {
+      "name": "gdi32",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/gdi32/aarch64-windows/gdi32.dll",
+      "sha256": "668d340cffbe77524adb3edce07fa493341bd091db82a823361a076cce263442",
+      "imports_including_delay": [
+        "user32.dll",
+        "advapi32.dll",
+        "win32u.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "winspool.drv"
+      ]
+    },
+    {
+      "name": "win32u",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/win32u/aarch64-windows/win32u.dll",
+      "sha256": "c47f1df26c52fd2aad7989a1e12872032ae2b8a7c228eac48758ada9b5145fb4",
+      "imports_including_delay": [
+        "ntdll.dll"
+      ]
+    },
+    {
+      "name": "advapi32",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/advapi32/aarch64-windows/advapi32.dll",
+      "sha256": "259c29a7ed8e762ec04ca21568ec0dd11ddc54e73b8a083f9021f2c880208fab",
+      "imports_including_delay": [
+        "kernelbase.dll",
+        "sechost.dll",
+        "msvcrt.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "cryptsp.dll",
+        "rpcrt4.dll",
+        "user32.dll",
+        "userenv.dll"
+      ]
+    },
+    {
+      "name": "sechost",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/sechost/aarch64-windows/sechost.dll",
+      "sha256": "8bdadd547321a8f30df9a82a4362c2d4610603a9caad207525a8c814ea831336",
+      "imports_including_delay": [
+        "kernelbase.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "rpcrt4.dll"
+      ]
+    },
+    {
+      "name": "imm32",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/imm32/aarch64-windows/imm32.dll",
+      "sha256": "9a6e4d17181a44eb797526e8ba9747e504a7d776556fa8b580bc73d976e677cc",
+      "imports_including_delay": [
+        "user32.dll",
+        "gdi32.dll",
+        "advapi32.dll",
+        "kernelbase.dll",
+        "win32u.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "ole32.dll"
+      ]
+    },
+    {
+      "name": "ucrtbase",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ucrtbase/aarch64-windows/ucrtbase.dll",
+      "sha256": "6b0cc18a9e2298c5064a332c4e8b1f66236e49b653862f441f6e72e3a9971be1",
+      "imports_including_delay": [
+        "ntdll.dll",
+        "kernel32.dll",
+        "advapi32.dll",
+        "user32.dll"
+      ]
+    },
+    {
+      "name": "msvcrt",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/msvcrt/aarch64-windows/msvcrt.dll",
+      "sha256": "aaa3cc67c9a1f16f03ed4c4d28f968df182a4817fe5dae4d88484b3c89325beb",
+      "imports_including_delay": [
+        "ntdll.dll",
+        "kernel32.dll",
+        "advapi32.dll",
+        "user32.dll"
+      ]
+    }
+  ],
+  "diagnostic": {
+    "result": "PE_BUILD_PASS_NOT_EXECUTED",
+    "scope": "Windows PE compilation and import inspection only; not Wine or AROS execution",
+    "wine_headers_commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
+    "commands": [
+      {
+        "command": [
+          "/opt/homebrew/opt/llvm/bin/clang",
+          "--target=aarch64-w64-windows-gnu",
+          "-ffreestanding",
+          "-fno-stack-protector",
+          "-O1",
+          "-I/Users/jkn/Source/aros-project/references/wine-wincompat/include",
+          "-I/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt",
+          "-MD",
+          "-MF",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/window.d",
+          "-c",
+          "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-gui/window.c",
+          "-o",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/window.obj"
+        ],
+        "exit": 0
+      },
+      {
+        "command": [
+          "/opt/homebrew/opt/llvm/bin/llvm-dlltool",
+          "-m",
+          "arm64",
+          "-d",
+          "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-gui/kernel32.def",
+          "-l",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/kernel32.lib"
+        ],
+        "exit": 0
+      },
+      {
+        "command": [
+          "/opt/homebrew/opt/llvm/bin/llvm-dlltool",
+          "-m",
+          "arm64",
+          "-d",
+          "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-gui/user32.def",
+          "-l",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/user32.lib"
+        ],
+        "exit": 0
+      },
+      {
+        "command": [
+          "/opt/homebrew/bin/lld-link",
+          "/machine:arm64",
+          "/subsystem:windows",
+          "/entry:mainCRTStartup",
+          "/nodefaultlib",
+          "/dynamicbase",
+          "/nxcompat",
+          "/timestamp:0",
+          "/out:/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/window.exe",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/window.obj",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/kernel32.lib",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/user32.lib"
+        ],
+        "exit": 0
+      },
+      {
+        "command": [
+          "/opt/homebrew/opt/llvm/bin/llvm-readobj",
+          "--file-headers",
+          "--coff-imports",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-window-pe-retry/window.exe"
+        ],
+        "exit": 0
+      }
+    ],
+    "inputs": {
+      "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-gui/window.c": "e2121993bfbef061d4eabb2b5f83e625512adf3706f05ccd8723cbf884fa85a0",
+      "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-gui/kernel32.def": "66d55bf11fcdf6868cf84739a2535933aefbfcc426c6dc44a860163760150474",
+      "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-gui/user32.def": "22d1608fc9432cd82eaa8a5081ac5912744962b6d03daca50adc827ab1191690",
+      "/Users/jkn/Source/aros-project/wincompat-aros/tools/build-wgui-probe.py": "a6f139fc89b16fbd9d92198285141182b5ac86152efe8acee1170c02b7dfc2e1",
+      "/opt/homebrew/Cellar/llvm/22.1.8/bin/clang-22": "305697d3868243dca6e4aabf4f628df7de135d701eb4fd78f6a5d7528fef4395",
+      "/opt/homebrew/Cellar/llvm/22.1.8/bin/llvm-ar": "59d03f99b04b7751f736127bf03bda69badface189a01617a45b1ad7b632fbca",
+      "/opt/homebrew/Cellar/llvm/22.1.8/bin/llvm-readobj": "32ff6e5810ed71aef4c679613a81786e7e7bc616035f8bd36fcee2164802a470",
+      "/opt/homebrew/Cellar/lld/22.1.8/bin/lld": "9d107ac38b90bc12fbe2df0a69c54d006ec56a1257c6b26c6a948070733dfffa",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/stdarg.h": "872f585c30b55b7822fe698fef8c120c8ac3ee6a2f4b86ae0674b66d0af393cb",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/vadefs.h": "603616690a26ea50ed3ae4975268879118a3eab89e1aa570b24e9f5ecf609e20",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/corecrt.h": "a5948b6c1d16aa6fb18d5c67325de06d0835855fa3cdc0dae720d125273f582c",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/sal.h": "7c1a79de3b5da2e2f8ea2178ed504275f94b6f4d96212e54b8136a63fe546ef7",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/windef.h": "a7bf8e729f740c9bc7365d84fe54f609148d287344c9ffc1324b900d6117e1fe",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/minwindef.h": "66f19cc0dc70a528c9f6c7e64d45cdcf08d898f028120382f031eff1488c74c6",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/winnt.h": "b210d16f66e1c9c14a42f528060fc76eeae2eddf4ae5cfad6e611616ad52adf5",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/basetsd.h": "bc8418c4543e74c726424c6ffb3f92ca6b4e6061c8daa29eba3afe1d51d691ef",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/guiddef.h": "0c8e7214db5acc125632ae225a87113b8af825e27f66a44a67381e6675f9cb4b",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/winapifamily.h": "c870849e002bb620db892289639fcaee34a49b31bbb6bddb9f81f80f57a637d3",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/specstrings.h": "b25b566cdfa752238f2984482056f69333e79c010bdca518415b5ed462ce4e98",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/specstrings_strict.h": "56aa58588c445aec9a5b8eda89042393219eae3f55809b991ea6fbca656a33c7",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/driverspecs.h": "64cb9d930f9c88d245e1ff9b0e8a70b7908b866e2bea59ef6fec3310f94cd5da",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/concurrencysal.h": "8da72f7dfd616b1c521049f681d8ad14ca795dfbed62a6ec8c42b867f078e7c2",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/ctype.h": "8b11f928ad91e45cd16bc7c9865d4ad30525e7bce9150c7c0eaf92973108847e",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/corecrt_wctype.h": "89c5e3924e76354eb504fbcf54018176e2db9ee8a5a851f4576ff34a945d0f1c",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/stddef.h": "6bb25a7c18783d3bec7291935f2d0ce6eebf88a5d4124f4cb1a0203869f54f54",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/string.h": "05ed609c2a007419ed241533964cb0487613e84c6160f9133752c6bf9edaa47f",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/corecrt_malloc.h": "55e13ffbceced28d538efca5630ae188b73ebc41758b2a3c5a51dbb774d83cc3",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/msvcrt/corecrt_wstring.h": "b72728a5bb9d172a55ce7f4507d73797bd77e6795bf27d663cd3cfed5a3fa4f5",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/excpt.h": "fd4e19ee8dc8074ee52b605d48e77c1b4a064f683e262f1da7cdc49ba1fb1196",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/winnt.rh": "dab304276f4f73abb20405fe03d5c4e3aa142bbad52bc38d5d711dcb9538ade3",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/winbase.h": "6669a98373ab2305f1d567cc537255e27906581a690ddae2b052a1e8fe683496",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/winerror.h": "3a35e1ec9f289748e130b2cd99e1ee5d0c3599618bf06631438d6c92db4992b6",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/minwinbase.h": "78db50f7ac00a1714eef8ad79e249f687b8ff11d7c31845d27b333a15b151135",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/libloaderapi.h": "6c00dd2e67166b327cef0fe2b222233eb725f7e739a09c31bea027351017e692",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/processthreadsapi.h": "9c5bb91133c85413b49d977c9946a47391c9b85120b3df31a57e4457bb48fb25",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/synchapi.h": "d9831d2d7c63ff126985118be04d864bc7d48726098cc001ac4e825255e652ba",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/threadpoolapiset.h": "9a3f3aa53cb6551894cc844582cafe661b12d9e1d926824751b1c1908825f4a0",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/memoryapi.h": "a4429e4a8b3c47ae49543000493c4fe9a8d52a829a564c816935157a23703dc7",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/realtimeapiset.h": "05caaf4f29236f207647463f044a411193f465eba061e77a28a0ad248bcd6b4d",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/fibersapi.h": "b4f908494a90a539ee1cb4cf66c47430ffc788eda140892f587fa9dfc8ccb0b7",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/namespaceapi.h": "39a58febccb32db24f063408603f3cfcc2ad2378346565b00013fe90b7ac772d",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/sysinfoapi.h": "04c4bef6b173cc2529a3399b50571b23684baf81206b6227ad9f47d53d6d64c9",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/timezoneapi.h": "07b65bc491cdc86f553ac9f0b100156b3bdaba2278b726ceba782108aaf66e6b",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/wingdi.h": "c3a09f57928427bc3ed8a95dcc544fdc0700469bb9b683fafed92f6dc0bc31a7",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/winuser.h": "66092f73e419de4fd32f727cbe409297994f1ade1100de50322c70f2266b81ac",
+      "/Users/jkn/Source/aros-project/references/wine-wincompat/include/winuser.rh": "c082cf05a11af6d059235ec36d53679b3596085c9266fde990632269607e34e6"
+    },
+    "binary_sha256": "d7601d31c96d10e985610deb2d28c04e7f84a99aacc74174c5d96831ead57b54",
+    "imports": [
+      "ExitProcess",
+      "GetModuleHandleW",
+      "BeginPaint",
+      "CreateWindowExW",
+      "DefWindowProcW",
+      "DispatchMessageW",
+      "EndPaint",
+      "GetMessageW",
+      "MoveWindow",
+      "PostQuitMessage",
+      "RegisterClassW",
+      "SetFocus",
+      "ShowWindow",
+      "TranslateMessage",
+      "UpdateWindow"
+    ]
+  },
+  "wcon_dll_hashes_unchanged": true,
+  "build_receipt": "artifacts/w-gui-pe-dlls/result.json",
+  "crt_build_receipt": "artifacts/w-gui-crt-dlls/result.json"
+}

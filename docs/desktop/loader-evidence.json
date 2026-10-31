@@ -1,0 +1,26 @@
+{
+  "result": "EXPLORATORY_LOADER_PROGRESS_NOT_GUI_ACCEPTANCE",
+  "runtime_result": "FAIL",
+  "debugger_exit": 0,
+  "observation_seconds": 35,
+  "findings": [
+    "Wine loads GUI diagnostic dependencies and publishes additional image views.",
+    "Debugger interrupted at observation deadline during loader activity; no unsupported-service stop observed.",
+    "No window, editor input, clean process exit or complete GUI acceptance observed."
+  ],
+  "published_views": [
+    "[WCONPROCESS] image view published base=240000000 bytes=1900544",
+    "[WCONPROCESS] image view published base=2401d0000 bytes=3997696",
+    "[WCONPROCESS] image view published base=2406c0000 bytes=5242880",
+    "[WCONPROCESS] image view published base=240bc0000 bytes=2555904",
+    "[WCONPROCESS] image view published base=240e30000 bytes=1376256",
+    "[WCONPROCESS] image view published base=240f80000 bytes=917504",
+    "[WCONPROCESS] image view published base=241060000 bytes=3604480",
+    "[WCONPROCESS] image view published base=2413d0000 bytes=3145728"
+  ],
+  "receipts": {
+    "artifacts/w-gui-loader-debug/result.json": "2cb2140c901182774b30c3d2c019aec19784ed04bc3d01b3720fd4521e90b375",
+    "artifacts/w-gui-loader-debug/gui-loader-capture.json": "32189e7c9f83c7e6696a21b664a488cc9745274b3afe857f30d8c2b716e292e6",
+    "artifacts/w-gui-loader-debug/runtime/serial.log": "ec38a9fae43ed49d64b0db80e59ac73788e414dd26ec3c060dcb31213eb73377"
+  }
+}

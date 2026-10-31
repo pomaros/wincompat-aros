@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+"""Build the Windows ARM64 GUI diagnostic PE; never an execution verdict."""
+import argparse, hashlib, json, subprocess
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--wine', type=Path, required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
+    parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    args = parser.parse_args()
+    source, out = args.wine.resolve(), args.out.resolve()
+    if out.exists(): parser.error('use a fresh output directory')
+    lock = json.loads((ROOT/'sources.lock.json').read_text())
+    revision = next(x['commit'] for x in lock['sources'] if x['name']=='wine')
+    actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=source, text=True).strip()
+    if actual != revision: parser.error('Wine headers must match the pinned baseline')
+    if subprocess.check_output(['git','status','--porcelain'], cwd=source): parser.error('Wine source must be clean')
+    out.mkdir(parents=True)
+    clang, dlltool, readobj = [args.llvm_bin/name for name in ['clang','llvm-dlltool','llvm-readobj']]
+    code = ROOT/'tests/w-gui/window.c'
+    definitions = [ROOT/'tests/w-gui'/name for name in ['kernel32.def','user32.def']]
+    commands = [
+        [str(clang),'--target=aarch64-w64-windows-gnu','-ffreestanding','-fno-stack-protector','-O1',
+         '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'window.d'),
+         '-c',str(code),'-o',str(out/'window.obj')],
+        *[[str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/(exports.stem+'.lib'))] for exports in definitions],
+        [str(args.linker),'/machine:arm64','/subsystem:windows','/entry:mainCRTStartup','/nodefaultlib',
+         '/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'window.exe'),str(out/'window.obj'),str(out/'kernel32.lib'),str(out/'user32.lib')],
+        [str(readobj),'--file-headers','--coff-imports',str(out/'window.exe')]]
+    result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
+              'wine_headers_commit':actual,'commands':[]}
+    try:
+        for index, command in enumerate(commands):
+            run = subprocess.run(command, capture_output=True, text=True, timeout=60)
+            (out/f'step-{index}.log').write_text(run.stdout+run.stderr)
+            result['commands'].append({'command':command,'exit':run.returncode})
+            if run.returncode: raise RuntimeError(f'command {index} failed')
+        report = (out/f'step-{len(commands)-1}.log').read_text()
+        if 'IMAGE_FILE_MACHINE_ARM64' not in report or 'IMAGE_SUBSYSTEM_WINDOWS_GUI' not in report:
+            raise RuntimeError('wrong binary architecture or subsystem')
+        required = [name for exports in definitions for name in exports.read_text().split('EXPORTS\n')[1].split()]
+        for name in required:
+            if 'Symbol: '+name+' (' not in report: raise RuntimeError('missing import '+name)
+        inputs = [code,*definitions,Path(__file__),clang,dlltool,readobj,args.linker]
+        dependencies = (out/'window.d').read_text().replace('\\\n','').split(': ',1)[1].split()
+        inputs += [Path(x) for x in dependencies]
+        result['inputs'] = {str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
+        result['binary_sha256'] = hashlib.sha256((out/'window.exe').read_bytes()).hexdigest()
+        result['imports'] = required
+        result['result'] = 'PE_BUILD_PASS_NOT_EXECUTED'
+    except Exception as error:
+        result['error'] = str(error)
+    (out/'result.json').write_text(json.dumps(result,indent=2)+'\n')
+    print(result['result'],result.get('error',''))
+    return int(result['result']!='PE_BUILD_PASS_NOT_EXECUTED')
+if __name__ == '__main__': raise SystemExit(main())

@@ -97,3 +97,16 @@ translated x64 runtime has passed. The existing FEX inspection clone is availabl
 at ../references/fex-wincompat; inspect its pinned sources before selecting it.
 No question is pending. John owns Ferail/Zed GPU and physical M1 work; this
 project owns QEMU. No game compatibility is claimed.
+
+### GUI batch continuation
+
+Eight genuine GUI/CRT PE DLLs and tests/w-gui/window.c compile. Reproduce the
+Windows probe with tools/build-wgui-probe.py --wine ../references/wine-wincompat
+--out <fresh-directory>. Build evidence and source findings are in docs/desktop/.
+The first QEMU run artifacts/w-gui-loader-debug has terminal exploratory FAIL,
+debugger_exit 0: 35 seconds showed loading/mapping, not a window or diagnosed
+unsupported service. Use artifacts/w-gui-pe-dlls/diagnostic-command.json with
+a fresh --out and an adapted bounded debugger observation (existing script
+artifacts/inspect-gui-loader.py). Inspect initialization before choosing fixes.
+All builds and guest runs are terminal. Disposable disks removed under lock;
+W-CON binaries and reference image preserved. No open question for John.

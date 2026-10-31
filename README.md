@@ -36,6 +36,8 @@ same rule. This keeps each change in one authoritative home.
 
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
+- [GUI/translator source boundaries](docs/desktop/BOUNDARIES.md) and [GUI PE build evidence](docs/desktop/build-evidence.json).
+- [GUI diagnostic PE builder](tools/build-wgui-probe.py): genuine Windows window/edit/message-loop fixture; compilation is not runtime acceptance.
 - [Active desktop and x64 goal](docs/desktop/GOAL.md): W-GUI, W-APP and W-XLT acceptance.
 - [W-AUD capability audit](docs/w1/README.md) and [W-ISO experiment](docs/w1/ISOLATION-EXPERIMENT.md).
 - [W-ISO entry and dispatch audit](docs/isolation/ENTRY-AUDIT.md).
