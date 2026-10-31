@@ -259,3 +259,9 @@ TokenUser query. The [user identity exploration](token-evidence.json) verifies t
 the expected SID path, opens the provisioned user key successfully (handle12),
 and reaches NtOpenDirectoryObject. Absent-key creation, later loader services
 and console acceptance are separate work.
+
+The [NT namespace exploration](namespace-evidence.json) provisions a real empty
+KnownDlls object directory, distinct from DOS directory handles. GDB verifies
+its name, successful return and handle16 in Wine, followed by the actual
+ProcessImageInformation query. Named sections and file-based DLL loading remain
+separate work; the empty namespace does not imply that DLLs are loaded.

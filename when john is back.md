@@ -12,7 +12,34 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: actual user token and HKCU opening
+## Latest: KnownDlls opened, next main-image information
+
+Wine work/w-con is clean at4aa1164; patch0010 implements a real process-owned
+NT directory namespace, distinct from DOS/registry handles. Provisioned root and
+empty KnownDlls have explicit rights. Protocol6 marshals NtOpenDirectoryObject
+and NtOpenSection; absent section names fail lookup, no mapping is fabricated.
+Integration6b0ab85 provisions that namespace and performs typed teardown.
+
+HOST sanitizer, Windows DDK layout/constant and AROS object checks pass.
+Ten-patch replay reproduces the editing tree; replay worktree removed.
+Session67373 terminal: debugger_exit0 with intentional exploratory FAIL.
+artifacts/w-con-namespace-loader-debug/namespace-capture.json records name
+\KnownDlls, returnstatus0/handle16, then NtQueryInformationProcess at0x200064a00.
+The debugger disk was removed under exclusive lock with no lsof consumer.
+
+Next observed call: syscall0x19, x0=-1 (current process), x1=37
+(ProcessImageInformation), x2=0x100042b70, x3=64, x4=NULL. Return actual
+SECTION_IMAGE_INFORMATION from the loaded console PE, not constant placeholder
+metadata. See Wine loader.c:build_main_module, unix/process.c case
+ProcessImageInformation and unix/virtual.c:virtual_fill_image_information.
+KnownDlls section miss is HOST-tested; the real loader has not reached that
+NtOpenSection path yet. Full DLL loading/console acceptance remain incomplete.
+Session74046 terminal: PASS_COHERENT_AROS heap/query regression,rc0,zero
+retained pages; disposable disk removed. No batch process remains live.
+HOST temporary executable removed. Evidence: docs/console/namespace-evidence.json.
+No questions for John; no M1/GPU or product pins changed.
+
+## Earlier: actual user token and HKCU opening
 
 Wine work/w-con is clean at4e4476c (patch0009); integration a192d3f.
 Native getuid binds the process identity; pinned Wine local_user_sid mapping is

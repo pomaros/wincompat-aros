@@ -1,0 +1,118 @@
+{
+  "status": "ACTUAL_WINE_KNOWNDLLS_OPENED_NOT_WCON_COMPLETE",
+  "integration_commit": "6b0ab850026915ec65728263d4b075f630c57ca2",
+  "wine_source": "4aa1164860a260c2178689320349ff1618fa1edb",
+  "replay": {
+    "source": "4aa1164860a260c2178689320349ff1618fa1edb",
+    "replay": "275545d5797220510ab42e12ed91869ee08fb651",
+    "tree": "82641909a717092879f9b7214c58baf64d5b48ad",
+    "patches": 10,
+    "patch_sha256": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a",
+      "0007-ntdll-shared-handles-and-fragmented-registry.patch": "9a9adc2d50d00be4c3c80e7b8a8d9252be65fa9c8c6fb67341c7fb4df79c3df7",
+      "0008-ntdll-aros-system-version-metadata.patch": "8b705aa970602ddb62089f363a65342498ec6a70716228af0facf34496c1c180",
+      "0009-ntdll-aros-user-token-and-registry.patch": "6d4de9646449bf29581af589fd311e6439e38777a5dfab9a1532112f8ddac1fc",
+      "0010-ntdll-aros-object-namespace.patch": "6aa18dec9974f9b00990d4bae1894c9bb39046825c9cdba156ad9b1476c47aa5"
+    }
+  },
+  "runs": {
+    "w-con-namespace-backend": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt_sha256": "7ef4ce7c1c875e8e9814a41aa271b43c482fcc105e0b5e102592e05a67e8c1f8",
+      "error": null,
+      "inputs": {
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/namespace.c": "29017480f2ff75c359562a17da555f33920898cde403eb9e622826ca7bc89466",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/namespace.h": "ab7049eff76b338ee6ed4d7152ce8b00eaa08e46b0424ddef9ebc4ef3ad2e688",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/namespace.c": "2e087cbf3208fe904b509bb003fdf47d25fe3ba840aafc71fc8a4885d81628fa",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/namespace-layout.c": "5edda988df3318c320a85ce0c00daf24d947ea802be6d03c38575a3f1bda1d5c",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/object.c": "438ae293671c5993faa9b16fd0cf87348075133fefd2e445fc755bacdb448cf9",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/object.h": "4f30c003fab9d24698bcb6a561762a51a97b0a07aeddc5d2c4114117187bdfbe",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/name.h": "0572ed6ddc007035b4c41299292d07111d25ba447aeb234537c6bd13d4b5a6eb"
+      }
+    },
+    "w-con-namespace-loader-debug": {
+      "result": "FAIL",
+      "receipt_sha256": "f08cb4616dc98cf877b5872d5d8f91c79386c7d53f59b646d1fb29624917e2a8",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "debugger_exit": 0,
+      "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "sdk_core_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "wine_metadata": {
+        "version": "11.0",
+        "build": "wine-11.0-aros-4aa1164860a2",
+        "backend_commit": "4aa1164860a260c2178689320349ff1618fa1edb"
+      },
+      "current_inputs_match": true,
+      "input_manifest": {
+        "entries": 19055,
+        "sha256": "38dcf79f7c14e949e59158c8150930693f2cc1d52a9f98f5eab344a4bc573bae",
+        "storage": "full manifest retained in hashed local result.json"
+      },
+      "binary_sha256": {
+        "WineBootstrap": "a99641fccd495074e12a1af5766f79ae37c0354574ffb0e11ca3553da92561b1",
+        "WineRun": "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      },
+      "disk_removed": true
+    },
+    "w-con-namespace-query-regression": {
+      "result": "PASS_COHERENT_AROS",
+      "receipt_sha256": "13dcf8648d96dc450dd8ac40283f8616600465f320584e81ea5d029506323932",
+      "error": null,
+      "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "sdk_core_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+      "current_inputs_match": true,
+      "input_manifest": {
+        "entries": 19028,
+        "sha256": "fcec0f8a399352764337ef57755135ee4fc16d2fea9a05a49019e5bf223eb248",
+        "storage": "full manifest retained in hashed local result.json"
+      },
+      "binary_sha256": {
+        "WineBootstrap": "a5ed5aff0f4f3b461b54f93f1616c976805c7a8ab027fce6076c61d87bdd26c9",
+        "WineRun": "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      },
+      "disk_removed": true
+    }
+  },
+  "debugger_capture": {
+    "stop": "T05thread:p01.01;",
+    "registers": {
+      "pc": 8590348768,
+      "sp": 4295240416,
+      "x0": 8590665320,
+      "x1": 983055,
+      "x2": 4295240560,
+      "x30": 8590211560,
+      "x18": 8606711808,
+      "TTBR0_EL1": 2003636224
+    },
+    "key_name": "\\KnownDlls",
+    "return_stop": "T05thread:p01.01;",
+    "status": 0,
+    "handle": 16,
+    "next_stop": "T05thread:p01.01;",
+    "next_registers": {
+      "pc": 8590346752,
+      "sp": 4295240416,
+      "x0": 18446744073709551615,
+      "x1": 37,
+      "x2": 4295240560,
+      "x3": 64,
+      "x4": 0,
+      "x18": 8606711808
+    }
+  },
+  "debugger_capture_sha256": "88624ccbb2d91a13415349becf2e2627962e902b07871cc1daf0980dae8c62cb",
+  "limits": [
+    "NtOpenSection missing-name behavior is HOST-tested, not reached by real loader yet",
+    "No named section mapping or DLL file loading",
+    "No console entry/stdout or Windows file data",
+    "No Windows thread creation/synchronization/join or full process shutdown qualification",
+    "No complete Windows ACL or cross-process namespace"
+  ]
+}

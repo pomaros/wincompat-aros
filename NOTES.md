@@ -3,6 +3,23 @@
 
 # Journal
 
+## 2026-10-31 — Wine opens KnownDlls and reaches process image information
+
+Patch0010 supplies a provisioned NT directory namespace, typed shared handles
+and counted-name transport for directory/section lookup. KnownDlls is empty;
+missing sections fail actual lookup, no successful mapping is fabricated.
+HOST sanitizer tests, Windows DDK layout/constants and AROS object checks pass.
+Initial layout check needed the DDK headers and WIN32_NO_STATUS include ordering;
+fixed before the retained candidate tests. Ten-patch replay matches source4aa1164.
+Integration6b0ab85 provisions the namespace and cleans typed handles before nodes.
+GDB observes KnownDlls returnstatus0/handle16, then ProcessImageInformation
+(class37,64 bytes) in actual Wine. Exploration is FAIL by design, debugger_exit0.
+Coherent dispatcher heap/query regression passes,rc0,zero retained pages.
+Sessions67373/74046 terminal, both disposable disks removed, replay worktree and
+HOST temporary executable removed. Core/SDK/reference and product pins unchanged.
+Next: actual main-image metadata, then DLL file/section loading. W-CON active.
+Evidence: wincompat-aros/docs/console/namespace-evidence.json.
+
 ## 2026-10-31 — Wine opens its current-user registry key
 
 Patch0009 provides TokenUser and open-existing NtCreateKey with per-key grants.
