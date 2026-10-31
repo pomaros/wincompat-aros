@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — Event state foundation and loader wait dependency
+
+Wine patch0021 passes HOST sanitizer/layout and AROS object checks for retained
+event state, access and lifetime. It has no event syscall or wait integration.
+Pinned Wine critical-section contention can use thread-ID alert waits; the
+thread plan records that dependency separately from user APCs. Distribution
+build session65707 remains active; its detailed log is vm-distribution.log.
+[Event evidence](docs/console/event-object-evidence.json).
+
 ## 2026-10-31 — SMP core and WineProcess link pass
 
 The corrected a58239cae6d SMP core build completes with exit0, including the

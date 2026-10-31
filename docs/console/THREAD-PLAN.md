@@ -6,7 +6,9 @@
 This is planned work, not a runtime capability claim. The acceptance workload
 remains [the complete console program](../../tests/w-con/console.c), including
 file roundtrip, two synchronized/joined Windows threads, stdout and clean exit.
-Implement after inspecting the file-roundtrip boundary in the coherent guest.
+The retained event object layer is implemented and HOST-tested separately;
+[its evidence](event-object-evidence.json) does not establish event transport
+or waits. Connect the runtime after inspecting the file-roundtrip boundary.
 
 ## Pinned Wine consumer requirements
 
@@ -74,6 +76,21 @@ for absolute wall-clock deadlines without a corresponding clock provider.
 Serialize signal-versus-timeout completion so one waiter receives one terminal
 status and releases its references once. Alertable APC delivery remains outside
 the initial profile and must refuse rather than consume a nonexistent queue.
+
+## Wine loader contention
+
+Pinned ntdll/sync.c uses RtlWaitOnAddress/RtlWakeAddressSingle for critical
+sections whose LockSemaphore has no real semaphore handle. Those functions
+call NtWaitForAlertByThreadId and NtAlertThreadByThreadId. Child loader/heap
+contention can therefore reach thread-ID alert waits even though the application
+imports only event/thread APIs. Implement the observed path when exercised;
+do not avoid it by relying on spin counts or serial timing.
+
+Thread-ID alerts latch a per-thread flag and are distinct from user APC
+callbacks. Preserve wake-before-wait and timeout races, map actual Windows IDs
+to live domain channels, and consume one pending alert per satisfied alert wait.
+The no-user-APC profile must not conflate this flag with APC delivery. Semaphore
+and keyed-event paths are separate capabilities to inspect if reached.
 
 ## Completion evidence
 

@@ -59,6 +59,19 @@ compile/link against the new SMP SDK passes (integration-build.json); execution
 remains unverified. The active goal still requires actual
 Windows read/write, stdout, two Windows threads and complete teardown.
 
+## Event object foundation (not connected to runtime)
+
+Wine source c04938a621504894225c89864f6c180a9a09ba71, patch0021,21-patch replay
+tree6c37cee53f788f79a285fdfe39bb3b89913126be. The new event.[ch] object layer
+passes sanitized HOST and AROS object/layout checks. It provides unnamed state,
+rights, retained wait references and manual/auto consumption; no syscall
+transport, scheduling or wait coordinator. Runtime file code is unchanged.
+The replay worktree is removed. See docs/console/event-object-evidence.json.
+
+The distribution's detailed live log is
+../Build/wincompat-con-file-info-smp-candidate/vm-distribution.log; the outer
+build log can stay quiet while this file advances. Poll session65707 first.
+
 ## Thread consumer finding
 
 See docs/console/THREAD-PLAN.md. Pinned kernelbase always creates threads with
@@ -66,7 +79,9 @@ THREAD_CREATE_FLAGS_CREATE_SUSPENDED, returns CLIENT_ID/TEB attributes, then
 calls NtResumeThread even for Win32 flags0. GetExitCodeThread queries actual
 ThreadBasicInformation.ExitStatus. Preserve the real child LdrInitializeThunk
 TLS/FLS/DLL-attach path; do not run the worker directly. This is inspected
-consumer evidence and a plan, not event/thread implementation.
+consumer evidence and a plan, not event/thread runtime implementation.
+Also inspect ntdll critical-section address waits: they use
+NtWaitForAlertByThreadId/NtAlertThreadByThreadId, distinct from user APCs.
 
 ## File I/O candidate prepared during the SDK build
 
