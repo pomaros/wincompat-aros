@@ -39,6 +39,7 @@ def main():
     p.add_argument('--wait-proof', action='store_true', help='require API v26 native/peer wait wake, parked cancellation and context preservation')
     p.add_argument('--suspend-proof', action='store_true', help='require API v27 CPU-bound counted suspension and independent wait ordering')
     p.add_argument('--timeout-proof', action='store_true', help='require API v28 timed waits, suspended expiration and cancellation')
+    p.add_argument('--combined-proof', action='store_true', help='require combined domains, shared/private mappings, repaired faults, waits and close under worker leases')
     p.add_argument('--shared-code-proof', action='store_true', help='require API v24 shared execution, rewriting, alias conflicts and SMP migration')
     p.add_argument('--continuation-proof', action='store_true', help='require API v23 dynamic fault/callback continuations and stale-code refusals')
     p.add_argument('--dynamic-code-proof', action='store_true', help='require API v22 private code publication, rewrite and SMP execution')
@@ -66,6 +67,8 @@ def main():
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
+    if a.combined_proof and not a.timeout_proof:
+        p.error('--combined-proof requires --timeout-proof')
     if a.timeout_proof and not a.suspend_proof:
         p.error('--timeout-proof requires --suspend-proof')
     if a.suspend_proof and not a.wait_proof:
@@ -250,6 +253,7 @@ def main():
         result['wait_proof']=a.wait_proof
         result['suspend_proof']=a.suspend_proof
         result['timeout_proof']=a.timeout_proof
+        result['combined_proof']=a.combined_proof
         result['shared_code_proof']=a.shared_code_proof
         result['continuation_proof']=a.continuation_proof
         result['dynamic_code_proof']=a.dynamic_code_proof
@@ -274,6 +278,7 @@ def main():
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
             *(['--expect',r'\[ISOVM\] reserved-fault cases=4 read=1 write=1 premature=4 extra_commit=1 re_reserved=1 stale_refused=2 retained_pages=0 PASS'] if a.reserved_fault_proof else []),
+            *(['--expect',r'\[ISOVM\] combined domains=2 threads=4 private_values=4 shared_slots=4 repaired=8 premature=8 waits=4 recommit_zero=4 held_workers=4 snapshots=2 no_late_write=4 retained_pages=0 PASS'] if a.combined_proof else []),
             *(['--expect',r'\[ISOVM\] timed-wait cases=4 zero=4 overflow=4 expired=2 woken=1 suspended_expiry=1 late_wake=1 closed=1 retained_pages=0 PASS',
                '--expect',r'\[ISOVM\] timed-retirement cases=1 retired=1 stale_refused=2 result_untouched=1 retained_pages=0 PASS',
                '--expect',r'\[ISOVM\] wait-context gp=30 simd=32 fp=1 nzcv=1 tls=1 stack=1 returned=9 PASS'] if a.timeout_proof else []),

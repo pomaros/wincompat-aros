@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-10-31 — Combined memory/thread scenario compiles
+
+Test-only d953394e518 combines two domains/four threads, distinct private
+values at identical VAs, a shared barrier, eight alternate-stack repairs,
+two-CPU migration, parked waits, decommit/recommit-zero and close under four
+held worker leases. It requires two final snapshots with four unchanged output
+sentinels and zero remaining ownership. [Compile evidence](docs/memory/combined-evidence.json).
+Source review corrected an assertion before freezing: lifetime.pending counts
+abandoned contexts, not requests. The test checks each held lease through its
+actual request state.
+
+Frozen w-mem-combined-probe differs from API28 SDK source only in the two probe
+files. Driver --combined-proof requires the dedicated marker after --timeout-proof.
+It also includes the expanded SIMD tests. No guest run at this revision yet.
+Build65321 remains live and qualification61116 still waits; that queued run
+uses7c9bc1b8ead, so combined qualification must be a subsequent fresh run on
+the same matching production SDK.
+
 ## 2026-10-31 — New-layout physical audit passes; firmware timeout retained
 
 Independent inspection72587 passed the relocated CODE window and expanded

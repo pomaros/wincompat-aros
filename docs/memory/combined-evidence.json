@@ -1,0 +1,28 @@
+{
+  "result": "COMPILE_PASS_NOT_EXECUTED",
+  "probe_revision": "d953394e5187ef7dd62aa55fd61280b1046bec48",
+  "sdk_source": "ab1924adc2e",
+  "changed_paths": [
+    "developer/debug/test/kernel/restricted_vm/RestrictedTasks.c",
+    "developer/debug/test/kernel/restricted_vm/payload.S"
+  ],
+  "receipt": "artifacts/w-mem-combined-final-compile/result.json",
+  "receipt_sha256": "a0ade798c4ddac04ce5d54cfa365263448ff5da1d66c5c84f2df02f15804b33f",
+  "scenario": [
+    "two domains, two native pthread participants each",
+    "distinct private values at identical VAs across domains",
+    "four release/acquire slots on one explicitly shared backing object",
+    "four guard-read and four read-only-write faults on private alternate stacks",
+    "premature fault resume refused before controller permission repair",
+    "CPU0 to CPU1 to CPU0 migration across held request phases",
+    "four parked generation waits; private decommit/recommit while parked; zero content checked after wake",
+    "close domains and shared object with four running native worker leases",
+    "cancelled completion cannot alter four sentinel buffers; one final snapshot per domain",
+    "joined participants and zero backing/domain/shared/wait/deadline/suspension counters"
+  ],
+  "limits": [
+    "compiled only; matching coherent guest run required",
+    "does not itself complete exhaustive full-context or idle-only wait audit",
+    "queued timeout run uses older probe7c9bc1b8ead and does not execute combined phase"
+  ]
+}

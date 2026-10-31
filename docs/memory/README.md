@@ -804,3 +804,9 @@ permissions, ordinary/alternate stack and TLS guards, and inaccessible native
 entry pages. It deliberately stops the guest and is separate from runtime
 qualification. An intervening UEFI timeout remains unexplained; its debugger
 reproduction reached AROS and captured both CPUs.
+
+The [combined guest scenario](combined-evidence.json) joins private/shared
+memory, alternate-stack fault repair, native service exchanges, generation waits,
+SMP migration and close under worker leases in the same two-domain/four-thread
+execution. `--combined-proof` requires its dedicated marker. Its compile result
+does not satisfy integrated acceptance until the matching guest run passes.

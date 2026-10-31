@@ -29,7 +29,7 @@ flag plus `--timeout-proof --probe-source ../Build/w-mem-full-context-probe`.
 Do not separately launch those paths while the chain is live.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **29d390ae04e**. Production changes after qualified
+`work/w-mem-commit`, clean **d953394e518**. Production changes after qualified
 API27 are de0df32198a timed waits. Remaining commits only strengthen the probe.
 Frozen `../Build/w-mem-full-context-probe` is 7c9bc1b8ead, differs from API28
 SDK source only in RestrictedTasks.c and payload.S. It adds native retirement
@@ -51,6 +51,19 @@ Other full-context transitions remain an audit requirement. Commit29d390ae04e
 extends RegisterSeed/RegisterCheck to all 32 SIMD registers in task/callback/
 fault paths and compiles, but is NOT in frozen probe7c9bc1b8ead or queued run.
 [SIMD compile evidence](docs/memory/full-simd-evidence.json).
+
+**Combined scenario prepared:** frozen `../Build/w-mem-combined-probe` at
+d953394e518 changes only RestrictedTasks.c/payload.S versus API28 SDK source.
+C and assembly compile: [evidence](docs/memory/combined-evidence.json).
+It includes full SIMD checks plus two domains/four threads, same-VA private
+values, shared release/acquire slots, eight alternate-stack repairs, migration,
+four parked waits with decommit/recommit-zero and close under four held worker
+leases. The final two snapshots must show four unchanged cancelled outputs.
+After the queued timeout run passes, run a fresh coherent diagnostic against
+its same image/SDK with `--probe-source ../Build/w-mem-combined-probe` and all
+API28 flags plus `--combined-proof`. Do not relabel the queued7c probe result
+as combined coverage. `lifetime.pending` counts abandoned contexts, not held
+worker requests; request ownership is checked through `state(work)`.
 
 **Next implementation:** qualify API28, complete the combined multi-domain
 W-MEM scenario, all-context transition audit and remaining idle/race coverage.
