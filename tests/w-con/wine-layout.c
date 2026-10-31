@@ -33,3 +33,14 @@ _Static_assert(offsetof(CONTEXT,Sp)==0x100,"context stack");
 _Static_assert(offsetof(CONTEXT,Pc)==0x108,"context PC");
 _Static_assert(offsetof(PEB,ImageBaseAddress)==0x10,"main image");
 _Static_assert(offsetof(PEB,ProcessParameters)==0x20,"parameters");
+
+_Static_assert(offsetof(TEB,ActivationContextStack)==0x290,"embedded activation stack");
+_Static_assert(offsetof(TEB,ActivationContextStackPointer)==0x2c8,"activation stack pointer");
+_Static_assert(offsetof(ACTIVATION_CONTEXT_STACK,ActiveFrame)==0,"active frame");
+_Static_assert(offsetof(ACTIVATION_CONTEXT_STACK,FrameListCache)==8,"frame cache");
+_Static_assert(sizeof(ACTIVATION_CONTEXT_STACK)==40,"activation stack size");
+_Static_assert(offsetof(TEB,StaticUnicodeString)==0x1258,"static unicode descriptor");
+_Static_assert(offsetof(TEB,StaticUnicodeString.Buffer)==0x1260,"static unicode pointer");
+_Static_assert(offsetof(TEB,StaticUnicodeString.MaximumLength)==0x125a,"static unicode capacity");
+_Static_assert(offsetof(TEB,StaticUnicodeBuffer)==0x1268,"static unicode buffer");
+_Static_assert(sizeof(((TEB *)0)->StaticUnicodeBuffer)==522,"static unicode bytes");

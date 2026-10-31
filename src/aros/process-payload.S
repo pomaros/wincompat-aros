@@ -40,6 +40,17 @@ Chunk:
  add x9,x18,#4,lsl #12
  str x9,[x18,#0x378]
  str x18,[x18,#0x30]
+ /* Empty per-thread activation stack and embedded Unicode scratch storage.
+  * All addresses belong to this zero-filled TEB; layouts are compile-checked. */
+ add x9,x18,#0x290
+ str x9,[x18,#0x2c8]
+ add x10,x9,#8
+ stp x10,x10,[x9,#8]
+ add x9,x18,#0x1000
+ add x9,x9,#0x268
+ str x9,[x18,#0x1260]
+ mov w9,#522
+ strh w9,[x18,#0x125a]
  ldr x9,[x28,#24]
  str x9,[x18,#8]
  mov sp,x9
