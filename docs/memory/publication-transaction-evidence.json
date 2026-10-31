@@ -1,0 +1,10 @@
+{
+  "source_commit": "44f670d44500a652e27c14259074b69a307fc2df",
+  "result": "HOST_PASS_COMPONENT_ONLY",
+  "semantic_controls": 25,
+  "adapter_receipt": "artifacts/w-mem-publication-adapter-clean/result.json",
+  "compile_receipt": "artifacts/w-mem-publication-compile-clean/result.json",
+  "transaction": "Private resident page only; no mapping pins. Revoke guest access, advance generation once, apply native-alias policy, then grant guest permission. Failure retains no-access/pending state and backing; same-page retry or whole-region detach remains available.",
+  "checks": "Real generic mapping/protection engines on synthetic PTEs; native callback models all-alias acknowledgement. Refuses W+X, shared pages, pins, generation exhaustion and direct scalar restoration of executable/pending pages. Tests revoke/native/grant failure, generation retention on retry, RX/RW PTEs and detach ownership.",
+  "limits": "No native controller/SVC wiring, no remote rendezvous/cache qualification, no dynamic guest execution, and no shared executable views. Native API continues to reject EXEC. Dynamic callback/fault-handler PCs and continuation code identity still require integration. Frozen f4bb build excludes this component."
+}

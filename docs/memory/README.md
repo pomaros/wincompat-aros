@@ -529,3 +529,23 @@ actual byte length, while accounting and release use the rounded allocation.
 [Image evidence](code-size-evidence.json) separates HOST checks, target
 compilation and the unexecuted three-page guest phase. Images are immutable;
 this does not implement dynamic executable regions or JIT publication.
+
+## Private executable publication transaction component
+
+`AROSRestrictedRegionPublish` orders a private resident page transition under
+a caller-owned quiescence interval: revoke guest access, advance its generation
+once, acknowledge native-alias protection, then grant the guest permissions.
+RX requires native RO/NX aliases; non-executable targets restore native RW/NX.
+Pinned, shared or malformed operations are refused before mutation.
+
+A failure after revocation retains no-access metadata, pending state and all
+backing. The same page can retry without advancing generation again, or the
+region can detach and return backing to its native owner. Ordinary protection,
+commit and decommit cannot bypass a pending transaction, and ordinary protection
+cannot turn an executable page writable outside this protocol.
+
+[Transaction evidence](publication-transaction-evidence.json) covers synthetic
+PTEs and a modeled native callback. The native controller path, full rendezvous,
+cache synchronization of dynamic pages, shared executable views and dynamic
+continuation identities are separate integration work. The public native API
+continues to reject EXEC until that integration is implemented.

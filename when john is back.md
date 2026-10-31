@@ -47,7 +47,7 @@ intermittent coexistence issue or establish full W-MEM reliability. Inspect both
 CPUs and the owner task before any lock fix; task_support.c and task_execfuncs.c
 contain the observed path; frozen v16 has FreeMem inside its critical section.
 
-**Active next build:** **30389**, core stage, frozen detached **f4bb4241fb6** (API v20),
+**Active next build:** **30389**, distribution stage (core passed), frozen detached **f4bb4241fb6** (API v20),
 source `../Build/w-mem-stacks-source`, SDK `../Build/wincompat-mem-stacks-candidate`.
 Configuration **82840** passed. Script, lock and receipts are in
 `artifacts/w-mem-stacks-build`. Includes task-list fix/churn and explicit stack
@@ -55,7 +55,7 @@ sizes. Do not change the frozen source or restart its live build. Future runtime
 uses its own probe with all v19 flags plus `--task-list-proof --large-stack-proof`.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **09ae4b3bd36**, API v21 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **44f670d4450**, API v21 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
@@ -103,6 +103,20 @@ three target objects compile. [Evidence](docs/memory/alias-propagation-evidence.
 No native run; frozen f4bb build 30389 excludes this change. Arbitrary native
 mappings and user executable aliases are outside this helper. See [alias audit](docs/memory/alias-publication-evidence.json)
 for lock order, lifetime and cache obligations; do not simply enable EXEC bits.
+Candidate 44f670d4450 adds the private publication transaction component.
+Clean HOST adapter checks PASS (25 controls), target kernel/service compile.
+[Evidence](docs/memory/publication-transaction-evidence.json). It revokes guest
+access, advances page generation once, calls a supplied native-alias callback,
+then grants permission; failures retain pending/no-access state for same-page
+retry or detach. Native EXEC remains disabled: this helper is not wired to SVCs.
+Next integration: provide a native arena protection entry usable with the
+coordinator already held (avoid recursive acquisition in the alias bridge);
+acquire PageMapLock then complete remote rendezvous before SVC/coordinator;
+resolve cache synchronization to dynamic backing, and route code-to-write
+transitions through the publication transaction. Ordinary data repair must
+retain its existing generation behavior. Shared executable views and dynamic
+callback/fault-PC identity binding remain required; do not claim full publication
+from private immutable-image tests.
 Next implement dynamic executable publication,
 suspend/resume and wait/wake/cancel. Keep full W-MEM scope.
 

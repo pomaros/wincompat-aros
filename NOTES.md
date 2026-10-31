@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-10-31 — Retryable private publication transaction component
+
+Core 44f670d4450 adds an adapter transaction that revokes guest access before
+native-alias protection and final publication. It advances generation once,
+rejects pins/shared/W+X cases, retains no-access state on failure, and permits
+same-page retry or region detach. Ordinary mutation cannot bypass pending
+publication or restore writable permissions on an executable page.
+
+Clean sanitized HOST adapter checks pass 25 controls; kernel/service objects
+compile. [Evidence](docs/memory/publication-transaction-evidence.json). The native
+callback is modeled: no SVC integration or dynamic execution is claimed. Build
+30389 passed core and continues in distribution on unchanged frozen f4bb/v20.
+
 ## 2026-10-31 — Multi-page immutable image candidate
 
 Core 09ae4b3bd36, API v21, moves code to the separate 16 GiB image window and
