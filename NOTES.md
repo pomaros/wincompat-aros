@@ -16,7 +16,7 @@ new marker with `--timeout-proof`, after the existing suspension gate.
 The prior goal turn was a verified wait: build21746 reported core success and
 entered distribution. It remains live in distribution; no restart or reference
 change occurred. API28 source was frozen separately at ab1924adc2e, and SDK
-configuration99390 was started. Full acceptance, idle-only/race coverage and
+configuration99390 passed. The API28 build has not started. Full acceptance, idle-only/race coverage and
 outstanding-deadline context-retirement coverage remain open.
 
 ## 2026-10-31 — Timed waits component passes ownership and delivery checks

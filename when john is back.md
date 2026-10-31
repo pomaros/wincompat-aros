@@ -74,9 +74,9 @@ late wake preserving the expiration, close with a deadline and zero accounting.
 [Compile evidence](docs/memory/timeout-guest-evidence.json). Driver accepts
 `--timeout-proof` after `--suspend-proof`; no guest execution yet.
 Frozen `../Build/w-mem-timeout-source` is ab1924adc2e; configuration **99390**
-is live for `../Build/wincompat-mem-timeout-candidate`. Its lock/build script
-are in `artifacts/w-mem-timeout-build`. Poll the configuration before launching
-that script; do not overlap heavy builds unnecessarily. Dedicated idle-only,
+passed for `../Build/wincompat-mem-timeout-candidate`. Its lock/build script
+are in `artifacts/w-mem-timeout-build`. Configuration is terminal PASS; the API28 build has not started. Launch
+that script after the API27 heavy build completes. Dedicated idle-only,
 context retirement with outstanding deadline and broader race coverage remain
 open; the new four cases do not claim those requirements.
 The live build21746 excludes all timeout changes.
