@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Shared executable publication component passes
+
+Core d00de4d3d4f/API v24 extends publication to shared views with explicit
+writer/executor exclusion and object-wide pending transaction ownership. Native
+aliases remain RO while any peer executes. HOST checks pass 31 adapter controls
+and 38 lifecycle/cache-alias controls; five target objects compile.
+[Evidence](docs/memory/shared-publication-evidence.json). The pending-owner
+negative control was strengthened to detect state mutation before a modeled
+native failure could mask it.
+
+Shared executable guest phases remain to implement. Frozen v22 build 95918 is
+still live in distribution, with gmake/mmake verified. Canonical main remains
+qualified f4bb; no product pins or public candidate branches were changed.
+
+
 ## 2026-10-31 — Continuation replacement cases compile
 
 Core 1730b925201 expands the guest continuation suite to ten cases. Separate

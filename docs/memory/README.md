@@ -560,7 +560,7 @@ HOST wrapper/alias checks and lifecycle controls to the candidate. Target kernel
 service, protection adapter, guest and assembly compilation pass. The compiled
 guest phase publishes and rewrites private code in two domains with forced CPU
 migration, then checks write/scalar refusals and cleanup. This is not guest
-qualification until its matching coherent runtime passes. Shared executable views require additional implementation. Dynamic continuation
+qualification until its matching coherent runtime passes. Shared executable views have a separate candidate below. Dynamic continuation
 identity integration is described below.
 
 ## Coherent explicit-stack qualification
@@ -608,3 +608,23 @@ Four variants replace pages or release/recreate reservations at the same
 addresses. Each client must execute on both CPUs and all backing must drain. Runtime
 qualification requires its matching v23 SDK; the frozen v22 publication SDK
 excludes this integration.
+
+## Shared executable publication candidate
+
+API v24 applies private-page publication to shared views only after checking all
+views of the same backing page. RX refuses writable peers. A writer, including
+a newly committed view, refuses executable peers. The controller explicitly
+revokes conflicting permissions; publication does not silently alter another
+view. Native aliases stay RO/NX until the last executable view is revoked.
+
+An interrupted publication retains the object transaction owner and blocks
+commit, decommit and protection changes through other views. Retry preserves
+the page generation; complete detachment of the publishing view releases the
+transaction claim. Shared backing remains owned by its object until all views
+are detached. Cache cleaning verifies both view metadata and shared backing
+identity.
+
+[Shared publication evidence](shared-publication-evidence.json) covers three
+views, conflicting permissions, native alias policy, failure/retry and cleanup
+in HOST tests. The candidate compiles; native shared execution and SMP cache
+behavior require their own guest workload and coherent runtime proof.
