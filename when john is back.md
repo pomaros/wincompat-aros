@@ -16,18 +16,39 @@ Preserve source `../Build/w-mem-publication-source`, SDK
 `../Build/wincompat-mem-publication-candidate`, image
 `artifacts/w-mem-publication-distribution/Resources`. No VM is live.
 Earlier qualified v20, v19, v16, v13, v11, v9 and W-ISO references and pins remain.
-The task branch contains active v24 work; no obsolete owned branch/build was
+The task branch contains active v25 and dispatch-cancellation work; no obsolete owned branch/build was
 removed. No Wine PE has run. Synchronization, uncommitted-page repair and
 full combined W-MEM acceptance remain open.
 
 **Next coherent candidate:** frozen **f83999044ef**, API v24, source
 `../Build/w-mem-shared-code-source`, SDK `../Build/wincompat-mem-shared-code-candidate`.
-Configuration **83453** passed; build **7933** is live (core then distribution). Script and lock:
+Configuration **83453** passed; build **7933** is live: core passed and distribution is running. Script and lock:
 `artifacts/w-mem-shared-code-build/build.py`, `CORE.lock`. Do not restart the live
 build. Runtime requires all v22 flags plus `--continuation-proof`
 and `--shared-code-proof`; it must use its own probe and matching packaged SDK.
 Includes ten dynamic-continuation cases and two-domain/three-view shared code.
 Do not retarget or edit frozen sources while their build consumes them.
+
+**Scheduler prerequisite candidate:** editable `../Build/w-mem-commit-source`
+is clean at **97f7fc450a1**, following API25 reserved-fault commit 5ecb0379ece.
+`cpu_Dispatch` checks closure/stack validity after restoring registers/SIMD and
+after scheduler task-lock release, before selecting root/TLS. Cancellation
+restores the retained native frame; current masks and SP are applied afterwards.
+Four semantic controls pass and the target CPU object compiles:
+[component evidence](docs/memory/dispatch-close-evidence.json). This is not
+guest-qualified and is excluded from live frozen API24 build 7933.
+
+Scheduler audit: native Wait forbids supervisor callers and carries TaskSpin
+across context save. Restricted save acquires the coordinator, so copying that
+sequence would create a coordinator/task-lock inversion with remote wake.
+Implement parking after saved-frame completion, under TaskSpin, with no
+coordinator acquisition from the scheduler hook. Wake must serialize the flag
+and list transition under the same TaskSpin, including wake-before-park.
+Retirement clears restricted owner identity before freeing context; never
+retain a raw Task pointer beyond the protected operation. Native FreezeTasks
+state is separate and must not be thawed by a compatibility resume.
+Wait-generation, timeout, suspend acknowledgement and cancellation/drain still
+need implementation and coherent two-CPU tests; do not claim this fix supplies them.
 
 **Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
 assertion; debugger **47363** showed a live owner context after pthread_join,

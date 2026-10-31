@@ -658,3 +658,17 @@ commit through the service channel. Exception admission allocates nothing.
 [Evidence](reserved-fault-evidence.json) covers actual adapter checks and extracted
 resume transitions, plus compilation of four guest scenarios; the matching
 coherent runtime has not yet run.
+
+## Dispatch cancellation prerequisite
+
+The dispatch restore path validates restricted stack bounds and domain closure
+after the scheduler releases the task lock, and before return-root/TLS selection.
+A domain closed after the outgoing save must return through its retained native
+frame when dispatched again. Register/SIMD restoration precedes this check;
+current interrupt masks and the selected frame's SP are applied afterwards.
+The coordinator is not acquired while the scheduler holds the task lock.
+
+[Component evidence](dispatch-close-evidence.json) binds extracted production
+restore/validation code, four semantic controls and AArch64 compilation. It does
+not qualify a scheduler interleaving or the future parked-thread close workload.
+Native wait/wake, suspension and their integrated cancellation tests remain open.

@@ -1,0 +1,22 @@
+{
+  "result": "COMPONENT_PASS_NOT_GUEST_QUALIFIED",
+  "source_commit": "97f7fc450a1a44b5188456d7bb9d50ee80577376",
+  "host_receipt": "artifacts/w-mem-dispatch-close-host-masks/result.json",
+  "host_receipt_sha256": "0552bd7dcb67406b14445415c7470447dc4e4b6702fdd03b24cfa21461e1abb1",
+  "target_compile_receipt": "artifacts/w-mem-dispatch-close-compile-masks/result.json",
+  "target_compile_receipt_sha256": "9e57b3e2ef92c1565c7fb88c33ea3f13929c9f717a8c4449c6834e3313c2696b",
+  "committed_inputs_match_host_receipt": true,
+  "semantic_controls": 4,
+  "behavior": [
+    "Domain closed after save is checked after register/SIMD restore and before root/TLS choice",
+    "Cancellation restores native PC, SP, x18, SIMD, stack bounds, root and TLS",
+    "Current interrupt mask policy is reapplied after cancellation replaces the frame",
+    "Ordinary native contexts and open restricted contexts retain their paths"
+  ],
+  "limits": [
+    "HOST uses modeled task context/coordinator; it does not execute scheduler locks or the MMU",
+    "AArch64 object compilation is not coherent guest qualification",
+    "Frozen API24 build excludes this commit and API25 reserved-page repair",
+    "Wait/wake/suspend/resume and integrated parked-thread close workload remain required"
+  ]
+}

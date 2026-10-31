@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Dispatch checks closure before restoring user execution
+
+Core candidate 97f7fc450a1 closes the save-to-dispatch validation gap: a domain
+closed while its member is off-CPU returns through the retained native frame.
+The check follows register/SIMD restore and task-lock release, precedes root/TLS
+selection, and is followed by interrupt-mask and SP updates. Four extracted-code
+semantic controls pass with sanitizers and the target object compiles.
+[Component evidence](docs/memory/dispatch-close-evidence.json). No guest claim.
+
+Build 7933 completed the frozen API24 core and is running distribution. It
+excludes API25 and this dispatch change; canonical main remains qualified API22.
+The native wait audit rules out carrying TaskSpin across restricted context save
+because that save acquires the coordinator. Park/wake must serialize after save
+without reversing the lock order. Synchronization and full W-MEM remain open.
+
+
 ## 2026-10-31 — Reserved-page fault repair candidate passes component checks
 
 Core 5ecb0379ece/API v25 admits owned empty reservations for alternate-stack
