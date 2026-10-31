@@ -3,6 +3,21 @@
 
 # When John is back
 
+## Client USER identities in progress — not runtime qualified
+
+Wine candidate Build/w-gui-win32u-source has local commit8619f5f after the
+accepted65-patch cf91ae5 cohort. This commit is not exported to patches/series
+and is not used by the accepted runtime artifacts. It adds client-owned USER
+entries for types2/3/4/8/17, refuses native window/hook types, shares the real
+allocator and supports typed free and stopped-client rundown. Existing entries
+remain borrowed native owners. HOST clang ASan/UBSan tests pass (including
+stale reuse, odd alias, wrong type and complete client rundown). Temporary
+executable /tmp/wine-client-user. No AROS compilation or PE/QEMU claim yet.
+Next wire genuine server277/278 with strict fixed64-byte validation, resolve
+caller tid from native thread registry, add pinned layout checks and actual
+Windows fixture; rundown client identities before the existing live0 gate.
+Then export the complete lot, replay/compile/qualify QEMU and inspect GUI again.
+
 ## Monitor topology accepted; next implement client-owned USER handles
 
 Candidate cf91ae5308a307e7eafaa7b51c540e0e931eded9 clean,65 patches.
