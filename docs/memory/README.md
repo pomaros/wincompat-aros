@@ -340,6 +340,7 @@ sizes or a fixed number of tables.
 at each page allocation and at publication, checks exact cleanup and exclusion,
 and compiles native targets. The earlier frozen v16 cohort predates this fix;
 its runtime result cannot qualify non-waiting metadata allocation/accounting.
+The [coherent v19 run](tables-runtime-evidence.json) exercises the integrated fix.
 
 ## Dynamic execution domains
 
@@ -355,10 +356,10 @@ then frees its metadata page using the saved size. Accounting retains metadata
 until that acknowledgement. The original v17 cohort retains 1027
 pages per idle domain with its fixed table slab. Replenishable tables below
 replace that layout; explicit stack sizing is described below. Thirty-two domains pass the HOST lifecycle model; the
-compiled twelve-domain AROS phase is a pending runtime assertion.
+twelve-domain AROS phase passes in the [coherent v19 run](tables-runtime-evidence.json).
 
 [Dynamic domain evidence](dynamic-domain-evidence.json) separates the HOST
-lifecycle model and target compilation from pending guest qualification.
+lifecycle model and target compilation; the v19 runtime evidence supplies guest qualification.
 
 
 ## Dynamic execution contexts
@@ -380,7 +381,8 @@ acknowledgement. Its callbacks model backing; it is not an SMP execution proof.
 The guest phase holds 32 native worker requests before completing any, checks
 32 live contexts, then replies, joins and closes the domain with zero retained
 pages. Payloads check private TLS/x18 and vector sentinels across scheduling.
-This phase is compiled, not runtime-qualified. This context cohort retains fixed-size code and stacks. The explicit stack-size
+This phase passes in the [coherent v19 run](tables-runtime-evidence.json).
+That context cohort retains fixed-size code and stacks. The explicit stack-size
 API below supersedes its stack limit; full W-MEM synchronization is separate.
 [Dynamic context evidence](dynamic-thread-evidence.json) binds the checks.
 
@@ -428,8 +430,9 @@ transfers, exercise shortages and closing-domain refusal, and verify accounting.
 Extracted native wrappers inject allocation/publication failure and release
 full and partial chunks with exact lengths. The guest scenario commits 32 pages
 at 2 MiB intervals, requires table backing to grow, releases the region and
-closes the domain with zero retained pages. It is compiled, not executed.
-[Table ownership evidence](dynamic-table-evidence.json) records these limits.
+closes the domain with zero retained pages. The [coherent v19 run](tables-runtime-evidence.json)
+passes this phase alongside the full prior regression.
+[Table ownership evidence](dynamic-table-evidence.json) retains the component checks.
 
 
 ## Region runtime evidence and open coexistence issue

@@ -1,0 +1,37 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "coherent two-CPU AROS restricted migration and service/lifetime integration",
+  "production_source_commit": "b508b642a61ee3ae94d3d1632e36e640545d849d",
+  "probe_source_commit": "e586573e947c958b5dc4c7a9636159bfa8cf55f8",
+  "sdk_core_commit": "b508b642a61ee3ae94d3d1632e36e640545d849d",
+  "cpus": 2,
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=3740 after_fault=1961 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "input_count": 17918,
+  "runtime": {
+    "result": "PASS",
+    "failures": [],
+    "seconds": 64.3,
+    "expectations": {
+      "\\[ISOVM\\] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=[0-9]+ after_fault=[0-9]+ joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0": 1,
+      "\\[ISOVM\\] observed-command-rc=0": 1,
+      "\\[ISOVM\\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS": 1,
+      "\\[ISOVM\\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS": 1,
+      "\\[ISOVM\\] table-growth sparse_commits=32 replenished=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] thread-growth concurrent=32 held_workers=32 joined=32 tls=32 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] domain-growth domains=12 runs=12 joined=12 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] shared-domains domains=2 threads=4 joins=4 replies=4 tls=4 stale=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] domain-close cpu_bound=2 held_workers=2 cancelled=2 no_late_write=2 orphan=1 retained_pages=0 PASS": 1,
+      "\\[ISOVM\\] shared-migration threads=4 moves0=[1-9][0-9]* moves1=[1-9][0-9]* moves2=[1-9][0-9]* moves3=[1-9][0-9]* PASS": 1,
+      "\\[SMP\\] Exec two-core tasks PASS": 1,
+      "\\[ISOVM\\] migration cpus0=3 cpus1=3 moves0=[1-9][0-9]* moves1=[1-9][0-9]* PASS": 1,
+      "\\[ISOVM\\] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=[1-9][0-9]* PASS": 1
+    }
+  },
+  "receipt": "artifacts/w-mem-tables-regression/result.json",
+  "integrated_core_commit": "e844ae6730e",
+  "limits": "One coherent API v19 two-CPU run. Does not close the intermittent task-list stall: its fix is excluded. Explicit large stacks, executable alias propagation, dynamic code publication and full synchronization remain unqualified or unimplemented. Not full W-MEM or Wine acceptance."
+}

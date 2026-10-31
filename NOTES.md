@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Coherent dynamic domains, threads and tables PASS
+
+Run 21702 passes on the coherent b508 SDK/image with test-only e586 probe:
+64.3 seconds, two CPUs, 17,918 input bindings, supervisor PASS/no failures.
+Twelve domains, 32 simultaneous threads with held native workers, TLS/x18/vector
+checks, and sparse mapping-driven table replenishment drain to zero. The prior
+private/shared memory, fault repair/replacement, cancellation, migration and
+W-ISO phases pass as well. [Evidence](docs/memory/tables-runtime-evidence.json).
+
+Core main and authorized origin review branch advance to e844, whose tree
+matches the qualified production plus probe. Product pins remain unchanged;
+no upstream submission. No VM remains live. The intermittent task-list stall
+is not closed by this pass. Frozen v20/f4bb build 30389 starts after successful
+configuration 82840, to qualify the task-list candidate and explicit stacks.
+
 ## 2026-10-31 — Confirmed executable-alias propagation gap
 
 A sanitized HOST diagnostic runs the actual clone and protection engines with

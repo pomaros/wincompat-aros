@@ -6,18 +6,19 @@
 ## Active goal: W-MEM
 
 **Integrated core main and origin review/memory-domain-substrate:**
-**57e8179207f**, test-only follow-up to production **2dd3267decf**, API v16.
-Coherent two-CPU AROS run **26791** PASS, supervisor PASS/no failures, 68.6 seconds,
-17,918 inputs. Private/shared regions, per-view protection, zero/recommit,
-orphan drain, alternate-stack repair and replaced-page/reservation refusal pass,
-alongside domain migration, close/orphan cancellation and the W-ISO regression.
-[Runtime evidence](docs/memory/regions-runtime-evidence.json). No VM is live.
-Build **35472** and package **85751** are terminal PASS. Preserve SDK
-`../Build/wincompat-mem-regions-candidate`, frozen production source
-`../Build/w-mem-regions-source`, detached probe `../Build/w-mem-regions-probe`,
-and `artifacts/w-mem-regions-distribution/Resources`. Probe branch was deleted
-after main integration; the validated detached source stays intact.
-Earlier qualified v13/5c, v11, v9 and W-ISO references and product pins remain.
+**e844ae6730e**, production **b508b642a61**, API v19; test-only probe **e586573e947**.
+Coherent two-CPU AROS run **21702** PASS, supervisor PASS/no failures, 64.3 seconds,
+17,918 inputs. Twelve domains, 32 simultaneous threads held by native worker
+requests, private TLS/x18/vector checks, and 32 sparse commits forcing table
+replenishment pass with zero retained pages. All v16 phases and W-ISO regression
+also pass. [Runtime evidence](docs/memory/tables-runtime-evidence.json).
+No VM is live. Build **66058** and package **31272** are terminal PASS.
+Preserve `../Build/w-mem-tables-source`, `../Build/w-mem-tables-probe`,
+`../Build/wincompat-mem-tables-candidate`, and
+`artifacts/w-mem-tables-distribution/Resources`.
+Earlier qualified v16, v13, v11, v9 and W-ISO references and product pins remain.
+No obsolete branch was removed: `work/w-mem-commit` contains the active v20
+candidate, while detached qualified worktrees are retained evidence.
 
 **Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
 assertion; debugger **47363** showed a live owner context after pthread_join,
@@ -39,20 +40,19 @@ Probe **57a0d0f3813** adds two pinned task-list readers during 128 native
 thread lifetimes. Clean AArch64 compilation passes in
 `artifacts/w-mem-task-churn-compile-clean/result.json`. It has not run.
 The driver flag `--task-list-proof` requires a future coherent task-list cohort,
-not the live frozen b508 build.
+not the qualified frozen b508 build.
 Indexed debugger **2356** captured both CPUs idle with an unlocked list and
 did not reproduce the stall. The complete passing replay does not close this
 intermittent coexistence issue or establish full W-MEM reliability. Inspect both
 CPUs and the owner task before any lock fix; task_support.c and task_execfuncs.c
 contain the observed path; frozen v16 has FreeMem inside its critical section.
 
-**Active next build:** **66058**, distribution stage (core passed), frozen detached **b508b642a61** (API v19),
-source `../Build/w-mem-tables-source`, SDK `../Build/wincompat-mem-tables-candidate`.
-Configuration **74199** passed. Script, lock and receipts are in
-`artifacts/w-mem-tables-build`. It excludes test-only e586573e947 and task-list candidate ae5a854781e; future runtime
-must select the clean detached `../Build/w-mem-tables-probe` at e586573e947. Do not change the frozen
-source or restart its live build. Current kernel debugging is on the earlier
-v16 source/image, not this unqualified SDK.
+**Active next build:** **30389**, core stage, frozen detached **f4bb4241fb6** (API v20),
+source `../Build/w-mem-stacks-source`, SDK `../Build/wincompat-mem-stacks-candidate`.
+Configuration **82840** passed. Script, lock and receipts are in
+`artifacts/w-mem-stacks-build`. Includes task-list fix/churn and explicit stack
+sizes. Do not change the frozen source or restart its live build. Future runtime
+uses its own probe with all v19 flags plus `--task-list-proof --large-stack-proof`.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
 `work/w-mem-commit`, clean **f4bb4241fb6**, API v20 (dynamic contexts at a891133f355). Domain and thread
@@ -65,8 +65,8 @@ HOST model passed 32 threads and 28 negative controls: session **51918** is
 terminal PASS, `artifacts/w-mem-dynamic-thread-lifecycle-clean/result.json`. The compiled guest holds 32 native
 requests simultaneously, then replies/joins/closes. Add `--dynamic-thread-proof`
 and `--dynamic-domain-proof` to all v16 flags for the eventual matching cohort.
-These assertions are not guest evidence. The next implementation work is
-scalable table/code/stack storage and the remaining synchronization APIs.
+The v19 coherent run supplies guest evidence for these assertions. The next implementation work is
+scalable code storage, executable publication and the remaining synchronization APIs.
 The root-count preflight (312ec70efd8) now feeds native replenishable table
 chunks (b508b642a61), replacing R_TABLES=1024. Clone preparation, thread
 attachment and private/shared commits report shortages; native code allocates
@@ -76,14 +76,14 @@ Clean allocation rollback/release tests PASS and target objects compile:
 `artifacts/w-mem-tables-compile-clean/result.json`. Clean lifecycle run **36074**
 is terminal HOST_PASS in `artifacts/w-mem-tables-lifecycle-clean/result.json`:
 31 controls and a 2051-table model.
-The guest sparse-commit growth phase is compiled but unexecuted. Add
-`--dynamic-table-proof` to the preceding flags for a future v19 cohort.
+The guest sparse-commit growth phase passes in coherent run 21702. Add
+`--dynamic-table-proof` to the preceding flags when replaying the qualified v19 cohort.
 Candidate f4bb4241fb6 removes the one-page stack limit through native
 `run_domain_stacks`: explicit page-aligned normal/alternate sizes, guarded VA
 intervals retained until release ACK, table replenishment and partial unmapping.
 HOST lifecycle/mapping checks and target compilation are recorded in
 [stack evidence](docs/memory/stack-size-evidence.json). Its guest 17/3-page
-repair/four-guard phase is compiled but not executed. The v19 live build excludes
+repair/four-guard phase is compiled but not executed. The qualified v19 build excludes
 this change; a future coherent v20 cohort requires `--large-stack-proof` and
 `--task-list-proof`. Code allocation is still one page.
 Executable publication prerequisite: sanitized HOST diagnostic
@@ -99,8 +99,8 @@ suspend/resume and wait/wake/cancel. Keep full W-MEM scope.
 Frozen v16 SDK **35472** is complete at API v16/2dd3267decf. It excludes the
 non-waiting metadata fix, dynamic domains/contexts and new accounting. Its
 matching probe must retain its own expected counts; do not use the v18 probe.
-The v16 cohort is integrated through 57e; subsequent production changes are
-not publicly published pending their coherent qualification. The v16 candidate contains:
+The v19 cohort is integrated through e844; subsequent task-list/stack changes
+are not publicly published pending their coherent qualification. The v16 candidate contains:
 
 - Private fixed reservations, eager zero commit, decommit/recommit, guards and
   retryable detach with retained backing. Controller-owned native memory API.
