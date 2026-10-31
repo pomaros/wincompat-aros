@@ -17,6 +17,7 @@
 #include "registry.h"
 #include "system.h"
 #include "token.h"
+#include "namespace.h"
 #include <unistd.h>
 #include <sys/utsname.h>
 APTR KernelBase;
@@ -32,6 +33,7 @@ static struct wine_aros_names names;
 static struct wine_aros_registry registry;
 static struct wine_aros_system system_info;
 static struct wine_aros_token token;
+static struct wine_aros_namespace object_namespace;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -163,6 +165,8 @@ int main(void)
     CHECK(wine_aros_registry_key(&registry,session_key));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
+    CHECK(wine_aros_namespace_init(&object_namespace,&handles));
+    CHECK(wine_aros_namespace_directory(&object_namespace,"\\KnownDlls",0xf000f));
     wine_aros_token_init(&token,(uint32_t)getuid());
     CHECK(wine_aros_registry_key(&registry,WINE_AROS_USER_KEY));
     CHECK(wine_aros_registry_key_access(&registry,WINE_AROS_USER_KEY,0xf003f));
@@ -207,13 +211,16 @@ int main(void)
                 wine_aros_system_dispatch(&system_info,work.bytes);
                 bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
-            } else if(words[2]==6 && (words[1]==0x12 || words[1]==0x17 || words[1]==0x1d)) {
+            } else if(words[2]==6 && (words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37)) {
                 struct wine_aros_name name={0};
                 uint64_t status=wine_aros_name_push(&names,work.channel,work.bytes,&name);
                 if(!status) {
-                    wine_aros_registry_dispatch(&registry,&name,work.bytes);free(name.bytes);
+                    if(words[1]==0x58 || words[1]==0x37)
+                        wine_aros_namespace_dispatch(&object_namespace,&name,work.bytes);
+                    else wine_aros_registry_dispatch(&registry,&name,work.bytes);
+                    free(name.bytes);
                 } else { memset(work.bytes,0,256);memcpy(work.bytes,&status,8); }
-                bug("[WCONPROCESS] registry service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
+                bug("[WCONPROCESS] named service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
                 CHECK(api->complete(&work));
             } else {
                 /* Exploration stop: leave the actual call pending for debugger
@@ -228,6 +235,7 @@ int main(void)
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     wine_aros_files_destroy(&files);wine_aros_registry_destroy(&registry);
+    wine_aros_namespace_destroy(&object_namespace);
     wine_aros_handles_destroy(&handles);CHECK(!handles.objects);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);
