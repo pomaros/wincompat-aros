@@ -6,16 +6,28 @@
 ## Active goal: W-MEM
 
 **Integrated core main and origin review/memory-domain-substrate:**
-**f4bb4241fb6**, API v20. Normal replay **72518** PASS_COHERENT_AROS,
-supervisor PASS/no failures; [runtime evidence](docs/memory/stacks-runtime-evidence.json).
-Explicit normal/alternate stack sizes and four guards, two task-list readers
-across 128 native thread lifetimes, and all v19 phases pass. Zero retained pages.
-Build **30389** and package **10282** passed. Preserve source
-`../Build/w-mem-stacks-source`, SDK `../Build/wincompat-mem-stacks-candidate`,
-image `artifacts/w-mem-stacks-distribution/Resources`. No VM is live.
-Earlier qualified v19, v16, v13, v11, v9 and W-ISO references and product pins remain.
-The active branch `work/w-mem-commit` contains the later v22 candidate; no obsolete
-owned branch or build has been removed. No Wine PE has run.
+**a1c105b1e8a**, API v22. Runtime **82034** PASS_COHERENT_AROS, supervisor
+PASS/no failures, 62.3 seconds, 17,918 inputs.
+[Runtime evidence](docs/memory/publication-runtime-evidence.json).
+Three-page images and two-domain private executable publication/rewrite pass,
+with CPU 0→1→0 migration, write/scalar refusals and zero retained pages. All
+v20 and W-ISO phases pass. Build **95918** and package **62580** are terminal.
+Preserve source `../Build/w-mem-publication-source`, SDK
+`../Build/wincompat-mem-publication-candidate`, image
+`artifacts/w-mem-publication-distribution/Resources`. No VM is live.
+Earlier qualified v20, v19, v16, v13, v11, v9 and W-ISO references and pins remain.
+The task branch contains active v24 work; no obsolete owned branch/build was
+removed. No Wine PE has run. Synchronization, uncommitted-page repair and
+full combined W-MEM acceptance remain open.
+
+**Next coherent candidate:** frozen **f83999044ef**, API v24, source
+`../Build/w-mem-shared-code-source`, SDK `../Build/wincompat-mem-shared-code-candidate`.
+Configuration **83453** passed; build **7933** is live (core then distribution). Script and lock:
+`artifacts/w-mem-shared-code-build/build.py`, `CORE.lock`. Do not restart the live
+build. Runtime requires all v22 flags plus `--continuation-proof`
+and `--shared-code-proof`; it must use its own probe and matching packaged SDK.
+Includes ten dynamic-continuation cases and two-domain/three-view shared code.
+Do not retarget or edit frozen sources while their build consumes them.
 
 **Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
 assertion; debugger **47363** showed a live owner context after pthread_join,
@@ -58,10 +70,12 @@ Normal coherent replay **72518** is terminal PASS in
 `artifacts/w-mem-stacks-regression-replay`, with all expectations satisfied.
 [Failure evidence](docs/memory/stack-boot-evidence.json).
 
-**v22 build:** session **95918**, frozen **a1c105b1e8a**, source
+**v22 build:** session **95918** terminal BUILD_PASS_NOT_EXECUTED; package
+**62580** terminal PACKAGED_NOT_EXECUTED. Runtime **82034** is terminal PASS_COHERENT_AROS in
+`artifacts/w-mem-publication-regression`. Image `artifacts/w-mem-publication-distribution/Resources`. Frozen **a1c105b1e8a**, source
 `../Build/w-mem-publication-source`, SDK `../Build/wincompat-mem-publication-candidate`.
 Configuration **43521** passed. `artifacts/w-mem-publication-build/build.py`
-passed core and is running distribution. Do not mutate the frozen tree. Future package
+completed core and distribution. Do not mutate the frozen tree. Future package
 and runtime require the v20 flags plus `--large-code-proof --dynamic-code-proof`.
 This includes native alias propagation, multi-page images and private code
 publication. [Component evidence](docs/memory/publication-native-evidence.json).
@@ -98,7 +112,7 @@ CPU 0→1→0. Add `--shared-code-proof` to all continuation/v22 flags. Latest
 probe is API v24 and cannot run on frozen v22. After v22
 qualification, select a new coherent v24 build including continuations and the
 shared guest phase, rather than retargeting any frozen source/SDK. Build 95918
-remains live in distribution; detailed progress is in
+completed; detailed build log is in
 `../Build/wincompat-mem-publication-candidate/vm-distribution.log`.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch

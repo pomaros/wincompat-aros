@@ -631,3 +631,14 @@ phase executes generated values 51 then 77 in two migrating domains, with a
 third read-only view, four conflicting-permission refusals and zero retained
 backing. Native shared execution and SMP cache behavior require the matching
 coherent runtime proof.
+
+## Coherent private publication qualification
+
+[API v22 runtime evidence](publication-runtime-evidence.json) qualifies the
+three-page immutable image phase and two private generated-code domains. Each
+publishes, executes on CPU 1, restores writability, rewrites, re-publishes and
+executes on CPU 0 with checked results. Direct writes and scalar attempts to
+reopen RX pages are refused, and all backing drains. This coherent cohort
+contains the privileged arena-alias propagation protocol and passes the full
+preceding stack, memory, context, table, task-list and W-ISO workloads. It
+excludes the later dynamic-continuation and shared-executable candidates.

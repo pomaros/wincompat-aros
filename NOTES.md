@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-31 — Coherent private executable publication passes
+
+Runtime 82034 qualifies a1c105b1e8a/API v22 on two CPUs: supervisor PASS,
+no failures, 62.3 seconds, 17,918 inputs. Three-page images, four private
+publications/two rewrites, CPU migration, write/scalar refusals and zero retained
+pages pass alongside every preceding workload. Main and the authorized core
+review branch integrate the exact source. [Evidence](docs/memory/publication-runtime-evidence.json).
+
+Build 95918 and package 62580 are complete. The next frozen candidate f83999044ef
+contains API v24 continuations/shared executable views; configuration 83453 passed
+and build 7933 is live. Product pins and qualified references remain unchanged. Synchronization,
+uncommitted-page repair and full combined acceptance remain open; no Wine PE.
+
+
 ## 2026-10-31 — Shared generated-code guest workload compiles
 
 Core f83999044ef adds the API v24 two-domain/three-view shared executable
