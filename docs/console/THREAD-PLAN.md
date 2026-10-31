@@ -5,7 +5,9 @@
 
 One [actual native-backed Windows child](thread-start-evidence.json) is observed
 created suspended, resumed through Wine startup and entering its event wait.
-Wait coordination, two-worker join and full exit integration are planned work. The [thread object layer](thread-object-evidence.json)
+Wait coordination is implemented with HOST tests and an
+[actual event-wait observation](wait-runtime-evidence.json). Both worker exits,
+native WaitAll/join and full exit integration remain unqualified. The [thread object layer](thread-object-evidence.json)
 passes HOST lifetime/rollback checks and AROS compilation; its creation/resume transport is separately covered by the thread-start evidence. The acceptance workload
 remains [the complete console program](../../tests/w-con/console.c), including
 file roundtrip, two synchronized/joined Windows threads, stdout and clean exit.

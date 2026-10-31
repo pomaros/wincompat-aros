@@ -11,7 +11,9 @@ first NtCreateThreadEx call. A subsequent [thread-start capture](thread-start-ev
 observes successful suspended creation, native resume, child LdrInitializeThunk/
 NtContinue and actual worker entry followed by its event wait. [File/event runtime evidence](file-runtime-evidence.json)
 records actual return statuses and output bytes; it is exploratory evidence,
-not full application acceptance. Two-thread synchronization/join, stdout and shutdown are incomplete.
+not full application acceptance. A subsequent [event-wait capture](wait-runtime-evidence.json) records both
+workers created/resumed and one successful wait/worker return0, stopping at
+ThreadAmILastThread. Both worker exits/join, stdout and shutdown are incomplete.
 
 The coherent DOS50.88/FAT correction passes the complete memory regression and
 native create/truncate/sharing/preservation checks. The file data transport is

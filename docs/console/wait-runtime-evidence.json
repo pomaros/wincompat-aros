@@ -1,0 +1,76 @@
+{
+  "result": "ACTUAL_WINDOWS_EVENT_WAIT_RELEASED_WORKER_RETURN_REACHES_EXIT_QUERY",
+  "scope": "Two native-backed Windows workers created/resumed; one successful event wait and worker return0, stopping at ThreadAmILastThread. The captured returning worker differs from the first wait entrant; this does not prove both waits completed or kernel parking.",
+  "core": "93305c7a54eb563c13b40663d2fdc77f008d6c2a",
+  "wine_source": "4ec7bb5e1a8c66be049862d3cdfe5d1c4183fb0b",
+  "host_and_cross": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "replay": {
+    "result": "PASS_PATCH_REPLAY",
+    "base": "db11d0fe6a169c457e23d007e20404643d067aa8",
+    "source_commit": "4ec7bb5e1a8c66be049862d3cdfe5d1c4183fb0b",
+    "replay_commit": "73694411721bd543a75c763458e77024cf27ee03",
+    "tree": "9cef5763434c6afbb1f32cea3d8cc47589a637ca",
+    "patches": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a",
+      "0007-ntdll-shared-handles-and-fragmented-registry.patch": "9a9adc2d50d00be4c3c80e7b8a8d9252be65fa9c8c6fb67341c7fb4df79c3df7",
+      "0008-ntdll-aros-system-version-metadata.patch": "8b705aa970602ddb62089f363a65342498ec6a70716228af0facf34496c1c180",
+      "0009-ntdll-aros-user-token-and-registry.patch": "6d4de9646449bf29581af589fd311e6439e38777a5dfab9a1532112f8ddac1fc",
+      "0010-ntdll-aros-object-namespace.patch": "6aa18dec9974f9b00990d4bae1894c9bb39046825c9cdba156ad9b1476c47aa5",
+      "0011-ntdll-aros-process-image-information.patch": "d6816d867980110f0de517893cf3be410e8191a72b7792eb242f898b1b3fc508",
+      "0012-ntdll-aros-protect-virtual-memory.patch": "5da149f3284722293ea4d5d66f1a2e71da377d635d91b8d8257c18b984d8e800",
+      "0013-ntdll-aros-readonly-file-backing.patch": "7e528ec7ed713f6c3900d44a12fd592b0e517415ec346ec1c2680d89359b324a",
+      "0014-ntdll-aros-image-sections.patch": "45cae5dd21f7c769e4f4b42d84c3e44c17ecdec772839e78c877350fa9ceb429",
+      "0015-ntdll-aros-image-views.patch": "1c475b4490443aa3d2c5009fa4ed0fcde3a678a7c2029664508fa297942920b6",
+      "0016-ntdll-aros-mapped-file-identity.patch": "0a3b280750ec169478faeb860d5309a6c586e2e90b19fc3e7e7dc4bdd161287e",
+      "0017-ntdll-aros-nls-readonly-views.patch": "17f3bc701b403eb999f6125c2db3f38c0ffe526833dc1c9b9c100a3a6f57b704",
+      "0018-ntdll-aros-context-restore.patch": "bdcf3e99d169d99d8ecedc0e09df69eedf99a22ff8c9fc121d1491b6fcc52864",
+      "0019-ntdll-aros-create-file-contract.patch": "9b6c9e6a39e08d2d891aa3e166069234a17584b43059eb6bf457c50e60b102e4",
+      "0020-ntdll-aros-file-io.patch": "076e20340229707b1a3ef9bf8ad14386242818419942974ab3471e97e18a70ee",
+      "0021-ntdll-aros-event-objects.patch": "65f1f6bbca8a483409549edc894b1f4395a096c5db27fd28d15db9f44b474a27",
+      "0022-ntdll-aros-event-transport.patch": "bf207cbb801da978d29966af5e79f7d1240c3793f075521ad659e762bf2110e4",
+      "0023-ntdll-aros-thread-objects.patch": "1ea9c2521bce918af1c9f4ec1b0daaa2055678e7501bfdc1f29c81184cf4c7ff",
+      "0024-ntdll-aros-thread-transport.patch": "606f16cf2a02561494cc73d9656c425ff27992145498f5f1e810a5d97ab46c02",
+      "0025-ntdll-aros-object-waits.patch": "17d0cf61a6e22a0653bd40853c67c82ff520a38737562c5c096f20eb0d6ba0ac"
+    }
+  },
+  "capture": {
+    "wait_entry": "T05thread:p01.01;",
+    "wait_arguments": [
+      40,
+      0,
+      4295569336
+    ],
+    "first_wait_teb": 8606842880,
+    "timeout": -100000000,
+    "wait_return": "T05thread:p01.01;",
+    "wait_return_status": 0,
+    "returned_teb": 8606908416,
+    "exit_entry": "T05thread:p01.01;",
+    "exit_status": 0,
+    "exit_teb": 8606908416,
+    "query_entry": "T05thread:p01.01;",
+    "query_arguments": [
+      18446744073709551614,
+      12,
+      4295897036,
+      4,
+      0
+    ],
+    "result": "ACTUAL_WINDOWS_EVENT_WAIT_RELEASED_WORKER_RETURN_REACHES_EXIT_QUERY"
+  },
+  "receipts": {
+    "artifacts/w-con-wait-release-native-debug/result.json": "bdede43250c4d94b22d6e0a226ede6b065e1eb5d46a296043a115860b79f7818",
+    "artifacts/w-con-wait-release-native-debug/runtime/serial.log": "ee3033b841f245f90022d3037010332b3fc8a2cbd419cffa1b7da448d4cacb65",
+    "artifacts/w-con-wait-release-native-debug/wait-release-capture.json": "fa8b492b322215cded1bcbc1ebf900acf381a1a762f9316af91ea30fe9b1c3cd",
+    "artifacts/w-con-wait-transport-checks/result.json": "7721361743804e07255c69c7635fb458354ad7c1855cd52e6200a9ce13e8a03d"
+  },
+  "both_waits_completed": false,
+  "native_wait_all_qualified": false,
+  "two_threads_joined": false,
+  "process_shutdown_qualified": false
+}

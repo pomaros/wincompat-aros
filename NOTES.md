@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-10-31 — Both workers start; an event wait and worker return succeed
+
+Protocol19/native coordination retains event/thread references, deadlines and
+terminal wait results, using pre-registration generations and kernel waits.
+Four HOST suites, native compilation and25-patch replay pass. A duplicate
+NTSTATUS include initially failed compile checks before guest launch and was
+removed. The corrected native run creates/resumes both Windows workers and
+observes SetEvent, a successful wait return and worker return0; it stops at
+ThreadAmILastThread. The returning worker is thread3 while the first wait entry
+was thread2, so both waits/parking/join are not claimed. Native exit queries and
+termination are next. [Evidence](docs/console/wait-runtime-evidence.json).
+The runtime disk is cleaned under lock; no guest remains.
+
 ## 2026-10-31 — First actual Windows worker executes through Wine thread startup
 
 The native controller starts a restricted pthread, initializes its separate TEB

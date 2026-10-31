@@ -25,6 +25,7 @@
 #include "context.h"
 #include "event.h"
 #include "thread.h"
+#include "wait.h"
 #include <unistd.h>
 #include <sys/utsname.h>
 /* Fail compilation if the generic restore record drifts from Wine's transport. */
@@ -47,6 +48,7 @@ static struct wine_aros_vm vm;
 static struct wine_aros_files files;
 static struct wine_aros_events events;
 static struct wine_aros_threads threads;
+static struct wine_aros_waits waits;
 static struct wine_aros_thread *main_object;
 static struct wine_aros_handles handles;
 static struct wine_aros_names names;
@@ -344,6 +346,22 @@ static void create_thread(struct AROSRestrictedWork *work)
 refused:
     wine_aros_thread_create_reply(work->bytes,status,0,NULL);CHECK(api->complete(work));
 }
+/* API30 restricted CLOCK measures the architectural virtual counter in us.
+ * GetUpTime/CLOCK_MONOTONIC has a different origin, so this AArch64 bridge reads
+ * the same counter for service deadlines. No Apple hardware dependency. */
+static uint64_t wait_clock(void *unused)
+{
+    (void)unused;uint64_t frequency,ticks;
+    __asm__ volatile("mrs %0,cntfrq_el0; isb; mrs %1,cntvct_el0":"=r"(frequency),"=r"(ticks));
+    if(!frequency || frequency>UINT32_MAX)return UINT64_MAX;
+    uint64_t whole=ticks/frequency,fraction=ticks%frequency;
+    if(whole>UINT64_MAX/UINT64_C(1000000))return UINT64_MAX;
+    whole*=UINT64_C(1000000);fraction=fraction*UINT64_C(1000000)/frequency;
+    if(UINT64_MAX-whole<=fraction)return UINT64_MAX;
+    return whole+fraction;
+}
+static int wake_waiter(void *unused,uint64_t channel)
+{(void)unused;return api->wake_thread(domain,channel);}
 static int64_t resume_thread(void *unused,uint64_t channel)
 {(void)unused;return api->resume_thread(domain,channel);}
 static void service_children(void)
@@ -352,6 +370,7 @@ static void service_children(void)
     while((t=*link)) {
         if(__atomic_load_n(&t->finished,__ATOMIC_ACQUIRE)) {
             CHECK(!pthread_join(t->native,NULL));
+            if(t->channel)wine_aros_waits_cancel(&waits,t->channel);
             if(!t->published) {
                 CHECK(wine_aros_thread_abort(&threads,t->object));
                 wine_aros_thread_create_reply(t->creation.bytes,0xc0000017u,0,NULL);CHECK(api->complete(&t->creation));
@@ -449,10 +468,13 @@ int main(void)
     bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
     CHECK(wine_aros_threads_init(&threads,&handles,1));
     uint64_t main_handle;CHECK(!wine_aros_thread_prepare(&threads,0x1fffff,0,&main_object,&main_handle) && !main_handle && wine_aros_thread_id(main_object)==1);
+    const struct wine_aros_wait_ops wait_ops={NULL,wait_clock,wake_waiter};
+    CHECK(wine_aros_waits_init(&waits,&events,&threads,&wait_ops));
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE) || children) {
         service_children();
+        if(waits.count)CHECK(wine_aros_waits_poll(&waits));
         struct AROSRestrictedWork work;
         if(!api->take(&work)) { KrnSwitch();continue; }
         uint64_t words[32];CHECK(work.length==256);memcpy(words,work.bytes,256);
@@ -492,6 +514,9 @@ int main(void)
             if(!view_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
+            } else if((words[1]==4 || words[1]==0x5b) && words[2]==19) {
+                CHECK(wine_aros_thread_by_channel(&threads,work.channel));
+                CHECK(wine_aros_waits_dispatch(&waits,work.channel,work.bytes));CHECK(api->complete(&work));
             } else if(words[1]==0x85 && words[2]==18) {
                 create_thread(&work);
             } else if(words[1]==0x52 && words[2]==1) {
@@ -499,6 +524,7 @@ int main(void)
                 wine_aros_thread_resume_dispatch(&threads,&thread_ops,work.bytes);CHECK(api->complete(&work));
             } else if((words[1]==0x48 && words[2]==17) || (words[1]==0xe && words[2]==1)) {
                 wine_aros_events_dispatch(&events,work.bytes);
+                CHECK(wine_aros_waits_poll(&waits));
                 CHECK(api->complete(&work));
             } else if(words[1]==0x43 && words[2]==14) {
                 const struct wine_aros_context_ops context_ops={NULL,test_user_apcs};
@@ -556,6 +582,7 @@ int main(void)
     }
     CHECK(!pthread_join(thread,NULL));
     CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.value));
+    wine_aros_waits_destroy(&waits);CHECK(!waits.count && !waits.head);
     CHECK(wine_aros_threads_destroy(&threads));
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; startup not qualified\n",(long)result.status,(unsigned long)result.value,nt_count);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);

@@ -17,12 +17,14 @@ The actual console creates its file (FILE_CREATED), writes34 bytes, resets its
 position, reads identical bytes, closes the file and creates an unnamed manual
 reset event. A later debugger capture executes the first creation/resume and follows the
 child through LdrInitializeThunk/NtContinue to its actual worker and event wait.
-See docs/console/thread-start-evidence.json; no wait completion or join is proven.
+See docs/console/thread-start-evidence.json for startup and
+docs/console/wait-runtime-evidence.json for one successful event wait and worker
+return0. Both workers are created/resumed; both exits and join are not proven.
 [Runtime evidence](docs/console/file-runtime-evidence.json) binds the inputs,
 return values and captures. The harness intentionally reports FAIL for exploratory
 sessions; debugger_exit0 and the capture establish this limited observation.
-Wait coordination, two-worker join, stdout and clean Windows/process shutdown
-remain unimplemented. First-thread creation and resume are observed.
+Wait coordination is implemented and one native event-wait return is observed.
+Two-worker join, stdout and clean Windows/process shutdown remain incomplete.
 
 The coherent corrected core passes the full memory regression, retained_pages0,
 and native DOS created/truncated outcomes, both exclusive sharing refusals,
@@ -39,11 +41,11 @@ No product CORE.lock/TOOLS.lock was changed; official upstream is fetch-only.
 - Memory receipt: artifacts/w-con-fat-lock-regression/result.json.
 - Build scripts/receipts: artifacts/w-con-fat-lock-build/.
 - Wine source: ../Build/w-con-wine-source, work/w-con, clean at
-  63f45f4f57f329dce2997d61a8a880f130befc23. Wine11.0 base
-  db11d0fe6a169c457e23d007e20404643d067aa8;24 patches replay to tree
-  72bb455d7c5299282972b3521e82c59c7bdeb4da. The actual file/event runtime
-  evidence used patch22; patch24 is the actual first-thread startup cohort.
-- Private patch repository: wine-aros main79388d3, pushed.
+  4ec7bb5e1a8c66be049862d3cdfe5d1c4183fb0b. Wine11.0 base
+  db11d0fe6a169c457e23d007e20404643d067aa8;25 patches replay to tree
+  9cef5763434c6afbb1f32cea3d8cc47589a637ca. The actual file/event runtime
+  evidence used patch22; patch24 is the first-thread startup cohort; patch25 adds object waits.
+- Private patch repository: wine-aros maincffcf2b, pushed.
 - Real pinned PE DLLs: ../Build/w-con-wine-tools/dlls/{ntdll,kernel32,kernelbase}/aarch64-windows/.
 - Acceptance PE: artifacts/w-con-pe-relocatable/console.exe; source tests/w-con/console.c.
 - Native integration: src/aros/WineProcess.c and src/aros/process-payload.S.
@@ -57,7 +59,7 @@ The debugger runtime disk was removed under its lock after lsof found no
 consumers; capture and cleanup receipts remain in
 artifacts/w-con-fat-lock-file-event-debug/.
 
-## Next implementation: actual Windows waits and termination
+## Next implementation: actual Windows thread termination
 
 Latest native run82353 is terminal exit1, expected exploratory harness result;
 debugger_exit0. artifacts/w-con-thread-start-debug/thread-start-capture.json
@@ -77,8 +79,8 @@ PEB, then reports readiness(op21). The controller suspends the actual channel,
 completes readiness and waits for PARKED|SUSPENDED before binding/publishing.
 Child resumes into real Wine startup. General native failure/termination paths
 are not qualified; current CHECK assertions remain diagnostic failure paths.
-Unknown NT services still hold the whole controller for the debugger; replace
-wait calls with actual queued/wake-aware service logic rather than that stop.
+Unknown NT services still hold the whole controller for the debugger.
+Protocol19 waits use retained objects, native wake generations and deadlines.
 
 Thread object foundation is integrated in Wine patch23: thread.c/thread.h,
 WINE_AROS_THREAD7, prepare (optional public handle), bind unique channel/TEB,
@@ -106,9 +108,10 @@ before NtResumeThread. Child bootstrap must not recopy images or reset PEB.
 Enter real LdrInitializeThunk, loader TLS/FLS/DLL thread attachment and NtContinue.
 Keep controller servicing while a child registers; use explicit work ownership.
 
-The event object/transport exists but no wait coordinator. Use retained typed
-objects, actual kernel wake generations/parking/deadlines, all-wait predicates
-and serialized signal/timeout completion. Loader critical sections can use
+Patch25 supplies the wait coordinator with retained typed objects, actual
+kernel wake generations/parking/deadlines, all-wait predicates and serialized
+signal/timeout completion. HOST checks pass, but actual kernel parking, both
+wait completions and native WaitAll are not proven by the latest capture. Loader critical sections can use
 NtWaitForAlertByThreadId/NtAlertThreadByThreadId; latched thread alerts are
 separate from unsupported user APC delivery.
 
@@ -119,9 +122,19 @@ retained exit records. RtlExitUserProcess makes a null-handle termination call,
 executes LdrShutdownProcess, then terminates current process(-1); preserve this
 ordering and join all native workers before domain teardown.
 
-The acceptance worker currently reaches NtWaitForSingleObject0x4 with event40,
-alertableFALSE and a relative10s timeout. Implement waiting without blocking
-service to the parent, so it can create/resume the second child and SetEvent.
+Latest run96612 is terminal exit1 with debugger_exit0 in
+artifacts/w-con-wait-release-native-debug/. Both workers are created/resumed,
+and SetEvent executes. A worker returns from its wait with status0 and reaches
+RtlExitUserThread, then NtQueryInformationThread(self=-2,class12,size4).
+The first captured waiter has TEB0x201020000, whereas the returning worker has
+TEB0x201030000; do not infer both wait completions or kernel parking.
+The disposable disk is removed under lock with a cleanup receipt. The patch25
+replay worktree is removed; wine-aros origin/main contains cffcf2b.
+Formal HOST/cross/replay receipts: artifacts/w-con-wait-transport-checks/.
+Initial wait-layout compilation failed before QEMU (redundant ntstatus include);
+the corrected cohort compiled and produced the native capture above.
+Implement thread query classes12 and0, then admitted self NtTerminateThread
+using native EXIT only after real LdrShutdownThread. Retire metadata after join.
 WaitMultiple0x5b must observe both actual exits. Inspect races/loader alerts with
 the independent debugger; do not bypass DLL thread attachment or serialize
 workers artificially.
@@ -148,4 +161,4 @@ See docs/memory/ACCEPTANCE-AUDIT.md and W-CON-CONTRACT.md for scope.
 
 Continue autonomously, inspect new guest failures with the debugger, integrate
 qualified lots and clean only our obsolete resources. Read the quota watcher
-before each stage; last checked remaining quota30%, handover_requiredfalse.
+before each stage; last recorded remaining quota30%, handover_requiredfalse; recheck freshness.

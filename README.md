@@ -10,7 +10,7 @@ OS facilities and does not depend on AROS upstream accepting our POSIX work.
 Start with the [plan](docs/PLAN.md), then the [roadmap](docs/ROADMAP.md).
 The demanding end-to-end target is [Diablo IV through Battle.net](docs/DIABLO-IV.md).
 The Windows console writes and reads its file and creates an event through Wine;
-its first Windows thread also reaches its worker/event wait. Two-thread
+both Windows threads start and one successful event wait is observed. Two-thread
 synchronization/join, stdout and shutdown acceptance remain incomplete. See the
 [actual file/event capture](docs/console/file-runtime-evidence.json).
 

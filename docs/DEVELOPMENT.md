@@ -422,3 +422,10 @@ waits for actual PARKED|SUSPENDED before returning NtCreateThreadEx outputs.
 The bounded [thread-start evidence](console/thread-start-evidence.json) is
 separate from full waits/join/stdout/process shutdown acceptance. Use a fresh
 output profile for each new debugger capture.
+
+Process exploration links wait.c/wait.h and compile-checks the wait ABI.
+Protocol19 registers/collects retained event/thread waits; the guest captures
+wake generation before registration and uses actual WAIT/WAIT_FOR between
+collections. The native clock provider must use the API30 CLOCK epoch. The
+[event-wait capture](console/wait-runtime-evidence.json) observes one successful
+worker return, not both exits, native WaitAll or complete teardown.
