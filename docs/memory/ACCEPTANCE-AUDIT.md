@@ -6,7 +6,8 @@
 **Overall: incomplete.** A successful component or earlier coherent cohort does
 not close a requirement changed by a later candidate. The current evidence
 separates qualified API28 behavior from the expanded acceptance probe, which
-fails during combined close. Wine PE and game execution belong to later milestones.
+now passes the full coherent combined runtime. Final source/configuration review
+and integration cleanup remain; see [runtime evidence](combined-runtime-evidence.json). Wine PE and game execution belong to later milestones.
 
 | Requirement | Evidence inspected | Status / remaining proof |
 |---|---|---|
@@ -23,7 +24,7 @@ fails during combined close. Wine PE and game execution belong to later mileston
 | Finite waits, late wake ordering, timeout cleanup and native retirement | API28 coherent timed-wait, timed-retirement and wait-context phases; HOST controls | Qualified in coherent API28; preserve final regression |
 | W-BUF services, callbacks, cancellation, no late writes and worker acknowledgement | API27 service/callback/lifetime phases; current buffer controls | Qualified API27; four held-worker combined close pending |
 | Native AROS coexistence and two-CPU migration | Coherent heartbeat, native SMP and task-list churn; migration assertions | Qualified API27; retain in the final workload |
-| Full combined demonstration with no residual ownership | `combined` probe: two domains/four threads, shared barrier, private values, eight repairs, waits, recommit, four held workers, snapshots | Fails immediate state(work)==CANCELLED assertion at line1199 after domain close; debugger investigation required before correction |
+| Full combined demonstration with no residual ownership | `combined` probe: two domains/four threads, shared barrier, private values, eight repairs, waits, recommit, four held workers, snapshots | Debugger confirmed asynchronous cancellation, then retained shared ownership after refused early close; corrected probe1f25e259751 passes full coherent runtime, including zero resources and native rc=0 |
 | Preserve W-ISO regression and exact source/binary provenance | Retained W-ISO reference; API27 coherent regression; refreshed root/entry/buffer/MMU controls | Reference retained; final API28 integration must bind matching source, SDK, image and probe |
 | W-CON interface and limits | [Consumer contract](W-CON-CONTRACT.md) reviewed against native header/trap implementation | Written; reconcile with the final qualified cohort |
 | Generic changes and optional upstream disposition | [Review classification](UPSTREAM-REVIEW.md), canonical core routing and authorized review branch | Preliminary classification written; no submission or acceptance claim; final changed-hunk review pending |

@@ -17,6 +17,26 @@
   "state_return": 2,
   "state_meaning": "AROS_RESTRICTED_RUNNING",
   "correction": "684bdaf05e1 waits boundedly for client cancellation acknowledgement while retaining worker lease; CANCELLED, duplicate completion, no-late-write and zero-resource assertions retained",
-  "qualification": "artifacts/w-mem-close-ack-regression/result.json: FAIL at line1227 final lifetime assertion; earlier cancellation, joins and snapshot checks passed",
-  "next_debug": "artifacts/w-mem-close-lifetime-debug; capture final lifetime counters before assertion"
+  "qualification": "PASS_COHERENT_AROS; see combined-runtime-evidence.json",
+  "next_debug": "artifacts/w-mem-close-lifetime-debug; capture final lifetime counters before assertion",
+  "final_lifetime_debug": {
+    "capture": "artifacts/w-mem-close-lifetime-debug/close-lifetime-capture.json",
+    "sha256": "dd62c7c7e9daa595f38685c191a71b716deecd384f66f469c5828c791b3df2a5",
+    "observed": {
+      "retired": 9,
+      "reaped": 9,
+      "live": 0,
+      "pending": 0,
+      "pages": 2,
+      "domains": 0,
+      "shared_objects": 1,
+      "metadata_pages": 1,
+      "table_pages": 0,
+      "waits": 0,
+      "timed_waits": 0,
+      "suspended_threads": 0
+    },
+    "finding": "close_shared refuses while views remain; live controller retains ownership, so explicit close after domains drain is required",
+    "correction": "1f25e259751 closes shared object after domains and verifies stale close refusal"
+  }
 }

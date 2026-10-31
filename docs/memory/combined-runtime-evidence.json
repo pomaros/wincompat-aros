@@ -1,0 +1,53 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "production_source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "probe_source_commit": "1f25e2597510d94c8caa74f52f36dc309ca13d6e",
+  "receipt": "artifacts/w-mem-combined-drain-regression/result.json",
+  "receipt_sha256": "82e733b84e43a2c45afae372b931648c0ac03030638614ac90953361763d04e7",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 62.3,
+    "failures": [],
+    "cpus": 2,
+    "image_kept": false
+  },
+  "input_count": 17918,
+  "guest_markers": [
+    "[ISOVM] context-transitions gp=30 fault_gp=31 simd=32 yields=3072 callbacks=200 faults=2 fp=1 nzcv=1 tls=1 stack=1 PASS",
+    "[ISOVM] migration cpus0=3 cpus1=3 moves0=34 moves1=32 PASS",
+    "[ISOVM] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=183 PASS",
+    "[ISOVM] invalid-stack yield=1 collect=1 status=1 drained=3 PASS",
+    "[ISOVM] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS",
+    "[ISOVM] shared-migration threads=4 moves0=31 moves1=48 moves2=35 moves3=47 PASS",
+    "[ISOVM] shared-domains domains=2 threads=4 joins=4 replies=4 tls=4 stale=1 retained_pages=0 PASS",
+    "[ISOVM] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS",
+    "[ISOVM] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS",
+    "[ISOVM] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS",
+    "[ISOVM] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS",
+    "[ISOVM] domain-growth domains=12 runs=12 joined=12 retained_pages=0 PASS",
+    "[ISOVM] thread-growth concurrent=32 held_workers=32 joined=32 tls=32 retained_pages=0 PASS",
+    "[ISOVM] table-growth sparse_commits=32 replenished=1 retained_pages=0 PASS",
+    "[ISOVM] large-stacks stack_pages=17 fault_pages=3 repaired=1 guards=4 drained=5 PASS",
+    "[ISOVM] large-code pages=3 domains=2 repaired=2 write_refused=1 retained_pages=0 PASS",
+    "[ISOVM] dynamic-code domains=2 publications=4 rewrites=2 cpus=3 write_refused=2 scalar_refused=2 retained_pages=0 PASS",
+    "[ISOVM] dynamic-continuations cases=10 repaired=1 callbacks=1 stale_fault=2 stale_handler=2 stale_entry=2 stale_return=2 retained_pages=0 PASS",
+    "[ISOVM] shared-code domains=2 views=3 publications=4 rewrites=1 cpus=3 conflicts=4 write_refused=2 scalar_refused=2 retained_pages=0 PASS",
+    "[ISOVM] code-revisit private=2 shared=2 original_cpu=1 rewritten_values=4 PASS",
+    "[ISOVM] reserved-fault cases=4 read=1 write=1 premature=4 extra_commit=1 re_reserved=1 stale_refused=2 retained_pages=0 PASS",
+    "[ISOVM] wait-wake domains=2 threads=4 early=2 controller=2 peer=2 foreign=6 native_refused=4 parked_close=2 contexts=6 retained_pages=0 PASS",
+    "[ISOVM] wait-suspend wait_then_suspend=2 wake_held=2 resume_still_waiting=2 close_both=2 PASS",
+    "[ISOVM] suspend cpu_bound=2 nested=2 wake_held=2 peer_publications=2 held_checks=256 resumed=1 closed=1 foreign=8 native_refused=4 retained_pages=0 PASS",
+    "[ISOVM] timed-wait cases=4 zero=4 overflow=4 expired=2 woken=1 suspended_expiry=1 late_wake=1 closed=1 retained_pages=0 PASS",
+    "[ISOVM] timed-retirement cases=1 retired=1 stale_refused=2 result_untouched=1 retained_pages=0 PASS",
+    "[ISOVM] wait-context gp=30 simd=32 fp=1 nzcv=1 tls=1 stack=1 returned=9 PASS",
+    "[ISOVM] combined domains=2 threads=4 private_values=4 shared_slots=4 repaired=8 premature=8 waits=4 recommit_zero=4 held_workers=4 snapshots=2 no_late_write=4 retained_pages=0 PASS",
+    "[ISOVM] domain-close cpu_bound=2 held_workers=2 cancelled=2 no_late_write=2 orphan=1 retained_pages=0 PASS",
+    "[ISOVM] task-list readers=2 cpus=3 created=128 joined=128 sweeps0=2344 sweeps1=5002 PASS",
+    "[ISOVM] PASS restricted=2 yields=3072 denied=46 faulted=1 survived=1 heartbeat=3967 after_fault=2265 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+    "[ISOVM] observed-command-rc=0"
+  ],
+  "limits": [
+    "QEMU TCG two-CPU AROS integration; not physical M1/cache or Wine PE execution",
+    "Final requirement/source/configuration audit and cleanup remain before W-MEM completion"
+  ]
+}

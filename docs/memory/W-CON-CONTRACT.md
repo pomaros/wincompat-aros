@@ -49,7 +49,7 @@ that AROS's native x18 convention implements the Windows ABI.
 | `release_memory` | Release by reservation base. Failure may mean drain has begun; retain the record and retry rather than reassigning the range. |
 | `create_shared` / `attach_shared` | Create retained shared backing and attach an empty reservation of exactly its size. Each view commits its pages separately. |
 | `commit_shared` | Map an owned shared page with that view's permissions. Decommit/recommit preserves the shared object's contents. |
-| `close_shared` | Stop new admission; retry after every view is released. A zero result also covers invalid/foreign handles and is not a detailed error code. |
+| `close_shared` | Stop new admission; retry after every view is released. A live controller still owns the object after a zero return: releasing the final view does not itself close that handle. Zero also covers invalid/foreign handles. |
 
 The immutable image window is `[0x400000000,0x500000000)`. Dynamic reservations
 use `[0x200000000,0x400000000)`. Fixed domain data and per-thread layouts occupy
@@ -135,7 +135,10 @@ its independent ownership. State is a snapshot, not a retained Task pointer.
 
 `close_domain` returns 0 while cancellation/drain is pending, 1 when reclaimed,
 and -1 for stale/foreign ownership. Stop admission, cancel work, acknowledge
-workers, join native participants and retry close. Closing a domain terminates
+workers, join native participants and retry close. A held service request can
+remain RUNNING immediately after close returns; wait for its CANCELLED
+acknowledgement before testing cancellation or completing the cancelled lease.
+Closing a domain terminates
 restricted execution through its saved native return, including parked threads;
 it does not simulate a successful user wait. Native context retirement also
 clears deadline ownership before releasing context memory.
