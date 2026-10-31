@@ -1,0 +1,33 @@
+{
+  "result": "BUILD_ONLY_NOT_EXECUTED",
+  "wine_commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
+  "acceptance_pe": {
+    "receipt": "artifacts/w-con-pe-build/result.json",
+    "sha256": "86739c09851f040cac7440e3b7b2047353bb687a1283444bef2410bee9909d5b",
+    "binary_sha256": "f41cf1e426b954e6e82d4b92fe873d8f2c443c19b9750e892a9b85147d1e45c6",
+    "imports": [
+      "CloseHandle",
+      "CreateEventW",
+      "CreateFileW",
+      "CreateThread",
+      "ExitProcess",
+      "GetExitCodeThread",
+      "GetStdHandle",
+      "ReadFile",
+      "SetEvent",
+      "SetFilePointer",
+      "WaitForMultipleObjects",
+      "WaitForSingleObject",
+      "WriteFile"
+    ]
+  },
+  "host_tools": {
+    "receipt": "artifacts/w-con-bootstrap/tools-build.json",
+    "sha256": "d2e0f095b66cd2442e9c86c98aa2fdbd78ba67f5a9e83cfd2a7e4f951f52006c"
+  },
+  "limits": [
+    "No AROS Wine backend implemented yet",
+    "No Windows PE or Wine server executed",
+    "ARM64 PE DLL build retry is separate pending evidence"
+  ]
+}

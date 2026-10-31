@@ -36,6 +36,7 @@ same rule. This keeps each change in one authoritative home.
 - [W-ISO integrated acceptance](docs/isolation/ACCEPTANCE.md).
 - [W-ISO P0–P8 experiment audit](docs/isolation/EXPERIMENT-AUDIT.md) and [independent layout inspector](tools/restricted-layout-debugger.py).
 - [W-MEM implementation and acceptance](docs/memory/README.md), with the [requirement audit](docs/memory/ACCEPTANCE-AUDIT.md).
+- [W-CON implementation and acceptance workload](docs/console/README.md).
 - [W-CON native backend contract](docs/memory/W-CON-CONTRACT.md): ownership, operations and unsupported Windows semantics.
 - [W-BUF owned-buffer boundary](docs/buffers/README.md) and [acceptance](docs/buffers/ACCEPTANCE.md).
 - [W-ISO mechanism evidence](docs/w2/README.md) and [continuation / questions](when%20john%20is%20back.md).

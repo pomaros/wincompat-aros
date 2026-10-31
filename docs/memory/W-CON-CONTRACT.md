@@ -152,13 +152,12 @@ clears deadline ownership before releasing context memory.
 
 ## Qualification boundary
 
-The retained API27 coherent AROS reference qualifies the memory/publication,
-continuation, reserved-fault and wait/suspend behavior described by its evidence.
-Timed waits and the expanded all-register wait probe require their matching
-coherent runtime receipts. HOST controls and compiled guest assertions are not
-substitutes.
+The [final W-MEM receipt](final-runtime-evidence.json) qualifies the combined
+memory, fault, synchronization, complete restricted context and native-return
+checks under coherent two-CPU AROS/QEMU. Production SDK/image identity is
+ab1924adc2e; the final test-only probe is b6cdf4c32eb. Earlier compile/HOST
+receipts remain narrower evidence.
 
-Before connecting W-CON, finish the combined W-MEM scenario, complete context
-and layout audits, and bind the adapter to a qualified SDK. Then demonstrate
-an actual ARM64 PE performing file I/O and two-thread create/join. This document
-neither implements that adapter nor waives those acceptance requirements.
+W-CON must bind its adapter to that cohort or a freshly qualified replacement,
+then demonstrate an actual ARM64 PE performing file I/O and two-thread
+create/join. This contract does not implement that adapter or waive acceptance.

@@ -1,0 +1,74 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# W-CON: first Windows ARM64 execution
+
+Status: implementation in progress. The acceptance PE compiles and its machine,
+subsystem and thirteen kernel32 imports are verified. No Windows code has run.
+[Bootstrap evidence](bootstrap-evidence.json) records the build-only receipts.
+Wine11.0 is pinned at db11d0fe6a169c457e23d007e20404643d067aa8. Host tools build
+successfully; these are macOS tools, not an AROS Wine runtime.
+
+## Acceptance workload
+
+[console.c](../../tests/w-con/console.c) is a freestanding Windows console
+program using ordinary Win32 APIs, not AROS entry points. It writes and reads
+back exact file bytes, creates a manual-reset event and two Windows threads,
+releases both workers through the event, waits for both, checks their return
+codes and independent results, closes handles, writes the unique PASS line and
+calls ExitProcess(0). Every failure has a distinct nonzero exit code.
+
+The absence of a C runtime dependency narrows initial DLL dependencies; it does
+not replace Wine's kernel32/kernelbase/ntdll implementations with test stubs.
+The [import definition](../../tests/w-con/kernel32.def) builds an import library
+only. It supplies no implementation of any Windows function.
+
+Build with:
+
+```sh
+python3 tools/build-wcon-probe.py --wine ../references/wine-wincompat --out artifacts/w-con-pe-build-fresh
+```
+
+The tool binds pinned clean Wine headers, compiler/linker hashes and dependency
+hashes to a PE_BUILD_PASS_NOT_EXECUTED receipt. Its timestamp is deterministic.
+Actual runtime acceptance also needs the unique guest output, native process
+exit, file bytes, joined Windows threads, service shutdown and zero ownership
+counters under the source-bound QEMU supervisor.
+
+## Implementation order
+
+1. Build the genuine upstream Wine ARM64 PE DLLs and host tools from the pin;
+   inventory dependencies/imports and their platform bridge before patching.
+2. Design the AROS loader/ntdll boundary against W-MEM. Reuse Wine PE loading
+   and Windows library behavior, while providing real AROS mappings, native
+   services and Wine-specific thread/process initialization.
+3. Implement the initial host backend and the NT services required by those
+   DLLs, including file/handle and synchronization behavior. Unsupported calls
+   must fail explicitly, never fake successful state changes.
+4. Run the acceptance PE through that Wine backend in coherent AROS/QEMU,
+   inspect failures with the independent debugger and preserve a targeted
+   W-MEM regression. Integrate only qualified production changes.
+
+## Concrete adapter issues identified
+
+- W-MEM's entry x18 points to a private TLS page, not a Wine Windows TEB.
+  Wine ARM64 thread startup installs its TEB in x18 and uses TEB-private syscall
+  data. Actual structure size, stack setup and dispatcher transitions must be
+  accommodated explicitly; do not equate the existing TLS page with a TEB.
+- The probe's PE preferred image base is0x140000000, outside W-MEM's dynamic
+  reservation window. The loader needs valid relocation/address placement or
+  an appropriate generic mapping extension; a successful reserve cannot be
+  fabricated. The PE import table also needs real module resolution.
+- W-MEM native services copy at most256 bytes per request and memory admission
+  is controller-owned. Loader population, larger file/server messages and
+  thread creation require an explicit owned transport and lifetime protocol.
+- Wine's Unix host implementation depends on process, signal and server
+  semantics that AROS does not currently provide identically. Original
+  independent adapters belong here; Wine-derived backend changes belong in
+  the private wine-aros patch queue, not in APL core files.
+
+The qualified W-MEM production cohort is ab1924adc2e with final probeb6cdf4c32eb;
+see [its contract](../memory/W-CON-CONTRACT.md) and
+[final receipt](../memory/final-runtime-evidence.json). Keep its frozen SDK,
+image and product pins unchanged during initial development. Translation,
+graphics, Battle.net and Diablo IV are later milestones.

@@ -3,6 +3,30 @@
 
 # When John is back
 
+## Active goal: W-CON
+
+The true Windows ARM64 acceptance program is built/import-checked, NOT executed.
+Sources: tests/w-con/console.c and kernel32.def. Reproducible builder:
+tools/build-wcon-probe.py; receipt artifacts/w-con-pe-build/result.json reports
+PE_BUILD_PASS_NOT_EXECUTED. Thirteen real kernel32 imports; no implementation
+stubs. [Plan and workload](docs/console/README.md).
+
+Wine source worktree `../Build/w-con-wine-source`, branch work/w-con, is clean
+at pinned db11d0fe6a169c457e23d007e20404643d067aa8. Upstream is fetch-only;
+private wine-aros patch series is still empty. Out-of-tree host build:
+`../Build/w-con-wine-tools`. Initial configure failed because Apple's bison
+was too old; retry with /opt/homebrew/opt/bison/bin first in PATH succeeded.
+Host tools session5271 is terminal HOST_TOOLS_BUILT_NOT_AROS.
+`artifacts/w-con-bootstrap/tools-build.json` records commands.
+
+Initial ARM64 DLL build42240 is terminal FAIL: llvm-dlltool was missing from
+PATH. Retry88237 is live with LLVM/bison/Homebrew paths; inspect
+`artifacts/w-con-bootstrap/pe-dll-build-retry.json` and log, poll before restarting.
+This is a PE cross-build using macOS host tools, not an AROS Wine runtime.
+Next: inspect actual module imports/entry/TEB/syscall dispatch requirements,
+implement the Wine AROS backend and its owned memory/service transitions.
+No Windows PE, Wine server or game has executed. No question needs John yet.
+
 ## W-MEM qualified
 
 Canonical aros-core and origin review/memory-domain-substrate are at

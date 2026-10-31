@@ -4,6 +4,16 @@
 # Journal
 
 
+## W-CON bootstrap
+
+The pinned Wine11.0 host tools build on macOS. The actual Windows ARM64
+acceptance PE builds with thirteen kernel32 imports; it checks file content,
+two event-synchronized threads, thread exits, output and process exit. This
+is compilation/import inspection only. [Workload](docs/console/README.md) and
+[receipts](docs/console/bootstrap-evidence.json). Wine ARM64 DLL compilation
+and host-backend investigation follow; no PE has executed under AROS.
+
+
 ## W-MEM final QEMU qualification
 
 Coherent API28 production ab1924adc2e with test-only probeb6cdf4c32eb passes
