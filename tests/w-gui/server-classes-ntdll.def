@@ -22,3 +22,5 @@ NtQueryValueKey
 NtCreateKey
 RtlOpenCurrentUser
 NtSetValueKey
+NtOpenDirectoryObject
+memcmp

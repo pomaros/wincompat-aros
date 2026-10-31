@@ -178,6 +178,62 @@ static void utf8_checks(void)
     if(ntdll_wcstoumbs(text,0,NULL,0,TRUE) || ntdll_wcstoumbs(text,6,NULL,0,FALSE) ||
        ntdll_wcstoumbs(text,0xffffffffu,output,sizeof(output),FALSE)!=-1)fail(161);
 }
+static HANDLE station_create(HANDLE root,const WCHAR *name,unsigned length)
+{
+    HANDLE handle=0;
+    SERVER_START_REQ(create_winstation) {
+        req->flags=0;req->access=STANDARD_RIGHTS_REQUIRED|WINSTA_ALL_ACCESS;req->attributes=OBJ_OPENIF|OBJ_CASE_INSENSITIVE;req->rootdir=wine_server_obj_handle(root);
+        wine_server_add_data(req,name,length);
+        if(wine_server_call(req))fail(234);handle=wine_server_ptr_handle(reply->handle);
+    } SERVER_END_REQ;
+    if(!handle)fail(235);return handle;
+}
+static void station_set(HANDLE handle)
+{
+    SERVER_START_REQ(set_process_winstation) {
+        req->handle=wine_server_obj_handle(handle);if(wine_server_call(req))fail(236);
+    } SERVER_END_REQ;
+    SERVER_START_REQ(get_process_winstation) {
+        if(wine_server_call(req) || wine_server_ptr_handle(reply->handle)!=handle)fail(237);
+    } SERVER_END_REQ;
+}
+static void station_close(HANDLE handle,NTSTATUS expected)
+{
+    SERVER_START_REQ(close_winstation) {
+        req->handle=wine_server_obj_handle(handle);if(wine_server_call(req)!=(unsigned)expected)fail(238);
+    } SERVER_END_REQ;
+}
+static void station_checks(void)
+{
+    WCHAR directory[]=L"\\Sessions\\0\\Windows\\WindowStations";
+    UNICODE_STRING name={sizeof(directory)-2,sizeof(directory),directory};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&name,0,0,0};HANDLE root,alias=0;
+    if(NtOpenDirectoryObject(&root,0x0006 /* create object | traverse */,&attr))fail(239);
+    SERVER_START_REQ(get_process_winstation) {
+        if(wine_server_call(req) || reply->handle)fail(240);
+    } SERVER_END_REQ;
+    WCHAR first[]=L"WineFixture\u00c9",folded[]=L"winefixture\u00e9",other[]=L"WineFixtureOther";
+    HANDLE a=station_create(root,first,sizeof(first)-2);
+    SERVER_START_REQ(open_winstation) {
+        req->access=MAXIMUM_ALLOWED;req->attributes=OBJ_CASE_INSENSITIVE;req->rootdir=wine_server_obj_handle(root);
+        wine_server_add_data(req,folded,sizeof(folded)-2);
+        if(wine_server_call(req))fail(241);alias=wine_server_ptr_handle(reply->handle);
+    } SERVER_END_REQ;
+    if(!alias || alias==a)fail(242);station_set(a);
+    station_close(a,STATUS_ACCESS_DENIED);
+    if(NtClose(a)!=STATUS_HANDLE_NOT_CLOSABLE)fail(243);
+    SERVER_START_REQ(set_user_object_info) {
+        req->handle=wine_server_obj_handle(a);req->flags=SET_USER_OBJECT_SET_FLAGS;req->obj_flags=WSF_VISIBLE;
+        if(wine_server_call(req) || reply->old_obj_flags || reply->is_desktop)fail(244);
+    } SERVER_END_REQ;
+    WCHAR queried[32];
+    SERVER_START_REQ(set_user_object_info) {
+        req->handle=wine_server_obj_handle(alias);req->flags=0;req->obj_flags=0;wine_server_set_reply(req,queried,sizeof(queried));
+        if(wine_server_call(req) || reply->is_desktop || reply->old_obj_flags!=WSF_VISIBLE || wine_server_reply_size(reply)!=sizeof(first)-2 || memcmp(queried,first,sizeof(first)-2))fail(245);
+    } SERVER_END_REQ;
+    station_close(alias,0);HANDLE b=station_create(root,other,sizeof(other)-2);station_set(b);station_close(a,0);
+    if(NtClose(root))fail(246);
+}
 static void registry_value_checks(void)
 {
     HANDLE root,key,readonly;ULONG disposition,required=0;
@@ -363,5 +419,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

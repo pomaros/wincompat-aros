@@ -1,0 +1,67 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native Wine window-station create/open/close/process-binding/object-info lifecycle and typed NT close protection; class/registry/TLS/DLL/W-CON regression.",
+  "wine_backend_commit": "0e48fcaec74570d25f418d89d849a19367fd0eac",
+  "patch_count": 49,
+  "replay_tree": "92ce2e14ca6a62fabdbc75b0b61280b5edcf4294",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-winstation-host/result.json",
+    "sha256": "f9ec393ee6aa437356b2b830a163f89c618ee2f0fbc6e81b65ffa20da51113f5"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-winstation-qualified-pe/result.json",
+    "sha256": "82a7592b278efded98f25addd4335855da84554482ac4cac11c23ad5dc7ba76d"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-winstation-qualified-pe/replay.json",
+    "sha256": "f466b75befe4f714e226f7994e6f1599c1fbad380743ec1a50213741a3ad5482"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-winstation-qualified-runtime/result.json",
+    "sha256": "d882d0e17ecc7dbf8973386d0a68468a76853c23a279bdcd396328852718eb99"
+  },
+  "direct_init": {
+    "server": {
+      "receipt": "artifacts/w-gui-after-winstation-debug/server-services.json",
+      "sha256": "106c8887a3e7411fe6c34e50aec10595d3c63d79eb764aa0c7c60d188263cbde"
+    },
+    "nt": {
+      "receipt": "artifacts/w-gui-after-winstation-debug/next-services.json",
+      "sha256": "690d1c801fb632f00e8560fe94117dbf824e667ff206b1b27ca404459772edcf"
+    },
+    "completed_server_requests": [
+      174,
+      170,
+      175,
+      184
+    ],
+    "created_name": "WinSta0",
+    "next_missing_request": {
+      "opcode": 182,
+      "name": "get_thread_desktop",
+      "tid": 1,
+      "status": "0xc00000bb"
+    },
+    "scope": "Independent debugger observation; no native window or desktop acceptance."
+  },
+  "assertions": [
+    "real compatibility object directories and typed root validation; no DOS directory substitution",
+    "Windows creates a station, reopens its Unicode name through pinned Wine NLS case folding and checks distinct handles",
+    "process current binding matches actual handle; close_winstation denies and real NtClose returns HANDLE_NOT_CLOSABLE",
+    "flags and original-case UTF-16 name are shared across duplicate handles",
+    "rebinding unpins old handle; unbound aliases/old station close normally",
+    "HOST verifies last-close unlinking and rollback on exhausted handle IDs",
+    "normal process rundown clears binding and all station ownership",
+    "73 TLS clears,65534-byte registry roundtrip, genuine Win32u load/unload, classes, W-CON checked file/thread/stdout/exit0 and zero retained domain pages"
+  ],
+  "native_marker": "[WCONWINSTA] live=0 current=0 PASS",
+  "limits": [
+    "process-local station namespace for session0; no cross-process Windows server qualification",
+    "maximum64 live stations and constrained station rights; no Windows ACL evaluator or generic-right mapping",
+    "station enumeration, inheritance, per-station atom/clipboard/monitor state and desktops not implemented",
+    "HOST uses an isolated ASCII-fold fixture; Unicode folding is exercised on actual AROS with the pinned NLS",
+    "no native font rasterization, native windows, interactive editor or x64 execution acceptance"
+  ],
+  "runtime_image_removed": true
+}

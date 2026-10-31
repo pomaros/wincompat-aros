@@ -3,6 +3,45 @@
 
 # When John is back
 
+## Window-station lifecycle qualified; desktop objects next
+
+Wine candidate is clean at `0e48fca` (49 patches). HOST sanitizer, PE layout,
+native compilation,49-patch replay and coherent API31 AROS/QEMU pass. Evidence:
+`docs/desktop/winstation-evidence.json`. Windows checks real Unicode NLS folding,
+distinct handles/shared flags, process rebinding and both server/NT close
+protection; registry65534-byte roundtrip, TLS73 clears, Win32u lifecycle,
+classes and complete W-CON remain qualified. Process rundown clears stations
+and bindings before namespace/NLS destruction. No kernel/product pin changed.
+
+Actual Wine initialization completes server174(get current),170(create WinSta0),
+175(assign process) and184(set visible flags). Next missing request is182,
+get_thread_desktop(tid1), which returns transport NOT_SUPPORTED in the provider.
+Full capture: `artifacts/w-gui-after-winstation-debug/server-services.json`.
+Reproduce with `artifacts/w-gui-winstation-qualified-pe/direct-debug-command.json`
+and `artifacts/inspect-direct-win32u-after-winstation.py` (adds real directory
+open to the existing debugger trace). Exploratory FAIL is intentional.
+
+Next: implement actual desktop create/open/close/thread bindings and published
+shared desktop metadata, not a made-up locator. Relevant Wine opcodes are
+177 create,178 open,179 open-input,180 set-input,181 close,182 get-thread and
+183 set-thread desktop. Creation checks the current station's CREATEDESKTOP
+right. Station references must survive handles while desktops retain ownership;
+bound desktop handles require close protection and thread retirement cleanup.
+
+The class provider currently owns its own shared-session cursor, IDs and free
+slots. Extract a common shared-object allocator/publication owner before adding
+desktop slots, so classes/desktops/queues cannot overlap or reuse IDs unsafely.
+Keep seqlock poisoning/fail-stop, invalidation and atomic8-byte publication.
+Avoid a second object arena or hard-coded success fields. Desktop locators must
+refer to real RO-mapped backing and pinned Wine layouts, then actual init_user
+must advance before window creation is claimed.
+
+All sessions are terminal; no live QEMU/build remains. Replay worktree and our
+workload disks are removed. Final PE/HOST/runtime receipts and validated SDKs
+remain. Per-station clipboard/atom/monitor state, inherited handles, station
+enumeration, native font rasterization and multi-process server sharing are
+not qualified. Full editor/two-instance/x64 goal remains active.
+
 ## Typed registry values qualified; full init_user follow-through
 
 Wine candidate is clean at `e56272d` (48 patches). HOST, PE/native compilation,

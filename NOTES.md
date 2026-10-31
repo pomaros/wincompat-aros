@@ -3,6 +3,18 @@
 
 # Journal
 
+## Window-station lifecycle and actual WinSta0 assignment
+
+Patch0049 adds real station names/handles/flags and process bindings, canonical
+object-directory checks and counted NT close protection. HOST/layout/native
+checks,49-patch replay and coherent AROS/QEMU pass. Windows exercises Unicode
+NLS folding, duplicate handles, shared flags, NtClose/server-close refusal and
+rebinding, then preserves the registry/TLS/DLL/class/W-CON regression. Rundown
+leaves no station or binding. Actual Win32u creates WinSta0, assigns it and sets
+visible flags; the next captured request is get_thread_desktop182, tid1.
+No desktop/window/font rasterization is claimed.
+Evidence: wincompat-aros/docs/desktop/winstation-evidence.json.
+
 ## Typed registry values and immutable query snapshots
 
 Patch0048 stores raw typed values through copied uploads and collects immutable

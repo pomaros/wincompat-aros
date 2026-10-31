@@ -520,3 +520,10 @@ marker with zero pending queries and zero retained value bytes. The dispatcher
 streams owned data and immutable results; it does not expose a native pointer.
 Transport fragments are excluded from the NT call count, and the supervisor
 bounds runtime without an artificial1024-call ceiling. [Evidence](desktop/registry-values-evidence.json).
+
+The class profile also enables the native window-station lifecycle provider.
+Its Windows fixture checks typed root handles, Unicode names, shared flags,
+process binding and both server/NT close protection paths. Successful class
+runs require WCONWINSTA live0/current0 at process teardown. Desktop objects,
+station enumeration and cross-process sessions are separate qualification.
+[Evidence](desktop/winstation-evidence.json).

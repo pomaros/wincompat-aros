@@ -40,6 +40,8 @@ static struct wine_aros_server_channels server_channels;
 static struct wine_aros_atoms server_atoms;
 #ifdef WCON_SERVER_CLASSES
 #include "server_classes.h"
+#include "server_winstation.h"
+static struct wine_aros_winstations server_winstations;
 static struct wine_aros_classes server_classes;
 #endif
 #endif
@@ -262,7 +264,10 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
 {
     (void)unused;
     uint32_t op=size>=4?le32(request):UINT32_MAX;
-    uint32_t status=(op==203 || op==204)?
+    uint32_t status;
+    if((op>=170 && op<=175) || op==184)
+        status=wine_aros_winstations_execute(&server_winstations,channel,request,size,reply,capacity,written);
+    else status=(op==203 || op==204)?
         wine_aros_classes_execute(&server_classes,channel,request,size,reply,capacity,written):
         wine_aros_atoms_execute(&server_atoms,channel,request,size,reply,capacity,written);
     CHECK(!server_classes.poisoned); /* never resume clients on an odd failed publication */
@@ -634,6 +639,9 @@ int main(void)
     CHECK(!read_file(NULL,nls_file,0,nls_bytes,(size_t)nls_size,&nls_read) && nls_read==nls_size);
     close_file(NULL,nls_file);CHECK(wine_aros_atoms_init(&server_atoms,nls_bytes,(size_t)nls_size));free(nls_bytes);
 #ifdef WCON_SERVER_CLASSES
+    const char *station_dirs[]={"\\Sessions","\\Sessions\\0","\\Sessions\\0\\Windows",WINE_AROS_WINSTATIONS_DIRECTORY};
+    for(unsigned i=0;i<4;++i)CHECK(wine_aros_namespace_directory(&object_namespace,station_dirs[i],0xf000f));
+    CHECK(wine_aros_winstations_init(&server_winstations,&object_namespace,&server_atoms));
     CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_session_backing,write_class_backing,WINE_AROS_SESSION_INITIAL_SIZE));
 #endif
 #endif
@@ -808,6 +816,9 @@ int main(void)
     CHECK(!server_channels.head && !server_channels.count);
 #ifdef WCON_SERVER_ATOMS
 #ifdef WCON_SERVER_CLASSES
+    CHECK(wine_aros_winstations_destroy(&server_winstations));
+    CHECK(!server_winstations.live && !server_winstations.head && !server_winstations.current);
+    bug("[WCONWINSTA] live=0 current=0 PASS\n");
     CHECK(!server_classes.live && !server_classes.poisoned && server_classes.next_id>=6 && server_atoms.user_live==28);
     CHECK(wine_aros_classes_destroy(&server_classes));
     CHECK(!server_classes.slots && !server_classes.classes);
