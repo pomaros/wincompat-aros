@@ -1,0 +1,23 @@
+{
+  "result": "PASS_HOST_AND_DIAGNOSTIC_UP",
+  "scope": "serialized native slot claims/publication/reaping; single-CPU AROS regression; not SMP qualification",
+  "source_commit": "d6ca1409c63a2d1fbcc819fe0165f3e42a8251a6",
+  "runtime_receipt": "artifacts/w-iso-slot-lifecycle/result.json",
+  "runtime_sha256": "ec4dac8c496444e7eb4fbf3464645585ce29030879b1339690c7e24983bc18d2",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=32 faulted=1 survived=1 heartbeat=2305 after_fault=1038 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "host_receipt": "artifacts/w-iso-lifecycle-host-committed/result.json",
+  "host_sha256": "68fdf3fe400962c4d767c6d37a0fe3018ff6f2c36c58288172970246c6291b88",
+  "negative_controls": [
+    "duplicate-reap",
+    "wrong-publisher",
+    "wrong-context",
+    "wrong-releaser",
+    "early-reuse",
+    "undrained-release"
+  ],
+  "limits": [
+    "SMP admission is being exercised in a later unintegrated cohort",
+    "Native unpublished allocation relies on nonwaiting page operations under Forbid",
+    "Lifetime includes allocating slots as live before backing publication; reaping accounting persists until completion"
+  ]
+}

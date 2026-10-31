@@ -12,11 +12,15 @@ def main():
     p.add_argument('--build',type=Path,required=True)
     p.add_argument('--efi',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--smp',action='store_true',help='bounded two-CPU QEMU qualification distribution')
     a=p.parse_args();build=a.build.resolve();efi=a.efi.resolve(strict=True);out=a.out.resolve()
     if out.exists():p.error('fresh output directory required')
     if (build/'DEVELOPMENT-DELTA.json').exists():p.error('coherent SDK required')
     meta=json.loads((build/'vm-build-environment.json').read_text())
     source=Path(json.loads((build/'vm-configure-command.json').read_text())[0]).parent
+    configure=json.loads((build/'vm-configure-command.json').read_text())
+    if a.smp != ('--enable-target-variant=smp' in configure):
+        p.error('select --smp exactly for a configured SMP SDK')
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
     if revision!=meta['source_revision'] or subprocess.check_output(['git','status','--porcelain'],cwd=source):
         p.error('clean frozen matching source required')
@@ -31,7 +35,8 @@ def main():
         try:
             resources=out/'Resources';resources.mkdir();distribution=out/'distribution';esp=distribution/'esp'
             commands=[['python3',str(tools/'distribution.py'),'package','--backend','qemu',
-                '--build',str(build),'--efi',str(efi),'--output',str(distribution)],
+                '--build',str(build),'--efi',str(efi),'--output',str(distribution),
+                *(['--smp-exec'] if a.smp else [])],
                 ['python3',str(tools/'make-disk.py'),'--esp',str(esp),'--work-volume','--output',str(resources/'System.img')]]
             for i,cmd in enumerate(commands):
                 with (out/f'package-{i}.log').open('w') as log:

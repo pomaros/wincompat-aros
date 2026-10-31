@@ -34,6 +34,8 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
+    p.add_argument('--lifecycle-proof', action='store_true', help='require denial of native slot lifecycle SVCs with the owner/stack workload')
+    p.add_argument('--smp-restricted', action='store_true', help='require actual two-CPU restricted migration and full service/lifetime workload')
     p.add_argument('--owner-proof', action='store_true', help='require external owner retirement and retained backing reclamation')
     p.add_argument('--retirement-proof', action='store_true', help='require external native worker removal and lease reclamation')
     p.add_argument('--lifetime-proof', action='store_true', help='require cancellation and close-drain results')
@@ -42,6 +44,11 @@ def main():
     p.add_argument('--service-proof', action='store_true', help='require native worker and owned-buffer results')
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     a = p.parse_args()
+    if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
+        p.error('--smp-restricted requires the restricted lifecycle workload')
+    smp = a.remote_retire_proof or a.smp_restricted
+    if a.lifecycle_proof and not a.stack_proof:
+        p.error('--lifecycle-proof requires --stack-proof --owner-proof')
     if a.stack_proof and (not a.owner_proof or a.remote_retire_proof):
         p.error('--stack-proof extends the restricted --owner-proof workload')
     if a.remote_retire_proof and any((a.owner_proof, a.retirement_proof, a.lifetime_proof, a.fault_proof, a.callback_proof, a.service_proof)):
@@ -51,14 +58,14 @@ def main():
     core = a.source.resolve(); source = core/'developer/debug/test/kernel/restricted_vm'
     if a.remote_retire_proof: source = core/'developer/debug/test/kernel/remote_retire_vm'
     probe, runner = ('RemoteRetire','RemoteRun') if a.remote_retire_proof else ('RestrictedTasks','RestrictedRun')
-    cpus = 2 if a.remote_retire_proof else 1
+    cpus = 2 if smp else 1
     mapping = core/'rom/kernel/mapping'; cross = BASE/'aros-crosstools'
     sdk = build/'bin/apple-aarch64/AROS/Developer'; host = build/'bin/darwin-aarch64/tools'
     harness = BASE/'pomaros-native/tools/qemu-product-check'
     qmp_tool = BASE/'pomaros-qemu/tools/qualify.py'
     meta = json.loads((build/'vm-build-environment.json').read_text())
     configure = json.loads((build/'vm-configure-command.json').read_text())
-    if ('--enable-target-variant=smp' in configure) != a.remote_retire_proof:
+    if ('--enable-target-variant=smp' in configure) != smp:
         p.error('workload and configured Exec ABI differ')
     provenance = json.loads((res/'provenance.json').read_text())
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip()
@@ -92,7 +99,7 @@ def main():
     elif sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
         p.error('rebuilt component identities differ from the diagnostic receipt')
     paired = {}
-    if a.remote_retire_proof and not a.coherent:
+    if smp and not a.coherent:
         for name, relative, key in [('exec.library','boot/apple/Libs/exec.library','exec_sha256'),
                                     ('task.resource','Devs/task.resource','task_sha256')]:
             component = build/'bin/apple-aarch64/AROS'/relative
@@ -111,6 +118,9 @@ def main():
         'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':delta, 'accel':'tcg', 'cpus':cpus}
     if a.remote_retire_proof:
         result['scope'] = 'two-CPU native remote retirement prerequisite; restricted SMP not exercised'
+    if a.smp_restricted:
+        result['scope'] = ('coherent two-CPU AROS restricted migration and service/lifetime integration'
+            if a.coherent else 'two-CPU restricted migration and service/lifetime diagnostic; not coherent qualification')
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
@@ -160,6 +170,7 @@ def main():
         elif a.service_proof:
             expected=expected.replace('joined=3','joined=4 replies=200 rejected=8')
         prefix = 'RETIRE' if a.remote_retire_proof else 'ISOVM'
+        if a.lifecycle_proof: expected=expected.replace('denied=24','denied=32')
         if a.remote_retire_proof:
             expected = r'\[RETIRE\] PASS cpus=2 removed=24 compute=8 switching=8 waiting=8 controller_removed=1'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
@@ -174,11 +185,13 @@ def main():
             '--accel','tcg','--cpus',str(cpus),'--timeout','90','--gdb',str(port),'--gdb-wait',
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
-            *(['--linger','45'] if a.remote_retire_proof else []),
-            '--run',('Run ' if a.remote_retire_proof else '')+'VMWORK0:System/C/'+runner,
+            *(['--linger','45'] if smp else []),
+            '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
-            *(['--expect',r'\[SMP\] Exec two-core tasks PASS'] if a.remote_retire_proof else [])]
+            *(['--expect',r'\[SMP\] Exec two-core tasks PASS'] if smp else []),
+            *(['--expect',r'\[ISOVM\] migration cpus0=3 cpus1=3 moves0=[1-9][0-9]* moves1=[1-9][0-9]* PASS',
+               '--expect',r'\[ISOVM\] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=[1-9][0-9]* PASS'] if a.smp_restricted else [])]
         result['runtime_command'] = cmd
         log = (out/'harness.log').open('w')
         process = subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)

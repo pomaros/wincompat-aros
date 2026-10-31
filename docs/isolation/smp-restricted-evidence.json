@@ -1,0 +1,21 @@
+{
+  "result": "DIAGNOSTIC_PASS_SMP",
+  "scope": "actual two-CPU restricted migration, callbacks/faults and remote lifetime; mixed SDK",
+  "source_commit": "4ce0003ac32b50851c172353172850ba5ffc2ecb",
+  "kernel_source_commit": "8b45af0524a60c3056e2b43442ee012c8092d5d7",
+  "runtime_receipt": "artifacts/w-iso-restricted-smp-remote-lifetime/result.json",
+  "runtime_sha256": "970519baabbe6d4000e7d4dcb368f3e3fd0db647517fdbd80c1599577351334a",
+  "markers": [
+    "[ISOVM] migration cpus0=3 cpus1=3 moves0=28 moves1=26 PASS",
+    "[ISOVM] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=151 PASS",
+    "[ISOVM] invalid-stack yield=1 collect=1 status=1 drained=3 PASS"
+  ],
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=32 faulted=1 survived=1 heartbeat=3983 after_fault=2078 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "cpus": 2,
+  "supervisor_preflight": true,
+  "up_regression": "artifacts/w-iso-slot-lifecycle-api-eight-up/result.json",
+  "limits": [
+    "Coherent SDK/distribution is being built; this diagnostic does not finish W-ISO",
+    "No Windows/Wine program has executed"
+  ]
+}

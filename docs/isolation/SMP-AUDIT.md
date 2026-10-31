@@ -3,8 +3,9 @@
 
 # Restricted SMP integration audit
 
-SMP restricted admission is disabled. The passing [coordinator regression](coordinator-evidence.json)
-is single-CPU AROS execution, not SMP qualification.
+Integrated core enables restricted SMP admission. The [actual two-CPU
+migration and remote lifetime diagnostic](smp-restricted-evidence.json) passes.
+The coherent latest SDK/distribution qualification remains separate.
 
 ## Service coordination
 
@@ -21,7 +22,7 @@ result; the wrapper unlocks before entering the scheduler. Invalid restricted
 stacks finish under the coordinator during context save. Native Wait frames
 return before taking this lock, preserving task-lock ordering. The three
 scheduling paths pass [invalid-stack recovery](stack-coordinator-evidence.json).
-Native slot publication/reaping still require shared lifetime coordination.
+Native slot publication/reaping use the state protocol below.
 
 ## Remote task lifetime gap
 
@@ -80,19 +81,32 @@ Negative controls must reject missing handoff, premature release and missing
 remote synchronization. Freeze source only when the full implementation is ready
 for the final coherent build; preserve the existing admission reference.
 
-## Next implementation: native slot lifecycle
+## Native slot lifecycle
 
-A shared native lifecycle lock must serialize slot allocation, normal release,
-and abandoned-owner reaping. Its masked waiters must cooperate with the memory
-rendezvous; an ordinary spin loop can prevent the page-mapping owner from
-receiving the remote acknowledgement. Order it before PageMapLock and the
-service coordinator. Retain Forbid around native nonwaiting allocation so a
-remote terminal freeze cannot interrupt ownership publication halfway through.
+The coordinator owns FREE -> ALLOCATING -> LIVE -> REAPING -> FREE transitions.
+A native claimant reserves a slot before allocating; it publishes the complete
+backing tuple in one SVC. The reaper must claim a drained abandoned slot before
+freeing pages, then acknowledge completion with its kernel context identity.
+Competing reapers skip REAPING slots. Lifetime snapshots use the same coordinator;
+ALLOCATING slots count as live and REAPING slots retain their accounting until
+completion. No allocator operation runs under that coordinator.
 
-The lifecycle lock alone does not protect exception-side readers. Slot metadata
-publication, reaper claims and lifetime snapshots must also use the coordinator
-or an explicit release/acquire state transition. Do not expose a partially
-initialized slot or let two reapers release one slot. Neither page allocation
-nor page release can run under the service coordinator. In particular, a
-retirement SVC must release that coordinator before entering the native reaper.
-Add adversarial remote-owner and competing-reaper tests before enabling admission.
+This explicit ownership protocol replaces the proposed long-held lifecycle
+lock. Native Forbid protects the nonwaiting interval where pointers are local
+to the claimant, and the release transaction, against remote terminal freeze.
+It does not serialize other CPUs; the state transitions do that under the
+coordinator. Retirement SVCs release the coordinator before native reaping.
+[HOST adversarial transitions and the UP workload](slot-lifecycle-evidence.json)
+pass; the four native lifecycle SVCs are refused from restricted roots.
+
+## Restricted SMP admission
+
+The core enables admission using live per-CPU nesting, and API v8
+reports kernel-observed CPU masks and migration counts. The heartbeat changes
+both clients' affinity, retaining their Task identities until acknowledgement.
+Each client must execute with its private root on both CPUs and preserve its
+payload values and TLS. The full service/lifetime workload runs in the same VM.
+The integrated diagnostic passes with both clients on both CPUs, 28/26 observed
+migrations, and 151 lifetime polls by the competing CPU-1 reaper. CPU 0 removes
+the CPU-1 worker and eight CPU-1 owners. All backing drains before return zero.
+The same source also passes the UP regression. Coherent qualification is open.

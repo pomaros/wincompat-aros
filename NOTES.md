@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — Restricted migration and remote lifetime pass on two CPUs
+
+Core 4ce0003ac32 integrates API v8 and [actual SMP evidence](docs/isolation/smp-restricted-evidence.json).
+Both private-root clients visit both CPUs (28/26 migrations) while preserving
+same-address data, TLS, 200 callbacks and two fault resumes. CPU 0 removes the
+CPU-1 worker and eight CPU-1 owners while a second reaper polls on CPU 1 (151
+polls). All backing drains; return is zero, with heartbeat 3983 and 2078 after
+the confined fault. The matching UP regression also passes. Six HOST mutations
+reject broken publication/reaping claims in the [lifecycle protocol](docs/isolation/slot-lifecycle-evidence.json).
+
+Frozen source/build `w-iso-smp-qualified-source` / `wincompat-iso-smp-qualified`
+are configured at 4ce0003ac32; full core then distribution build is running.
+Session 96422 owns it; exact stage state is in
+`artifacts/w-iso-smp-qualified/build-result.json`. No VM is live.
+Maintained VM distribution packaging gains an explicit bounded SMP profile;
+four closure/profile checks pass. Tools commit 98d1847 is integrated locally,
+not published; product pins are unchanged. Its temporary worktree/branch were
+removed after integration. Final coherent runtime qualification remains open.
+
 ## 2026-10-31 — Scheduling releases the coordinator; invalid-stack recovery passes
 
 Core db1ab8da955 defers all three restricted scheduling paths until after

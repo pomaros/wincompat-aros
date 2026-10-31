@@ -91,3 +91,16 @@ receipt does not qualify restricted admission or a coherent distribution.
 Add `--stack-proof` to `--owner-proof` for the cohort with invalid-stack
 recovery tests. It requires successful YIELD, COLLECT and STATUS termination
 with all three domains drained, in addition to the full lifetime workload.
+
+For API v8, `--lifecycle-proof --stack-proof --owner-proof` requires all 32
+privileged-call refusals. Add `--smp-restricted` for the matching SMP SDK and
+paired bridge modules. This launches the runner asynchronously after desktop
+admission and requires each restricted client on both CPUs, positive migration
+counts, remote worker/owner removal and a competing CPU-1 reaper. The 45-second
+observation and 90-second harness deadline remain bounded.
+
+Build the coherent SMP SDK from a detached source. Package it with
+`package-restricted-candidate.py --smp`, which selects the maintained
+`distribution.py package --smp-exec` profile: full runtime files, a bounded
+120-second two-CPU desktop and no network startup. Then use the same restricted
+workload with `--coherent`; no component overrides or mixed SDK are accepted.
