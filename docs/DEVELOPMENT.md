@@ -249,7 +249,7 @@ waits. Cancellation paths do not return through this checker. Its source tree
 is `w-mem-full-context-probe`; retain the SDK production identity separately.
 
 Add `--combined-proof` after `--timeout-proof` with the test-only
-`w-mem-combined-probe` source. Two domains/four threads share one object while
+`w-mem-transition-probe` source. Two domains/four threads share one object while
 keeping different values at the same private VAs. Eight guarded-read/readonly-
 write repairs use private alternate stacks; all threads migrate CPU0→CPU1→CPU0.
 While the four threads wait, their private pages are decommitted/recommitted;
@@ -257,3 +257,10 @@ resumed threads must observe zero. Closing with four held worker leases must
 preserve four output sentinels and drain every object after acknowledgement.
 The API28 SDK production inputs remain unchanged. This source also includes
 the expanded task/callback/fault SIMD checks. Compilation is not qualification.
+
+Add `--context-proof` after `--combined-proof` with that transition probe.
+It compares pre-transition register snapshots after YIELD, callback return and
+fault resumption, including both lanes of all SIMD registers and FP state.
+Callbacks and fault handlers install distinct FP settings to detect a missing
+restore. A dedicated marker requires 3072 yields, 200 callbacks and two resumed
+faults. The production SDK remains ab1924adc2e; only the probe files differ.

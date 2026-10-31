@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Full context comparisons compile across three transitions
+
+Test-only07ac93f4c51 adds snapshots around YIELD, collection/callback and the
+faulting store. GP/SIMD/FP/NZCV/TLS/SP compare on return; fault x0 is preserved,
+while scalar x0 uses the defined result. Callback and handler change FP state
+to distinguish their saved contexts. C/assembly compile;
+[evidence](docs/memory/context-transitions-evidence.json). The dedicated driver
+gate follows the combined test. No runtime result is claimed for this probe.
+
+Frozen w-mem-transition-probe includes combined and full-SIMD work. The unused
+combined-only worktree was removed after clean-state/ancestry/consumer checks.
+Queued qualification61116 still uses7c9bc1b8ead; it is not retargeted. Build65321
+completed core successfully and entered distribution. Final combined/context
+execution will reuse that SDK with the explicit transition-probe override.
+
 ## 2026-10-31 — Combined memory/thread scenario compiles
 
 Test-only d953394e518 combines two domains/four threads, distinct private

@@ -810,3 +810,10 @@ memory, alternate-stack fault repair, native service exchanges, generation waits
 SMP migration and close under worker leases in the same two-domain/four-thread
 execution. `--combined-proof` requires its dedicated marker. Its compile result
 does not satisfy integrated acceptance until the matching guest run passes.
+
+The [context-transition probe](context-transitions-evidence.json) snapshots
+GP/SIMD/FP/NZCV/TLS/SP before YIELD, collection/callback and a faulting store,
+then compares preserved state on return. Callback and fault FP settings differ
+from their callers. This extends the full wait checks without treating selected
+register checks on CPU-bound suspension as an exhaustive register audit.
+Only compilation evidence exists until `--context-proof` passes in AROS.

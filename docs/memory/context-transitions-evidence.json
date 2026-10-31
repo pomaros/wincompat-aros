@@ -1,0 +1,24 @@
+{
+  "result": "COMPILE_PASS_NOT_EXECUTED",
+  "probe_revision": "07ac93f4c511c85c0678e2a89024cc865e98f957",
+  "sdk_source": "ab1924adc2e",
+  "changed_paths": [
+    "developer/debug/test/kernel/restricted_vm/RestrictedTasks.c",
+    "developer/debug/test/kernel/restricted_vm/payload.S"
+  ],
+  "receipt": "artifacts/w-mem-context-transitions-final-compile/result.json",
+  "receipt_sha256": "7eb91ca23842ddb555be75c664c9c56f8fbef3ae4ef2d5c6795bbd02e5ad2973",
+  "checks": [
+    "snapshot x0-x30, both lanes of v0-v31, FPCR/FPSR/NZCV, TPIDR_EL0 and SP without replacing registers first",
+    "compare x1-x30 and explicit x0 result around 3072 YIELD returns",
+    "compare preserved context after collection, including 200 callback returns",
+    "compare all GP registers including x0 across two fault resumptions inside callbacks",
+    "callback and fault handler deliberately use different FP states to detect a missed restore",
+    "nested ordinary-stack snapshots remain separate from alternate fault-stack work"
+  ],
+  "limits": [
+    "Compiled only; queued timeout run uses7c9bc1b8ead and does not cover this probe",
+    "CPU-bound suspension has its earlier selected-register runtime checks",
+    "This does not independently prove every native C ABI register on r_run_internal return"
+  ]
+}
