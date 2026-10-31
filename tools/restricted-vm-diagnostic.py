@@ -221,6 +221,7 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
+            *(['--expect',r'\[ISOVM\] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS'] if a.shared_memory_proof else []),
             *(['--expect',r'\[ISOVM\] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS'] if a.memory_proof else []),

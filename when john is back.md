@@ -25,7 +25,16 @@ poll this handle before packaging. Build script and lock under
 changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **327272f3737** (API v16), following 3502cb36be8.
+work/w-mem-commit, clean **d33758811e1** (API v16), following 327272f3737.
+Fault identity now includes a monotonic reservation incarnation, preventing
+release/re-reserve from recreating an accepted physical/page-generation pair.
+Adapter session **32251** passed nineteen controls, including deterministic reuse;
+receipt `artifacts/w-mem-reservation-identity-host/result.json`. Clean target
+kernel/probe/payload receipt: `artifacts/w-mem-reservation-identity-compile/result.json`.
+Two additional compiled guest cases hold the handler on native service while
+the controller replaces its page, then require stale-resume refusal. The driver
+`--region-fault-proof` requires this replaced-fault marker as well. No guest run
+of these changes exists.
 Region faults use owned resident page identity and generation, with live access
 validation on resume. Scalar `PROTECT_MEMORY` repairs an owned page from the
 restricted handler. The guest phase checks guarded read and RO write repair,

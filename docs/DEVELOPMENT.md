@@ -138,3 +138,7 @@ For API v16 add `--region-fault-proof` to the shared-memory workload. It require
 guarded-read and readonly-write repair on the alternate stack, refusal before
 repair, two resumptions and zero retained pages. This flag does not qualify
 uncommitted-page repair or dynamic executable publication.
+
+The v16 region-fault workload also requires the replaced-fault marker: two held
+handlers, page replacement, one release/re-reserve and two stale-resume refusals.
+Use the matching probe revision; earlier v16 compiled probes lack this phase.

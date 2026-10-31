@@ -262,9 +262,9 @@ coordinator semantic controls and target compilation to the API v15 candidate.
 ## Region fault identity and repair
 
 API v16 admits owned resident data-page permission faults and guarded level-3
-translation faults. The saved continuation records the physical page and mapping
-generation. Resume checks the original read/write access against both ownership
-metadata and the live PTE, rejects an unrepaired or replaced page, and retains the
+translation faults. The saved continuation records the physical page, mapping generation and
+monotonic reservation identity. Resume checks the original read/write access against both ownership
+metadata and the live PTE, rejects an unrepaired or replaced page/reservation, and retains the
 existing saved PC/token/stack checks. Nested faults and unsupported exceptions
 terminate the restricted invocation. Fault frames never come from guest memory.
 
@@ -282,3 +282,14 @@ protocol and its two-CPU qualification.
 
 [Region fault evidence](region-fault-evidence.json) separates adapter controls
 and compilation from pending guest qualification.
+
+Reservation identity prevents an ABA reuse: freeing a reservation and recreating
+it with the same address, physical page and local page generation cannot revive
+an old fault continuation. The identity counter never wraps; exhaustion refuses
+new reservations. The compiled stale-continuation guest phase holds a fault
+handler on a DATA-page service request while the controller replaces the faulted
+page, once by decommit/recommit and once by release/re-reserve. Each resumed
+handler must refuse its old continuation and drain normally.
+
+[Reservation identity evidence](reservation-identity-evidence.json) records the
+reuse control and the pending guest assertions.

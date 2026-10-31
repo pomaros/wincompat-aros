@@ -1,0 +1,9 @@
+{
+  "source_commit": "d33758811e11b196147821c6866553fb455880b1",
+  "adapter_result": "PASS",
+  "semantic_controls": 19,
+  "adapter_receipt": "artifacts/w-mem-reservation-identity-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-reservation-identity-compile/result.json",
+  "limits": "Deterministic reservation/page reuse with synthetic PTEs and target compilation. Two guest stale-continuation replacement cases are unexecuted."
+}

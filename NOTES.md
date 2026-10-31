@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — Fault continuation rejects reservation reuse
+
+Candidate d33758811e1 fixes a reuse hole: physical address plus page generation
+can repeat after release/re-reserve. A monotonic reservation identity now joins
+the fault continuation check. The HOST fixture deliberately reuses the VA, page
+and metadata; target code and two guest stale-handler scenarios compile.
+The guest cases replace a page while its fault handler waits on native service,
+then require refusal of the obsolete continuation. Execution remains pending.
+
 ## 2026-10-31 — Region fault identity and repair compiled
 
 Candidate 327272f3737 (API v16) generalizes delivery to owned resident region
