@@ -57,3 +57,10 @@ Its `layout-verdict.json` can report `PASS_LAYOUT_ONLY`. The outer diagnostic
 receipt deliberately reports an exploratory session rather than runtime PASS:
 the workload was interrupted. Full supervised execution must pass separately.
 Both receipts retain exact debugger, payload and system input identities.
+
+For the W-MEM CODE window set `AROS_RESTRICTED_CODE_ADDRESS=0x400000000`.
+This selects additional alternate-stack/TLS and guard checks; the default
+retains the earlier W-ISO layout. [W-MEM inspection evidence](../memory/layout-evidence.json)
+is separate from the earlier reference. If the entry breakpoint times out,
+the inspector attempts interruption and all-CPU register capture in
+`layout-interruption.json` before propagating the failure.

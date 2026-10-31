@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — New-layout physical audit passes; firmware timeout retained
+
+Independent inspection72587 passed the relocated CODE window and expanded
+private-page checks. After preserving the inspector’s old W-ISO default,
+replay98627 timed out before AROS in UEFI. Debugger96324 reached AROS, passed
+wait/suspend assertions and captured both CPUs; it did not reproduce that boot
+stall. No speculative kernel change followed. The inspector now attempts
+interruption/all-CPU capture on future breakpoint timeouts; this branch remains
+unexercised. Final96784 passed layout-only assertions with matching tool hash.
+[Evidence](docs/memory/layout-evidence.json). Exploratory outer FAIL is deliberate
+and is not a replacement for the separate coherent runtime PASS.
+
+Core29d390ae04e expands task/callback/fault SIMD checks to all registers and
+compiles; a failed nested-assembler-loop attempt was replaced by explicit
+register expansions. [Compile evidence](docs/memory/full-simd-evidence.json).
+This is beyond frozen probe7c9bc1b8ead and has not run. API28 build65321 remains
+live; qualification chain61116 now awaits it and will stop on first failure.
+Do not duplicate its package/runtime operations.
+
 ## 2026-10-31 — Suspension and wait cohort qualifies in coherent AROS
 
 Build21746 and qualification chain49839 completed successfully. API27 runtime

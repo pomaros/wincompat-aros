@@ -1,0 +1,58 @@
+{
+  "result": "PASS_LAYOUT_ONLY",
+  "source_commit": "d4e68e6423391291f95c0bc4d00c5a0e6f15631c",
+  "api": 27,
+  "code_address": "0x400000000",
+  "records": 3,
+  "clients": {
+    "4096": {
+      "root": "0x776d4000",
+      "data_value": 4096,
+      "private_pages": {
+        "0x400000000": "0x74110000",
+        "0x100001000": "0x74111000",
+        "0x100003000": "0x74112000",
+        "0x100005000": "0x74113000",
+        "0x100007000": "0x74114000"
+      }
+    },
+    "8192": {
+      "root": "0x7768b000",
+      "data_value": 8192,
+      "private_pages": {
+        "0x400000000": "0x7411c000",
+        "0x100001000": "0x7411d000",
+        "0x100003000": "0x7411e000",
+        "0x100005000": "0x7411f000",
+        "0x100007000": "0x74120000"
+      }
+    }
+  },
+  "receipts": {
+    "artifacts/w-mem-suspend-layout-verified/result.json": "9667af525d7c7572f9e6f8395aba79404aa6c4f503ddcfa4b23b43c6ad145f91",
+    "artifacts/w-mem-suspend-layout-verified/layout-verdict.json": "f054fb0758df382080ed0a21d58181697b38d2837eb763876a7c6f4515c63bcc",
+    "artifacts/w-mem-suspend-layout-verified/layout-capture.json": "8f8ca74c3f90b5b844ddfeb229f0fb9de0a062f1f880a56faf99c2518ea883ba"
+  },
+  "checks": [
+    "EL0 admission",
+    "different roots and code/data/ordinary-stack/alternate-stack/TLS backing",
+    "RX user code, RW/NX data/stacks/TLS",
+    "four absent guards per client",
+    "system entry page inaccessible to EL0"
+  ],
+  "outer_result": "FAIL",
+  "outer_explanation": "exploratory debugger session; inspect debugger capture",
+  "runtime_evidence": "suspend-runtime-evidence.json",
+  "intermittent_boot": {
+    "failed_run": "artifacts/w-mem-suspend-layout-final",
+    "observation": "entry breakpoint not reached; firmware log stopped before AROS; no CPU capture from this attempt",
+    "debug_run": "artifacts/w-mem-suspend-boot-debug",
+    "capture": "artifacts/w-mem-suspend-boot-debug/all-cpu-capture.json",
+    "observation_after_debug": "AROS boot and wait/suspend markers reached; two CPUs captured; boot failure not reproduced",
+    "status": "unresolved, no speculative OS fix"
+  },
+  "limits": [
+    "Intentionally stopped inspection; not full runtime qualification",
+    "New timeout capture branch added but not exercised by a reproduced timeout"
+  ]
+}

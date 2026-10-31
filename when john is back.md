@@ -23,11 +23,13 @@ references and product pins remain intact. No Wine PE has run.
 `../Build/wincompat-mem-timeout-candidate`. Configuration99390 passed.
 `artifacts/w-mem-timeout-build/build.py` runs core then distribution;
 `build-result.json` and logs record the exact state. Do not restart or retarget.
-After success package a fresh `w-mem-timeout-distribution`; runtime needs every
-API27 flag plus `--timeout-proof --probe-source ../Build/w-mem-full-context-probe`.
+Qualification chain **61116** is live and awaits build65321. It will package
+`w-mem-timeout-distribution` and run `w-mem-timeout-regression` with every API27
+flag plus `--timeout-proof --probe-source ../Build/w-mem-full-context-probe`.
+Do not separately launch those paths while the chain is live.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **7c9bc1b8ead**. Production changes after qualified
+`work/w-mem-commit`, clean **29d390ae04e**. Production changes after qualified
 API27 are de0df32198a timed waits. Remaining commits only strengthen the probe.
 Frozen `../Build/w-mem-full-context-probe` is 7c9bc1b8ead, differs from API28
 SDK source only in RestrictedTasks.c and payload.S. It adds native retirement
@@ -45,11 +47,13 @@ full wait checks compile at 7c9bc1b8ead:
 These are NOT runtime qualification. Checks cover x1–x30, x0 return value,
 all 32 full SIMD registers, FPCR/FPSR, NZCV captured before comparisons,
 TPIDR_EL0/x18 and SP across six indefinite and three finite returned waits.
-Other full-context transitions remain an audit requirement.
+Other full-context transitions remain an audit requirement. Commit29d390ae04e
+extends RegisterSeed/RegisterCheck to all 32 SIMD registers in task/callback/
+fault paths and compiles, but is NOT in frozen probe7c9bc1b8ead or queued run.
+[SIMD compile evidence](docs/memory/full-simd-evidence.json).
 
 **Next implementation:** qualify API28, complete the combined multi-domain
-W-MEM scenario, independent layout inspection with CODE=0x400000000,
-all-context transition audit and remaining idle/race coverage.
+W-MEM scenario, all-context transition audit and remaining idle/race coverage.
 [W-CON contract](docs/memory/W-CON-CONTRACT.md) and
 [preliminary review classification](docs/memory/UPSTREAM-REVIEW.md) are written;
 reconcile them against final behavior and finish hunk/configuration review.
@@ -61,6 +65,15 @@ only WAIT; resume clears only SUSPEND. Native FreezeTasks retains ownership.
 Context retirement clears pending deadline ownership before memory release.
 Never keep an unprotected raw Task pointer. On a hang use the independent
 debugger before speculative fixes.
+
+**Independent new-layout inspection:** session96784 is terminal exploratory
+failure by design, with PASS_LAYOUT_ONLY in `w-mem-suspend-layout-verified`.
+[Evidence](docs/memory/layout-evidence.json). CODE=0x400000000, private ordinary/
+alternate stacks and TLS, guards and permissions passed. Initial72587 also
+passed. Intermediate98627 timed out before AROS in UEFI; debugger96324 reached
+AROS and captured both CPUs. No kernel fix or claim of eliminating that boot
+failure. Inspector preserves the old default layout and attempts CPU captures
+on future timeouts. That timeout branch has not itself been exercised.
 
 **Removed API26 candidate:** build94838 completed but source641e38fb7a9 had
 the proven outer-admission defect. Source `w-mem-wait-source` and SDK

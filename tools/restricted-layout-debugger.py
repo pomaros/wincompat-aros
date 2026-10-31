@@ -6,13 +6,21 @@ if not __debug__: raise SystemExit('Python assertions are required')
 code_address=int(os.environ.get('AROS_RESTRICTED_CODE_ADDRESS','0x100000000'),0)
 assert 0<code_address<(1<<48) and not code_address&4095
 code_key=hex(code_address)
+# Preserve the original W-ISO inspector for its earlier fixed layout.
+extended_layout=code_address==0x400000000
+private_pages=[0x100001000,0x100003000]+([0x100005000,0x100007000] if extended_layout else [])
+guard_pages=[0x100002000,0x100004000]+([0x100006000,0x100008000] if extended_layout else [])
 s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=50)
 out=Path(sys.argv[2]);records=[]
+def byte():
+ value=s.recv(1)
+ if not value: raise EOFError('debugger connection closed')
+ return value
 def recv():
- while s.recv(1)!=b'$': pass
+ while byte()!=b'$': pass
  b=b''
  while True:
-  c=s.recv(1)
+  c=byte()
   if c==b'#':break
   b+=c
  checksum=s.recv(2);assert int(checksum,16)==sum(b)%256
@@ -42,7 +50,25 @@ try:
  def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
  assert cmd(f'Z1,{code_address:x},4')=='OK'
  for iteration in range(3):
-  stop=cmd('c');r={name:reg(name) for name in ['x0','pc','TTBR0_EL1','TCR_EL1','cpsr']}
+  try: stop=cmd('c')
+  except TimeoutError:
+   # Preserve all CPUs before the outer harness terminates the exploratory run.
+   capture={'reason':'entry breakpoint timeout','cpus':[]}
+   try:
+    s.settimeout(5);s.sendall(b'\x03');capture['stop']=recv()
+    page=cmd('qfThreadInfo');threads=[]
+    while page.startswith('m'):
+     threads.extend(page[1:].split(','));page=cmd('qsThreadInfo')
+    assert page=='l',page
+    for thread in threads:
+     assert cmd('Hg'+thread)=='OK'
+     capture['cpus'].append({'thread':thread,'registers':{
+      name:reg(name) for name in ['pc','sp','x29','x30','TTBR0_EL1','TCR_EL1','cpsr']}})
+     (out/'layout-interruption.json').write_text(json.dumps(capture,indent=2)+'\n')
+   except Exception as error:capture['capture_error']=str(error)
+   (out/'layout-interruption.json').write_text(json.dumps(capture,indent=2)+'\n')
+   raise
+  r={name:reg(name) for name in ['x0','pc','TTBR0_EL1','TCR_EL1','cpsr']}
   assert r['pc']==code_address,r
   assert cmd('Qqemu.PhyMemMode:1')=='OK'
   def read(address,size):return bytes.fromhex(cmd(f'm{address:x},{size:x}'))
@@ -54,7 +80,7 @@ try:
     if lev==3 or not entry&2:return {'valid':True,'physical':(entry&0x0000fffffffff000&~((1<<shift)-1))+(va&((1<<shift)-1)),'user':bool(entry&64),'readonly':bool(entry&128),'uxn':bool(entry&(1<<54)),'path':path}
     table=entry&0x0000fffffffff000
    raise RuntimeError('walk')
-  pages={hex(va):walk(va) for va in [code_address,0x100001000,0x100002000,0x100003000,0x100004000,0x40080000]}
+  pages={hex(va):walk(va) for va in [code_address,*private_pages,*guard_pages,0x40080000]}
   data=pages['0x100001000'];r['data_value']=int.from_bytes(read(data['physical'],8),'little');r['pages']=pages;records.append(r)
   (out/'layout-capture.json').write_text(json.dumps(records,indent=2)+'\n')
   assert cmd('Qqemu.PhyMemMode:0')=='OK'
@@ -67,13 +93,14 @@ try:
   assert r['data_value']==seed
   pages=r['pages'];code=pages[code_key]
   assert code['valid'] and code['user'] and code['readonly'] and not code['uxn']
-  for va in ['0x100001000','0x100003000']:
+  for va in map(hex,private_pages):
    p=pages[va];assert p['valid'] and p['user'] and not p['readonly'] and p['uxn']
-  assert not pages['0x100002000']['valid'] and not pages['0x100004000']['valid']
+  for va in map(hex,guard_pages):
+   assert not pages[va]['valid']
   assert pages['0x40080000']['valid'] and not pages['0x40080000']['user']
  assert clients[4096]['TTBR0_EL1']!=clients[8192]['TTBR0_EL1']
- for va in [code_key,'0x100001000','0x100003000']:
+ for va in [code_key,*map(hex,private_pages)]:
   assert clients[4096]['pages'][va]['physical']!=clients[8192]['pages'][va]['physical']
- (out/'layout-verdict.json').write_text(json.dumps({'result':'PASS_LAYOUT_ONLY','code_address':code_address,'clients':sorted(clients),'scope':'Independent stopped EL0 entry and physical table walk; not a completed runtime workload'},indent=2)+'\n')
+ (out/'layout-verdict.json').write_text(json.dumps({'result':'PASS_LAYOUT_ONLY','code_address':code_address,'extended_layout':extended_layout,'clients':sorted(clients),'scope':'Independent stopped EL0 entry and physical table walk; not a completed runtime workload'},indent=2)+'\n')
  print('PASS_LAYOUT_ONLY',flush=True)
 finally:s.close()

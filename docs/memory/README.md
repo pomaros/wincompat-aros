@@ -797,3 +797,10 @@ repair, native/peer wait and counted CPU-bound suspension with the earlier
 regression phases. The [full wait context probe](full-wait-context-evidence.json)
 extends GP/SIMD/FP/TLS checks but has only compilation evidence; it belongs to
 the API28 test-only probe override, not that API27 runtime result.
+
+[Independent API27 physical-table inspection](layout-evidence.json) verifies
+the relocated CODE window, distinct roots and private backing, RX versus RW/NX
+permissions, ordinary/alternate stack and TLS guards, and inaccessible native
+entry pages. It deliberately stops the guest and is separate from runtime
+qualification. An intervening UEFI timeout remains unexplained; its debugger
+reproduction reached AROS and captured both CPUs.

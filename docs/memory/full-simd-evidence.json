@@ -1,0 +1,13 @@
+{
+  "result": "COMPILE_PASS_NOT_EXECUTED",
+  "source_commit": "29d390ae04e77057bbd4ba040c0c17640c7c2b62",
+  "receipt": "artifacts/w-mem-full-simd-final-compile/result.json",
+  "receipt_sha256": "8580075923136fd56925ef578b734e61d7ca8730274724b39f9da73a31b8116d",
+  "coverage": "RegisterSeed/RegisterCheck cover both lanes of v0-v31 in the task, callback and fault handler, including their existing scheduling and resumption paths",
+  "image_bytes": 8580,
+  "limits": [
+    "No guest execution at this revision",
+    "Full general-register and system-context fault/callback audit remains open",
+    "Not part of frozen 7c9bc1b8ead probe"
+  ]
+}
