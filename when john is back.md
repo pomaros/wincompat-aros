@@ -6,7 +6,16 @@
 ## Active goal: W-MEM
 
 **Follow-on component:** clean `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, **ffac1545b75**, descends from candidate 8c5673b1e49.
+work/w-mem-commit, **ba3e318239e**, contains anonymous-memory lot ffac1545b75 and descends
+from candidate 8c5673b1e49.
+The latest lot adds a guarded alternate fault stack, active stack-bound checks,
+idle-handler unregister and API v10. Clean HOST receipt
+`artifacts/w-mem-altstack-policy-host/result.json` passes nine controls;
+`artifacts/w-mem-altstack-compile/result.json` compiles kernel/probe/payload
+against the candidate SDK (component compilation only, not coherent linkage).
+Session 43254 completed. Native payload adds five policy/guard cases, unexecuted;
+a later coherent v10 run must add `--fault-stack-proof`. No v10 SDK is built yet.
+
 Adds anonymous virtual reserve/commit/decommit with a separate RESERVED state,
 physical release after acknowledged removal and generation advancement.
 Clean sanitized HOST checks pass: virtual semantics (five controls), mapping
@@ -27,7 +36,7 @@ HOST actual-adapter receipt `artifacts/w-mem-space-channel-host/result.json`
 passes three semantic controls; slot lifecycle diagnostic also passes.
 
 **Live session 65800** builds the coherent SMP SDK
-`../Build/wincompat-mem-domain-candidate` (core then distribution). Configuration
+`../Build/wincompat-mem-domain-candidate` (core passed; distribution live). Configuration
 session 82396 completed successfully. Build state and logs are in
 `artifacts/w-mem-domain-build`; poll the same session, never restart from an
 observation timeout. Keep this source worktree unchanged until the build ends.

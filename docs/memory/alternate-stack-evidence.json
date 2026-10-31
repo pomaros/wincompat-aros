@@ -1,0 +1,18 @@
+{
+  "result": "PASS_COMPONENT_ONLY",
+  "source_commit": "ba3e318239ee96a10965cab25482278f42ecaf5d",
+  "host": {
+    "receipt": "artifacts/w-mem-altstack-policy-host/result.json",
+    "sha256": "1423ba7b50932e46320684b2be2ce8161b5ebd402a7d5351d41464a56b3790a5",
+    "controls": 9
+  },
+  "compile": {
+    "receipt": "artifacts/w-mem-altstack-compile/result.json",
+    "sha256": "e077f231ca7c5d814c8d1e9d3fcfc5a03de4a1247780f277459f6c4c950a6c07"
+  },
+  "limits": [
+    "No guest execution yet. API v10 needs its own coherent SDK/image.",
+    "Nested fault, both guards and handler lifetime checks are compiled guest assertions, not runtime results.",
+    "The current fixed per-invocation layout still needs per-thread addresses for shared-root execution."
+  ]
+}

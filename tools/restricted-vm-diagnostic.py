@@ -35,6 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
+    p.add_argument('--fault-stack-proof', action='store_true', help='require API v10 alternate fault stack, guards, nested fault and handler lifetime workload')
     p.add_argument('--lifecycle-proof', action='store_true', help='require denial of native slot lifecycle SVCs with the owner/stack workload')
     p.add_argument('--smp-restricted', action='store_true', help='require actual two-CPU restricted migration and full service/lifetime workload')
     p.add_argument('--owner-proof', action='store_true', help='require external owner retirement and retained backing reclamation')
@@ -48,6 +49,8 @@ def main():
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
+    if a.fault_stack_proof and not a.lifecycle_proof:
+        p.error('--fault-stack-proof requires --lifecycle-proof --stack-proof --owner-proof')
     if a.lifecycle_proof and not a.stack_proof:
         p.error('--lifecycle-proof requires --stack-proof --owner-proof')
     if a.stack_proof and (not a.owner_proof or a.remote_retire_proof):
@@ -186,6 +189,7 @@ def main():
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['fault_proof']=a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
+        result['fault_stack_proof']=a.fault_stack_proof
         result['owner_proof']=a.owner_proof
         result['retirement_proof']=a.retirement_proof or a.owner_proof
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
@@ -199,6 +203,7 @@ def main():
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
+            *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
             *(['--expect',r'\[SMP\] Exec two-core tasks PASS'] if smp else []),
             *(['--expect',r'\[ISOVM\] migration cpus0=3 cpus1=3 moves0=[1-9][0-9]* moves1=[1-9][0-9]* PASS',
                '--expect',r'\[ISOVM\] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=[1-9][0-9]* PASS'] if a.smp_restricted else [])]

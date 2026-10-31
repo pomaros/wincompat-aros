@@ -106,6 +106,25 @@ commit preflight and stale completion. It also retains the mapping and actual
 space/channel adapter regressions. This component is not wired to guest allocation
 or a qualified SMP invalidation path yet.
 
+## Alternate fault stack candidate
+
+The restricted invocation owns a separate zeroed RW/NX fault-stack page at
+`0x100005000`, with absent neighbors. Fault delivery retains the interrupted
+frame in kernel storage, switches SP and native Task bounds to the alternate
+stack, then restores both on validated resume. Scheduler stack checks select
+the active stack; the interrupted continuation must remain on its ordinary
+stack. Nested faults terminate the invocation. Idle handler removal uses zero;
+replacement or removal during a delivered fault is refused. Immutable executable
+backing retains handler code through request drain and invocation teardown.
+
+[Component evidence](alternate-stack-evidence.json) covers the actual extracted
+stack/lifecycle helpers under sanitizers and target object compilation. The API
+v10 probe also contains five guest assertions for idle unregister, active removal
+refusal, nested fault and both guards. These guest cases have not run yet. A
+coherent runtime must use `--fault-stack-proof` to require their independent
+marker, in addition to the existing callback/resume/SMP workload. The fixed
+per-invocation stack addresses must become per-thread ranges when roots are shared.
+
 ## Evidence and completion
 
 The first source change adds `KrnMappingReserveAt` to the existing engine. Its

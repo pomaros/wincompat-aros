@@ -110,3 +110,8 @@ directory. The driver compares both Git trees and refuses any production-input
 change. SDK/image identity stays bound to `--source`; probe revision and compiled
 input hashes are recorded independently. This allows stronger test assertions
 against a frozen coherent candidate without relabelling its system binaries.
+
+For API v10, add `--fault-stack-proof` to the lifecycle workload. This requires
+an alternate-stack assertion plus idle unregister, active-handler refusal,
+nested-fault termination and both guard faults, with all five invocations drained.
+The flag does not turn compilation or HOST checks into guest qualification.

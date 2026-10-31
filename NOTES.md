@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-31 — Guarded alternate fault stack candidate
+
+Core candidate ba3e318239e, on the anonymous-memory worktree, adds a separate
+fault stack, switches native Task bounds during delivery and restores them on
+resume. The stack and immutable handler code stay retained through teardown.
+Idle unregister is supported; active replacement/removal is refused and a nested
+fault terminates the invocation. API v10 identifies the changed layout/accounting.
+
+[Component checks](docs/memory/alternate-stack-evidence.json) pass nine actual
+helper/lifecycle HOST controls and target compilation of kernel, C probe and
+assembly payload. Five new guest cases cover handler lifetime, nested fault and
+both guards; they are compiled, not executed. The private diagnostic driver has
+`--fault-stack-proof` to make their marker mandatory for the eventual runtime.
+The initial assembly-only compile incorrectly reused the kernel's general-regs
+flag; compiling the SIMD payload with its correct target flags passes.
+
+The unchanged 8c5673b1e49 cohort completed its core build and is constructing the
+full distribution in session 65800. No new runtime milestone is claimed.
+
+
 ## 2026-10-31 — Anonymous commit/decommit component checked
 
 Core candidate ffac1545b75 adds a reserved-but-uncommitted state and private
