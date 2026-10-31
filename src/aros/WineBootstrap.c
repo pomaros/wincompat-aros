@@ -28,7 +28,11 @@ static int reserve_vm(void *p,uint64_t address,uint64_t bytes) { (void)p;return 
 static int commit_vm(void *p,uint64_t address,unsigned access) { (void)p;return api->commit_memory(domain,address,access); }
 static int decommit_vm(void *p,uint64_t address) { (void)p;return api->decommit_memory(domain,address); }
 static int release_vm(void *p,uint64_t address) { (void)p;return api->release_memory(domain,address); }
+#ifdef WCON_WINE_HEAP
+#define NT_REQUESTS 24
+#else
 #define NT_REQUESTS 21
+#endif
 #else
 #define NT_REQUESTS 17
 #endif
@@ -80,6 +84,14 @@ int main(void)
     const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm};
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000)));
 #endif
+#ifdef WCON_WINE_HEAP
+    struct wcon_pe_export heap_exports[3];
+    const char *heap_names[]={"RtlCreateHeap","RtlAllocateHeap","RtlFreeHeap"};
+    for(unsigned i=0;i<3;++i) {
+        CHECK(wcon_pe_find_export(&pe,image,pe.image_size,heap_names[i],&heap_exports[i])==WCON_PE_OK);
+        CHECK(!heap_exports[i].forwarder && permissions(&pe,heap_exports[i].rva)==5);
+    }
+#endif
     image_bytes=pe.image_size;
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
     CHECK(api->reserve_memory(domain,IMAGE_BASE,pe.image_size));
@@ -90,6 +102,12 @@ int main(void)
      * Wine private syscall-frame field is initialized by this diagnostic. */
     CHECK(api->reserve_memory(domain,UINT64_C(0x201000000),5*4096));
     for(unsigned page=0;page<5;++page) CHECK(api->commit_memory(domain,UINT64_C(0x201000000)+page*4096,3));
+#endif
+#ifdef WCON_WINE_HEAP
+    /* PEB plus Wine's debug-option terminator at PEB+8192; zero flags select
+     * disabled debug output. This is not the complete process environment. */
+    CHECK(api->reserve_memory(domain,UINT64_C(0x201010000),3*4096));
+    for(unsigned page=0;page<3;++page) CHECK(api->commit_memory(domain,UINT64_C(0x201010000)+page*4096,3));
 #endif
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     size_t transferred=0;
@@ -113,6 +131,14 @@ int main(void)
                 ++nt_requests;continue;
             }
 #endif
+#ifdef WCON_WINE_HEAP
+            if(nt_requests>=20 && nt_requests<23) {
+                CHECK(protocol==2 && words[1]==0x18);
+                wine_aros_vm_dispatch(&vm,work.bytes);
+                CHECK(le32(work.bytes)==0 && api->complete(&work));
+                ++nt_requests;continue;
+            }
+#endif
             CHECK(protocol==1 && words[1]==(nt_requests<16?0x46:0xffff));
             uint64_t status=UINT64_C(0xc000001c); /* STATUS_INVALID_SYSTEM_SERVICE */
             if(words[1]==0x46) { KrnSwitch();status=0; }
@@ -131,6 +157,11 @@ int main(void)
 #ifdef WCON_WINE_VIRTUAL
             target=IMAGE_BASE+ntalloc.rva;memcpy(work.bytes+24,&target,8);
             target=IMAGE_BASE+ntfree.rva;memcpy(work.bytes+32,&target,8);
+#ifdef WCON_WINE_HEAP
+            for(unsigned i=0;i<3;++i) {
+                target=IMAGE_BASE+heap_exports[i].rva;memcpy(work.bytes+40+i*8,&target,8);
+            }
+#endif
 #endif
             CHECK(api->complete(&work));
 #else
@@ -149,12 +180,20 @@ int main(void)
     CHECK(result.replies==pe.image_size/256+1 && !result.rejected);
 #endif
 #ifdef WCON_WINE_VIRTUAL
+#ifdef WCON_WINE_HEAP
+    /* Wine deliberately retains its process heap. Process teardown releases
+     * those reservations only after the isolated thread has joined. */
+    CHECK(vm.regions && !vm.poisoned && wine_aros_vm_destroy(&vm) && !vm.regions);
+#else
     CHECK(!vm.regions && !vm.poisoned && wine_aros_vm_destroy(&vm));
+#endif
 #endif
     CHECK(api->close_domain(domain)==1);free(image);
     struct AROSRestrictedLifetime life;api->lifetime(&life);
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects && !life.waits && !life.timed_waits);
-#ifdef WCON_WINE_VIRTUAL
+#ifdef WCON_WINE_HEAP
+    bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0\n");
+#elif defined(WCON_WINE_VIRTUAL)
     bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0\n");
 #elif defined(WCON_WINE_DISPATCHER)
     bug("[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0\n");

@@ -140,6 +140,57 @@ NtYieldLoop:
  cbnz w0, Failed
  add sp, sp, #32
 #endif
+#ifdef WCON_WINE_HEAP
+ /* Minimal 64-bit TIB/TEB/PEB fields consumed by Wine heap and locks. The
+  * 3-page PEB region is zeroed, including Wine debug options at +0x2000. */
+ str x18, [x18, #0x30]
+ mov x9, sp
+ str x9, [x18, #8]
+ sub x9, x9, #1, lsl #12
+ str x9, [x18, #16]
+ mov x9, #1
+ stp x9, x9, [x18, #0x40]
+ movz x26, #0x0101, lsl #16
+ movk x26, #2, lsl #32
+ str x26, [x18, #0x60]
+ mov w9, #2
+ str w9, [x26, #0xb8]
+ str w9, [x26, #0x124]
+ mov w9, #10
+ str w9, [x26, #0x118]
+ ldr x24, [x19, #552]
+ mov x0, #2
+ mov x1, #0
+ mov x2, #0
+ mov x3, #0
+ mov x4, #0
+ mov x5, #0
+ blr x24
+ cbz x0, Failed
+ mov x25, x0
+ str x0, [x26, #0x30]
+ ldr x24, [x19, #560]
+ mov x1, #8
+ mov x2, #512
+ blr x24
+ cbz x0, Failed
+ mov x27, x0
+ mov x9, #0
+HeapBytes:
+ ldrb w10, [x27, x9]
+ cbnz w10, Failed
+ mov w10, #0xa5
+ strb w10, [x27, x9]
+ add x9, x9, #1
+ cmp x9, #512
+ b.lo HeapBytes
+ ldr x24, [x19, #568]
+ mov x0, x25
+ mov x1, #0
+ mov x2, x27
+ blr x24
+ cbz w0, Failed
+#endif
  bl UnknownNtThunk
  mov w9, #0xc0000000
  movk w9, #0x001c

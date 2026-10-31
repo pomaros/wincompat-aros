@@ -70,7 +70,9 @@ def main():
     p.add_argument('--wine-dispatcher', type=Path, help='Wine AROS ARM64 dispatcher source; extends the DLL diagnostic with NT transport')
     p.add_argument('--low-address-proof', action='store_true', help='require API29 low fixed-address isolation, protection and lifecycle coverage')
     p.add_argument('--wine-virtual', type=Path, help='Wine AROS virtual.c backend; requires dispatcher and exercises real NT VM calls')
+    p.add_argument('--wine-heap', action='store_true', help='execute real Wine heap create/zero allocation/free; requires virtual backend')
     a = p.parse_args()
+    if a.wine_heap and not a.wine_virtual: p.error('--wine-heap requires --wine-virtual')
     if a.wine_virtual and not a.wine_dispatcher: p.error('--wine-virtual requires --wine-dispatcher')
     if a.low_address_proof and not a.memory_proof: p.error('--low-address-proof requires --memory-proof')
     if a.wine_dispatcher and not a.wine_bootstrap_dll: p.error('--wine-dispatcher requires --wine-bootstrap-dll')
@@ -229,6 +231,10 @@ def main():
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
     if a.wine_virtual: inputs += [wine_virtual,wine_virtual.parent/'virtual.h']
+    if a.wine_heap:
+        wine_include=wine_virtual.parents[3]/'include'
+        inputs += [ROOT/'tests/w-con/wine-layout.c']
+        inputs += sorted(x for x in wine_include.rglob('*') if x.is_file())
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
     if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
@@ -242,11 +248,18 @@ def main():
         result['compiler_version'] = subprocess.check_output([str(cross/'bin/clang'),'--version'],text=True).splitlines()[0]
         result['qemu_version'] = subprocess.check_output(['/opt/homebrew/bin/qemu-system-aarch64','--version'],text=True).splitlines()[0]
         result['builds'] = []
+        if a.wine_heap:
+            layout_cmd=[str(cross/'bin/clang'),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror','-I'+str(wine_include),'-I'+str(wine_include/'msvcrt'),str(ROOT/'tests/w-con/wine-layout.c')]
+            layout=subprocess.run(layout_cmd,capture_output=True,text=True,timeout=60)
+            (out/'wine-layout-check.log').write_text(layout.stdout+layout.stderr)
+            result['wine_layout_check']={'command':layout_cmd,'exit':layout.returncode}
+            if layout.returncode or layout.stderr: raise RuntimeError('Wine layout check failed')
         for name in [probe,runner]:
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
             if name == 'WineBootstrap': sources += [str(source/'payload.S'),str(ROOT/'src/pe/image.c'),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"']
             if name == 'WineBootstrap' and wine_dispatcher: sources += ['-DWCON_WINE_DISPATCHER=\"'+str(wine_dispatcher)+'\"']
+            if name == 'WineBootstrap' and a.wine_heap: sources += ['-DWCON_WINE_HEAP=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
@@ -284,6 +297,7 @@ def main():
             expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 relocated=1 compared=16 mismatch=7 retained_pages=0'
             if wine_dispatcher: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0'
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
+            if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['fault_proof']=a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof

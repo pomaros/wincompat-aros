@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper */
+#include <stdarg.h>
+#include <stddef.h>
+#include "windef.h"
+#include "winternl.h"
+_Static_assert(sizeof(void *)==8,"64-bit");
+_Static_assert(offsetof(TEB,Tib.Self)==0x30,"self");
+_Static_assert(offsetof(TEB,Tib.StackBase)==8,"stack base");
+_Static_assert(offsetof(TEB,Tib.StackLimit)==16,"stack limit");
+_Static_assert(offsetof(TEB,ClientId)==0x40,"ids");
+_Static_assert(offsetof(TEB,Peb)==0x60,"peb");
+_Static_assert(offsetof(PEB,ProcessHeap)==0x30,"heap");
+_Static_assert(offsetof(PEB,NumberOfProcessors)==0xb8,"cpu count");
+_Static_assert(offsetof(PEB,OSPlatformId)==0x124,"platform");
+_Static_assert(offsetof(PEB,OSMajorVersion)==0x118,"major");
+_Static_assert(0x2000+sizeof(TEB32)+0x800<=4*4096,"debug area fits TEB reservation");
