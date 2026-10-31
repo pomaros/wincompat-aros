@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    parser.add_argument('--win32u-dll-proof',action='store_true',help='include genuine Win32u load/export/query/unload probe')
     args = parser.parse_args()
     source, out = args.wine.resolve(), args.out.resolve()
     if out.exists(): parser.error('use a fresh output directory')
@@ -21,11 +22,12 @@ def main():
     if not (adapter/'pthread.h').is_file(): parser.error('guest adapter missing')
     out.mkdir(parents=True)
     clang, dlltool, readobj = [args.llvm_bin/name for name in ['clang','llvm-dlltool','llvm-readobj']]
-    code, exports = ROOT/'tests/w-gui/server-classes.c', ROOT/'tests/w-con/kernel32.def'
-    nt_exports = ROOT/'tests/w-gui/server-classes-ntdll.def'
+    code = ROOT/'tests/w-gui/server-classes.c'
+    exports = ROOT/('tests/w-gui/server-classes-dll-kernel32.def' if args.win32u_dll_proof else 'tests/w-con/kernel32.def')
+    nt_exports = ROOT/('tests/w-gui/server-classes-dll-ntdll.def' if args.win32u_dll_proof else 'tests/w-gui/server-classes-ntdll.def')
     assembly = source/'dlls/ntdll/aros/server_packet_arm64.S'
     commands = [
-        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD','-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD',*(['-DWGUI_DLL_PROOF'] if args.win32u_dll_proof else []),'-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'console.d'),
          '-c',str(code),'-o',str(out/'console.obj')],
         [str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/'kernel32.lib')],
@@ -41,7 +43,7 @@ def main():
         commands.insert(-2,compile_base+['-MF',str(out/(code_extra.stem+'.d')),'-c',str(code_extra),'-o',str(obj)])
         commands[-2].append(str(obj))
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'commands':[]}
+              'wine_headers_commit':actual,'win32u_dll_probe':args.win32u_dll_proof,'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)

@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: MIT
+; Copyright (c) 2026 John Knipper
+LIBRARY kernel32.dll
+EXPORTS
+CloseHandle
+CreateEventW
+CreateFileW
+CreateThread
+ExitProcess
+GetExitCodeThread
+GetStdHandle
+ReadFile
+SetEvent
+SetFilePointer
+WaitForMultipleObjects
+WaitForSingleObject
+WriteFile
+LoadLibraryW
+GetProcAddress
+FreeLibrary

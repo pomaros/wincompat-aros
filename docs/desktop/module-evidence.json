@@ -1,45 +1,65 @@
 {
-  "status": "PARTIAL_OBJECT_BUILD_NOT_LINKED",
-  "scope": "Direct Win32u PE implementation entry, generated D3D headers, partial full-source compilation and unresolved link-provider inventory. No linked DLL or execution.",
-  "wine_commit": "c29237fc7575854d1f0d77bb6e6090801a6502f2",
-  "replay_tree": "7a2a72ec08f97462979acc5bde07305bc8d8b8a7",
-  "patch_count": 42,
-  "compiled": 43,
-  "total": 46,
-  "remaining_compile_failures": [
-    "freetype.c",
-    "opengl.c",
-    "vulkan.c"
-  ],
-  "undefined_link_providers": [
-    "__declspec(dllimport) ntdll_get_build_dir",
-    "__declspec(dllimport) ntdll_get_data_dir",
-    "__declspec(dllimport) ntdll_wcstoumbs",
-    "__declspec(dllimport) wine_server_send_fd",
-    "init_freetype_lib",
-    "opengl_drawable_release",
-    "release_opengl_drawables",
-    "set_dc_pixel_format_internal",
-    "vulkan_instance_create"
-  ],
+  "status": "DLL_LINKED_LOAD_PHASE_OBSERVED_UNLOAD_INCOMPLETE",
+  "scope": "Complete direct ARM64 Win32u DLL link and real Wine load/export/query observation. Clean unloading remains incomplete at ThreadZeroTlsCell; no GUI window.",
+  "wine_commit": "84db2e0dd5f162cbe6381d186a7cbe22caf42644",
+  "patch_count": 43,
+  "replay_tree": "3dfd5999c234730f9d67a0d8c6d7cd316bad2df3",
   "build": {
-    "receipt": "artifacts/w-gui-direct-module-qualified-build/result.json",
-    "sha256": "9ddd732427f57bf2cd019a17c306b08237b6ea21fc98becfe86d72be06b7bc0f"
+    "receipt": "artifacts/w-gui-pe-providers-final-build/result.json",
+    "sha256": "63d892a69aa838660612f00f546da1debccf451fd14d8a9f60c2a7f4b1ede2d7"
   },
-  "link_diagnostic": {
-    "receipt": "artifacts/w-gui-direct-module-qualified-build/link-result.json",
-    "sha256": "188775d99f834e6c0ec8a9a67927d875d38e0369c7336da1ff1c027366c6c89c"
+  "link": {
+    "receipt": "artifacts/w-gui-guest-dll-final-link/result.json",
+    "sha256": "2e6b748f50faa754bd27fb3de646ef6d85cff16361d5d352fbb6f1d210cda0a6"
   },
   "replay": {
-    "receipt": "artifacts/w-gui-direct-module-qualified-build/replay.json",
-    "sha256": "0692c03d2211952a08f8653c4c2b2441bbf4687846c6268f84f64cb962c8d9e6"
+    "receipt": "artifacts/w-gui-guest-dll-final-link/replay.json",
+    "sha256": "94b950ee7e90bc6addfe5935db2348631339d6b728102840b5e7b55c36d1091b"
   },
-  "runtime": "NOT_EXECUTED",
-  "prior_runtime_reference": "class-evidence.json",
+  "dll_sha256": "394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178",
+  "exports": 1544,
+  "implicit_helpers": {
+    "CopyImage": 1541,
+    "DrawTextW": 1542,
+    "GetStockObject": 1543,
+    "LoadImageW": 1544
+  },
+  "imports": {
+    "ntdll.dll": 98,
+    "ucrtbase.dll": 8,
+    "kernel32.dll": 2
+  },
+  "load_diagnostic": {
+    "receipt": "artifacts/w-gui-guest-dll-runtime/result.json",
+    "sha256": "6b79fc44be03374aea6c1de1aef589c774137b1b8583d0e3f17c34325887fc63"
+  },
+  "debugger_diagnostic": {
+    "receipt": "artifacts/w-gui-guest-dll-tls-debug/result.json",
+    "sha256": "7b2ee5f2aa95c249118cec83ea8348079284d5a9f8836d793a6a115f9923baa8"
+  },
+  "tls_capture": {
+    "receipt": "artifacts/w-gui-guest-dll-tls-debug/tls-free-capture.json",
+    "sha256": "9d029929826ea5f8bca7994197486e219e043401161fe00b997407d16938c411"
+  },
+  "observed_load_phase": {
+    "dll_base": "0x2406c0000",
+    "queried_init_address": "0x2406c57c4",
+    "export_rva": "0x57c4",
+    "evidence": "fixture reached FreeLibrary after LoadLibrary, export checks and MEM_IMAGE/PAGE_EXECUTE_READ query; no termination request preceded TLS clear"
+  },
+  "unload_missing": {
+    "syscall": "NtSetInformationThread",
+    "class": "ThreadZeroTlsCell (10)",
+    "index": 1,
+    "length": 4,
+    "required": "Clear the selected TLS index in every admitted process TEB, with mapping lifetime synchronized against thread retirement; expansion slots need ownership/synchronization too."
+  },
+  "pe_services": "pe-services-evidence.json",
   "limits": [
-    "native class/console runtime is qualified at preceding41-patch cohort; guest DLL is not linked",
-    "no native graphics backend, GUI window or x64 execution",
-    "host library loading, Unix-fd transport, font data paths and debug Unicode conversion need real providers",
-    "original console source/build and product pins are unchanged"
+    "no successful load/unload acceptance receipt; diagnostic runtime is FAIL as expected for the missing NT service",
+    "no native graphics provider, GUI initialization, editor or translated x64 execution",
+    "optional host libraries are absent in the bound Wine configuration; no fake dlopen provider is installed",
+    "D3DKMT Unix-fd transfers explicitly return NOT_SUPPORTED before any server request",
+    "link warnings for four local helpers and existing compile warnings are recorded; this is not a warning-free build"
   ]
 }

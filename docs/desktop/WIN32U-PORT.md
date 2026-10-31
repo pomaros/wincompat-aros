@@ -55,9 +55,12 @@ adapter. Contended run-once requires keyed-event services; generated SEH tables
 require a functioning exception dispatcher. These semantics need runtime tests
 before concurrent GUI initialization or exception recovery can be claimed.
 
-The [direct module build](module-evidence.json) supplies an implementation entry
-and generated D3D headers:43 of46 objects compile, with three host-library
-modules and nine link providers unresolved. No linked DLL is produced.
+The [direct module build](module-evidence.json) compiles all46 objects and
+links a genuine ARM64 DLL, retaining1540 Wine spec exports/ordinals and four
+implementation helpers. A load/export/query diagnostic reaches FreeLibrary,
+then stops on the missing ThreadZeroTlsCell service. The captured failure is
+not clean DLL unload acceptance. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve
 Wine server/session initialization, and connect a native window provider with

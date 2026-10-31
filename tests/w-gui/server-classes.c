@@ -7,12 +7,34 @@
 #include <windows.h>
 #include <winternl.h>
 #include <wine/server.h>
+#include <wine/unixlib.h>
+#include <pthread.h>
 static DWORD WINAPI class_wait(HANDLE,DWORD);
+static void WINAPI class_exit(UINT);
+#define ExitProcess class_exit
 #define WaitForSingleObject class_wait
 #define mainCRTStartup wcon_mainCRTStartup
 #include "../w-con/console.c"
 #undef mainCRTStartup
 #undef WaitForSingleObject
+#undef ExitProcess
+static pthread_rwlock_t rwlock=PTHREAD_RWLOCK_INITIALIZER;
+static HANDLE readers_ready,readers_release;
+static unsigned readers;
+static void reader_checks(void)
+{
+    if(pthread_rwlock_rdlock(&rwlock))fail(162);
+    unsigned index=__atomic_fetch_add(&readers,1,__ATOMIC_SEQ_CST);
+    if(index==0) {
+        if(WaitForSingleObject(readers_ready,10000)!=WAIT_OBJECT_0)fail(163);
+        if(pthread_rwlock_trywrlock(&rwlock)!=16 || pthread_rwlock_destroy(&rwlock)!=16)fail(164);
+        if(!SetEvent(readers_release))fail(165);
+    } else if(index==1) {
+        if(!SetEvent(readers_ready) || WaitForSingleObject(readers_release,10000)!=WAIT_OBJECT_0)fail(166);
+        if(pthread_rwlock_trywrlock(&rwlock)!=16)fail(167);
+    } else fail(168);
+    if(pthread_rwlock_unlock(&rwlock))fail(169);
+}
 static struct obj_locator create(const WCHAR *name,UINT64 instance,UINT *atom,UINT expected)
 {
     struct obj_locator locator={0};
@@ -78,8 +100,27 @@ static void invalidated(const shared_object_t *obj,UINT64 old)
     }
     fail(154);
 }
+static void utf8_checks(void)
+{
+    static const WCHAR text[]={'A',0xe9,0xd83d,0xde00,0,'Z'};
+    static const unsigned char expected[]={'A',0xc3,0xa9,0xf0,0x9f,0x98,0x80,0,'Z'};
+    static const WCHAR malformed[]={0xd800,'X'};
+    char output[16];memset(output,0x7e,sizeof(output));
+    if(ntdll_wcstoumbs(text,6,output,sizeof(output),TRUE)!=9)fail(155);
+    for(unsigned i=0;i<9;++i)if((unsigned char)output[i]!=expected[i])fail(156);
+    if(output[9]!=0x7e)fail(157);
+    memset(output,0x7e,sizeof(output));
+    if(ntdll_wcstoumbs(text,6,output,2,FALSE)!=1 || output[0]!='A' || output[1]!=0x7e)fail(158);
+    if(ntdll_wcstoumbs(malformed,2,output,sizeof(output),TRUE)!=-1)fail(159);
+    if(ntdll_wcstoumbs(malformed,2,output,sizeof(output),FALSE)!=4 ||
+       (unsigned char)output[0]!=0xef || (unsigned char)output[1]!=0xbf ||
+       (unsigned char)output[2]!=0xbd || output[3]!='X')fail(160);
+    if(ntdll_wcstoumbs(text,0,NULL,0,TRUE) || ntdll_wcstoumbs(text,6,NULL,0,FALSE) ||
+       ntdll_wcstoumbs(text,0xffffffffu,output,sizeof(output),FALSE)!=-1)fail(161);
+}
 static void class_checks(void)
 {
+    utf8_checks();
     WCHAR section_name[]=L"\\KernelObjects\\__wine_session";
     UNICODE_STRING path={sizeof(section_name)-2,sizeof(section_name),section_name};
     OBJECT_ATTRIBUTES attr;InitializeObjectAttributes(&attr,&path,0,NULL,NULL);
@@ -113,6 +154,39 @@ static void class_checks(void)
     if(NtUnmapViewOfSection((HANDLE)-1,one) || NtUnmapViewOfSection((HANDLE)-1,two))fail(152);
 }
 static DWORD WINAPI class_wait(HANDLE event,DWORD timeout)
-{class_checks();return WaitForSingleObject(event,timeout);}
+{class_checks();reader_checks();return WaitForSingleObject(event,timeout);}
+static void WINAPI class_exit(UINT code)
+{
+    if(!code) {
+        if(readers!=2 || pthread_rwlock_wrlock(&rwlock))fail(170);
+        if(pthread_rwlock_tryrdlock(&rwlock)!=16 || pthread_rwlock_destroy(&rwlock)!=16)fail(171);
+        if(pthread_rwlock_unlock(&rwlock) || pthread_rwlock_destroy(&rwlock))fail(172);
+        if(!CloseHandle(readers_ready) || !CloseHandle(readers_release))fail(173);
+    }
+    ExitProcess(code);
+}
+#ifdef WGUI_DLL_PROOF
+static void module_checks(void)
+{
+    HMODULE module=LoadLibraryW(L"win32u.dll");
+    if(!module)fail(176);
+    FARPROC init=GetProcAddress(module,"NtUserInitializeClientPfnArrays");
+    FARPROC window=GetProcAddress(module,"NtUserCreateWindowEx");
+    if(!init || !window || init==window)fail(177);
+    MEMORY_BASIC_INFORMATION memory;SIZE_T returned=0;
+    if(NtQueryVirtualMemory((HANDLE)-1,(const void *)init,MemoryBasicInformation,&memory,sizeof(memory),&returned) ||
+       memory.Type!=MEM_IMAGE || memory.Protect!=PAGE_EXECUTE_READ || memory.AllocationBase!=module)fail(178);
+    if(!FreeLibrary(module))fail(179);
+}
+#endif
 void mainCRTStartup(void)
-{class_checks();wcon_mainCRTStartup();}
+{
+    pthread_rwlockattr_t bad=1;
+    if(pthread_rwlock_init(&rwlock,&bad)!=22 || pthread_rwlock_init(&rwlock,NULL))fail(174);
+    readers_ready=CreateEventW(NULL,TRUE,FALSE,NULL);readers_release=CreateEventW(NULL,TRUE,FALSE,NULL);
+    if(!readers_ready || !readers_release)fail(175);
+#ifdef WGUI_DLL_PROOF
+    module_checks();
+#endif
+    class_checks();wcon_mainCRTStartup();
+}

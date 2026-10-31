@@ -3,6 +3,19 @@
 
 # Journal
 
+## Win32u DLL linked; real PE services qualified
+
+All46 implementation objects compile and the genuine ARM64 DLL links with1540
+spec exports/ordinals plus four known helper exports. Import names are checked
+against the actual NT/CRT/kernel32 DLLs; executable writable sections are refused.
+Native Wine UTF-8 conversion and real simultaneous SRW readers/exclusive writer
+checks pass under QEMU, with classes and W-CON intact and resources drained.
+The load/export/MEM_IMAGE query phase reaches FreeLibrary, then stops on
+NtSetInformationThread(ThreadZeroTlsCell). Independent GDB captures TLS index1,
+class10, size4 and the caller. This missing service remains a real unload gap;
+no successful unload or GUI window is claimed. [DLL evidence](docs/desktop/module-evidence.json),
+[PE services](docs/desktop/pe-services-evidence.json). Full43-patch replay passes.
+
 ## Win32u direct-module compilation advanced
 
 Patch0042 adds the guest PE implementation entry and implementation-side Vulkan

@@ -1,0 +1,19 @@
+LIBRARY ntdll.dll
+EXPORTS
+RtlAllocateHeap
+RtlFreeHeap
+memcpy
+memset
+NtOpenSection
+NtMapViewOfSection
+NtUnmapViewOfSection
+NtClose
+RtlUnicodeToUTF8N
+RtlInitializeSRWLock
+RtlAcquireSRWLockShared
+RtlAcquireSRWLockExclusive
+RtlTryAcquireSRWLockShared
+RtlTryAcquireSRWLockExclusive
+RtlReleaseSRWLockShared
+RtlReleaseSRWLockExclusive
+NtQueryVirtualMemory

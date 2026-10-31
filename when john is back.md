@@ -3,36 +3,53 @@
 
 # When John is back
 
-## Direct-module entry integrated; library providers next
+## Complete Win32u DLL linked; process-wide TLS clearing next
 
 John's quota override remains in force. Wine candidate is clean at
-`c29237fc7575854d1f0d77bb6e6090801a6502f2`,42 patches; replay tree
-`7a2a72ec08f97462979acc5bde07305bc8d8b8a7`. The direct PE entry replaces main.c/syscall.c
-and preserves actual init_user instead of faking GUI initialization.
-Wine WIDL-generated D3D headers are isolated from the console build.
-`artifacts/w-gui-direct-module-qualified-build/result.json` reports
-PARTIAL_OBJECT_BUILD_NOT_LINKED:43 of46 sources compile. Despite the historical
-folder name this is explicitly not a qualified DLL. Three remaining files:
-freetype.c, opengl.c, vulkan.c (Unix dynamic-library headers/loading).
-The real link diagnostic reports nine unresolved providers; no DLL exists.
-[Evidence](docs/desktop/module-evidence.json) includes exact receipts and limits.
+`84db2e0dd5f162cbe6381d186a7cbe22caf42644`,43 patches, replay tree
+`3dfd5999c234730f9d67a0d8c6d7cd316bad2df3`. No kernel/product/hardware changes.
+All46 objects compile in `artifacts/w-gui-pe-providers-final-build`.
+The maintained link tool produces `artifacts/w-gui-guest-dll-final-link/win32u.dll`,
+SHA256 `394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178`. It has1540 original spec exports/ordinals and four
+known helper exports; all imports match the actual NT/CRT/kernel32 DLLs. Local
+helper link warnings are retained. No host optional font/EGL/Vulkan library is
+configured; this is explicit library absence, not fake loader success. Unix-fd
+D3DKMT transfer is refused before submitting a server request.
 
-Next implement genuine providers/adaptations for host library loading; avoid
-fake dlopen/send-fd or fabricated success. Header availability is solved using
-Wine WIDL; do not use arbitrary MinGW headers to conceal ABI mismatches.
-Link gaps: ntdll_get_build_dir/data_dir (font data root), ntdll_wcstoumbs
-(debug Unicode conversion), wine_server_send_fd (D3DKMT Unix fd transfer),
-init_freetype_lib, OpenGL drawable release/pixel format functions and
-vulkan_instance_create. Server packet/call/callback objects already resolve
-using the qualified Wine guest adapters and real NT/CRT/kernel32 import libs.
-Preserve actual GUI init_user sequence and the existing class/session backend.
-The prior actual class/W-CON runtime remains the41-patch reference below;
-no new QEMU was needed for this unlinked module. No hardware/product pin changes.
+`artifacts/w-gui-utf8-srw-final-runtime/result.json` is PASS_COHERENT_AROS:
+UTF-8 edge cases, two simultaneous shared readers, writer/read exclusion,
+live/idle destroy, classes and complete W-CON. Queued SRW waits are not covered.
+The class fixture's `--win32u-dll-proof` mode separately tests real DLL loading,
+exports/RX image metadata and unloading. Its diagnostic reaches FreeLibrary,
+then stops on NtSetInformationThread id0xd, class10 ThreadZeroTlsCell.
+`artifacts/w-gui-guest-dll-tls-debug/tls-free-capture.json` is an independent
+GDB capture at actual ntdll NtSetInformationThread0x200064880: index1, size4,
+current thread pseudo-handle. The Win32u export/RX query addressed0x2406c57c4,
+matching its real RVA0x57c4. No successful unload acceptance is claimed.
+[DLL evidence](docs/desktop/module-evidence.json), [services](docs/desktop/pe-services-evidence.json).
 
-Build58260 and replay99520 are terminal; the clean replay worktree is removed.
-Preserve the final build objects for the next link step. Superseded partial
-build output was removed after inspection; baseline inventory metadata remains.
-No QEMU/build is running. GUI/editor/two instances/x64 goal remains unfinished.
+Next implement ThreadZeroTlsCell for the process, not a no-op or self-only
+success. Pinned kernelbase/thread.c TlsFree calls it; ntdll/unix/virtual.c
+virtual_clear_tls_index clears every TEB, including expansion slots. Native
+src/aros/WineProcess.c reap_children releases peer TEB mappings at thread exit,
+so a guest-side list/copy protocol needs mapping leases or suspension/retirement
+synchronization until clearing is acknowledged. Native code must not dereference
+guest pointers. Expansion storage can also be freed on peer exit; account for
+that separately from holding the TEB. Consider actual peer suspension/ack or
+another real owned-memory mechanism. Do not qualify only index1/single thread
+and describe it as general process TLS clearing. Then rerun the DLL proof with
+fresh locked profiles and resume actual NtUserInitializeClientPfnArrays/init_user.
+
+Reproduction tools: wine-aros/tools/build-guest-win32u-module.py then
+wine-aros/tools/link-guest-win32u.py; wincompat tools/build-wgui-server-classes.py
+supports --win32u-dll-proof. Preserve final objects/DLL and the API31 cohort below.
+The exact failed load/debug commands and inspector are in
+artifacts/w-gui-guest-dll-pe/{runtime-command.json,debug-command.json} and
+artifacts/inspect-guest-tls-free.py. The standalone maintained link DLL is byte
+identical to the manual DLL used in those captures. Build45612, runtime56809,
+load33208, debugger4243, final runtime77665 and replay/build7868 are terminal.
+No live QEMU/build; replay worktree and runtime workload disks were removed.
+No question or external blocker for John. GUI/editor/two instances/x64 remain.
 
 ## Class provider qualified; continuation authorized
 

@@ -504,3 +504,10 @@ select the native class provider. `tools/build-wgui-server-classes.py` builds
 the Windows fixture; Wine's `tools/test-server-classes.py` records separate
 HOST, PE-layout and AROS-compilation checks. The native receipt requires class
 and session drain in addition to W-CON. [Evidence](desktop/class-evidence.json).
+
+The class builder also tests bounded UTF-8 conversion and real SRW reader/writer
+ownership in the43-patch guest cohort. Add `--win32u-dll-proof` to include the
+genuine Win32u load/export/query/unload diagnostic; inject the linked DLL and
+ucrtbase with codepage20127. That diagnostic requires ThreadZeroTlsCell to
+finish; retain its FAIL/capture rather than reporting load as complete unload.
+[Service evidence](desktop/pe-services-evidence.json), [DLL evidence](desktop/module-evidence.json).

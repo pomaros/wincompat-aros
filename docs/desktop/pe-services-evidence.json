@@ -1,0 +1,24 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Real Wine UTF-16/UTF-8 conversion and SRW-backed private guest rwlock behavior, plus class/W-CON regression on AROS/QEMU. No blocking-writer wake qualification.",
+  "wine_commit": "84db2e0dd5f162cbe6381d186a7cbe22caf42644",
+  "pe": {
+    "receipt": "artifacts/w-gui-utf8-srw-final-pe/result.json",
+    "sha256": "fe9fd1c275f4f47d79ea761aad1c9b77b83adac9fd4abb67336f3910d49823ea"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-utf8-srw-final-runtime/result.json",
+    "sha256": "fdba2215e9f00ad93061dd7aa649cc87fd9be341c044ee26200034013f56cc59"
+  },
+  "assertions": [
+    "three actual Windows threads validate UTF-8 accents, surrogate pairs, embedded NUL, invalid surrogate strict/non-strict behavior, bounded output and overflow refusal",
+    "two actual Windows workers simultaneously hold one shared SRW lock, rendezvous through real events and refuse exclusive acquisition",
+    "main thread acquires exclusive ownership after readers finish and refuses shared acquisition",
+    "live destroy returns EBUSY, idle destroy succeeds, unsupported attributes refused",
+    "native shared class lifetime, atoms, file roundtrip, thread join, checked stdout, exit0 and zero retained pages"
+  ],
+  "limits": [
+    "queued SRW/keyed-event wait/wake not exercised",
+    "no font rendering, native graphics or GUI initialization"
+  ]
+}
