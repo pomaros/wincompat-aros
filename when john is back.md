@@ -32,7 +32,7 @@ assertions, not completed evidence. Inspect failures via the independent
 debugger before speculative fixes.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **a891133f355**, API v18. Domain and thread
+`work/w-mem-commit`, clean **312ec70efd8**, API v18 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
@@ -44,6 +44,13 @@ requests simultaneously, then replies/joins/closes. Add `--dynamic-thread-proof`
 and `--dynamic-domain-proof` to all v16 flags for the eventual matching cohort.
 These assertions are not guest evidence. The next implementation work is
 scalable table/code/stack storage and the remaining synchronization APIs.
+The generic root-count preflight is committed at 312ec70efd8: clean HOST **8524**
+PASS with six exact negative controls and target kernel compilation PASS.
+[Evidence](docs/memory/root-count-evidence.json). It shares clone validation
+without allocating. The native fixed 1024-table slab is unchanged: next add
+caller-owned replenishable chunks, allocate outside the coordinator, revalidate
+the root sizing under PageMapLock, and retain partial allocation until teardown.
+Runtime commits and thread preparation need the same replenishment protocol.
 
 Frozen build **35472** remains at API v16/2dd3267decf. It excludes the
 non-waiting metadata fix, dynamic domains/contexts and new accounting. Its

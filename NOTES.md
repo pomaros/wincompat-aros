@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Read-only table sizing prerequisite
+
+Core candidate 312ec70efd8 adds a validated table-count preflight sharing the
+privileged-root clone traversal. Clean 4K/16K sanitized HOST checks and six exact
+negative controls pass; the AArch64 kernel compiles. It permits sizing native
+allocation outside the coordinator, with revalidation after dropping the source
+lock. The fixed slab is not yet replaced; replenishment and ownership of partial
+clones remain implementation work. Frozen v16 distribution build 35472 remains
+live and excludes this helper as well as dynamic domains/contexts.
+
 ## 2026-10-31 — Contexts allocate on demand
 
 Candidate a891133f355 (API v18) removes the sixteen-thread array. Each context

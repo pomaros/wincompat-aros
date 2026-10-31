@@ -1,0 +1,9 @@
+{
+  "source_commit": "312ec70efd87ac373b6d03002faab6c93b6008ca",
+  "result": "HOST_PASS",
+  "semantic_controls": 6,
+  "host_receipt": "artifacts/w-mem-root-count-clean/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-root-count-compile/result.json",
+  "limits": "Read-only sizing prerequisite. Native restricted domains still use the fixed 1024-table slab; replenishable owned tables are not implemented. No new guest qualification."
+}

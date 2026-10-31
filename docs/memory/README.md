@@ -383,3 +383,23 @@ pages. Payloads check private TLS/x18 and vector sentinels across scheduling.
 This phase is compiled, not runtime-qualified. The candidate retains fixed-size
 code, stacks and table slabs and lacks the full W-MEM synchronization interface.
 [Dynamic context evidence](dynamic-thread-evidence.json) binds the checks.
+
+
+## Table sizing preflight
+
+`AArch64CountPrivilegedRoot` uses the same traversal and descriptor validation
+as cloning, without allocation, cache cleaning or source writes. It counts
+required destination tables, including separate clones of a repeated source
+subtree. Caller-provided traversal budget bounds work and refusal preserves the
+output count. Only a resolver callback is needed.
+
+The native caller must freeze and pin source tables while counting. If it
+releases that lock to allocate, the count becomes an estimate: it must recheck
+before cloning and replenish owned storage outside the coordinator as needed.
+Partial clone storage must remain owned through cleanup. Runtime mappings and
+new threads also need replenishment; reducing the initial slab size alone does
+not remove the capacity limit.
+
+[Preflight evidence](root-count-evidence.json) records sanitized HOST checks
+with six exact negative controls and target kernel compilation. The native
+1024-table slab has not been replaced by this prerequisite.
