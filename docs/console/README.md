@@ -278,3 +278,19 @@ copying for the main PE; ntdll retains bootstrap relocation. The relocation
 pointer is checked before and after Wine's operations, preventing a double delta
 from being mistaken for successful loading. This does not yet execute the
 console entry or load its kernel32 imports.
+
+## Initial-thread activation state
+
+The process bootstrap initializes the TEB's embedded activation-context stack,
+its pointer and circular empty frame cache before entering Wine. The embedded
+Unicode scratch descriptor points to its own522-byte buffer with zero length.
+All offsets/sizes are compile-checked against pinned Wine headers; no native
+pointer is exposed to the guest. This supplies required thread state without
+replacing Wine's activation lookup or inventing a redirection result.
+
+[Debugger evidence](activation-evidence.json) shows the earlier null-pointer
+fault at Wine RtlFindActivationContextSectionString, then correct embedded state
+and the function's own STATUS_SXS_KEY_NOT_FOUND result. Wine proceeds through
+KnownDlls section lookup (actual absent-name result) to NtOpenFile for
+C:\windows\system32\kernel32.dll. Opening/mapping that file, full manifest
+handling and Windows thread creation remain separate work.

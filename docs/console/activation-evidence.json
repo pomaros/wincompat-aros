@@ -1,0 +1,256 @@
+{
+  "status": "ACTIVATION_TEB_FIXED_ACTUAL_WINE_REQUESTS_KERNEL32_FILE_NOT_WCON_COMPLETE",
+  "integration_commit": "782989c05f5e0f1af54f68f9be88189ae1dd4c92",
+  "baseline_commit": "936e0b9",
+  "wine_source": "06a0cf4ff31e2b6ff4b47bcdc969c24a2e49bba7",
+  "runs": {
+    "w-con-dll-boundary-debug": {
+      "result": "FAIL",
+      "receipt_sha256": "117bf3e8d22cd86fa4ee1acfe52503d47bc094dc5c38eb2d8b138a689d12477e",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "debugger_exit": 1,
+      "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "sdk_core_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "wine_metadata": {
+        "version": "11.0",
+        "build": "wine-11.0-aros-06a0cf4ff31e",
+        "backend_commit": "06a0cf4ff31e2b6ff4b47bcdc969c24a2e49bba7"
+      },
+      "wine_layout_check": {
+        "command": [
+          "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang",
+          "--target=aarch64-windows-gnu",
+          "-fsyntax-only",
+          "-Werror",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include/msvcrt",
+          "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c"
+        ],
+        "exit": 0
+      },
+      "changed_inputs_since_run": {
+        "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c": "aa5d7fbfb2947552acfcef7be99daded1e1b391c3501bfd6fabdc856df756f84",
+        "/Users/jkn/Source/aros-project/wincompat-aros/src/aros/process-payload.S": "f1a2058f63fd2034df6cc7b3f63863f273260a5e5643e1c9703bf50c302fdf1a"
+      },
+      "baseline_changed_inputs_verified_against_git": "936e0b9",
+      "input_manifest": {
+        "entries": 19058,
+        "sha256": "d08ddd015e14d056248d5514afe5a9b04f662f053e73367cd7422befec1e14e4",
+        "storage": "full manifest retained in hashed local result.json"
+      },
+      "binary_sha256": {
+        "WineBootstrap": "dffc0b92413e949824f856920a523d2ab7e4bc95730a8f2494dc5cbdf4fee30b",
+        "WineRun": "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      },
+      "disk_removed": true
+    },
+    "w-con-post-relocation-run": {
+      "result": "FAIL",
+      "receipt_sha256": "4ba02041f80c670b560333695883335674caa4263ad4d890ab93a6fad0b91790",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "sdk_core_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "wine_metadata": {
+        "version": "11.0",
+        "build": "wine-11.0-aros-06a0cf4ff31e",
+        "backend_commit": "06a0cf4ff31e2b6ff4b47bcdc969c24a2e49bba7"
+      },
+      "wine_layout_check": {
+        "command": [
+          "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang",
+          "--target=aarch64-windows-gnu",
+          "-fsyntax-only",
+          "-Werror",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include/msvcrt",
+          "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c"
+        ],
+        "exit": 0
+      },
+      "changed_inputs_since_run": {
+        "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c": "aa5d7fbfb2947552acfcef7be99daded1e1b391c3501bfd6fabdc856df756f84",
+        "/Users/jkn/Source/aros-project/wincompat-aros/src/aros/process-payload.S": "f1a2058f63fd2034df6cc7b3f63863f273260a5e5643e1c9703bf50c302fdf1a"
+      },
+      "baseline_changed_inputs_verified_against_git": "936e0b9",
+      "input_manifest": {
+        "entries": 19057,
+        "sha256": "37c2594701f660d74f5662e64c2d5389b55e4497aa3b299ca533089e7f532867",
+        "storage": "full manifest retained in hashed local result.json"
+      },
+      "binary_sha256": {
+        "WineBootstrap": "dffc0b92413e949824f856920a523d2ab7e4bc95730a8f2494dc5cbdf4fee30b",
+        "WineRun": "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      },
+      "disk_removed": true
+    },
+    "w-con-activation-fault-debug": {
+      "result": "FAIL",
+      "receipt_sha256": "639686d5ccdf57072b002509ca0d17342311c65d561abcc4e5dc2df0edc7a6a8",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "debugger_exit": 0,
+      "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "sdk_core_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "wine_metadata": {
+        "version": "11.0",
+        "build": "wine-11.0-aros-06a0cf4ff31e",
+        "backend_commit": "06a0cf4ff31e2b6ff4b47bcdc969c24a2e49bba7"
+      },
+      "wine_layout_check": {
+        "command": [
+          "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang",
+          "--target=aarch64-windows-gnu",
+          "-fsyntax-only",
+          "-Werror",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include/msvcrt",
+          "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c"
+        ],
+        "exit": 0
+      },
+      "changed_inputs_since_run": {
+        "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c": "aa5d7fbfb2947552acfcef7be99daded1e1b391c3501bfd6fabdc856df756f84",
+        "/Users/jkn/Source/aros-project/wincompat-aros/src/aros/process-payload.S": "f1a2058f63fd2034df6cc7b3f63863f273260a5e5643e1c9703bf50c302fdf1a"
+      },
+      "baseline_changed_inputs_verified_against_git": "936e0b9",
+      "input_manifest": {
+        "entries": 19058,
+        "sha256": "0f69917a16ab7307242ac3f21c4fca3a660040cf7899d11d71dc573cfabf3379",
+        "storage": "full manifest retained in hashed local result.json"
+      },
+      "binary_sha256": {
+        "WineBootstrap": "dffc0b92413e949824f856920a523d2ab7e4bc95730a8f2494dc5cbdf4fee30b",
+        "WineRun": "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      },
+      "disk_removed": true
+    },
+    "w-con-activation-initialized-debug": {
+      "result": "FAIL",
+      "receipt_sha256": "679831489fdf409d13db7e2f0d9f2c2dd35ccff221c8cc1d9358aa60352d11e8",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "debugger_exit": 0,
+      "production_source_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "sdk_core_commit": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+      "wine_metadata": {
+        "version": "11.0",
+        "build": "wine-11.0-aros-06a0cf4ff31e",
+        "backend_commit": "06a0cf4ff31e2b6ff4b47bcdc969c24a2e49bba7"
+      },
+      "wine_layout_check": {
+        "command": [
+          "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang",
+          "--target=aarch64-windows-gnu",
+          "-fsyntax-only",
+          "-Werror",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include",
+          "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include/msvcrt",
+          "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c"
+        ],
+        "exit": 0
+      },
+      "changed_inputs_since_run": {},
+      "input_manifest": {
+        "entries": 19058,
+        "sha256": "ab1792609b2256f2184b2e47825a3677859aee4a07d069a58d61a8d63f48e8b5",
+        "storage": "full manifest retained in hashed local result.json"
+      },
+      "binary_sha256": {
+        "WineBootstrap": "d242135ca7364c43290e677d8cd56873e9585cb1c48368f7d4e336d9fc01a27f",
+        "WineRun": "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      },
+      "disk_removed": true
+    }
+  },
+  "fault_capture": {
+    "stop": "T05thread:p01.01;",
+    "registers": {
+      "pc": 8590098572,
+      "sp": 4295239616,
+      "x8": 0,
+      "x18": 8606711808,
+      "x30": 8590098408,
+      "TTBR0_EL1": 2003636224
+    },
+    "teb_activation_pointer": "0000000000000000",
+    "instruction": "080140f9"
+  },
+  "fault_capture_sha256": "f85a211061315a2e51d0db730f21b7063ce36ef73e959eabefb74273786a8dae",
+  "fixed_capture": {
+    "activation_stop": "T05thread:p01.01;",
+    "activation_registers": {
+      "pc": 8590098160,
+      "sp": 4295239744,
+      "x0": 1,
+      "x1": 0,
+      "x2": 2,
+      "x3": 4295239800,
+      "x4": 4295239816,
+      "x30": 8590203224,
+      "x18": 8606711808,
+      "TTBR0_EL1": 2003636224
+    },
+    "activation_stack": 8606712464,
+    "activation_bytes": "00000000000000009802000102000000980200010200000000000000000000000000000000000000",
+    "static_unicode": "00000a02000000006812000102000000",
+    "return_stop": "T05thread:p01.01;",
+    "activation_status": 3222601736,
+    "following_calls": [
+      {
+        "stop": "T05thread:p01.01;",
+        "registers": {
+          "pc": 17179869552,
+          "sp": 4295239584,
+          "x0": 4295240136,
+          "x1": 33554432,
+          "x2": 4295239584,
+          "x3": 4295240136,
+          "x4": 4295240072,
+          "x5": 4295240144,
+          "x6": 2,
+          "x8": 55,
+          "x9": 8590230432,
+          "x18": 8606711808,
+          "TTBR0_EL1": 2003636224
+        },
+        "object_name": "kernel32.dll",
+        "root": 16,
+        "return_stop": "T05thread:p01.01;",
+        "return_status": 3221225524
+      },
+      {
+        "stop": "T05thread:p01.01;",
+        "registers": {
+          "pc": 17179869552,
+          "sp": 4295238944,
+          "x0": 4295238968,
+          "x1": 2148532224,
+          "x2": 4295239064,
+          "x3": 4295239048,
+          "x4": 5,
+          "x5": 96,
+          "x6": 4295240144,
+          "x8": 51,
+          "x9": 8590224524,
+          "x18": 8606711808,
+          "TTBR0_EL1": 2003636224
+        },
+        "object_name": "\\??\\C:\\windows\\system32\\kernel32.dll",
+        "root": 0
+      }
+    ]
+  },
+  "fixed_capture_sha256": "0a3476c8f697afe28814468bf29a3fa8306336652a7c00a244d794b4ae248830",
+  "next_call": {
+    "syscall": "NtOpenFile 0x33",
+    "desired_access": "0x80100000",
+    "share_access": 5,
+    "options": "0x60",
+    "name": "\\??\\C:\\windows\\system32\\kernel32.dll",
+    "root": 0
+  },
+  "limits": [
+    "Only initial-thread TEB state addressed; no full thread creation/lifecycle",
+    "Kernel32 file requested but not opened or mapped",
+    "No console entry/stdout, Windows file data, two Windows threads or full process shutdown acceptance",
+    "Full activation contexts/manifests not implemented by this bootstrap fix; actual Wine empty-context lookup is exercised"
+  ]
+}

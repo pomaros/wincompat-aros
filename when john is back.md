@@ -12,7 +12,39 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: actual Wine main-image relocation complete
+## Latest: initial TEB fixed; real kernel32 file request observed
+
+Integration782989c initializes TEB.ActivationContextStackPointer to embedded
+TEB+0x290, circular FrameListCache at+0x298, and StaticUnicodeString with
+Buffer=TEB+0x1268,MaximumLength522,Length0. Pinned layout assertions pass.
+Wine patch queue unchanged: source06a0cf4, twelve patches. No OS/SDK changes.
+
+Before fix: NtQueryVirtualMemory succeeds; ordinary run reports restricted
+status-2,PC0x20002808c,FAR0. Independent debugger confirms x8=0 and TEB+0x2c8=0
+immediately before Wine's activation-stack dereference. After fix: debugger
+checks embedded state, Wine returns0xc0150008 (empty-context lookup), opens
+KnownDlls-relative kernel32.dll as a section and receives0xc0000034, then calls
+NtOpenFile for \??\C:\windows\system32\kernel32.dll.
+Actual x1 access0x80100000 (GENERIC_READ|SYNCHRONIZE),x4 share5 (READ|DELETE),
+x5 options0x60 (SYNCHRONOUS_IO_NONALERT|NON_DIRECTORY_FILE),RootDirectory0.
+
+NEXT: extend real file provider beyond directory-only opens. Package pinned
+kernel32/kernelbase binaries from Build/w-con-wine-tools/dlls/<name>/aarch64-windows
+into the disposable VMWORK0:windows/system32 volume, hash every injected file.
+Keep real handles/native read ownership; prepare section lifetime that survives
+closing original file handle. Wine loader.c:open_dll_file subsequently asks
+NtFsControlFile(FSCTL_GET_OBJECT_ID), NtCreateSection(SEC_IMAGE),NtQuerySection,
+then maps the image. Report unsupported filesystem controls honestly, no fake
+file identities or mapped sections. Preserve actual Wine imports/loader logic.
+
+Sessions14738/17431/56923/83508 terminal. Baseline debug and ordinary failure
+are retained; final debugger_exit0 and exploratory FAIL is intentional. All
+profile disks removed; no batch process live. No dispatcher/kernel change, so
+prior qualified heap regression retained rather than repeated. No questions.
+Evidence docs/console/activation-evidence.json; script
+artifacts/inspect-activation-initialized.py. QEMU only, W-CON still active.
+
+## Earlier: actual Wine main-image relocation complete
 
 Wine work/w-con clean at06a0cf4, patch0012. Protocol10 NtProtectVirtualMemory
 uses native protect_memory, page rounding, ULONG old protection and updates the

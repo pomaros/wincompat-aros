@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — TEB activation fault fixed; Wine requests kernel32.dll
+
+After the qualified relocation, the debugger confirmed ntdll memory-query
+success but no later NT call. Ordinary run exited restricted status-2 at
+PC0x20002808c,FAR0. Independent GDB breakpoint at that instruction confirmed
+x8=0 and null TEB.ActivationContextStackPointer before its dereference.
+Integration782989c initializes the embedded activation stack, circular frame
+cache and Unicode scratch descriptor; pinned layout assertions cover all fields.
+The fixed debugger run validates those bytes and Wine's own SXS_KEY_NOT_FOUND
+return, then KnownDlls/kernel32.dll NAME_NOT_FOUND and actual NtOpenFile for
+\??\C:\windows\system32\kernel32.dll,access0x80100000,share5,options0x60.
+No file open, DLL mapping or console entry is claimed. Initial faulty/baseline
+runs remain FAIL; fixed exploration also remains FAIL with debugger_exit0.
+Only process bootstrap/layout changed; dispatcher/heap/kernel inputs unchanged,
+so no redundant legacy heap regression. Sessions14738/17431/56923/83508 terminal,
+all disposable disks removed with locked no-consumer checks where required.
+No Wine patch/core/SDK/product pin change. W-CON active.
+[Evidence](docs/console/activation-evidence.json).
+
 ## 2026-10-31 — Wine relocates the main image exactly once
 
 Patch0012 adds NtProtectVirtualMemory protocol10, real permission callbacks,
