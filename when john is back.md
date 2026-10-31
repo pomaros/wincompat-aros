@@ -13,26 +13,69 @@ successful Windows file I/O, Windows thread creation,
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: create contract implemented, native provider pending
+## Active candidate: native atomic open result
 
-Wine source c6092c0022d2422a9e148af3679ada1b9f4d39a3 / patch0019.
-Nineteen-patch replay matches tree622dc32b381d25a7ce55c9299396f0cb0bfc1dcc.
-See docs/console/create-contract-evidence.json. Five sanitized HOST suites pass:
-create mock contract plus real directory/read and section/view regressions.
-Windows layouts, ARM64 dispatcher and AROS file/object modules compile; the
-complete updated WineProcess links against the coherent API30 SDK. This is
-compilation, not execution. Native overwrite_file remains NULL and refuses.
-The replay worktree was removed; no QEMU session or disk was created this lot.
+The previous lot is integrated (wine-aros c3463a1, wincompat-aros68ce833).
+Generic core candidate a58239cae6d is on work/w-con-file-info in
+../Build/w-con-file-info-work; it is NOT merged/pushed/qualified yet.
+Frozen source ../Build/w-con-file-info-source has that production commit.
+DOS50.88 adds OpenWithInfo vector232, MODE_NEWFILE only. Packet1038 returns
+OPENINFO_CREATED/OPENINFO_TRUNCATED from the serialized FAT open operation.
+Existing Open uses its old packets. Unsupported handlers refuse; no pre-stat
+fallback. The shared task path provider routes the new API. Symlinks explicitly
+return ERROR_IS_SOFT_LINK. Native runtime proof is pending.
 
-Next: implement an OS-owned atomic open result in aros-core and its filesystem
-provider, then connect overwrite_file and inspect actual Windows creation and
-subsequent I/O under the debugger. Existing FAT OpOpenFile serializes creation/
-truncation under its exclusive file lock, but packet FINDOUTPUT returns only
-DOSTRUE; it does not expose created-versus-overwritten. POSIX __open in
-compiler/crt/posixc/__fdesc.c does a separate Lock/existence check before Open;
-that is not an atomic substitute. Inspect generic DOS Open/fs_Open and FAT
-OpOpenFile/packet dispatch before selecting the extension. No second POSIX
-implementation, invented Information or racy pre-stat. No change to core yet.
+HOST ASan/UBSan exercises actual DOS helper and FAT open branches with mocked
+storage/IPC: artifacts/w-con-native-open-info-host/result.json is HOST_PASS.
+It does not qualify packet dispatch, real disk operations or the library vector.
+
+The initial build session17772 ended with exit1: configure omitted --smp,
+so four restricted park/wait symbols were undefined. The validated reference
+config.status explicitly enables SMP. This was a configuration mistake, not
+a new kernel diagnosis. The unused UP SDK was removed after lsof +D returned
+exit1/no consumers; artifacts/w-con-file-info-build retains failure/cleanup
+receipts. No source fix was made for this failure.
+
+The replacement coherent build is LIVE in exec session65707 (last poll returned
+the same running handle). Command: python3 artifacts/w-con-file-info-smp-build/build.py.
+Poll that exact handle; do not restart merely because time elapsed. Source/SDK:
+../Build/w-con-file-info-source -> ../Build/wincompat-con-file-info-smp-candidate.
+It runs core then full distribution, with logs and terminal build-result.json
+in artifacts/w-con-file-info-smp-build. Configure --smp succeeded. The current stage is
+core. No QEMU run has started, and no new runtime disk exists yet.
+
+After a verified BUILD_PASS_NOT_EXECUTED run
+python3 artifacts/w-con-file-info-smp-build/qualify.py (package plus full memory
+regression), then execute the argv in console-create-command.json from the same
+directory. The fresh debugger inspector artifacts/inspect-create-return.py
+checks real NtCreateFile return status, handle, IOSB/FILE_CREATED and the actual
+NtWriteFile input bytes. It never changes guest context/data.
+
+src/aros/WineProcess.c has native overwrite_file/write_file providers and
+DOS50.88 runtime guard. Its native preflight writes a separate disposable probe,
+requires two sharing refusals to preserve its bytes, then checks actual
+truncation and deletes the probe. This must pass before Windows entry; it is
+separate native evidence, not Windows file-I/O acceptance. Its syntax check
+against the new SDK headers passes; link and execution remain unverified. The active goal still requires actual
+Windows read/write, stdout, two Windows threads and complete teardown.
+
+## File I/O candidate prepared during the SDK build
+
+Wine source ec232976c273405443515361100fa2c8143c97db, patch0020,20-patch replay
+tree6c07bbccfb112709fabc2bb7ca310178cb59cb80. Six sanitized HOST suites pass;
+actual backend/ARM64 transport compile. See docs/console/file-io-contract-evidence.json.
+Protocol15 copies up to128 bytes per synchronous NtReadFile/NtWriteFile, rejects
+asynchronous and longer requests, maintains current/explicit position and EOF.
+Protocol16 handles FilePositionInformation Query/Set (class14,8 bytes).
+Native DOS provider uses explicit Seek before Read/Write, with INT32_MAX bounds.
+
+artifacts/w-con-file-info-smp-build/file-roundtrip-command.json selects the
+read-only debugger artifacts/inspect-file-roundtrip.py: verify create return,
+write IOSB/count, zero-position request/return, actual read bytes and the next
+NtCreateEvent. Run only after coherent build/package/regression. Capture is
+exploratory, not full W-CON acceptance. No debugger/QEMU session is live yet.
+The20-patch replay worktree was removed. No Windows file operation has yet
+been observed succeeding under this candidate.
 
 ## Qualified runtime: real console entry and NtCreateFile reached
 

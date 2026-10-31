@@ -8,6 +8,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <dos/dos.h>
+#include <dos/dosextens.h>
 #include <aros/debug.h>
 #include <aros/apple/restricted.h>
 #include "../pe/image.h"
@@ -73,6 +74,8 @@ static uint32_t dos_status(LONG error)
     case ERROR_OBJECT_NOT_FOUND:return 0xc0000034u;
     case ERROR_DIR_NOT_FOUND:return 0xc000003au;
     case ERROR_OBJECT_WRONG_TYPE:return 0xc0000103u;
+    case ERROR_OBJECT_IN_USE:return 0xc0000043u;
+    case ERROR_ACTION_NOT_KNOWN:case ERROR_NOT_IMPLEMENTED:return 0xc00000bbu;
     case ERROR_NO_FREE_STORE:return 0xc0000017u;
     case ERROR_READ_PROTECTED:case ERROR_WRITE_PROTECTED:case ERROR_DELETE_PROTECTED:return 0xc0000022u;
     default:return 0xc0000001u;
@@ -109,6 +112,20 @@ static uint32_t open_file(void *unused,const char *relative,uint64_t *native,uin
     bug("[WCONPROCESS] real AROS file opened name=%s bytes=%lu\n",name,(unsigned long)*size);
     return 0;
 }
+/* DOS 50.88 reports this outcome from the same exclusive filesystem open;
+ * never infer it from a prior Lock or Examine. */
+static uint32_t overwrite_file(void *unused,const char *relative,uint64_t *native,uint64_t *size,uint64_t *information)
+{
+    (void)unused;char name[272];ULONG outcome=0;
+    size_t length=strlen(relative);if(length>256)return 0xc0000033u;
+    memcpy(name,"VMWORK0:",8);memcpy(name+8,relative,length+1);
+    BPTR file=OpenWithInfo((CONST_STRPTR)name,MODE_NEWFILE,&outcome);
+    if(!file)return dos_status(IoErr());
+    if(outcome!=OPENINFO_CREATED && outcome!=OPENINFO_TRUNCATED) {Close(file);return 0xc0000001u;}
+    *native=(uint64_t)file;*size=0;*information=outcome==OPENINFO_CREATED?2:3;
+    bug("[WCONPROCESS] real AROS overwrite name=%s information=%lu\n",name,(unsigned long)*information);
+    return 0;
+}
 static uint32_t read_file(void *unused,uint64_t native,uint64_t offset,void *buffer,size_t length,size_t *read)
 {
     (void)unused;
@@ -118,6 +135,16 @@ static uint32_t read_file(void *unused,uint64_t native,uint64_t offset,void *buf
     LONG actual=Read((BPTR)native,buffer,(LONG)length);
     if(actual<0)return dos_status(IoErr());
     *read=(size_t)actual;return 0;
+}
+static uint32_t write_file(void *unused,uint64_t native,uint64_t offset,const void *buffer,size_t length,size_t *written)
+{
+    (void)unused;
+    if(offset>INT32_MAX || length>INT32_MAX || length>(uint64_t)INT32_MAX-offset)return 0xc00000bbu;
+    if(!length) {*written=0;return 0;}
+    if(Seek((BPTR)native,(LONG)offset,OFFSET_BEGINNING)==-1)return dos_status(IoErr());
+    LONG actual=Write((BPTR)native,(APTR)buffer,(LONG)length);
+    if(actual<0)return dos_status(IoErr());
+    *written=(size_t)actual;return 0;
 }
 static void close_file(void *unused,uint64_t native) {(void)unused;CHECK(Close((BPTR)native));}
 static uint32_t same_file(void *unused,uint64_t first,uint64_t second)
@@ -129,6 +156,28 @@ static uint32_t same_file(void *unused,uint64_t first,uint64_t second)
     if(same==LOCK_SAME)return 0;
     if(same==LOCK_DIFFERENT || same==LOCK_SAME_VOLUME)return 0xc00000d4u;
     return 0xc0000001u;
+}
+/* Native provider check, separate from Windows execution. The harness supplies
+ * a fresh isolated VMWORK0; no validated image or external volume is changed. */
+static void check_open_info(void)
+{
+    static const char path[]="VMWORK0:w-con-open-info-probe.tmp";
+    static const char data[]="native open outcome";
+    char buffer[sizeof(data)];struct FileInfoBlock stat;ULONG info=99,other=99;
+    BPTR file=OpenWithInfo((CONST_STRPTR)path,MODE_NEWFILE,&info);
+    CHECK(file && info==OPENINFO_CREATED);
+    CHECK(Write(file,(APTR)data,(LONG)sizeof(data))==(LONG)sizeof(data));
+    CHECK(!OpenWithInfo((CONST_STRPTR)path,MODE_NEWFILE,&other));
+    CHECK(IoErr()==ERROR_OBJECT_IN_USE && !other);
+    CHECK(!Open((CONST_STRPTR)path,MODE_OLDFILE) && IoErr()==ERROR_OBJECT_IN_USE);
+    CHECK(Seek(file,0,OFFSET_BEGINNING)!=(LONG)-1);
+    CHECK(Read(file,buffer,(LONG)sizeof(buffer))==(LONG)sizeof(buffer) && !memcmp(buffer,data,sizeof(data)));
+    CHECK(Close(file));
+    file=OpenWithInfo((CONST_STRPTR)path,MODE_NEWFILE,&info);
+    CHECK(file && info==OPENINFO_TRUNCATED);
+    CHECK(ExamineFH(file,&stat) && stat.fib_DirEntryType<0 && stat.fib_Size==0);
+    CHECK(Close(file) && DeleteFile((CONST_STRPTR)path));
+    bug("[WCONPROCESS] native DOS open-info created=1 truncated=1 exclusive=2 preserved=1 cleanup=1\n");
 }
 /* This process profile admits no user-APC producers: NtQueueApcThread*,
  * alertable asynchronous I/O and timer callbacks remain unsupported. Check the
@@ -259,6 +308,9 @@ static void *client(void *unused)
 }
 int main(void)
 {
+    CHECK(DOSBase->dl_lib.lib_Version>50 ||
+          (DOSBase->dl_lib.lib_Version==50 && DOSBase->dl_lib.lib_Revision>=88));
+    check_open_info();
     KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");CHECK(KernelBase);
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
     api=(const void *)pointer;CHECK(api->version==30 && api->size==sizeof(*api));
@@ -300,7 +352,7 @@ int main(void)
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
-    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,NULL};
+    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     sections.files=&files;sections.validate=validate_section;
     views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data};
@@ -352,7 +404,9 @@ int main(void)
                 wine_aros_context_dispatch(&context_ops,work.channel,work.bytes);
                 bug("[WCONPROCESS] continue admission status=%lx\n",(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
-            } else if(((words[1]==0x33 || words[1]==0x55) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
+            } else if(((words[1]==6 || words[1]==8) && words[2]==15) ||
+                      ((words[1]==0x11 || words[1]==0x27) && words[2]==16) ||
+                      ((words[1]==0x33 || words[1]==0x55) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));

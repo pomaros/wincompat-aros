@@ -10,7 +10,10 @@ kernel32 BaseThreadInitThunk and calls NtCreateFile for its roundtrip file.
 register-pattern test from the unmodified console path. File creation/I/O,
 stdout, two Windows threads and complete process shutdown are not qualified.
 The [create transport/provider contract](create-contract-evidence.json) passes
-HOST tests and AROS compilation; its native creation provider is absent.
+HOST tests and AROS compilation. The DOS50.88 native provider candidate is
+implemented; its coherent SDK qualification is pending. The
+[file data/position contract](file-io-contract-evidence.json) passes six HOST
+suites and ARM64 compilation, with a128-byte per-call limit.
 
 The acceptance image's ARM64 machine, console subsystem and thirteen kernel32
 imports are verified. Wine11.0 is pinned at

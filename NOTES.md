@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — File data contract and corrected SMP build
+
+Wine patch0020 passes six sanitized HOST suites, pinned layouts, AROS backend
+compilation and20-patch replay. Native provider syntax checks against the new
+headers; runtime remains pending. The first SDK configure omitted --smp and
+failed with missing restricted wait symbols. Its unused SDK was removed after
+consumer checks; the corrected SMP build is running on unchanged core source.
+The debugger workload is prepared to check the real Windows file roundtrip
+and stop at NtCreateEvent. [Contract evidence](docs/console/file-io-contract-evidence.json).
+
+## 2026-10-31 — Native open outcome candidate building
+
+Core task branch a58239cae6d adds DOS OpenWithInfo and a FAT outcome packet.
+Actual helper/operation HOST sanitizer checks pass with mocked IPC/storage.
+A frozen coherent SDK/distribution build is running; no native acceptance yet.
+The WineProcess provider and separate native create/truncate/sharing preflight
+are prepared locally, pending compilation and supervised execution. See the
+continuation document for the live session and exact commands.
+
 ## 2026-10-31 — Create-file contract and mutation ordering
 
 Wine patch0019 handles the captured create request and reserves the Windows

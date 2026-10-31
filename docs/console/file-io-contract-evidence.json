@@ -1,0 +1,69 @@
+{
+  "scope": "Bounded synchronous file I/O backend; mock provider, layouts and ARM64 compilation; native execution pending",
+  "wine_commit": "ec232976c273405443515361100fa2c8143c97db",
+  "tree": "6c07bbccfb112709fabc2bb7ca310178cb59cb80",
+  "replay": {
+    "result": "PASS_PATCH_REPLAY",
+    "base": "db11d0fe6a169c457e23d007e20404643d067aa8",
+    "source_commit": "ec232976c273405443515361100fa2c8143c97db",
+    "replay_commit": "55afe882b96b43fd64463344418c664ec603b39e",
+    "tree": "6c07bbccfb112709fabc2bb7ca310178cb59cb80",
+    "patches": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a",
+      "0007-ntdll-shared-handles-and-fragmented-registry.patch": "9a9adc2d50d00be4c3c80e7b8a8d9252be65fa9c8c6fb67341c7fb4df79c3df7",
+      "0008-ntdll-aros-system-version-metadata.patch": "8b705aa970602ddb62089f363a65342498ec6a70716228af0facf34496c1c180",
+      "0009-ntdll-aros-user-token-and-registry.patch": "6d4de9646449bf29581af589fd311e6439e38777a5dfab9a1532112f8ddac1fc",
+      "0010-ntdll-aros-object-namespace.patch": "6aa18dec9974f9b00990d4bae1894c9bb39046825c9cdba156ad9b1476c47aa5",
+      "0011-ntdll-aros-process-image-information.patch": "d6816d867980110f0de517893cf3be410e8191a72b7792eb242f898b1b3fc508",
+      "0012-ntdll-aros-protect-virtual-memory.patch": "5da149f3284722293ea4d5d66f1a2e71da377d635d91b8d8257c18b984d8e800",
+      "0013-ntdll-aros-readonly-file-backing.patch": "7e528ec7ed713f6c3900d44a12fd592b0e517415ec346ec1c2680d89359b324a",
+      "0014-ntdll-aros-image-sections.patch": "45cae5dd21f7c769e4f4b42d84c3e44c17ecdec772839e78c877350fa9ceb429",
+      "0015-ntdll-aros-image-views.patch": "1c475b4490443aa3d2c5009fa4ed0fcde3a678a7c2029664508fa297942920b6",
+      "0016-ntdll-aros-mapped-file-identity.patch": "0a3b280750ec169478faeb860d5309a6c586e2e90b19fc3e7e7dc4bdd161287e",
+      "0017-ntdll-aros-nls-readonly-views.patch": "17f3bc701b403eb999f6125c2db3f38c0ffe526833dc1c9b9c100a3a6f57b704",
+      "0018-ntdll-aros-context-restore.patch": "bdcf3e99d169d99d8ecedc0e09df69eedf99a22ff8c9fc121d1491b6fcc52864",
+      "0019-ntdll-aros-create-file-contract.patch": "9b6c9e6a39e08d2d891aa3e166069234a17584b43059eb6bf457c50e60b102e4",
+      "0020-ntdll-aros-file-io.patch": "076e20340229707b1a3ef9bf8ad14386242818419942974ab3471e97e18a70ee"
+    }
+  },
+  "checks": {
+    "w-con-file-io-contract": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-con-file-io-contract/result.json",
+      "sha256": "a5812f8190cbbba34b711d057b54636b1ceeb9342401d4de7f853fdd624a71ac"
+    },
+    "w-con-file-io-file-regression": {
+      "result": "HOST_PASS_NOT_EXECUTED",
+      "receipt": "artifacts/w-con-file-io-file-regression/result.json",
+      "sha256": "d6003642aaf19c6d53cdbdd949ecd3b5a735a63ef51ab0a3e333db11278120b5"
+    },
+    "w-con-file-io-read-file-regression": {
+      "result": "HOST_PASS_NOT_EXECUTED",
+      "receipt": "artifacts/w-con-file-io-read-file-regression/result.json",
+      "sha256": "b4af4a82f1461ecb45daa92c7edcf0981e2ed0715213288381ad0c35595551de"
+    },
+    "w-con-file-io-create-file-regression": {
+      "result": "HOST_PASS_NOT_EXECUTED",
+      "receipt": "artifacts/w-con-file-io-create-file-regression/result.json",
+      "sha256": "585205a3c76e09c163e66fd4433602018da3ac5766e494678305f2b7165469c1"
+    },
+    "w-con-file-io-section-regression": {
+      "result": "HOST_PASS_NOT_EXECUTED",
+      "receipt": "artifacts/w-con-file-io-section-regression/result.json",
+      "sha256": "1f5eaa6d21453044a7b971f6ab28fb30ec774f559dbb701f9b9e36daf44a274f"
+    },
+    "w-con-file-io-view-regression": {
+      "result": "HOST_PASS_NOT_EXECUTED",
+      "receipt": "artifacts/w-con-file-io-view-regression/result.json",
+      "sha256": "7873fc24eeec5a3a4dbd02d8f78bb0bc9bd2a6297979ca471dedd6a18104fb29"
+    }
+  },
+  "maximum_transfer_bytes": 128,
+  "native_provider": "DOS50.88 OpenWithInfo/Seek/Read/Write candidate; coherent build not yet qualified",
+  "windows_file_io_executed": false
+}
