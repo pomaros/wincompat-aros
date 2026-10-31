@@ -38,3 +38,4 @@ NtQuerySystemTime
 NtEnumerateValueKey
 NtAllocateLocallyUniqueId
 NtOpenKey
+NtDeleteValueKey

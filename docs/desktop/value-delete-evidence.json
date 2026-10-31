@@ -1,0 +1,55 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Owned NT registry value deletion through genuine Wine ARM64/QEMU; no visible-window acceptance",
+  "wine_backend_commit": "4f72551fd06b5d020d90b9e626376c825a3ce318",
+  "patch_count": 64,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-value-delete-host/result.json",
+    "sha256": "5d468721eee47c24f577cbeecc0aba0fe3c85237c48d0c2c29e329138d4f45bd"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-value-delete-pe/result.json",
+    "sha256": "19e7e5bdfaae0c71b182d073dd8aef13357a267469687da7dfaed2163c867097"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-value-delete-host/replay.json",
+    "sha256": "1666bbc2eaa602637c12ead8150a2a87d5b5b79e34f02e6f8ef80a601404f304"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-value-delete-runtime/result.json",
+    "sha256": "c6873d67a237bef21379fc33f01e73c0d8d6660b81be8dc6235a5fc44a89842a"
+  },
+  "link_regression": {
+    "receipt": "artifacts/w-gui-value-delete-link-regression/result.json",
+    "sha256": "3232ea37fc84f9c08359f7b39f93b49e36d86896b33c4ba063b96d642b1127cf"
+  },
+  "metadata_regression": {
+    "receipt": "artifacts/w-gui-value-delete-metadata-regression/result.json",
+    "sha256": "7c94fd45212d7021f75dd4f733bd19ce0075d38e63909434d6d521ffc29d947e"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-value-delete-debug/value-delete-boundary.json",
+    "sha256": "dc3aaa70a0a9d545a1c250ad20506c3ede342a7cbe9a789b64dd1c3c61a65154"
+  },
+  "monitor_request": {
+    "receipt": "artifacts/w-gui-after-value-delete-debug/monitor-request.json",
+    "sha256": "26ca65f0494098ffbf88509f67311697808b8ef6722040c7744ca99411baddd1"
+  },
+  "replay_tree": "5b6faee5e9ebf11d133b4af8784e64822c5deeeb",
+  "checks": [
+    "HOST sanitizers verify denied/invalid/absent/default/case deletion, failure-atomic clock/accounting and actual key metadata",
+    "HOST starts a525-byte immutable query on one channel, deletes its value from another, then collects the complete original snapshot after storage removal",
+    "Actual Windows deletes a260-byte counted name carrying513-byte data, verifies native timestamp bounds, missing queries, rights/default cases and deletion of SymbolicLinkValue without invalidating old target handles",
+    "Full64-patch replay, layouts/AROS compilation, PE and coherent QEMU pass with original W-CON and previous GUI prerequisite resource gates",
+    "Independent GUI observes value deletion returning OBJECT_NAME_NOT_FOUND for an absent optional value, then Wine writes display modes and requests server opcode173 set_winstation_monitors with one40-byte1024x768 primary96-DPI record"
+  ],
+  "limits": [
+    "Registry remains process-owned ASCII profile; key deletion/persistence and general ACLs separate",
+    "Native mapping-fault to Windows exception conversion separate",
+    "Monitor topology request is observed Wine data, not native presentation/hardware acceptance",
+    "No visible window/editor/two-instance or translated x64 acceptance"
+  ]
+}

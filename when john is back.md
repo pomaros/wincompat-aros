@@ -3,6 +3,48 @@
 
 # When John is back
 
+## Value deletion accepted; next implement Wine monitor topology publication
+
+Candidate4f72551 clean,64 patches. HOST/layout/AROS compile,64-patch replay,
+link/key-value metadata regressions, PE and coherent Windows QEMU pass:
+docs/desktop/value-delete-evidence.json. Same accepted d0110a1e1f/API31/utility51
+SDK/source/image; no core change. NativeKEY_SET_VALUE deletion accounts/frees
+real name/data, updates actual time, returns correct absence/invalid/denied
+status and leaves immutable query snapshots readable after another channel
+removes their source. Deleting SymbolicLinkValue makes its link dangling while
+existing target handles remain valid. Windows covers260-byte counted name,
+513-byte data, case/default values, real clock bounds, errors and link targets.
+W-CON/native8192 SMP IDs/all previous GUI gates drain.
+
+Actual GUI's optional delete returns NAME_NOT_FOUND, then writes its Current,
+Modes and ModeCount6 data. Next missing request is Wine server173,
+set_winstation_monitors, returning NOT_SUPPORTED. Actual copied payload captured
+in artifacts/w-gui-after-value-delete-debug/monitor-request.json:
+64-byte fixed request plus40 bytes, increment0, one monitor raw/virtual
+[0,0,1024,768], flagsPRIMARY1, DPI96. This is genuine Wine fallback monitor data,
+not a native hardware/presentation claim. Boundary and trace hashes are in
+value-delete-boundary.json; no unsupported NT status is fabricated.
+
+Pinned server/winstation.c648: resolve process current station, increment64
+monitor_serial on explicit increment/count/content change or first allocation,
+replace owned monitor array, publish serial to every associated desktop shared
+payload, return serial. Win32u sysparams.c2401 sends count*sizeof(monitor_info).
+Layouts: monitor_info40 bytes (two rectangles,flags,dpi); request increment@12;
+reply serial@8. Native server_winstation.c currently has no monitor storage;
+server_desktop.c owns the RO desktop payload/shared slots. Implement station-
+owned topology and desktop serial publication/initialization with failure and
+retirement handling; do not answer success with an invented list or serial.
+Existing monitor geometry is Wine-provided; native display discovery/presentation
+is a subsequent provider. Check shared-write atomicity and new desktop inheritance.
+
+Commands: artifacts/w-gui-value-delete-pe/runtime-command.json and debug-command.json.
+Ignored inspector after-value-delete.py permits actual0x8f and captures the
+next server boundary. All sessions terminal: HOST61999,link62930,metadata48153,
+Native14426,GUI82770,replay40395. Runtime/debug disks and our temporary objects
+are removed; replay worktree is removed. Accepted SDK/image, final PE/native
+binaries and receipts remain. Product pins/M1/GPU/Apple untouched. Full
+visible editor/two-instance/x64 objective remains active and unqualified.
+
 ## Registry links accepted; next real NT request is value deletion
 
 Candidate82ac684 clean,63 patches. HOST/link layouts/AROS compilation,63-patch

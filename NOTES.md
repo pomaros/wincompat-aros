@@ -3,6 +3,19 @@
 
 # Journal
 
+## Value deletion qualified; GUI reaches monitor topology publication
+
+Patch0064 adds NtDeleteValueKey using owned counted names, KEY_SET_VALUE and
+actual timestamp/value-byte accounting. HOST tests verify a live immutable query
+completes after another channel deletes its source value; clock failure preserves
+storage. Actual Windows tests delete260-byte names/513-byte data, case/default
+values and link targets, preserving old target handles. HOST/layout/AROS compile,
+64-patch replay, link/metadata regressions and coherent QEMU pass; W-CON/all prior
+GUI gates drain. Actual GUI gets NAME_NOT_FOUND for an absent optional value,
+then writes its real modes and asks set_winstation_monitors(server173): primary
+raw/virtual1024x768,96 DPI, increment0. Monitor publication remains unsupported.
+No fabricated value success or native display/window/editor/x64 acceptance.
+
 ## Owned registry links qualified; GUI reaches value deletion
 
 Patch0063 implements normal/volatile symbolic key creation and owned target

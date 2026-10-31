@@ -438,6 +438,29 @@ static void registry_value_checks(void)
     if(NtSetValueKey(key,&name,0,REG_SZ,NULL,0) || NtQueryValueKey(key,&name,KeyValuePartialInformation,result,sizeof(result),&required) ||
        required!=12 || *(ULONG *)(result+8) || NtClose(key) || NtClose(root))fail(229);
 }
+static void registry_delete_checks(void)
+{
+    HANDLE root,key,readonly;ULONG disposition,required;LARGE_INTEGER before,after;
+    WCHAR parent_text[]=L"WguiDelete",long_name[131];unsigned char bytes[513],result[600];
+    UNICODE_STRING name={sizeof(parent_text)-2,sizeof(parent_text),parent_text},value={260,262,long_name};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&name,0,0,0};
+    for(unsigned i=0;i<130;++i)long_name[i]='a'+i%26;long_name[130]=0;
+    for(unsigned i=0;i<sizeof(bytes);++i)bytes[i]=(unsigned char)(i*19);
+    if(RtlOpenCurrentUser(MAXIMUM_ALLOWED,&root))fail(403);attr.RootDirectory=root;
+    if(NtCreateKey(&key,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || NtOpenKeyEx(&readonly,KEY_READ,&attr,0) ||
+       NtSetValueKey(key,&value,0,REG_BINARY,bytes,sizeof(bytes)))fail(404);
+    if(NtDeleteValueKey(readonly,&value)!=STATUS_ACCESS_DENIED || NtDeleteValueKey(NULL,&value)!=STATUS_INVALID_HANDLE)fail(405);
+    if(NtQueryValueKey(key,&value,KeyValuePartialInformation,result,sizeof(result),&required) || required!=525 || memcmp(result+12,bytes,513))fail(406);
+    long_name[0]='A';
+    if(NtQuerySystemTime(&before) || NtDeleteValueKey(key,&value) || NtQuerySystemTime(&after))fail(407);
+    if(NtQueryValueKey(key,&value,KeyValuePartialInformation,result,sizeof(result),&required)!=STATUS_OBJECT_NAME_NOT_FOUND ||
+       NtDeleteValueKey(key,&value)!=STATUS_OBJECT_NAME_NOT_FOUND || NtQueryKey(key,KeyFullInformation,result,sizeof(result),&required))fail(408);
+    KEY_FULL_INFORMATION *full=(void *)result;
+    if(full->Values || full->LastWriteTime.QuadPart<before.QuadPart || full->LastWriteTime.QuadPart>after.QuadPart)fail(409);
+    value.Buffer=NULL;value.Length=value.MaximumLength=0;
+    if(NtSetValueKey(key,&value,0,REG_BINARY,bytes,1) || NtDeleteValueKey(key,&value) ||
+       NtDeleteValueKey(key,&value)!=STATUS_OBJECT_NAME_NOT_FOUND || NtClose(readonly) || NtClose(key) || NtClose(root))fail(410);
+}
 static void registry_link_checks(void)
 {
     HANDLE root,parent,one,two,link,old,opened,child;ULONG disposition,required;
@@ -483,6 +506,9 @@ static void registry_link_checks(void)
     opened=(HANDLE)0xdead;
     if(NtOpenKey(&opened,KEY_READ,&attr)!=STATUS_INVALID_PARAMETER || opened ||
        NtSetValueKey(link,&symbol,0,REG_LINK,second->Name,second->NameLength))fail(399);
+    if(NtDeleteValueKey(link,&symbol))fail(401);opened=(HANDLE)0xdead;
+    if(NtOpenKey(&opened,KEY_READ,&attr)!=STATUS_OBJECT_NAME_NOT_FOUND || opened ||
+       NtQueryValueKey(old,&value,KeyValuePartialInformation,result,sizeof(result),&required) || *(ULONG *)(result+12)!=123)fail(402);
     if(NtClose(old) || NtClose(link) || NtClose(one) || NtClose(two) || NtClose(parent) || NtClose(root))fail(400);
 }
 static void registry_enumeration_checks(void)
@@ -850,5 +876,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_link_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_delete_checks();registry_link_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

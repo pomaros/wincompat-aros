@@ -632,3 +632,11 @@ remain bound to their selected target after replacement. Keep cycle/malformed
 HOST checks and the genuine Windows link fixture alongside existing value/key
 metadata regressions. [Evidence](desktop/registry-links-evidence.json) records
 successful real video-link creation and the next value-deletion boundary.
+
+
+NtDeleteValueKey uses protocol6 counted names and a status-only guest reply.
+Keep native timestamp/value accounting failures atomic; deletion must not cancel
+another channel's immutable query. Windows tests use260-byte names,513-byte data,
+default values and link-target deletion. [Evidence](desktop/value-delete-evidence.json)
+records the actual subsequent40-byte monitor topology request without treating
+it as native presentation or an interactive application.

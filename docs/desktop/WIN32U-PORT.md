@@ -83,8 +83,10 @@ Wine into its virtual-adapter metadata. [Native entropy](system-entropy-evidence
 satisfies SystemInterruptInformation for uuid_create. The next actual request
 was NtAllocateLocallyUniqueId0x68; [native shared identifiers](luid-evidence.json)
 satisfy it through utility51. [Registry links](registry-links-evidence.json)
-support its real video aliases. The next missing call is NtDeleteValueKey0x8f.
-Value deletion, visible windows, messages and input/rendering require separate
+support its real video aliases. [Value deletion](value-delete-evidence.json)
+lets Wine continue into display-mode storage. The next missing server call is
+set_winstation_monitors(opcode173), carrying its actual monitor geometry/DPI.
+Monitor publication, visible windows, messages and input/rendering need separate
 integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 

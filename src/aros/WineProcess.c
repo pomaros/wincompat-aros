@@ -931,7 +931,7 @@ int main(void)
                 wine_aros_registry_metadata(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if((words[1]==0x17 || words[1]==0x16 || words[1]==0x32 || words[1]==0x13) && words[2]==22) {
                 wine_aros_registry_fetch(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
-            } else if(words[2]==6 && (words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37 || words[1]==0x7e || words[1]==0xb4)) {
+            } else if(words[2]==6 && (words[1]==0x8f || words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37 || words[1]==0x7e || words[1]==0xb4)) {
                 struct wine_aros_name name={0};
                 uint64_t status=wine_aros_name_push(&names,work.channel,work.bytes,&name);
                 if(!status) {
