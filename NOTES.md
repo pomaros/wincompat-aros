@@ -3,6 +3,28 @@
 
 # Journal
 
+## 2026-10-31 — Timed waits component passes ownership and delivery checks
+
+Core de0df32198a/API28 adds monotonic timed waits, post-handler timer expiry,
+late-wake ordering and one-shot result delivery during save/dispatch. Expiry
+retains suspension; close restores the native return. Finish, close and context
+retirement clear deadlines; lifetime includes waits, timers and suspensions.
+21 wait/timeout, four dispatch, three admission and 41 lifecycle controls pass
+with matching inputs. Six target objects compile.
+[Evidence](docs/memory/timeout-evidence.json). No guest timeout proof yet.
+
+The lifecycle fixture now extracts the real cancellation cleanup instead of
+leaving the new call unresolved; its added controls check resource accounting.
+An accidental Python cache in the local commit was removed before publication
+and the unpublished commit amended; the worktree is clean.
+
+Superseded API26 build94838 completed compilation but cannot qualify its new
+APIs due to the proven admission defect. Cleanup17144 removed only its unused
+clean source/SDK after provenance, ancestry and live-consumer checks, retaining
+receipts. Corrected API27 build21746 remains live; all validated references and
+product pins remain intact. Full W-MEM acceptance is still open.
+
+
 ## 2026-10-31 — Outer native admission defect reproduced and fixed
 
 The timeout entry-path audit found that the outer restricted trap gate still

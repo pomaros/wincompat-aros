@@ -17,17 +17,16 @@ image `artifacts/w-mem-shared-code-distribution/Resources`. No VM is live;
 the disposable runtime disk was removed. Earlier validated references and
 product pins remain intact. No Wine PE has run.
 
-**Known-defective frozen candidate:** **641e38fb7a9**, API26, source
-`../Build/w-mem-wait-source`, SDK `../Build/wincompat-mem-wait-candidate`.
-Configuration **84923** passed; build **94838** is live in distribution; core passed.
-Script/lock: `artifacts/w-mem-wait-build/build.py`, `CORE.lock`. Do not restart
-or retarget it. Do not qualify native wait/wake from this SDK: its outer
-trap filter ends at R_TABLE_GROW and rejects the new native thread services.
-Let its already-running build reach a terminal state; supersede it with the
-corrected API27 cohort. Preserve its failure evidence, not as a validated reference.
+**Superseded API26 candidate:** build **94838** completed compilation, but
+641e38fb7a9 has the proven outer-admission defect. Its clean detached source
+`../Build/w-mem-wait-source` and SDK `../Build/wincompat-mem-wait-candidate`
+were removed after terminal-state, consumer, provenance and ancestry checks.
+No validated reference was removed. Cleanup **17144** is terminal PASS in
+`artifacts/w-mem-wait-superseded-cleanup/result.json`; build/configuration and
+admission failure receipts remain. Do not try to package/run those removed paths.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **d4e68e64233**, API27. Counted suspension follows the frozen API26 cohort.
+`work/w-mem-commit`, clean **de0df32198a**, API28. Timed waits follow the frozen corrected API27 cohort.
 The wait scenario covers two domains/four threads, early/controller/peer wake,
 foreign/stale identities, native-SVC refusals, actual parked acknowledgement,
 selected GP/SIMD/FP/TLS state, migration and parked close. Nine HOST controls
@@ -59,21 +58,23 @@ it parked through partial resume. Normal resume migrates to CPU0 and checks
 selected registers/FP state. Close requires a PC inside the no-SVC region.
 The wait workload also covers both wait/suspend orderings and closing both
 reasons. Driver `--suspend-proof` requires `--wait-proof` and both new markers.
-Next implementation is timeouts; real suspension qualification still requires
+Real suspension qualification still requires
 a matching future SDK. Do not pair this probe with the live API26 build.
 
-**Timeout audit (not implemented):** avoid acquiring the coordinator inside
-timer.device callbacks or scheduler task/list locks. `vm_irq.c` can expire
-waits after GIC EOI and handler completion, before core_ExitInterrupt; the
-generic FIQ timer path has a corresponding point after AROSAppleTimerHandle
-returns. Keep deadline and one-shot wake/timeout result in retained restricted
-metadata; dispatch/save must deliver the result exactly once, while close wins
-by restoring the native frame. Expiry clears only WAIT, not SUSPEND. Validate
-zero duration, overflow, late wake versus expiry, suspended expiry and both
-wake-before-save/after-park races. Check the timer entry context and lock order
-before adding the hook.
+**Timeout component:** de0df32198a/API28 adds WAIT_FOR and CLOCK. Timers
+expire after handlers/EOI and before scheduling; expiry clears WAIT only,
+retaining suspension. A result is delivered once during save/dispatch and
+close wins by restoring the native frame. Deadline ownership is cleared on
+finish, close and context retirement; lifetime reports waits/timed_waits/
+suspended_threads. 21 wait, four dispatch, three admission and 41 lifecycle
+controls pass with exact input hashes, plus six target compilations:
+[evidence](docs/memory/timeout-evidence.json). No guest deadline scenario yet.
+Next: test zero/overflow, actual elapsed expiry, early/late wake, expiry while
+suspended, close/retirement with deadline outstanding, idle progress and
+concurrent races. Extend the API28 probe and driver; do not use API27 binaries.
+The live build21746 excludes all timeout changes.
 
-**Next implementation:** timeouts and guest qualification, then full combined W-MEM
+**Next implementation:** guest deadline qualification, then full combined W-MEM
 acceptance, independent layout inspection with CODE=0x400000000, W-CON interface
 and upstream suitability audit. Keep all requirements of the active goal.
 Scheduler lock order is coordinator → TaskSpin → list locks. Never acquire

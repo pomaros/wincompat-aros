@@ -1,0 +1,50 @@
+{
+  "result": "COMPONENT_PASS_NOT_GUEST_QUALIFIED",
+  "source_commit": "de0df32198acec1e64a56c148b72d3584e60d4ee",
+  "api_version": 28,
+  "host_checks": [
+    {
+      "receipt": "artifacts/w-mem-timeout-final-host/result.json",
+      "sha256": "55d175b85d8f099cb77bb87957819bd41254588cc2ab4f2422856bd743b20f68",
+      "controls": 21,
+      "committed_inputs_match": true
+    },
+    {
+      "receipt": "artifacts/w-mem-timeout-final-dispatch/result.json",
+      "sha256": "8539bb43dabd89984a46be82ea7bb969307d9677b9b4f57d9e309530e1453e51",
+      "controls": 4,
+      "committed_inputs_match": true
+    },
+    {
+      "receipt": "artifacts/w-mem-timeout-admission/result.json",
+      "sha256": "60aac9270268fb792377afb0ae44548ef70ad4f043b5baef36b6001949729201",
+      "controls": 3,
+      "committed_inputs_match": true
+    },
+    {
+      "receipt": "artifacts/w-mem-timeout-accounting-host/result.json",
+      "sha256": "6365aa7735b2dbf8ae30cd42a062da9a6b86d314f4b09e5513248663a64329d6",
+      "controls": 41,
+      "committed_inputs_match": true
+    }
+  ],
+  "compile_receipt": "artifacts/w-mem-timeout-final-compile/result.json",
+  "compile_sha256": "20caa8d1223ef91170c0ad0ddf74ae19ced96bd5ba8f55baf70a3912a868625a",
+  "scope": [
+    "WAIT_FOR relative microseconds and CLOCK monotonic microseconds; zero and overflow policy",
+    "Timer hooks after handlers/EOI and before scheduler exit; no allocation or user callback",
+    "Expiry satisfies WAIT without clearing SUSPEND; wake at/after deadline yields expiry",
+    "One-shot result delivered during save/dispatch; close restores native frame first",
+    "Atomic active-deadline count skips timer work when none; clear on finish/close/context retirement",
+    "Lifetime reports pending waits, timed waits and suspended threads",
+    "Six target objects compile, including both VM IRQ and generic timer paths"
+  ],
+  "remaining": [
+    "Coherent guest deadline, suspended expiry, close/retirement and wake-race workload",
+    "Actual hardware-clock/interrupt-entry and idle progress qualification",
+    "Full combined W-MEM scenario and independent layout audit",
+    "W-CON interface and upstream classification"
+  ],
+  "live_frozen_build": "21746/API27 d4e68e64233 excludes timeout changes",
+  "cleanup": "artifacts/w-mem-wait-superseded-cleanup/result.json"
+}

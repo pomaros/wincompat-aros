@@ -757,3 +757,27 @@ range defect and verifies the corrected gate with three semantic controls.
 The prior inner-handler fixtures did not exercise this outer filter. Frozen
 API26 at 641e38fb7a9 contains the defect and cannot qualify native wait/wake.
 A corrected coherent SDK is required; the qualified API24 reference is unaffected.
+
+## Timed waits and delivery
+
+API28 adds WAIT_FOR(generation, relative microseconds) and CLOCK. A stale
+generation or refused duration returns 0, wake returns 1 and expiry returns 2.
+Zero duration expires immediately; overflow or an unavailable clock refuses
+admission. Deadlines use monotonic microseconds. Timer/scheduler granularity
+can delay return; a wake observed at or after the deadline cannot replace
+expiry with success. Notifications still advance their own wake generation.
+
+The timer hook runs after interrupt handlers release their locks, before
+scheduler exit. It clears the waiting reason while preserving suspension.
+A retained result is delivered exactly once during outgoing save or incoming
+dispatch. Domain close overrides it through native-frame restoration. Finish,
+close and context retirement clear retained deadlines. The atomic active-timer
+count avoids coordinator work before the first deadline or when none remain.
+Lifetime accounting exposes pending waits, active timed waits and suspended
+threads so shutdown can assert all three are zero.
+
+[Component evidence](timeout-evidence.json) covers 21 wait/timeout controls,
+four dispatch controls, three admission controls and 41 lifecycle/accounting
+controls, with six AArch64 objects compiled. Host timer/clock models do not
+qualify real interrupt entry or wakeup while AROS idles. The guest deadline,
+suspended-expiry, close/retirement and race workload still must run coherently.
