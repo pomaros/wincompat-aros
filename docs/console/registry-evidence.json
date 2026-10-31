@@ -1,0 +1,204 @@
+{
+  "status": "REAL_REGISTRY_LOOKUP_AND_CONSUMPTION_OBSERVED_NOT_WCON_COMPLETE",
+  "integration_commit": "de0b81f16e4047e6fda65a8eb6732b80355cdc68",
+  "wine_source": "7067be8cab0617e95393b1382dca690e2a1d9dcb",
+  "replay": {
+    "result": "PASS_IDENTICAL_TREE",
+    "source_commit": "7067be8cab0617e95393b1382dca690e2a1d9dcb",
+    "replay_commit": "3ee3d2b923af34495a86d4d91c11ace925f0c6a7",
+    "tree": "6e287f8406bf052f41bd6479491e0f0d2176529a",
+    "patch_sha256": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a",
+      "0007-ntdll-shared-handles-and-fragmented-registry.patch": "9a9adc2d50d00be4c3c80e7b8a8d9252be65fa9c8c6fb67341c7fb4df79c3df7"
+    }
+  },
+  "host": {
+    "w-con-registry-backend": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "source_commit": "7067be8cab0617e95393b1382dca690e2a1d9dcb",
+      "receipt_sha256": "ee308da166d8d9e199815dc79a1eb3ab553275fe3a0b05c6c353458f432a4e66",
+      "inputs": {
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/registry.c": "e2d975df7f6ba1015c649c337d0079924ba7905d3613dd173abdfceeb51ad475",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/registry.h": "b8ef72b41eb8d5f578fdb1a732c4f305d40a08ae31f5afab57fa1a25fab661e2",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/registry.c": "c7f35647528cfd2be5f4f86830737f4766b6c514fbe42e396ff48e9f2ecbe0c6",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/registry-layout.c": "8db5f342560a965b8313b310a4c2eb9299d551fb21ef337f731143f12a2db4b4",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/object.c": "438ae293671c5993faa9b16fd0cf87348075133fefd2e445fc755bacdb448cf9",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/object.h": "5f612a2392d8e1b795d3b51df4e34873cf17af4febccbce3b8a8cd4de5bd92e9",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/name.c": "505f39012d4b137b6ca19f6980a7d7e725886faa8225fb386bbb81bdff3f78f9",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/name.h": "0572ed6ddc007035b4c41299292d07111d25ba447aeb234537c6bd13d4b5a6eb"
+      },
+      "objects": {
+        "registry": "df74913726bf91a55d92d49725cc51b1962a620e72345a916e45dd7f1b1e96ba",
+        "object": "6af5f41afd7c2fac34a0ad740d4377be5fbd81c94cc8a6990533573a164f25c3",
+        "name": "622502ffa7c2444a6338c6b93e114236d820b89904b3918aba43f7f7350ef425"
+      }
+    },
+    "w-con-shared-file-backend": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "source_commit": "7067be8cab0617e95393b1382dca690e2a1d9dcb",
+      "receipt_sha256": "0320d8e13ae364914476b2c9fb3b8ad10d4c2da2dbdc52f3d65a3d4413b3ec1d",
+      "inputs": {
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/file.c": "09c01b23a067573dac2e330c32cd57cb9cfe6a91d074c04cb8b3dbfa46ba6927",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/file.h": "788dafd1050e2d988e52f697957c8362ae93d251dafd631d0d6e71b71bfd11f2",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/file.c": "5263ad1d074133883bb75f89eaf894406ae97ce0515e182fe050bc082347fc64",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/file-layout.c": "a6c4cd6e0fc13c530b1d383f4074bc5f3e41f3ab72e4335e90cbb62b2a99948d",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/object.c": "438ae293671c5993faa9b16fd0cf87348075133fefd2e445fc755bacdb448cf9",
+        "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/object.h": "5f612a2392d8e1b795d3b51df4e34873cf17af4febccbce3b8a8cd4de5bd92e9"
+      },
+      "objects": {
+        "file": "7e55627cf254c4b827f37cb6960d2333a109e49fb2af7a9373a8fecdb236ea94",
+        "object": "6af5f41afd7c2fac34a0ad740d4377be5fbd81c94cc8a6990533573a164f25c3"
+      }
+    }
+  },
+  "core": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+  "sdk": "Build/wincompat-con-low-map-fix-candidate",
+  "runs": {
+    "w-con-registry-loader": {
+      "result": "FAIL",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "receipt_sha256": "4fa6b94b878e5369325eda5a5ffd616a4fd527884ebf37ac32d95b6304d511ae",
+      "binary_sha256": [
+        "ec7b5babb2d167163719d412ff64466e5fe71841786bdcb8bde43b0f3194404c",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true
+    },
+    "w-con-registry-query-regression": {
+      "result": "PASS_COHERENT_AROS",
+      "error": null,
+      "receipt_sha256": "a57d03953670267427821f3c666dfd8f037755ff1cd95782f3d27337828ad65c",
+      "binary_sha256": [
+        "e78f366252e6d2e0dc7521ebf92fd2a84241b8cf4cb8c28f210bfb2f57f9cf01",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true,
+      "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+      "runtime_verdict": {
+        "result": "PASS",
+        "failures": [],
+        "seconds": 62.3,
+        "accel": "tcg",
+        "cpus": 2,
+        "image_source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-low-map-fix-distribution/Resources/System.img",
+        "image_source_sha256": "383ec1c5ee2d2c9b142b6b1ba9e9871fb448aa41c16d95d80e37c41244664203",
+        "bundle_sha256": "b7627727fc02b03943a033467853cfef446548ea5e9c2f545df4d13050e9f0e5",
+        "installed": {
+          "System/C/WineBootstrap": {
+            "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-registry-query-regression/WineBootstrap",
+            "sha256": "e78f366252e6d2e0dc7521ebf92fd2a84241b8cf4cb8c28f210bfb2f57f9cf01",
+            "bytes": 3840240
+          },
+          "System/C/WineRun": {
+            "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-registry-query-regression/WineRun",
+            "sha256": "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc",
+            "bytes": 28840
+          }
+        },
+        "commands": [
+          "Run VMWORK0:System/C/WineRun"
+        ],
+        "expectations": {
+          "\\[WCONBOOT\\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0": 1,
+          "\\[WCONBOOT\\] observed-command-rc=0": 1,
+          "\\[SMP\\] Exec two-core tasks PASS": 1
+        },
+        "actions": [],
+        "qemu": [
+          "/opt/homebrew/bin/qemu-system-aarch64",
+          "-name",
+          "product-check",
+          "-accel",
+          "tcg",
+          "-M",
+          "virt-11.0,acpi=on,gic-version=3,msi=gicv2m",
+          "-cpu",
+          "cortex-a72",
+          "-m",
+          "1024",
+          "-smp",
+          "2",
+          "-bios",
+          "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-low-map-fix-distribution/Resources/edk2-aarch64-code.fd",
+          "-blockdev",
+          "{\"cache\": {\"direct\": false, \"no-flush\": false}, \"driver\": \"raw\", \"file\": {\"driver\": \"file\", \"filename\": \"/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-registry-query-regression/runtime/System.img\"}, \"node-name\": \"system\"}",
+          "-device",
+          "virtio-blk-pci,drive=system,disable-legacy=on",
+          "-device",
+          "virtio-gpu-pci,id=gpu,xres=1024,yres=768",
+          "-device",
+          "qemu-xhci,id=xhci",
+          "-device",
+          "usb-kbd,bus=xhci.0",
+          "-device",
+          "usb-tablet,bus=xhci.0",
+          "-netdev",
+          "user,id=net",
+          "-device",
+          "virtio-net-pci,netdev=net,disable-legacy=on",
+          "-device",
+          "virtio-rng-pci,disable-legacy=on",
+          "-display",
+          "none",
+          "-chardev",
+          "file,id=firmware,path=/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-registry-query-regression/runtime/firmware.log",
+          "-serial",
+          "chardev:firmware",
+          "-chardev",
+          "file,id=vmconsole,path=/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-con-registry-query-regression/runtime/serial.log",
+          "-device",
+          "virtio-serial-pci,disable-legacy=on,id=vmconsole",
+          "-device",
+          "virtconsole,chardev=vmconsole,bus=vmconsole.0,name=aros.console",
+          "-no-reboot",
+          "-qmp",
+          "unix:/tmp/prodcheck-8s0jenp1/qmp,server=on,wait=off",
+          "-gdb",
+          "tcp:127.0.0.1:54419",
+          "-S"
+        ],
+        "image_after_sha256": "4ab98629d24b5ed5b3d1e5d0b32a7ff7127473b14bc9e5af9ec2257c43f4c9ff",
+        "image_kept": false,
+        "stopped_guest": null
+      }
+    }
+  },
+  "debugger_capture": {
+    "stop": "T05thread:p01.01;",
+    "registers": {
+      "pc": 17179870180,
+      "sp": 4295239280,
+      "x18": 8606711808,
+      "x20": 8606728192,
+      "TTBR0_EL1": 2003636224,
+      "cpsr": 536870976
+    },
+    "path_safe_mode": 1,
+    "dll_safe_mode": 1,
+    "mailbox": "0300000000000000360000000000000001000000000000005027040001000000e80300000000000070410b0002000000000100000000000000000000000000007e000000000000005c2c040001000000209d080002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "observations": [
+    "Wine NtOpenKey sends132-byte name in two admitted protocol6 requests; pending count returns to zero",
+    "Session Manager lookup returns typed key8 alongside native directory4",
+    "Two NtQueryValueKey calls read actual configured DWORD values",
+    "NtClose releases key8 through shared object table",
+    "Independent QMP-stop/GDB breakpoint captures path_safe_mode=1, changed from its initial0, and dll_safe_mode=1",
+    "Next service is NtQuerySystemInformation(1000,0x2000b4170,256,NULL), Wine-specific version metadata"
+  ],
+  "limits": [
+    "Volatile read-only ASCII case-insensitive profile; not persistent/full Windows registry",
+    "Directory protocol4 retains128-byte name bound; registry protocol6 carries up to65534 bytes",
+    "HOST tests cover transfer limits/cancellation, not simultaneous guest Windows threads",
+    "Real key close observed; full Wine process and native file shutdown not yet qualified by held loader",
+    "No console entry/stdout, file data/sections, Windows thread acceptance or complete loader"
+  ],
+  "next": "Implement SystemWineVersionInformation using actual pinned Wine/build and AROS host metadata, with bounded guest output copy. Then continue from observed loader calls; do not fake successful token, file, section or context operations.",
+  "cleanup": "Both runtime disks removed by supervisor; all sessions terminal. Replay worktree removed cleanly. No reference SDK/core/image change."
+}

@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Registry profile consumed by the real loader
+
+Added shared typed object handles, channel-owned fragmented names and a volatile
+read-only registry profile. Wine sends the132-byte Session Manager name in two
+requests, reads both configured DWORDs, closes key8 and reaches system version
+metadata. Independent QMP/GDB capture confirms path_safe_mode changed from0 to1.
+This is real lookup/copyback/consumption, not full loader or console completion.
+HOST sanitizer/layout/cross-object suites and shared-file regressions pass.
+Seven patches replay to tree6e287f8406bf052f41bd6479491e0f0d2176529a.
+The224-byte dispatcher frame also passes the existing coherent heap/memory/query
+runtime with rc0 and zero resources. Next: actual Wine/AROS metadata marshalling.
+Evidence: wincompat-aros/docs/console/registry-evidence.json and
+wine-aros/docs/registry-evidence.json. Sessions terminal, disks and replay tree
+removed; reference SDK/image/core untouched. No upstream submission.
+
+
 ## 2026-10-31 — Real directory backend advances Wine to registry
 
 Added Wine-owned directory identities and copied NtOpenFile/volume-query

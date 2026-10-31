@@ -228,7 +228,8 @@ the pinned headers. Parameters are owned by the NT VM ledger so Wine can release
 the initial block. The initial thread uses run_domain_stacks with256KiB;
 arbitrary replacement SP values are outside the native registered stack contract.
 
-Only implemented allocation/free/query and directory/close services are dispatched. An unsupported
+Only implemented allocation/free/query, directory/close and registry-profile
+services are dispatched. An unsupported
 NT call is held for debugger inspection, within the external supervisor deadline.
 The expected acceptance marker is intentionally unavailable: exploratory startup
 must not receive PASS_COHERENT_AROS from an intermediate loader call. Debugger
@@ -243,3 +244,10 @@ DOS implementation; NT names and handles live in the Wine backend. A debugger
 capture confirms the current-directory handle in Wine's copied parameters and
 its next NtOpenKey request. Registry, ordinary file data/sections and complete
 loader/thread/console acceptance are not supplied by directory support.
+
+The [registry profile exploration](registry-evidence.json) consumes the complete
+Session Manager name across copied fragments, reads its actual configured DWORD
+values and closes the key through the common handle table. The debugger verifies
+Wine's path-search mode after the read. This advances to system-information
+initialization; it does not supply a full persistent registry or Windows console
+acceptance. Names are copied under admitted service-channel ownership.

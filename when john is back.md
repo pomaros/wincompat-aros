@@ -12,9 +12,45 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: real directory services, next registry request
+## Latest: registry values consumed, next system information
 
-Wine source work/w-con is clean at515cb57b0ab173a6d07429fddca2a3db448764ec.
+Wine work/w-con is clean at7067be8cab0617e95393b1382dca690e2a1d9dcb.
+Patch0007 adds object.[ch] (shared typed handles), name.[ch] (owned name fragments),
+and registry.[ch] (volatile read-only profile). The dispatcher frame is224 bytes;
+registry names use protocol6 with128-byte chunks, up to65534 bytes,64 pending
+channels. Directory protocol4 keeps its128-byte single-packet bound.
+Integration source de0b81f provisions Session Manager DWORD1 values for
+SafeProcessSearchMode and SafeDllSearchMode. Actual Wine reads both, closes key8,
+and advances to NtQuerySystemInformation. Directory4 remains its current directory.
+GDB after independent QMP stop verifies Wine path_safe_mode=1 (initially0) and
+dll_safe_mode=1: actual reply consumption, not just native success statuses.
+Evidence: docs/console/registry-evidence.json.
+
+Next call: NtQuerySystemInformation, syscall0x36, class1000
+(SystemWineVersionInformation), buffer0x2000b4170, capacity256, optional lengthNULL.
+Pinned dlls/ntdll/unix/system.c:3908 describes four NUL-separated strings:
+PACKAGE_VERSION, wine_build, uname.sysname, uname.release. Implement honest
+metadata from the pinned Wine build and actual AROS provider with bounded output
+copy; do not report the macOS build host as the guest OS. version_init follows
+with current-user/token and registry queries; known-DLL namespace and actual
+file/section loader services remain. Full console stdout/file/two-thread/exit
+acceptance is unchanged and incomplete.
+
+Session53894 terminal: two HOST sanitized/layout/AROS-object suites pass, then
+loader reaches metadata call (overall exploratory FAIL). Live debugger capture
+artifacts/w-con-registry-loader/registry-consumed-capture.json succeeds after
+QMP stop; corresponding script/log retained, no extra guest run. Session94317
+terminal: seven-patch replay identical and extended-dispatcher heap/memory/query
+regression PASS_COHERENT_AROS,rc0,zero resources. Both runtime disks removed.
+Replay3ee3d2b923af34495a86d4d91c11ace925f0c6a7 matches tree
+6e287f8406bf052f41bd6479491e0f0d2176529a; replay worktree removed.
+HOST directory tests were updated to the shared handle API and pass with real
+resources. Key closure is observed natively; complete process/native-file teardown
+is not proved by the held loader. Core/SDK/image untouched. No question pending.
+
+## Earlier: real directory services, next registry request
+
+The directory-only Wine source is515cb57b0ab173a6d07429fddca2a3db448764ec.
 Patch0006 adds file.[ch], directory handles, NtOpenFile protocol4, device-volume
 query protocol5 and scalar NtClose. Native provider uses DOS Lock/Examine/UnLock
 on actual VMWORK0: (C:). The real loader successfully opens the root directory
@@ -23,14 +59,9 @@ key and CurrentDirectory.Handle=4 in Wine's replacement process parameters.
 Integration source5b79829. Evidence: docs/console/directory-evidence.json.
 
 The key is `\Registry\Machine\System\CurrentControlSet\Control\Session Manager`:
-132 UTF16 bytes, versus the directory packet's128-byte name bound. Next extend
-owned name transport (larger/segmented copied buffers), then implement registry
-handles/lookups with real failure semantics. Do not return synthetic successes
-or dereference guest strings in native root. The observed NtOpenKey requests
-KEY_QUERY_VALUE1, OBJ_CASE_INSENSITIVE0x40 and no root handle. Wine loader.c
-load_global_options reads optional SafeProcessSearchMode/SafeDllSearchMode values;
-version_init and known-DLL object directory follow. Ordinary file data/sections,
-context continuation, Windows threads and full console acceptance remain.
+132 UTF16 bytes, versus the directory packet's128-byte bound. The later protocol6
+and registry implementation above handle this request. Ordinary file data,
+sections, context continuation, Windows threads and console acceptance remain.
 
 Session76105: HOST sanitizers/layout/cross object PASS followed by exploratory
 loader run reaching the unsupported registry call (overall FAIL by design).
@@ -141,10 +172,10 @@ it is not a promise of arbitrary Windows preferred bases or WoW64 compatibility.
 
 ## Wine integration and remaining implementation
 
-Private wine-aros carries patches0001–0006, replayed against Wine11.0
+Private wine-aros carries patches0001–0007, replayed against Wine11.0
 base db11d0fe6a169c457e23d007e20404643d067aa8. Wine source worktree
 ../Build/w-con-wine-source, branch work/w-con, clean at
-515cb57b0ab173a6d07429fddca2a3db448764ec. Historical four-patch replay tree
+7067be8cab0617e95393b1382dca690e2a1d9dcb. Historical four-patch replay tree
 03004260b4d2719cbeca3a862b195a054e245fd3 matches. Tools/DLL build stays
 ../Build/w-con-wine-tools; genuine ntdll/kernel32/kernelbase PEs are available.
 No DLL rebuild was needed for the heap: the controller patches its dispatcher

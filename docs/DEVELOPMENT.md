@@ -365,3 +365,9 @@ OBJECT_ATTRIBUTES, UNICODE_STRING, IO_STATUS_BLOCK and device-info layouts.
 The directory provider maps C: to the disposable VMWORK0: volume via native DOS
 locks. This is a real directory open; ordinary NT file data and section mapping
 remain separate work. See [directory evidence](console/directory-evidence.json).
+
+The process mode also links object.c/name.c/registry.c and checks partial-value
+layouts. Each process owns one typed handle table and one pending-name table.
+Registry profile values are provisioned before entry, then looked up by actual
+Wine calls. Inspect the resulting Wine state before claiming consumption of a
+successful reply. [Registry evidence](console/registry-evidence.json).
