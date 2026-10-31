@@ -24,6 +24,9 @@ Earlier [bootstrap](bootstrap-evidence.json) and
 [initial loader exploration](process-entry-evidence.json) describe the narrower
 steps preceding the actual console transition.
 
+The [thread and wait plan](THREAD-PLAN.md) records pinned Wine consumer
+requirements and the remaining native lifecycle work; it is not qualification.
+
 ## Acceptance workload
 
 [console.c](../../tests/w-con/console.c) is a freestanding Windows console

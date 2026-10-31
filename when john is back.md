@@ -59,6 +59,15 @@ separate native evidence, not Windows file-I/O acceptance. Its syntax check
 against the new SDK headers passes; link and execution remain unverified. The active goal still requires actual
 Windows read/write, stdout, two Windows threads and complete teardown.
 
+## Thread consumer finding
+
+See docs/console/THREAD-PLAN.md. Pinned kernelbase always creates threads with
+THREAD_CREATE_FLAGS_CREATE_SUSPENDED, returns CLIENT_ID/TEB attributes, then
+calls NtResumeThread even for Win32 flags0. GetExitCodeThread queries actual
+ThreadBasicInformation.ExitStatus. Preserve the real child LdrInitializeThunk
+TLS/FLS/DLL-attach path; do not run the worker directly. This is inspected
+consumer evidence and a plan, not event/thread implementation.
+
 ## File I/O candidate prepared during the SDK build
 
 Wine source ec232976c273405443515361100fa2c8143c97db, patch0020,20-patch replay
