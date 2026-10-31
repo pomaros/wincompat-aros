@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — Actual image metadata reaches Wine relocation
+
+Patch0011 supplies ProcessImageInformation from the validated native PE and
+actual published base, with exact64-byte output and ULONG length semantics.
+HOST sanitized field/bounds/failure-atomic tests, pinned layouts and AROS-object
+checks pass. Eleven-patch replay matches sourcef73f1a4/tree3a42ca7a3c4e984f52cf320aa27da7c66dba7204.
+Integration067dd3c connects the actual console image to protocol9. Independent
+GDB sees successful return and all fields match the source PE. It then stops
+at NtProtectVirtualMemory; a second capture dereferences base0x204001000,size0x400,
+newprotection4 and identifies perform_relocations at caller0x200047308.
+This reveals a required bootstrap correction: Wine will apply the main image's
+relocation delta, already applied by wcon_pe_materialize. Hand that relocation
+to Wine when implementing real protection changes; preserve ntdll pre-relocation.
+No relocation success or console entry is claimed. Both exploratory receipts
+remain FAIL with debugger_exit0. Coherent dispatcher heap/query regression
+passes,rc0,zero pages. Sessions52884/68900/30873 terminal; all disposable disks,
+replay worktree and HOST temporary executable removed. No OS/product pin change.
+Evidence: wincompat-aros/docs/console/image-info-evidence.json. W-CON stays active.
+
 ## 2026-10-31 — Wine opens KnownDlls and reaches process image information
 
 Patch0010 supplies a provisioned NT directory namespace, typed shared handles

@@ -265,3 +265,11 @@ KnownDlls object directory, distinct from DOS directory handles. GDB verifies
 its name, successful return and handle16 in Wine, followed by the actual
 ProcessImageInformation query. Named sections and file-based DLL loading remain
 separate work; the empty namespace does not imply that DLLs are loaded.
+
+The [process image information exploration](image-info-evidence.json) returns
+64-byte metadata from the actual PE. GDB verifies successful copyback and every
+field is compared with the source file. Wine then enters perform_relocations
+and requests RW protection for the first console section. NtProtectVirtualMemory
+and relocation ownership must be implemented together: the bootstrap currently
+pre-relocates the main image, which would double-apply relocations once Wine is
+allowed to continue. The process has not passed this boundary.

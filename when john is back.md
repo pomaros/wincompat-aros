@@ -12,7 +12,41 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: KnownDlls opened, next main-image information
+## Latest: process image metadata consumed, next Wine relocation protection
+
+Wine work/w-con clean atf73f1a4, patch0011: image_info.[ch] snapshots a validated
+ARM64 PE plus actual mapped base and serves protocol9, ProcessImageInformation37.
+Pinned64-byte layout, optional ULONG, exact-size and pointer/alias checks.
+Integration067dd3c supplies immutable console bytes/base; no core/SDK changes.
+HOST sanitizer/layout/AROS-object checks and eleven-patch replay pass.
+Session52884 terminal: actual query success and debugger copied all64 bytes.
+Every field is compared against the actual console.exe in
+artifacts/w-con-image-info-loader-debug/pe-field-comparison.json.
+
+Session68900 terminal: second debugger capture dereferences the next NT call.
+NtProtectVirtualMemory syscall0x50 from Wine perform_relocations (caller
+0x200047308, upstream DLL address0x180047308, loader.c:2200): current process-1,
+*base=0x204001000, *size=0x400, newprotection4 (PAGE_READWRITE), oldprotection
+output pointer0x220010200. Existing x4 contents are uninitialized, not a result.
+Both exploration verdicts FAIL by design, debugger_exit0, disks removed under
+exclusive locks after no-consumer checks. No Windows console entry has run.
+
+IMPORTANT next lot: implement NT protect with page rounding, old-protection
+copyback and actual kernel permissions for registered images/private mappings.
+Use the existing protect_memory API; audit failures/rollback and metadata
+consistency, WX refusal and restored RX execution. No fake success.
+Wine perform_relocations itself applies the main-image relocation delta:
+bootstrap WineProcess currently calls wcon_pe_materialize with actual EXE base,
+which already applies it. Introduce an explicit unrelocated image-copy path for
+the main image and leave relocation to Wine; retain ntdll's required pre-relocation.
+Do this together before letting Wine pass NtProtectVirtualMemory, then verify a
+real relocation slot after Wine's return (not just successful service replies).
+Session30873 terminal: PASS_COHERENT_AROS dispatcher heap/query regression,rc0,
+zero retained pages; disk removed. All batch sessions terminal, replay worktree
+and temporary HOST executable removed. No questions for John.
+See docs/console/image-info-evidence.json. Full W-CON remains active.
+
+## Earlier: KnownDlls opened, next main-image information
 
 Wine work/w-con is clean at4aa1164; patch0010 implements a real process-owned
 NT directory namespace, distinct from DOS/registry handles. Provisioned root and
