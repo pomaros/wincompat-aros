@@ -3,6 +3,18 @@
 
 # Journal
 
+## Shared Wine views qualified under QEMU
+
+Patch0040 and the native integration map real shared backing read-only, including
+64KiB-offset partial views, with independent retained lifetimes. Three Windows
+threads verify mapping rights, metadata, reads after handle closure, denied
+write upgrade, interior/stale unmaps and surviving siblings. Full W-CON passes
+with exit0 and zero retained resources on the existing API31 coherent cohort.
+HOST sanitizers, AROS objects and complete40-patch replay pass. Two diagnostic
+failures identified ViewUnmap admission and the wrong native commit primitive;
+both are corrected. [Evidence](docs/desktop/shared-view-evidence.json).
+Class allocation/seqlocks, visible GUI and translated execution remain pending.
+
 ## Named session section opened by real Windows threads
 
 Wine patch0039 adds named shared objects and per-handle rights to the existing

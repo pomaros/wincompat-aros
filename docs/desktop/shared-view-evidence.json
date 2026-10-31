@@ -1,0 +1,47 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Real Wine ARM64 shared RO mappings on AROS/QEMU; not GUI initialization or concurrent session updates.",
+  "wine_backend_commit": "79c618da20559fc5f7685c76bd4173630fceac76",
+  "patch_count": 40,
+  "replay_tree": "c1a75dba2df2eeef5cd03fd5ef29fb3673df2008",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-shared-view-final-host/result.json",
+    "sha256": "4fcf3c703acdbf8d37fd1b280a369170ce23bf757fd0c4a7b52e213fda2698a4",
+    "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-shared-view-final-pe/result.json",
+    "sha256": "dcc0c22d2de29a6f72c05e9e77c942f6d92a722fd3fc6542dac9a641f89d6ff9",
+    "result": "PE_BUILD_PASS_NOT_EXECUTED"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-shared-view-final-pe/replay.json",
+    "sha256": "ca4d60a08888ad06e4ea6e49f91e66d5b6af4cb4ce9810fcdb7ceb1e313cb4b3",
+    "result": "PASS"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-shared-view-qualified-runtime/result.json",
+    "sha256": "d183784d813c798f00411d7770f7cdea053e94f47c8c93f091dfe10d0a121250",
+    "result": "PASS_COHERENT_AROS"
+  },
+  "assertions": [
+    "three actual Windows threads each map two complete views and one 4K view at64K offset",
+    "read-only rights; write mapping and write-protection upgrade refused",
+    "read all mapped pages after section handles close",
+    "MEM_MAPPED and PAGE_READONLY query metadata",
+    "interior-address unmap, stale unmap refusal and surviving sibling reads",
+    "full W-CON files, synchronized workers, stdout, exit0, zero retained pages and backing close"
+  ],
+  "limits": [
+    "initial session bytes are zero; concurrent writer observation and seqlock validation remain separate",
+    "hidden guard reservation extent not represented as Windows allocation metadata",
+    "no address recycling, fixed address mapping, shared writable sections, process inheritance or class allocation",
+    "no GUI or translated x64 execution"
+  ],
+  "diagnostics": [
+    "first run exited127: ViewUnmap=2 admission missing; corrected with HOST coverage",
+    "second run exited129: native provider used commit_memory instead of commit_shared; corrected against existing core API"
+  ],
+  "runtime_image_removed": true
+}

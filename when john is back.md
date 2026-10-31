@@ -3,36 +3,32 @@
 
 # When John is back
 
-## Named session section qualified
+## Shared views qualified; class objects next
 
 Wine candidate `../Build/w-gui-win32u-source` is clean at
-`b51c07549c397ef43400fa1340da26c0b0b6a58e`,39 patches. Replay tree:
-`1a1f749d964fbfd7cc146361eefe9d067526c0a3`. Patch0039 adds named shared
-section references and per-handle rights to the existing tables, plus basic
-section queries and real initial session geometry. The native flag
-`--wine-shared-session` binds1327104 bytes of actual core-owned backing to
-`\KernelObjects\__wine_session` with read/query grants.
+`79c618da20559fc5f7685c76bd4173630fceac76`,40 patches; replay tree
+`c1a75dba2df2eeef5cd03fd5ef29fb3673df2008`. Runtime
+`artifacts/w-gui-shared-view-qualified-runtime/result.json` is PASS_COHERENT_AROS.
+Three actual Windows threads each map two whole session views and one partial
+view, close handles, read mapped pages, reject write upgrades and unmap siblings
+independently. W-CON file/thread/stdout/exit and backing/domain drain pass.
+[Evidence](docs/desktop/shared-view-evidence.json) binds HOST, PE and replay.
+The first two runtime receipts record failures127/129 (inheritance admission and
+wrong commit primitive); the final provider uses commit_shared. All runs ended;
+disposable workload images and the clean replay worktree were removed.
+Runtime97558, HOST/build25681 and replay99246 are terminal. No live QEMU remains.
+Core/product pins did not change. The last sanitized quota check was20% weekly;
+watcher JSON remains stale. The full user goal remains active.
 
-`artifacts/w-gui-named-section-runtime/result.json` is PASS_COHERENT_AROS on
-the API31 cohort below: genuine Windows NtOpenSection/NtQuerySection from main
-and both workers, rights/metadata/type/stale checks, retained handles and full
-W-CON file/thread/stdout/exit regression. Shared backing and domain resources
-drain, and the runtime disk was removed. Three final HOST suites, AROS object
-builds and layout gates pass under `artifacts/w-gui-named-section-*-final-host`.
-PE/replay/command receipts are in `artifacts/w-gui-named-section-final-pe`.
-The first PE build lacked __WINESRC__, and the first section layout compile
-lacked ntstatus.h; both were corrected before final clean receipts.
-
-Runtime95746, replay67549 and final HOST50170/83697/11336 are terminal exit0.
-The replay worktree and superseded standalone HOST diagnostic were removed.
-No live QEMU/build remains. [Evidence](docs/desktop/named-section-evidence.json)
-records exact identities and limits. Core/product pins were not changed.
-
-Next implement real read-only NtMapViewOfSection views over this backing,
-retained after handle close, then Wine shared object/class allocation and
-seqlock updates. Shared data currently refuses the private-image mapping path;
-there is no placeholder successful map or GUI initialization. No question is
-pending for John. Keep the full GUI/editor/concurrent-instance/x64 goal active.
+Next: implement real Wine session object/class allocation. Read pinned
+server/class.c create_class and server/mapping.c alloc_shared_object/free_shared_object.
+Do not mistake object_shm_t544 bytes for the full shared_object_t (seq/id wrapper).
+Use real monotonic object IDs and sequence publication with API31 writes;
+invalidate IDs before reuse. Add proper class-owned user-atom references.
+Return actual locators and test that Windows reads created/destroyed metadata
+through multiple retained RO views. Current initial-zero reads alone do not
+qualify concurrent writer observation or seqlocks. Then resume Win32u initialization.
+The interactive editor/two-instance/x64 goal stays active; no question for John.
 
 ## Shared-copy capability qualified for GUI continuation
 
@@ -64,12 +60,12 @@ terminal exit0. No QEMU or build from these lots remains live. The recorded
 scripts/JSON commands in `artifacts/w-gui-shared-copy-build` are historical:
 use fresh output/profile paths for any new run; do not rerun continue.py.
 
-The named session opening is qualified above; read-only shared views and
-actual Wine class/session object allocation remain next. The
+The named session and read-only views are qualified above;
+actual Wine class/session object allocation remains next. The
 primitive does not itself implement Wine session objects or qualify concurrent
-seqlock readers. The Wine candidate is the clean39-patch cohort in
+seqlock readers. The Wine candidate is the clean40-patch cohort in
 `../Build/w-gui-win32u-source`. No decision is currently needed from John.
-The latest sanitized quota check reported21% weekly remaining; watcher JSON
+The latest sanitized quota check reported20% weekly remaining; watcher JSON
 is stale. The goal remains active, without any user-requested pause.
 
 The real x64 console fixture was integrated in private commit `ec733a8`.

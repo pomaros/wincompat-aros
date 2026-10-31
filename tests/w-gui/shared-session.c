@@ -37,11 +37,32 @@ static void session_checks(void)
     HANDLE bad=NULL;
     if(NtOpenSection(&bad,SECTION_MAP_WRITE,&attr)!=STATUS_ACCESS_DENIED || bad)fail(121);
     if(NtOpenDirectoryObject(&bad,1,&attr)!=STATUS_OBJECT_TYPE_MISMATCH || bad)fail(122);
+    void *first=NULL,*second=NULL,*partial=NULL;SIZE_T whole=0,other=0,part=1;
+    LARGE_INTEGER offset;offset.QuadPart=65536;
+    if(NtMapViewOfSection(zero,(HANDLE)-1,&first,0,0,NULL,&whole,ViewUnmap,0,PAGE_READONLY)!=STATUS_ACCESS_DENIED || first || whole)fail(127);
+    if(NtMapViewOfSection(read,(HANDLE)-1,&first,0,0,NULL,&whole,ViewUnmap,0,PAGE_READWRITE)!=STATUS_ACCESS_DENIED || first || whole)fail(128);
+    if(NtMapViewOfSection(read,(HANDLE)-1,&first,0,0,NULL,&whole,ViewUnmap,0,PAGE_READONLY) || whole!=expected)fail(129);
+    if(NtMapViewOfSection(query,(HANDLE)-1,&second,0,0,NULL,&other,ViewUnmap,0,PAGE_READONLY) || other!=whole || first==second)fail(130);
+    if(NtMapViewOfSection(read,(HANDLE)-1,&partial,0,0,&offset,&part,ViewUnmap,0,PAGE_READONLY) || part!=4096)fail(131);
     if(NtClose(root) || NtClose(read) || NtClose(zero))fail(123);
     /* Section remains valid after the directory and peer handles close. */
     if(NtQuerySection(query,SectionBasicInformation,&info,sizeof(info),&length))fail(124);
     if(NtClose(query))fail(125);
     if(NtQuerySection(query,SectionBasicInformation,&info,sizeof(info),&length)!=STATUS_INVALID_HANDLE)fail(126);
+    /* Genuine guest reads after all section handles have closed. Session data
+     * is initially zero; alias update semantics are a separate provider gate. */
+    for(SIZE_T at=0;at<whole;at+=4096)
+        if(((volatile BYTE *)first)[at] || ((volatile BYTE *)second)[at])fail(132);
+    if(((volatile BYTE *)first)[whole-1] || ((volatile BYTE *)partial)[4095])fail(133);
+    MEMORY_BASIC_INFORMATION memory;SIZE_T returned=0;
+    if(NtQueryVirtualMemory((HANDLE)-1,partial,MemoryBasicInformation,&memory,sizeof(memory),&returned) ||
+       memory.Type!=MEM_MAPPED || memory.Protect!=PAGE_READONLY || memory.RegionSize!=4096)fail(134);
+    void *protect=partial;SIZE_T protect_size=4096;ULONG old=0;
+    if(NtProtectVirtualMemory((HANDLE)-1,&protect,&protect_size,PAGE_READWRITE,&old)!=STATUS_SECTION_PROTECTION)fail(135);
+    if(NtUnmapViewOfSection((HANDLE)-1,(BYTE *)first+123))fail(136);
+    if(((volatile BYTE *)second)[0] || ((volatile BYTE *)partial)[0])fail(137);
+    if(NtUnmapViewOfSection((HANDLE)-1,first)!=STATUS_NOT_MAPPED_VIEW)fail(138);
+    if(NtUnmapViewOfSection((HANDLE)-1,partial) || NtUnmapViewOfSection((HANDLE)-1,second))fail(139);
 }
 static DWORD WINAPI session_wait(HANDLE event,DWORD timeout)
 {session_checks();return WaitForSingleObject(event,timeout);}

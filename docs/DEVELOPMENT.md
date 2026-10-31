@@ -495,5 +495,6 @@ adapter receipt is separate evidence and cannot replace this QEMU gate.
 session name with real native backing, validates its initial extent against the
 pinned Wine PE types and requires an acknowledged backing-close marker. Use
 `tools/build-wgui-session.py` for the Windows open/query/rights fixture, which
-also retains the original W-CON workload. This profile does not enable shared
-views or complete Win32u initialization. [Evidence](desktop/named-section-evidence.json).
+also retains the original W-CON workload. The profile also maps read-only shared views, including partial ranges and
+retained views after handle closure; [mapping evidence](desktop/shared-view-evidence.json).
+It does not complete Win32u initialization. [Open/query evidence](desktop/named-section-evidence.json).

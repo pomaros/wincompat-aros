@@ -260,7 +260,7 @@ static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
     return 0;
 }
 
-struct image_view {uint64_t base,size;unsigned char *bytes,*protection;unsigned registered,data;};
+struct image_view {uint64_t base,size,reservation;unsigned char *bytes,*protection;unsigned registered,data;};
 static uint64_t next_view=UINT64_C(0x240000000);
 static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,void **object)
 {
@@ -305,6 +305,24 @@ static uint32_t begin_data(void *unused,const char *file,uint64_t *base,uint64_t
     memset(v->protection,1,v->size/4096);
     return reserve_view(v,base,size,object);
 }
+/* Attach the entire backing, commit only the requested range. Hidden prefix
+ * and suffix stay inaccessible; release uses the actual reservation base. */
+static uint32_t begin_shared_view(void *unused,void *backing,uint64_t total,uint64_t offset,uint64_t length,uint64_t *base,void **object)
+{
+    (void)unused;
+    if(total>64*1024*1024 || next_view>UINT64_C(0x300000000)-total)return 0xc0000017u;
+    struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
+    v->reservation=next_view;v->base=next_view+offset;v->size=length;v->data=1;
+    if(!api->reserve_memory(domain,v->reservation,total)) {free(v);return 0xc0000018u;}
+    if(!api->attach_shared(domain,v->reservation,*(uint64_t *)backing))goto fail;
+    for(uint64_t at=0;at<length;at+=4096)
+        if(!api->commit_shared(domain,v->base+at,1))goto fail;
+    if(!wine_aros_vm_register_readonly(&vm,v->base,length))goto fail;
+    v->registered=1;next_view=(v->reservation+total+65535)&~UINT64_C(65535);
+    *base=v->base;*object=v;return 0;
+fail:
+    CHECK(api->release_memory(domain,v->reservation));free(v);return 0xc0000017u;
+}
 static int copy_view(void *unused,void *object,uint64_t offset,void *bytes,size_t length)
 {
     (void)unused;struct image_view *v=object;
@@ -328,7 +346,7 @@ static uint32_t publish_view(void *unused,void *object)
 static int release_view(void *unused,void *object)
 {
     (void)unused;struct image_view *v=object;
-    if(!api->release_memory(domain,v->base))return 0;
+    if(!api->release_memory(domain,v->reservation?v->reservation:v->base))return 0;
     if(v->registered)CHECK(wine_aros_vm_forget_image(&vm,v->base));
     free(v->bytes);free(v->protection);free(v);return 1;
 }
@@ -538,7 +556,7 @@ int main(void)
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     CHECK(wine_aros_events_init(&events,&handles));
     sections.files=&files;sections.validate=validate_section;
-    views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data};
+    views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data,begin_shared_view};
     views.lcid=0x0409; /* deterministic initial en-US application profile */
     CHECK(wine_aros_registry_init(&registry,&handles));
     /* Explicit volatile profile configuration, not per-call canned answers. */
