@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-10-31 — Executable page identity prerequisite
+
+Core b2c8b68023a admits execute queries only for hardware EL0 read-only leaves
+with UXN clear and binds them to owned backing/generation/reservation identity.
+Eleven mapping controls and the adapter suite pass; target kernel/service
+objects compile. [Evidence](docs/memory/execute-identity-evidence.json). An initial
+mutant survived a missing RO/NX fixture case; the added case detects it.
+Dynamic continuations remain unimplemented. Frozen v22 build 95918 remains
+live and excludes this component; canonical main stays qualified f4bb.
+
+
 ## 2026-10-31 — Coherent explicit stacks and native task-list churn pass
 
 Normal replay 72518 passes on source f4bb4241fb6 (API v20), with supervisor

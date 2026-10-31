@@ -69,8 +69,18 @@ HOST wrapper (7 controls) and lifecycle (37 controls) pass; five target objects
 compile. Dynamic-PC continuations, shared executable views, synchronization and
 full W-MEM acceptance remain open. No Wine PE has run.
 
+**Executable identity component:** b2c8b68023a adds EXEC admission to the
+actual page walker and owning-space identity query. Eleven mapping controls
+and the adapter suite pass; kernel/service target objects compile.
+[Evidence](docs/memory/execute-identity-evidence.json). Initial mutant survival
+exposed a missing RO/NX test, corrected before the passing run. No dynamic
+continuation is enabled yet. Next: capture/revalidate code identities for fault
+PCs, registered handlers, pending callback entry and saved callback return;
+exercise page replacement and revocation, then guest runtime. Frozen v22 build
+95918 excludes this later component and must not be retargeted.
+
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **a1c105b1e8a**, API v22 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **b2c8b68023a**, API v22 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.

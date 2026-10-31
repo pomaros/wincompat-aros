@@ -1,0 +1,16 @@
+{
+  "result": "COMPONENT_PASS_NOT_EXECUTED",
+  "source_commit": "b2c8b68023a39ea2692a452d56ebb432e0b0fae6",
+  "mapping_receipt": "artifacts/w-mem-execute-identity-mapping-fixed/result.json",
+  "mapping_negative_controls": 11,
+  "adapter_receipt": "artifacts/w-mem-execute-identity-adapter/result.json",
+  "compile_receipt": "artifacts/w-mem-execute-identity-compile/result.json",
+  "scope": "Read-only executable identity queries against actual generic PTE walker and ownership adapter, synthetic HOST page tables.",
+  "test_development": "Initial execute-nx-bypass mutant survived because the fixture tested RW/NX but omitted RO/NX. Added RO/NX assertion; both new mutants now fail intended assertions. Initial failed receipt retained in artifacts/w-mem-execute-identity-mapping.",
+  "limits": [
+    "No dynamic continuation admission is enabled by this commit.",
+    "Fault PC, handler registration, callback entry and saved callback return still require immutable image PCs.",
+    "Excluded from frozen a1c105b1e8a publication SDK building in session 95918.",
+    "HOST receipts were captured before final comment-only header/documentation edits; production C and test code are unchanged."
+  ]
+}

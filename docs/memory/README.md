@@ -574,3 +574,16 @@ unchanged-image diagnostic booted and the complete normal replay passed.
 [Boot investigation](stack-boot-evidence.json) preserves that limitation. One
 passing churn workload does not establish elimination of the historical stall.
 This cohort excludes the later alias/image/private-publication changes.
+
+## Executable continuation identity prerequisite
+
+The generic inactive-root query accepts EXEC access separately from READ/WRITE.
+It requires a valid EL0 read-only leaf with UXN clear, correct normal-memory
+index and unrestricted parents. The owning-space adapter additionally checks
+its backing ledger, physical identity, generation and reservation incarnation.
+These read-only queries do not install or retain a continuation themselves.
+[Component evidence](execute-identity-evidence.json) covers RX admission and
+RO/NX and malformed writable/executable refusals in synthetic 4 KiB/16 KiB
+page tables. Dynamic fault/callback continuation admission requires capturing
+this identity and revalidating it before entry or restoration; that integration
+is separate from the query component.
