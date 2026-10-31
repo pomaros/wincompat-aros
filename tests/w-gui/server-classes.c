@@ -178,6 +178,29 @@ static void utf8_checks(void)
     if(ntdll_wcstoumbs(text,0,NULL,0,TRUE) || ntdll_wcstoumbs(text,6,NULL,0,FALSE) ||
        ntdll_wcstoumbs(text,0xffffffffu,output,sizeof(output),FALSE)!=-1)fail(161);
 }
+static void registry_create_checks(void)
+{
+    HANDLE root,parent,child;ULONG disposition=0;
+    if(RtlOpenCurrentUser(MAXIMUM_ALLOWED,&root))fail(208);
+    WCHAR nested[]=L"WguiMutable\\Child";
+    UNICODE_STRING name={sizeof(nested)-2,sizeof(nested),nested};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),root,&name,0,0,0};
+    child=(HANDLE)0xdead;
+    if(NtCreateKey(&child,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition)!=STATUS_OBJECT_NAME_NOT_FOUND || child)fail(209);
+    WCHAR parent_text[]=L"WguiMutable";
+    name.Buffer=parent_text;name.Length=sizeof(parent_text)-2;name.MaximumLength=sizeof(parent_text);
+    if(NtCreateKey(&parent,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || disposition!=REG_CREATED_NEW_KEY)fail(210);
+    WCHAR child_text[]=L"Child";
+    name.Buffer=child_text;name.Length=sizeof(child_text)-2;name.MaximumLength=sizeof(child_text);attr.RootDirectory=parent;
+    if(NtCreateKey(&child,MAXIMUM_ALLOWED,&attr,0,NULL,REG_OPTION_VOLATILE,&disposition) || disposition!=REG_CREATED_NEW_KEY)fail(211);
+    HANDLE leaf=(HANDLE)0xdead;attr.RootDirectory=child;
+    if(NtCreateKey(&leaf,KEY_READ,&attr,0,NULL,0,&disposition)!=STATUS_CHILD_MUST_BE_VOLATILE || leaf)fail(214);
+    if(NtCreateKey(&leaf,KEY_READ,&attr,0,NULL,REG_OPTION_VOLATILE,&disposition) || disposition!=REG_CREATED_NEW_KEY || NtClose(leaf) || NtClose(child))fail(215);
+    attr.RootDirectory=parent;
+    if(NtCreateKey(&child,KEY_READ,&attr,0,NULL,0,&disposition) || disposition!=REG_OPENED_EXISTING_KEY || NtClose(child) || NtClose(parent))fail(212);
+    attr.RootDirectory=root;name.Buffer=nested;name.Length=sizeof(nested)-2;name.MaximumLength=sizeof(nested);
+    if(NtOpenKeyEx(&child,KEY_READ,&attr,0) || NtClose(child) || NtClose(root))fail(213);
+}
 static void registry_open_ex_checks(void)
 {
     WCHAR text[]=L"\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
@@ -297,5 +320,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    class_checks();wcon_mainCRTStartup();
+    registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

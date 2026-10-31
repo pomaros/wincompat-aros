@@ -20,3 +20,5 @@ NtQueryVirtualMemory
 NtQuerySystemInformation
 NtOpenKeyEx
 NtQueryValueKey
+NtCreateKey
+RtlOpenCurrentUser

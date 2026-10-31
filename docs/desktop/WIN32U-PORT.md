@@ -61,7 +61,9 @@ links a genuine ARM64 DLL, retaining1540 Wine spec exports/ordinals and four
 implementation helpers. [Process-wide TLS clearing](tls-evidence.json) qualifies
 the load/export/query/unload path under AROS/QEMU. The [direct initialization
 capture](direct-init-evidence.json) reaches init_user's SystemBasicInformation
-query, whose provider remains to implement. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+query. The [native system profile](system-basic-evidence.json) and
+[extended registry opens](open-key-ex-evidence.json) supply its next initialization
+services; [key creation](create-key-evidence.json) supports the font hierarchy. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve
@@ -92,8 +94,8 @@ without introducing a circular gdi32 bootstrap dependency.
 The [checked server wire codec](server-wire-evidence.json) serializes Wine's
 fixed64-byte unions and five data descriptors into copied bytes, preserving
 server failure status and validating replies before writes. HOST sanitizers
-and real Wine PE layout compilation cover this component; native transport
-and server operations are not connected. Shared session initialization also
+and real Wine PE layout compilation cover this component. The native channel
+connects it to the qualified atom/class/session services described below. Shared session initialization also
 requires the actual named session section and valid system allocation metadata.
 
 The [fragmented native channel](server-channel-evidence.json) supplies copied
@@ -106,9 +108,9 @@ acknowledgement as successful GUI initialization.
 
 The [global atom provider](server-atoms-evidence.json) supplies add/find/query/delete
 for real Wine requests, using pinned Unicode case data and reference counts.
-It is explicitly enabled and shared across threads of one controller. Extending
-server state to multiple processes, adding classes and mapping the
-shared session remain required before desktop initialization can succeed.
+It is explicitly enabled and shared across threads of one controller. The [class provider](class-evidence.json) and [shared mappings](shared-view-evidence.json)
+consume these identities. Multi-process server ownership and actual window
+objects are separate desktop requirements.
 
 The [user atom namespace](user-atoms-evidence.json) adds Wine's28 predefined user
 names plus add/name queries, separately from global atoms while sharing the case
@@ -127,5 +129,6 @@ The [named section layer](named-section-evidence.json) provisions actual native
 shared storage under `\KernelObjects\__wine_session`. Real Wine open/query calls
 pass on three Windows threads with independent handle rights and complete
 teardown. The initial extent is checked against pinned session/object layouts.
-Opening the object does not map it: add the read-only shared-view path before
-Win32u can read session entries, then supply real class objects and locators.
+The [shared-view path](shared-view-evidence.json) maps the backing read-only,
+and [class objects](class-evidence.json) publish actual locators and metadata.
+These services do not supply native window objects or desktop input.

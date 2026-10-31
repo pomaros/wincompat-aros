@@ -1,0 +1,46 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Genuine Wine NtCreateKey with native process-owned registry state, inherited profile rights and created/existing dispositions.",
+  "wine_backend_commit": "9fc4102a196eaf51f3719ad7bc0940a78630f26d",
+  "patch_count": 47,
+  "replay_tree": "188205e74d63263db4aa2f398240c15b000b985b",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-create-key-final-host/result.json",
+    "sha256": "c567f2e73846cb94e3ec726a3c0a65e14a53a173c6a3665055d516a528d20a0f"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-create-key-final-pe/result.json",
+    "sha256": "38f99b36addecfaa06f029a80a86c9d1b670bce307239826bb0156cafdcb83e6"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-create-key-final-pe/replay.json",
+    "sha256": "62e6ccf7fba69eab3d854dfcd6a2f4d37f4c193e272c7475fbd9398e79346fda"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-create-key-final-runtime/result.json",
+    "sha256": "5d4183c47ac32840b92568fbe884e1ec57f7272eef3b2ef52c150747e78990a8"
+  },
+  "direct_init": {
+    "receipt": "artifacts/w-gui-create-key-final-debug/next-services.json",
+    "sha256": "ac0a1159b4bd85f76793697fa0c3facd410ddd226a2f5c465f614590b5dd8652"
+  },
+  "assertions": [
+    "missing intermediates return NAME_NOT_FOUND for the real Wine recursive helper",
+    "parent/child creation and reopening return correct dispositions",
+    "created keys survive all creator handles being closed",
+    "inherited profile rights; read-only parent denial and denied access leaves no key",
+    "normal child below explicitly volatile parent refused; volatile child succeeds",
+    "HOST forces handle-ID exhaustion and verifies failure does not publish the staged key",
+    "classes,73 TLS clears, Win32u lifecycle and W-CON exit0 with zero retained domain pages"
+  ],
+  "direct_observation": "Real Wine creates Software, Wine and Fonts; next NtSetValueKey writes REG_SZ Codepages=1252,437 followed by UTF-16 NUL.",
+  "limits": [
+    "process-owned volatile profile; no disk persistence or Windows ACL evaluator",
+    "ASCII key names only, unsupported options/title/class refused",
+    "guest growth bounded to4096 nodes and1MiB key names; capacity stress not qualified",
+    "value mutation and native text rasterization are subsequent services",
+    "no window/editor or translated x64 acceptance"
+  ],
+  "runtime_image_removed": true
+}

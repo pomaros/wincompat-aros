@@ -3,6 +3,38 @@
 
 # When John is back
 
+## Native registry key creation qualified; value writes next
+
+Wine candidate is clean at `9fc4102` (47 patches). Full replay, sanitized HOST,
+Windows layout/native compilation and coherent API31 AROS/QEMU pass. The final
+Windows fixture verifies parent/child creation, created/existing dispositions,
+reopening after close and volatile-parent restrictions; HOST also verifies
+read-only denial and failure-atomic publication on exhausted handle IDs.
+TLS73 clears, actual Win32u lifecycle, classes and complete W-CON pass.
+See `docs/desktop/create-key-evidence.json` for authoritative receipts/identities.
+
+Actual GUI initialization creates Software/Wine/Fonts. The next captured call
+is NtSetValueKey0x60, key120, TitleIndex0, value `Codepages`, REG_SZ1, data18 bytes
+UTF-16 `1252,437` plus NUL (`31003200350032002c003400330037000000`). Capture:
+`artifacts/w-gui-create-key-final-debug/next-services.json`.
+Reproduce using `artifacts/w-gui-create-key-final-pe/direct-debug-command.json`
+and `artifacts/inspect-direct-win32u-value.py`; exploratory FAIL is intentional.
+
+Next: extend the same typed registry values and copied transport with real
+NtSetValueKey + query roundtrip, rights, replacement and bounded byte ownership.
+Preserve arbitrary string bytes; do not manufacture a special Codepages reply.
+The existing protocol6 owns fragmented names but never dereferences guest data
+pointers on the native side: add explicit copied data, not a host pointer cast.
+Font rasterization remains unimplemented: the43-patch PE frontend has no loaded
+FreeType provider. A real PE/static FreeType integration or native raster service
+is required before text/editor acceptance, even if init_user advances without it.
+No user decision is needed to continue these prerequisites.
+
+All sessions are terminal, no QEMU/build remains. Replay worktrees and our
+workload disks are removed; final PE/receipts and accepted cohorts are retained.
+Only private Wine/integration sources changed; no kernel/M1/GPU/product pins.
+The full editor, two independent instances and translated-x64 goal stays active.
+
 ## Extended key open qualified; font-registry creation next
 
 Wine candidate is clean at `21ae948` (46 patches). Both native

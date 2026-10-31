@@ -19,3 +19,5 @@ RtlReleaseSRWLockExclusive
 NtQuerySystemInformation
 NtOpenKeyEx
 NtQueryValueKey
+NtCreateKey
+RtlOpenCurrentUser

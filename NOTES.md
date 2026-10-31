@@ -3,6 +3,16 @@
 
 # Journal
 
+## Native key creation and real font hierarchy
+
+Patch0047 supplies bounded normal/volatile key creation, parent/root rights,
+failure-atomic publication and created/existing dispositions. HOST sanitizer,
+PE/native compilation,47-patch replay and coherent AROS/QEMU regression pass.
+The actual Wine font helper creates Software/Wine/Fonts and then requests a
+REG_SZ Codepages value containing1252,437. The independent debugger captures
+that next boundary; no window or font rasterization is claimed.
+Evidence: wincompat-aros/docs/desktop/create-key-evidence.json.
+
 ## Extended registry opens qualified
 
 Patch0046 admits normal NtOpenKeyEx through the existing owned-name transport,
