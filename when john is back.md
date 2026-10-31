@@ -29,8 +29,19 @@ and `--shared-code-proof`; it must use its own probe and matching packaged SDK.
 Includes ten dynamic-continuation cases and two-domain/three-view shared code.
 Do not retarget or edit frozen sources while their build consumes them.
 
+**Native waiting candidate:** editable core is clean at **2653e291ebf**, API26.
+THREAD_INFO/WAIT/WAKE and controller wake_thread use channel identity and wake
+generation. Scheduler parks after context save; task-lock serialization covers
+wake before/after park; dispatch re-parks native signal wakeups. Close wakes
+parked members; an external freeze stays frozen but remembers a satisfied wait
+for its eventual thaw. Eight HOST controls and four target objects pass:
+[evidence](docs/memory/wait-evidence.json). No guest wait workload exists yet.
+Next: add guest peer/controller wake, stale/foreign refusal and parked close
+with full context/TLS assertions; implement timeouts and suspend/resume.
+Frozen API24 build7933 remains live in distribution and excludes this work.
+
 **Scheduler prerequisite candidate:** editable `../Build/w-mem-commit-source`
-is clean at **97f7fc450a1**, following API25 reserved-fault commit 5ecb0379ece.
+contains **97f7fc450a1**, following API25 reserved-fault commit 5ecb0379ece.
 `cpu_Dispatch` checks closure/stack validity after restoring registers/SIMD and
 after scheduler task-lock release, before selecting root/TLS. Cancellation
 restores the retained native frame; current masks and SP are applied afterwards.
@@ -47,8 +58,8 @@ and list transition under the same TaskSpin, including wake-before-park.
 Retirement clears restricted owner identity before freeing context; never
 retain a raw Task pointer beyond the protected operation. Native FreezeTasks
 state is separate and must not be thawed by a compatibility resume.
-Wait-generation, timeout, suspend acknowledgement and cancellation/drain still
-need implementation and coherent two-CPU tests; do not claim this fix supplies them.
+Wait-generation and close wake have component implementation above; timeout,
+suspend acknowledgement and coherent two-CPU cancellation/drain still need work; do not claim this fix supplies them.
 
 **Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
 assertion; debugger **47363** showed a live owner context after pthread_join,

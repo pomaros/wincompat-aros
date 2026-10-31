@@ -672,3 +672,27 @@ The coordinator is not acquired while the scheduler holds the task lock.
 restore/validation code, four semantic controls and AArch64 compilation. It does
 not qualify a scheduler interleaving or the future parked-thread close workload.
 Native wait/wake, suspension and their integrated cancellation tests remain open.
+
+## Generation-based native waiting
+
+API v26 uses the retained service channel as a thread identity. THREAD_INFO
+returns that channel and its wake generation. WAIT compares the caller's observed
+generation atomically under the domain coordinator; an older generation returns
+without parking. Peer WAKE requires the same domain; native wake_thread requires
+the domain controller. Generation exhaustion refuses further wake/park rather
+than reusing a token. This is a coalesced notification, not a counting semaphore.
+
+Wait admission marks kernel-owned context flags under the task lock. The
+outgoing scheduler parks only after the full register save, without acquiring
+the coordinator. Wake serializes flag clearing and wait-to-ready list movement
+under that same task lock. Incoming dispatch re-parks an unsatisfied waiter made
+ready by an ordinary native signal. An external Exec freeze remains in force;
+a wake updates the eventual thaw destination, without thawing the task itself.
+Domain close wakes parked members so dispatch can restore their native returns.
+
+[Component evidence](wait-evidence.json) covers extracted production transitions
+and eight semantic controls with modeled locks/lists, plus target compilation.
+It does not qualify real SMP scheduling. Guest peer/controller wake, parked
+close, ownership negatives and full-context/retirement assertions are required.
+The API supplies indefinite waits only; timeout and suspend/resume are separate
+unimplemented parts of the W-MEM acceptance contract.

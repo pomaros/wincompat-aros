@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-10-31 — Native wait/wake component implemented
+
+Core candidate 2653e291ebf/API26 parks restricted members after complete context
+save and serializes wake before/after parking with the task lock. Channel and
+generation checks prevent foreign or stale registration; domain close wakes
+parked members. Native signals cannot bypass an unsatisfied wait. An external
+freeze retains ownership while its thaw destination remembers a successful wake.
+Eight extracted-code semantic controls and four AArch64 objects pass.
+[Evidence](docs/memory/wait-evidence.json). The first fixture failed because its
+current-task macro referred to the function parameter, not the modeled current
+task; fixing the fixture restored the baseline. Inspection of Exec thaw then
+identified and fixed the lost-wake-after-freeze path, with its own control.
+
+No guest waiting workload or SMP claim yet. Timeouts, suspension/reprise and
+combined W-MEM qualification remain open. Frozen API24 build7933 is live in
+distribution; canonical main and product pins remain unchanged.
+
+
 ## 2026-10-31 — Dispatch checks closure before restoring user execution
 
 Core candidate 97f7fc450a1 closes the save-to-dispatch validation gap: a domain

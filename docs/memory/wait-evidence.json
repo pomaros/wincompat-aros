@@ -1,0 +1,25 @@
+{
+  "result": "COMPONENT_PASS_NOT_GUEST_QUALIFIED",
+  "source_commit": "2653e291ebfe0507b6fb92efa702037e87d0902e",
+  "api_version": 26,
+  "host_receipt": "artifacts/w-mem-wait-thaw-host/result.json",
+  "host_sha256": "23252e0c3e05885648310f1d28cf0d0130cfd6b38f7ed4df44c464410fbca5a1",
+  "committed_inputs_match_host": true,
+  "semantic_controls": 8,
+  "compile_receipt": "artifacts/w-mem-wait-clean-compile/result.json",
+  "compile_sha256": "1aed4b35347a89d0923e86b77ea64d5888fe7259caad4d017a1ba5d28adf4aa6",
+  "scope": [
+    "Actual scheduler wait/wake helpers and outgoing/incoming park hooks with modeled locks/lists",
+    "Actual generation/channel wake helpers, close wake and scalar INFO/WAIT/WAKE cases",
+    "Wake before save, after park, native signal repark, wrong context/domain/channel, generation exhaustion",
+    "Wake retains external freeze but changes thaw destination from waiting to ready",
+    "Three kernel objects and existing API26 probe compile for AArch64"
+  ],
+  "remaining": [
+    "Guest workload with peer/controller wake and parked close",
+    "Native two-CPU scheduler, IPI, full-frame and retirement qualification",
+    "Timeout and suspend/resume implementation",
+    "Full integrated W-MEM acceptance"
+  ],
+  "live_frozen_build": "7933: API24 f83999044ef distribution; excludes API25, dispatch close and API26 wait/wake"
+}
