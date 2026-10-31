@@ -1,0 +1,38 @@
+{
+  "result": "PE_DLLS_BUILT_NOT_EXECUTED",
+  "source_commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
+  "receipt": "artifacts/w-con-bootstrap/pe-dll-build-retry.json",
+  "receipt_sha256": "b5b62f5eb11e80864686125d3c35e89c0c6b581adfa59142b51542a05fa97e9b",
+  "modules": [
+    {
+      "module": "ntdll",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll",
+      "sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+      "inspection": "artifacts/w-con-bootstrap/ntdll-pe.txt",
+      "imports": []
+    },
+    {
+      "module": "kernel32",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/kernel32/aarch64-windows/kernel32.dll",
+      "sha256": "5c3e87e6ff67ceb923019f0251f1d9c2bf782fa2c22719d7df828c519c7cd96e",
+      "inspection": "artifacts/w-con-bootstrap/kernel32-pe.txt",
+      "imports": [
+        "Name: kernelbase.dll",
+        "Name: ntdll.dll"
+      ]
+    },
+    {
+      "module": "kernelbase",
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/kernelbase/aarch64-windows/kernelbase.dll",
+      "sha256": "c6317f93b239624cfe8855b23bb37fa33e3ac8b364d688717f6e245418ce51f1",
+      "inspection": "artifacts/w-con-bootstrap/kernelbase-pe.txt",
+      "imports": [
+        "Name: ntdll.dll"
+      ]
+    }
+  ],
+  "limits": [
+    "No AROS native backend or Wine process startup",
+    "No DLL or executable run"
+  ]
+}

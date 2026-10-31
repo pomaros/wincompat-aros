@@ -20,8 +20,9 @@ Host tools session5271 is terminal HOST_TOOLS_BUILT_NOT_AROS.
 `artifacts/w-con-bootstrap/tools-build.json` records commands.
 
 Initial ARM64 DLL build42240 is terminal FAIL: llvm-dlltool was missing from
-PATH. Retry88237 is live with LLVM/bison/Homebrew paths; inspect
-`artifacts/w-con-bootstrap/pe-dll-build-retry.json` and log, poll before restarting.
+PATH. Retry88237 is terminal PE_DLLS_BUILT_NOT_EXECUTED with LLVM/bison/Homebrew paths; inspect
+`artifacts/w-con-bootstrap/pe-dll-build-retry.json` and log. All three modules were inspected as ARM64 PE DLLs; see
+docs/console/pe-dll-evidence.json. No build remains live.
 This is a PE cross-build using macOS host tools, not an AROS Wine runtime.
 Next: inspect actual module imports/entry/TEB/syscall dispatch requirements,
 implement the Wine AROS backend and its owned memory/service transitions.

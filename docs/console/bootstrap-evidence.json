@@ -28,6 +28,6 @@
   "limits": [
     "No AROS Wine backend implemented yet",
     "No Windows PE or Wine server executed",
-    "ARM64 PE DLL build retry is separate pending evidence"
+    "ARM64 PE DLL compilation is recorded separately in pe-dll-evidence.json"
   ]
 }

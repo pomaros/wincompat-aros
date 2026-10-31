@@ -7,7 +7,9 @@ Status: implementation in progress. The acceptance PE compiles and its machine,
 subsystem and thirteen kernel32 imports are verified. No Windows code has run.
 [Bootstrap evidence](bootstrap-evidence.json) records the build-only receipts.
 Wine11.0 is pinned at db11d0fe6a169c457e23d007e20404643d067aa8. Host tools build
-successfully; these are macOS tools, not an AROS Wine runtime.
+successfully; these are macOS tools, not an AROS Wine runtime. The genuine
+ARM64 ntdll/kernel32/kernelbase DLLs also compile and pass format inspection:
+[DLL evidence](pe-dll-evidence.json). None has executed.
 
 ## Acceptance workload
 
