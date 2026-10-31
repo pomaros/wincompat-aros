@@ -1,0 +1,6 @@
+LIBRARY ntdll.dll
+EXPORTS
+RtlAllocateHeap
+RtlFreeHeap
+memcpy
+memset

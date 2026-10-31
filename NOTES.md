@@ -3,6 +3,20 @@
 
 # Journal
 
+## Real Wine server call binding reaches AROS
+
+Patch0036 connects the guest Wine server-call header to checked serialization,
+native fragments, reply validation and transaction close before publishing data.
+Three HOST sanitizer suites cover actual client/channel success and injected
+failures. Nine Win32u objects rebuild with direct AROS client references; all36
+patches replay. The Windows fixture passes on coherent AROS/QEMU using genuine
+SERVER_START_REQ(add_atom), two vectors/500 bytes and wine_server_call twice on
+each of three threads, followed by console file/output/exit checks and zero
+resources. Missing-provider NOT_SUPPORTED is expected; no atom is added and no
+successful native server operation is claimed. Evidence lives in
+wincompat-aros/docs/desktop/server-client-evidence.json. No kernel/Apple changes.
+
+
 ## Native fragmented server channel under QEMU
 
 Patch0035 adds bounded per-channel transactions, monotonic tokens, ordered

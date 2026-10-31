@@ -90,6 +90,7 @@ requires the actual named session section and valid system allocation metadata.
 The [fragmented native channel](server-channel-evidence.json) supplies copied
 packet admission and per-thread transaction ownership behind an explicit runtime
 option. Its provider is absent, so no desktop request succeeds through it.
-Connect the wire codec to this channel and implement real server/session object
-semantics before rebinding Wine's wine_server_call. Do not treat a transport
+The [guest Wine call client](server-client-evidence.json) binds the codec and
+channel for the explicit guest profile. Implement real server/session object
+semantics before expecting successful desktop initialization. Do not treat a transport
 acknowledgement as successful GUI initialization.

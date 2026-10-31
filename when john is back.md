@@ -251,3 +251,25 @@ payload path still needs a real provider and runtime checks.
 Sessions74413 and6000 are terminal. Runtime disk and replay worktree removed;
 no QEMU/build is live. Source worktrees are retained for their distinct cohorts.
 Latest manual quota check:23 percent remaining. No pending question for John.
+
+### Wine server-call client bound to native transport
+
+Candidate Wine source cdf607f3d30e47c93713647186ebcb088a46e4cf,36 patches;
+replay tree62c4fde602441d17b4d65ce67ddbe24c1ad7d480. WINE_AROS_GUEST binds
+wine_server_call to __wine_aros_server_call. Link server_guest.c, server_wire.c,
+server_client.c and server_packet_arm64.S into the guest module. Real ntdll heap
+allocation/free supplies scratch storage; outputs commit only after exchange and
+native close. Lost begin acknowledgement needs thread/process cleanup; no retry.
+
+Artifacts: w-gui-server-client-host (sanitizers), w-gui-server-client-objects
+(Win32u references), w-gui-server-client-pe (PE/command/replay),
+w-gui-server-client-runtime (PASS_COHERENT_AROS). Six real Wine macro/client calls
+reach native NOT_SUPPORTED without modifying the request; no provider exists.
+Next: implement real Wine server operations and session objects. Atom-table
+request layouts and server/atom.c are the initial inspected provider candidate;
+Unicode comparison and shared-session ownership must retain real semantics.
+Do not claim success by returning zero/empty metadata. The entire desktop,
+two-instance and x64 goal remains active. No question blocks the work.
+
+Sessions69149/12117/83944 are terminal, private runtime disk and replay worktree
+removed. Source worktrees are deliberately retained. No live QEMU/build.

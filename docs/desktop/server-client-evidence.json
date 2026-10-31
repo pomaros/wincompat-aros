@@ -1,0 +1,32 @@
+{
+  "scope": "Actual Wine request macros and guest call binding through native transport; expected missing-provider refusal",
+  "wine_commit": "cdf607f3d30e47c93713647186ebcb088a46e4cf",
+  "patches": 36,
+  "tree": "62c4fde602441d17b4d65ce67ddbe24c1ad7d480",
+  "host_tests": [
+    "Real client/channel fragmented success with injected provider and preserved server error",
+    "Transport failures at every exchange step",
+    "Malformed reply metadata, close, retirement after lost begin acknowledgement"
+  ],
+  "native_fixture": [
+    "SERVER_START_REQ(add_atom) with two vectors totaling500 bytes",
+    "wine_server_call reaches native missing-provider NOT_SUPPORTED",
+    "Request header preserved after refusal",
+    "Two successive calls on main thread and each console worker",
+    "Console file/thread/stdout/exit/resource checks"
+  ],
+  "limits": [
+    "No successful native Wine server operation",
+    "Native reply payload delivery from real provider unqualified",
+    "No GUI or x64 execution"
+  ],
+  "receipts": {
+    "artifacts/w-gui-server-client-host/result.json": "ff5a0a74e440869fae7909df1cfdb6cc8e6a24529eb2887d8c5358c88da27208",
+    "artifacts/w-gui-server-client-pe/result.json": "e74695608aad9f565f6243d5709b479309ac1fb7f5ad2751d997352bea13b137",
+    "artifacts/w-gui-server-client-pe/runtime-command.json": "eae3773ecad6419e6a4e3ea3f5e18aded0a14b210c7d048246cbb2ece943d2cf",
+    "artifacts/w-gui-server-client-pe/replay.json": "3ec4ec546cf77b0a0285abba8a49b9785469a9183c5f052507d3bdce64800387",
+    "artifacts/w-gui-server-client-objects/result.json": "31534676614d279f0a839fca7f0d475ebfc284732b1bd4f348441bf06097f2ca",
+    "artifacts/w-gui-server-client-runtime/result.json": "0e8e6abf9c5ada3f6bde1090ec5b9083e97fc6114885525a5da4280521a8cf1d"
+  },
+  "runtime_result": "PASS_COHERENT_AROS"
+}
