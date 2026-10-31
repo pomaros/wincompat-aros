@@ -115,8 +115,20 @@ shared guest phase, rather than retargeting any frozen source/SDK. Build 95918
 completed; detailed build log is in
 `../Build/wincompat-mem-publication-candidate/vm-distribution.log`.
 
+**Reserved-fault candidate:** 5ecb0379ece/API v25 admits owned, unmapped
+reservations and resumes only after exactly one commit in the same incarnation.
+36 adapter and nine continuation controls pass; kernel, service, probe and
+assembly compile. Four guest scenarios repair read/write faults or reject an
+extra commit and release/re-reserve. [Evidence](docs/memory/reserved-fault-evidence.json).
+Add `--reserved-fault-proof` to all v24 flags only on a later matching coherent
+SDK. Live build **7933** remains API v24/f839 and excludes this change.
+Next kernel work: suspension/resume and wait/wake with cancellation. Native
+`Wait()` explicitly forbids supervisor use; do not call it inside the SVC
+coordinator. Audit scheduler save/TaskSpinLock ordering before introducing a
+park transition (native Wait retains TaskSpinLock across context save).
+
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **f83999044ef**, API v24 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **5ecb0379ece**, API v25 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.

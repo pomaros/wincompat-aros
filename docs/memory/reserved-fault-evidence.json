@@ -1,0 +1,27 @@
+{
+  "result": "COMPONENT_PASS_NOT_EXECUTED",
+  "source_commit": "5ecb0379eceba2db381fa52293820d330de80109",
+  "api_version": 25,
+  "adapter_receipt": "artifacts/w-mem-reserved-fault-adapter-controls/result.json",
+  "adapter_negative_controls": 36,
+  "continuation_receipt": "artifacts/w-mem-reserved-fault-continuation/result.json",
+  "continuation_negative_controls": 9,
+  "compile_receipt": "artifacts/w-mem-reserved-fault-guest-compile/result.json",
+  "guest_runtime": "NOT_EXECUTED",
+  "scope": "Owned reserved-page fault identity and exactly-one-commit continuation rule; actual adapter and extracted resume code with synthetic page tables/service.",
+  "guest_cases": [
+    "read first-commit repair",
+    "write first-commit repair",
+    "commit-decommit-commit refusal",
+    "release-reserve-commit refusal"
+  ],
+  "test_development": [
+    "Initial adapter build found a fixture local-name collision; renamed it.",
+    "An older shared-pending-decommit mutation matched both the new fault query and decommit; narrowed it to the intended decommit condition."
+  ],
+  "limits": [
+    "The frozen API v24 build excludes this change.",
+    "No allocation is performed in exception context; repair is delegated to the native controller via the existing service channel.",
+    "Kernel/probe/assembly compilation is not guest qualification."
+  ]
+}

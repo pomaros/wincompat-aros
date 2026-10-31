@@ -35,6 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
+    p.add_argument('--reserved-fault-proof', action='store_true', help='require API v25 first-commit fault repair and stale reservation refusal')
     p.add_argument('--shared-code-proof', action='store_true', help='require API v24 shared execution, rewriting, alias conflicts and SMP migration')
     p.add_argument('--continuation-proof', action='store_true', help='require API v23 dynamic fault/callback continuations and stale-code refusals')
     p.add_argument('--dynamic-code-proof', action='store_true', help='require API v22 private code publication, rewrite and SMP execution')
@@ -62,6 +63,8 @@ def main():
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
+    if a.reserved_fault_proof and not a.shared_code_proof:
+        p.error('--reserved-fault-proof requires --shared-code-proof')
     if a.shared_code_proof and not a.continuation_proof:
         p.error('--shared-code-proof requires --continuation-proof')
     if a.continuation_proof and not a.dynamic_code_proof:
@@ -234,6 +237,7 @@ def main():
         result['dynamic_table_proof']=a.dynamic_table_proof
         result['task_list_proof']=a.task_list_proof
         result['large_stack_proof']=a.large_stack_proof
+        result['reserved_fault_proof']=a.reserved_fault_proof
         result['shared_code_proof']=a.shared_code_proof
         result['continuation_proof']=a.continuation_proof
         result['dynamic_code_proof']=a.dynamic_code_proof
@@ -257,6 +261,7 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
+            *(['--expect',r'\[ISOVM\] reserved-fault cases=4 read=1 write=1 premature=4 extra_commit=1 re_reserved=1 stale_refused=2 retained_pages=0 PASS'] if a.reserved_fault_proof else []),
             *(['--expect',r'\[ISOVM\] shared-code domains=2 views=3 publications=4 rewrites=1 cpus=3 conflicts=4 write_refused=2 scalar_refused=2 retained_pages=0 PASS'] if a.shared_code_proof else []),
             *(['--expect',r'\[ISOVM\] dynamic-continuations cases=10 repaired=1 callbacks=1 stale_fault=2 stale_handler=2 stale_entry=2 stale_return=2 retained_pages=0 PASS'] if a.continuation_proof else []),
             *(['--expect',r'\[ISOVM\] dynamic-code domains=2 publications=4 rewrites=2 cpus=3 write_refused=2 scalar_refused=2 retained_pages=0 PASS'] if a.dynamic_code_proof else []),

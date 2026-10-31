@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Reserved-page fault repair candidate passes component checks
+
+Core 5ecb0379ece/API v25 admits owned empty reservations for alternate-stack
+repair and validates exactly one commit at resume. Recreated reservations and
+extra commit cycles cannot authorize old continuations. 36 adapter and nine
+continuation controls pass; four guest scenarios compile with kernel/service
+objects. [Evidence](docs/memory/reserved-fault-evidence.json). No exception-context
+allocation is introduced: the native controller performs commit.
+
+The driver adds `--reserved-fault-proof`. Frozen API v24 build 7933 remains
+live and excludes this change; canonical main stays qualified a1c105b1e8a.
+Native wait/wake integration requires a scheduler transition, since native
+Wait explicitly forbids supervisor callers. No full W-MEM claim.
+
+
 ## 2026-10-31 — Coherent private executable publication passes
 
 Runtime 82034 qualifies a1c105b1e8a/API v22 on two CPUs: supervisor PASS,

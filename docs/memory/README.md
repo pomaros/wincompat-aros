@@ -642,3 +642,19 @@ reopen RX pages are refused, and all backing drains. This coherent cohort
 contains the privileged arena-alias propagation protocol and passes the full
 preceding stack, memory, context, table, task-list and W-ISO workloads. It
 excludes the later dynamic-continuation and shared-executable candidates.
+
+## Reserved-page fault repair candidate
+
+API v25 admits data translation faults on an owned RESERVED page only when both
+its backing ledger and hardware mapping are empty. The snapshot records zero
+physical backing, the current page generation and reservation incarnation.
+A repair must commit exactly once: resume requires an owned accessible physical
+page at generation N+1 in the same reservation. An additional commit cycle or
+release/re-reserve is refused. Resident-page repairs retain their stricter
+same-physical-page/same-generation rule.
+
+The handler uses its guarded alternate stack and asks the native controller to
+commit through the service channel. Exception admission allocates nothing.
+[Evidence](reserved-fault-evidence.json) covers actual adapter checks and extracted
+resume transitions, plus compilation of four guest scenarios; the matching
+coherent runtime has not yet run.

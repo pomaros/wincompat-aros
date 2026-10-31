@@ -199,3 +199,10 @@ view, revoke execution to permit a writer, then re-publish updated instructions.
 Both execute on CPU 1 and then CPU 0; four alias permission conflicts, two
 write faults, two scalar refusals and zero retained pages are required. Only
 a matching coherent v24 SDK can qualify this phase.
+
+For API v25 add `--reserved-fault-proof` to the complete v24 workload. Four
+cases enter the alternate-stack handler from an uncommitted reservation, reject
+premature resume, then delegate commit to the native controller. First read and
+write repairs resume; an extra commit cycle and a recreated reservation are
+refused. Both CPUs and zero retained backing are required. Do not pair this
+probe with the frozen v24 SDK.
