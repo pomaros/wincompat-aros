@@ -466,3 +466,13 @@ wait deadlines. The backend converts Unix UTC to signed Windows100ns ticks and
 the guest stores output only after success. See [runtime evidence](desktop/realtime-evidence.json)
 and wine-aros/tools/test-realtime.py for overflow/provider checks. A debugger
 capture does not replace the no-debugger W-CON regression or GUI acceptance.
+
+## Optional Wine server packet channel
+
+`--wine-server-transport` requires `--wine-process` and a Wine source cohort with
+server_channel.c/.h. It adds these files to input hashes and compiles the explicit
+native service branch. Use a fresh locked runtime profile and the matching
+server-packet Windows fixture. The provider is absent: expected NOT_SUPPORTED
+validates refusal, not a Wine server operation. Thread retirement cancels pending
+channel storage; process shutdown drains the manager. See
+[transport evidence](desktop/server-channel-evidence.json).

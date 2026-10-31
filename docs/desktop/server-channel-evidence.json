@@ -1,0 +1,34 @@
+{
+  "scope": "Native fragmented packet admission/refusal and cleanup, not successful Wine server operations",
+  "wine_commit": "05d2f3d867d07b931bc5736074602cb3faf12090",
+  "patches": 35,
+  "tree": "0d560815f9c8aa86f07fecee2916466534bd4bd8",
+  "host_tests": [
+    "Interleaved channel ownership, exact fragmented request/reply and server error preservation",
+    "Stale/wrong-channel tokens and at-most-once execution",
+    "Admission bounds, cancellation and process drain",
+    "Absent provider and malformed provider reply refusal"
+  ],
+  "native_fixture": [
+    "Windows ARM64 PE submits364-byte request in192/172-byte fragments",
+    "Duplicate offset rejected without losing transaction",
+    "Execute returns NOT_SUPPORTED with no provider; repeat execute refused",
+    "Close and stale-token refusal",
+    "Two console workers abandon a transaction before termination",
+    "Original console workload checks file, thread results, stdout and shutdown"
+  ],
+  "limitations": [
+    "wine_server_call export not rebound",
+    "No successful Wine server request provider",
+    "Native reply payload path not qualified with a real provider",
+    "No GUI or x64 execution"
+  ],
+  "receipts": {
+    "artifacts/w-gui-server-channel-host/result.json": "4cc2a23e8b5e3148382037819ff9e6d256e73d1b09a35a6151bd4f9f663dde42",
+    "artifacts/w-gui-server-transport-pe-fixed/result.json": "0ee241ab8f100e373e85c886d8359bdc122d02475fe7b8e3b6cee8c48a429583",
+    "artifacts/w-gui-server-transport-pe-fixed/runtime-command.json": "d2f352340c5055911a905c7b7ff77780b5fce159a73ff754921ce14a7ec936e9",
+    "artifacts/w-gui-server-transport-pe-fixed/replay.json": "cfb4a2c6fe3744eabe0cb2af1363a3e926720cca41f787875e991e5e3add010b",
+    "artifacts/w-gui-server-transport-runtime/result.json": "e5d42119f460385950818102bf506d3352bd6ab6be56761296b42dfc6c3d32c4"
+  },
+  "runtime_result": "PASS_COHERENT_AROS"
+}

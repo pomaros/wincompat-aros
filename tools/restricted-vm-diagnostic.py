@@ -75,12 +75,14 @@ def main():
     p.add_argument('--wine-dispatcher', type=Path, help='Wine AROS ARM64 dispatcher source; extends the DLL diagnostic with NT transport')
     p.add_argument('--low-address-proof', action='store_true', help='require API29 low fixed-address isolation, protection and lifecycle coverage')
     p.add_argument('--wine-virtual', type=Path, help='Wine AROS virtual.c backend; requires dispatcher and exercises real NT VM calls')
+    p.add_argument('--wine-server-transport', action='store_true', help='enable copied Wine server transactions; no server provider yet')
     p.add_argument('--wine-heap', action='store_true', help='execute real Wine heap create/zero allocation/free; requires virtual backend')
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     a = p.parse_args()
     wine_modules={}
     wine_data={}
+    if a.wine_server_transport and not a.wine_process:p.error('--wine-server-transport requires --wine-process')
     if a.wine_nls_dir and not a.wine_process:p.error('--wine-nls-dir requires --wine-process')
     if a.wine_nls_codepage and not a.wine_nls_dir:p.error('--wine-nls-codepage requires --wine-nls-dir')
     if any(cp<1 or cp>65535 for cp in a.wine_nls_codepage):p.error('NLS codepages must be in 1..65535')
@@ -280,6 +282,7 @@ def main():
         inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
         inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','wait.c','wait.h','tests/wait-layout.c','exit.c','exit.h','realtime.c','realtime.h']]
+        if a.wine_server_transport:inputs += [wine_virtual.parent/x for x in ['server_channel.c','server_channel.h']]
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
@@ -372,6 +375,7 @@ def main():
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
                 sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','wait.c','exit.c','realtime.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),

@@ -228,3 +228,26 @@ mapping. Callback runtime qualification remains at33 patches; console baseline
 source remains31 patches. No QEMU run was required for the unconnected codec.
 Replay/build session88581 is terminal and its replay worktree is removed.
 No live processes or questions require John. Full desktop/x64 goal remains active.
+
+### Native fragmented server channel
+
+Candidate Wine source05d2f3d867d07b931bc5736074602cb3faf12090,35 patches;
+replay tree0d560815f9c8aa86f07fecee2916466534bd4bd8. HOST tests in
+artifacts/w-gui-server-channel-host. Windows fixture/build/command in
+artifacts/w-gui-server-transport-pe-fixed. Native result in
+artifacts/w-gui-server-transport-runtime/result.json: PASS_COHERENT_AROS.
+Use --wine-server-transport only with this source cohort. The original console
+source31 remains unchanged and old invocations omit the option.
+
+The native branch handles opcode30/version1 using trusted work.channel, with
+one transaction/channel,32 active transactions and1MiB/request/reply admission.
+No provider is installed: expected NOT_SUPPORTED is a tested refusal, not server
+success. Worker retirement and process shutdown release transaction buffers.
+Next: connect real Wine request serialization plus packet exchange to
+wine_server_call, then real server object/session semantics and named session
+mapping. Do not fake success to bypass desktop initialization. The native reply
+payload path still needs a real provider and runtime checks.
+
+Sessions74413 and6000 are terminal. Runtime disk and replay worktree removed;
+no QEMU/build is live. Source worktrees are retained for their distinct cohorts.
+Latest manual quota check:23 percent remaining. No pending question for John.

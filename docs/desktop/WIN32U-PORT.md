@@ -86,3 +86,10 @@ server failure status and validating replies before writes. HOST sanitizers
 and real Wine PE layout compilation cover this component; native transport
 and server operations are not connected. Shared session initialization also
 requires the actual named session section and valid system allocation metadata.
+
+The [fragmented native channel](server-channel-evidence.json) supplies copied
+packet admission and per-thread transaction ownership behind an explicit runtime
+option. Its provider is absent, so no desktop request succeeds through it.
+Connect the wire codec to this channel and implement real server/session object
+semantics before rebinding Wine's wine_server_call. Do not treat a transport
+acknowledgement as successful GUI initialization.

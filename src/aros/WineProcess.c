@@ -30,6 +30,10 @@
 #include "wait.h"
 #include "exit.h"
 #include "realtime.h"
+#ifdef WCON_SERVER_TRANSPORT
+#include "server_channel.h"
+static struct wine_aros_server_channels server_channels;
+#endif
 #include <time.h>
 #include <unistd.h>
 #include <sys/utsname.h>
@@ -424,6 +428,9 @@ static void service_children(void)
         if(__atomic_load_n(&t->finished,__ATOMIC_ACQUIRE)) {
             CHECK(!pthread_join(t->native,NULL));
             if(t->channel)wine_aros_waits_cancel(&waits,t->channel);
+#ifdef WCON_SERVER_TRANSPORT
+            if(t->channel)wine_aros_server_cancel(&server_channels,t->channel);
+#endif
             if(!t->published) {
                 CHECK(wine_aros_thread_abort(&threads,t->object));
                 wine_aros_thread_create_reply(t->creation.bytes,0xc0000017u,0,NULL);CHECK(api->complete(&t->creation));
@@ -575,6 +582,12 @@ int main(void)
             CHECK(t && t->configured && !t->ready && words[1]==t->teb);
             CHECK(api->suspend_thread(domain,t->channel)==0);
             memset(work.bytes,0,256);CHECK(api->complete(&work));t->ready=1;
+#ifdef WCON_SERVER_TRANSPORT
+        } else if(words[0]==30) {
+            CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
+            wine_aros_server_dispatch(&server_channels,NULL,work.channel,work.bytes);
+            CHECK(api->complete(&work));
+#endif
         } else {
             CHECK(published && words[0]==3);
             int view_chunk=(words[1]==0x28 || words[1]==0x9e || words[1]==0x9b) && words[2]==12 && words[3];
@@ -662,6 +675,10 @@ int main(void)
     CHECK(process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status);
     CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==68);
     CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
+#ifdef WCON_SERVER_TRANSPORT
+    wine_aros_server_destroy(&server_channels);
+    CHECK(!server_channels.head && !server_channels.count);
+#endif
     struct AROSRestrictedWork orphan;CHECK(!api->take(&orphan));
     CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.status));
     wine_aros_waits_destroy(&waits);CHECK(!waits.count && !waits.head);

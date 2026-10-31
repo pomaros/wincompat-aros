@@ -40,6 +40,7 @@ same rule. This keeps each change in one authoritative home.
 - [Wine realtime call evidence](docs/desktop/realtime-evidence.json): actual NT time query through the native clock.
 - [GUI CRT ASCII dependency diagnosis](docs/desktop/ascii-evidence.json).
 - [GUI/translator source boundaries](docs/desktop/BOUNDARIES.md) and [GUI PE build evidence](docs/desktop/build-evidence.json).
+- [Server transport fixture builder](tools/build-wgui-server-transport.py): fragmented native exchange and explicit missing-provider refusal; [evidence](docs/desktop/server-channel-evidence.json).
 - [Nested callback fixture builder](tools/build-wgui-callbacks.py): genuine ntdll callback dispatcher; [evidence](docs/desktop/callback-evidence.json).
 - [Guest lock fixture builder](tools/build-wgui-locks.py): actual NT primitives, followed by the console workload; [evidence](docs/desktop/guest-profile-evidence.json).
 - [GUI diagnostic PE builder](tools/build-wgui-probe.py): genuine Windows window/edit/message-loop fixture; compilation is not runtime acceptance.

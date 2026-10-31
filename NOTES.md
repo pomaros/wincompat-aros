@@ -3,6 +3,20 @@
 
 # Journal
 
+## Native fragmented server channel under QEMU
+
+Patch0035 adds bounded per-channel transactions, monotonic tokens, ordered
+192-byte fragments, single execution, reply validation and explicit/thread/process
+cleanup. Three sanitized HOST suites and35-patch replay pass. The optional
+WineProcess native service and Windows packet helper pass coherent AROS/QEMU:
+364-byte request upload, duplicate-offset refusal, expected NOT_SUPPORTED without
+a provider, repeat-execute refusal, close/stale token, two workers abandoning
+transactions, then console file/thread/output/exit checks and zero resources.
+Evidence: wincompat-aros/docs/desktop/server-channel-evidence.json. No successful
+Wine server operation, real-provider reply payload, GUI or x64 execution is
+claimed. No kernel or Apple changes; no debugger was needed for this passing run.
+
+
 ## Checked Wine server request/reply codec
 
 Patch0034 adds the pointer-descriptor to copied-buffer boundary needed for
