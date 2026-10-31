@@ -3,6 +3,15 @@
 
 # Journal
 
+## Wine heap executes through the NT memory backend
+
+Actual ntdll heap exports create, allocate512 zero bytes, accept writes and free
+under coherent AROS/QEMU. Seven NT memory calls and process teardown pass.
+[Evidence](docs/console/heap-runtime-evidence.json) retains the initial firmware
+timeout and identical-binary successful retry. Full Wine startup and the W-CON
+console remain incomplete. Low-address core build passed; distribution build
+is live on session32131.
+
 ## Low-address private-map correction candidate
 
 Core 3fd6fde6b281 adds privileged leaf eviction and native transition-range

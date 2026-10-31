@@ -188,6 +188,11 @@ not guest mappings or NT calls. Protocol2 pointer marshaling and native controll
 the separate [NT VM runtime evidence](virtual-runtime-evidence.json): four
 actual DLL calls allocate8192 bytes, decommit, recommit with checked zeros on
 both pages, and release, using base/size parameters on the guest stack. Sixteen
-NT yields, unknown-service refusal and zero-resource teardown also pass. Wine
-heap creation and process startup are not yet executed. Arbitrary invalid guest
+NT yields, unknown-service refusal and zero-resource teardown also pass. The [Wine heap diagnostic](heap-runtime-evidence.json) additionally executes
+RtlCreateHeap, a zeroed512-byte RtlAllocateHeap allocation, writes that allocation
+and frees it with RtlFreeHeap. Three further NT allocations provide the process
+heap and bins; controller cleanup releases those reservations after join.
+Minimal TEB/PEB fields and a disabled-debug-options terminator are initialized,
+with offsets checked against pinned Wine headers. Full process startup is not
+executed. Arbitrary invalid guest
 pointer exceptions are not converted to NTSTATUS by this dispatcher.

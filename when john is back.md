@@ -5,6 +5,24 @@
 
 ## Active goal: W-CON
 
+### Wine heap executed on qualified API28
+
+Integration6ee7c3b adds --wine-heap. Actual RtlCreateHeap, RtlAllocateHeap
+(512 verified zero bytes then written), RtlFreeHeap, three additional NT memory
+calls and process reservation cleanup pass in coherent AROS/QEMU2CPU,64.4s,
+native rc0, zero residual pages. Receipt artifacts/w-con-heap-guest-retry/
+result.json; session8434 terminal0; disk removed. Identities and exact scope:
+docs/console/heap-runtime-evidence.json. No full loader, file I/O or threads yet.
+
+First attempt64257 is terminalFAIL before AROS: independent stopped capture
+shows PC0x7fdf74ac in firmware MetronomeDxe; no Wine/AROS markers. Inspected
+before unchanged retry. Installed binary hashes match; disks removed, captures
+retained. This is not a Wine heap failure or a firmware fix. No QEMU live.
+
+Minimal heap state uses4 TEB pages and3 PEB pages at0x201010000 with Wine debug
+option terminator at+8192. Layout assertions against Wine headers corrected
+OSPlatformId to0x124 before execution. No additional Wine patch was needed.
+
 ### Live coherent build and strengthened probe
 
 Previous turn made concrete progress: native fix committed and HOST checked.
@@ -13,7 +31,7 @@ The fix source ../Build/w-con-low-map-fix is now frozen **detached** at
 ../Build/wincompat-con-low-map-fix-candidate. **Build session32131 is live**,
 last polled successfully; it runs artifacts/w-con-low-map-fix-build/build.py
 (core then distribution). Re-polled live on the next goal turn; log has
-advanced into libraries/CRT compilation. Poll that handle; do not restart because observation
+completed core with exit0 and advanced to distribution. Poll that handle; do not restart because observation
 expires. Configure session11384 completed0. Logs and build-result.json in the
 same artifact directory; terminal success must say BUILD_PASS_NOT_EXECUTED.
 

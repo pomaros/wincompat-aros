@@ -1,0 +1,55 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "production_source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "wine_dll_sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+  "wine_dispatcher_sha256": "7e7fa0ffdb73fa501c463f6ff4476fa8b81ee3638cb47bdc6757b93e03c32eea",
+  "wine_virtual_sha256": "fd678f080f400826f048336b71ef7402d3cab29a4465eef5ffc7b7748f75a6bb",
+  "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0",
+  "wine_layout_check": {
+    "command": [
+      "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang",
+      "--target=aarch64-windows-gnu",
+      "-fsyntax-only",
+      "-Werror",
+      "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include",
+      "-I/Users/jkn/Source/aros-project/Build/w-con-wine-source/include/msvcrt",
+      "/Users/jkn/Source/aros-project/wincompat-aros/tests/w-con/wine-layout.c"
+    ],
+    "exit": 0
+  },
+  "scope": "Real Wine ntdll heap functions under AROS; not full loader or W-CON",
+  "receipt": "artifacts/w-con-heap-guest-retry/result.json",
+  "receipt_sha256": "ad7465e38e9e5e668ec337d13df6ef20e76b97681a98063439f87eedd1f89114",
+  "integration_commit": "6ee7c3b8d3a3835397df08abe376a6685853f8d7",
+  "source_binding": "Recorded source/header inputs unchanged at commit",
+  "wine_backend_commit": "2cc37efb9a3559877d7e06ec9b99c31b6b53086f",
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 64.4,
+    "cpus": 2,
+    "failures": [],
+    "image_kept": false
+  },
+  "prior_attempt": {
+    "receipt": "artifacts/w-con-heap-guest/result.json",
+    "result": "FAIL",
+    "classification": "Firmware before AROS; stopped PC0x7fdf74ac at MetronomeDxe return, no guest markers",
+    "capture": "artifacts/w-con-heap-guest/runtime/stopped-guest.json",
+    "same_installed_binary_hashes": true
+  },
+  "covered": [
+    "RtlCreateHeap from real relocated ntdll.dll",
+    "RtlAllocateHeap HEAP_ZERO_MEMORY: 512 zero bytes verified, then written",
+    "RtlFreeHeap returns success",
+    "Three heap NT allocations plus prior four NT VM calls",
+    "Sixteen NT yields and invalid syscall refusal",
+    "Thread joins before heap VM reservations are released; zero domain resources"
+  ],
+  "limits": [
+    "Minimal TEB/PEB only; no complete process parameters, KUSER_SHARED_DATA or loader_init",
+    "No console.exe entry, Windows file I/O or Windows threads",
+    "Heap debug options disabled through zero terminator at PEB+8192",
+    "Initial firmware timeout retained, not fixed",
+    "Invalid guest parameter exceptions not converted to NTSTATUS"
+  ]
+}

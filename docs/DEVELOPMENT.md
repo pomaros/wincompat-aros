@@ -336,3 +336,11 @@ controller, and requires four NT memory calls, zero after recommit, stack-stored
 parameter copies and zero residual resources. This uses the API28 high-address
 window and does not depend on the separate API29 low-address candidate. Apply
 the complete wine-aros series first; it includes protocol2 pointer marshaling.
+
+Add `--wine-heap` to the Wine virtual-memory diagnostic to execute the actual
+RtlCreateHeap/RtlAllocateHeap/RtlFreeHeap exports. The driver first compiles
+tests/w-con/wine-layout.c against the pinned Wine headers for Windows ARM64;
+all headers are hashed with the run. It requires seven NT memory calls,
+512 initially zero bytes, successful free and process cleanup after join.
+Minimal TEB/PEB state and disabled debug options do not demonstrate full Wine
+loader initialization. API28 is sufficient.
