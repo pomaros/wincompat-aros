@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
-"""Build the Windows ARM64 acceptance PE; never an execution verdict."""
+"""Build the Windows ARM64 or x64 acceptance PE; never an execution verdict."""
 import argparse, hashlib, json, subprocess
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--machine', choices=('arm64','x64'), default='arm64')
     parser.add_argument('--wine', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
@@ -23,16 +24,20 @@ def main():
     out.mkdir(parents=True)
     clang, dlltool, readobj = [args.llvm_bin/name for name in ['clang','llvm-dlltool','llvm-readobj']]
     code, exports = ROOT/'tests/w-con/console.c', ROOT/'tests/w-con/kernel32.def'
+    triple, dll_machine, pe_machine = {
+        'arm64': ('aarch64-w64-windows-gnu','arm64','IMAGE_FILE_MACHINE_ARM64'),
+        'x64': ('x86_64-w64-windows-gnu','i386:x86-64','IMAGE_FILE_MACHINE_AMD64'),
+    }[args.machine]
     commands = [
-        [str(clang),'--target=aarch64-w64-windows-gnu','-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target='+triple,'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'console.d'),
          '-c',str(code),'-o',str(out/'console.obj')],
-        [str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/'kernel32.lib')],
-        [str(args.linker),'/machine:arm64','/subsystem:console','/entry:mainCRTStartup','/nodefaultlib',
+        [str(dlltool),'-m',dll_machine,'-d',str(exports),'-l',str(out/'kernel32.lib')],
+        [str(args.linker),'/machine:'+args.machine,'/subsystem:console','/entry:mainCRTStartup','/nodefaultlib',
          '/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'console.exe'),str(out/'console.obj'),str(out/'kernel32.lib')],
         [str(readobj),'--file-headers','--coff-imports',str(out/'console.exe')]]
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'commands':[]}
+              'machine':args.machine,'wine_headers_commit':actual,'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -40,7 +45,7 @@ def main():
             result['commands'].append({'command':command,'exit':run.returncode})
             if run.returncode: raise RuntimeError(f'command {index} failed')
         report = (out/'step-3.log').read_text()
-        if 'IMAGE_FILE_MACHINE_ARM64' not in report or 'IMAGE_SUBSYSTEM_WINDOWS_CUI' not in report:
+        if pe_machine not in report or 'IMAGE_SUBSYSTEM_WINDOWS_CUI' not in report:
             raise RuntimeError('wrong binary architecture or subsystem')
         required = exports.read_text().split('EXPORTS\n')[1].split()
         for name in required:

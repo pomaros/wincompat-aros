@@ -61,3 +61,12 @@ bounded QEMU profiles and debugger evidence for actual failures. No physical
 M1/GPU work, Apple code transfer or external upstream submission is included.
 The final audit must distinguish implemented behavior, HOST checks, compilation,
 actual AROS execution and Windows execution, and record unsupported features.
+
+## Translation fixture
+
+`tools/build-wcon-probe.py --machine x64` builds a genuine AMD64 PE from the
+same file/event/two-thread workload as W-CON. It has an architecture-specific
+`W-XLT` output marker. The default ARM64 build remains byte-identical to the
+qualified console. [Build evidence](x64-probe-evidence.json) proves compilation
+and imports only; translated execution and native teardown are required for
+W-XLT acceptance.

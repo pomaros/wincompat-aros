@@ -3,6 +3,16 @@
 
 # Journal
 
+## Windows x64 acceptance fixture built
+
+The console builder accepts explicit arm64/x64 targets. The AMD64 PE preserves
+the file roundtrip, event synchronization, two workers and checked exit contract,
+with a W-XLT marker. Rebuilding the default ARM64 fixture produces exactly the
+qualified binary SHA256. [Evidence](docs/desktop/x64-probe-evidence.json) records
+imports and identities. No translator has executed this PE. Inspection of
+Box64EC additionally confirms CHPE CPU-area, EC bitmap and native NtContinue
+dependencies; the plain ARM64 Wine cohort does not satisfy those contracts.
+
 ## Separate user atoms qualified under AROS
 
 Patch0038 adds Wine's separate user atom namespace and28 standard names, sharing

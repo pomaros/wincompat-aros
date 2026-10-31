@@ -1,0 +1,33 @@
+{
+  "status": "X64_PE_BUILD_PASS_NOT_EXECUTED",
+  "scope": "Real Windows AMD64 console fixture built from the W-CON source. No translator execution, AROS x64 support or W-XLT acceptance is claimed.",
+  "wine_headers_commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
+  "x64": {
+    "receipt": "artifacts/w-xlt-console-pe/result.json",
+    "receipt_sha256": "61d85df568f725afa4aba8b7b5c6d3825329aef63e901d609598dee2e951101b",
+    "binary_sha256": "6456de9472cc639fce07d5e671eb684f7ad6306e3ee493d0cdf3dadb32c6ae04",
+    "machine": "IMAGE_FILE_MACHINE_AMD64",
+    "imports": [
+      "CloseHandle",
+      "CreateEventW",
+      "CreateFileW",
+      "CreateThread",
+      "ExitProcess",
+      "GetExitCodeThread",
+      "GetStdHandle",
+      "ReadFile",
+      "SetEvent",
+      "SetFilePointer",
+      "WaitForMultipleObjects",
+      "WaitForSingleObject",
+      "WriteFile"
+    ],
+    "expected_stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n"
+  },
+  "arm64_regression": {
+    "receipt": "artifacts/w-xlt-arm64-build-regression/result.json",
+    "identical_to_qualified_binary": true,
+    "sha256": "6c0d30f6884b31f424282d7dda0c6b1f1f2d3824ca96e0a920c89bf653dde2b7"
+  },
+  "next": "Select and build the translator/runtime cohort, then execute under AROS/QEMU with native output reread and checked file/thread/teardown results."
+}

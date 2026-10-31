@@ -5,7 +5,16 @@
 
 static HANDLE start_event;
 static DWORD values[2];
-static const char content[] = "PomAROS Wine ARM64 file roundtrip\n";
+#if defined(__aarch64__)
+#define PROBE_ARCH "ARM64"
+#define PROBE_ID "W-CON"
+#elif defined(__x86_64__)
+#define PROBE_ARCH "x64"
+#define PROBE_ID "W-XLT"
+#else
+#error Unsupported acceptance architecture
+#endif
+static const char content[] = "PomAROS Wine " PROBE_ARCH " file roundtrip\n";
 /* Keep a real absolute data pointer so execution verifies PE relocation. */
 static const char *volatile file_payload = content;
 static DWORD WINAPI worker(void *argument)
@@ -43,7 +52,7 @@ void mainCRTStartup(void)
         if (!CloseHandle(threads[i])) fail(25);
     }
     if (!CloseHandle(start_event)) fail(26);
-    static const char passed[] = "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
+    static const char passed[] = "[" PROBE_ID "] " PROBE_ARCH " file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
     if (!WriteFile(output, passed, sizeof(passed)-1, &count, NULL) || count != sizeof(passed)-1) fail(30);
     ExitProcess(0);
 }
