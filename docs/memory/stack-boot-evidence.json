@@ -1,0 +1,14 @@
+{
+  "result": "FAIL_BEFORE_AROS",
+  "source_commit": "f4bb4241fb6b7653ed17a52b364c0840da62cf4e",
+  "runtime_receipt": "artifacts/w-mem-stacks-regression/result.json",
+  "seconds": 92.5,
+  "observations": [
+    "No AROS or ISOVM marker before timeout.",
+    "Stopped CPU0 PC 0x7fdf74ac is in firmware MetronomeDxe, with a firmware call chain.",
+    "The same EFI loader and firmware hashes occur in the passing v19 package.",
+    "The X64 firmware warning also occurs in passing v19; it does not establish the cause."
+  ],
+  "debugger": "artifacts/w-mem-stacks-boot-debug",
+  "limitations": "No stack/task-list runtime claim; boot cause under investigation."
+}

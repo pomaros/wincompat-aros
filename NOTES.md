@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-10-31 — Native private-code publication candidate
+
+Core a1c105b1e8a, API v22, integrates private-page publication with native
+PageMap locking, remote rendezvous, retained-root alias updates and owned-backing
+cache synchronization. Scalar payload protection cannot reopen RX pages.
+Seven HOST bridge controls and 37 lifecycle controls pass; five AArch64 objects
+compile. [Evidence](docs/memory/publication-native-evidence.json). The compiled
+guest generates different functions at one VA in two domains, migrates to CPU 1,
+rewrites and republishes, then executes on CPU 0 with checked results.
+
+Frozen a1c105b1e8a is building as a separate coherent SDK (95918). The v20
+build/package passed; bounded SMP runtime 65794 failed before AROS after 92.5s.
+CPU0 was in UEFI MetronomeDxe; loader/firmware identities match v19. The X64
+warning also occurs in the passing reference. Diagnostic 92354 inspects both
+CPUs and the framebuffer; [boot evidence](docs/memory/stack-boot-evidence.json). Neither
+new guest phase is qualified by compilation. Shared executable views, dynamic
+continuation identity and synchronization remain open; W-MEM stays active.
+
+
 ## 2026-10-31 — Retryable private publication transaction component
 
 Core 44f670d4450 adds an adapter transaction that revokes guest access before

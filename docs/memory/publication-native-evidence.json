@@ -1,0 +1,40 @@
+{
+  "result": "COMPONENT_PASS_NOT_EXECUTED",
+  "source_commit": "a1c105b1e8a0b4f8a295ee93c38d5180def2fafc",
+  "checks": [
+    {
+      "receipt": "artifacts/w-mem-publication-native-wrapper/result.json",
+      "sha256": "8a9272d925f47aaea9bf85d17d929d47ed8f21edec2cf6c6fdfea7a71523d6a0",
+      "result": "DIAGNOSTIC_PASS",
+      "controls": 7,
+      "inputs_match_commit": {
+        "arch/aarch64-apple/kernel/restricted.c": true,
+        "arch/aarch64-apple/kernel/setprotection.c": true,
+        "developer/debug/test/kernel/restricted_alias_host/test.c": true,
+        "developer/debug/test/kernel/restricted_alias_host/run.py": true
+      }
+    },
+    {
+      "receipt": "artifacts/w-mem-publication-lifecycle/result.json",
+      "sha256": "d726a96850a453f55fe12d4daedc15308237f334b5792eee2d0b41ee04027c7a",
+      "result": "HOST_PASS",
+      "controls": 37,
+      "inputs_match_commit": {
+        "arch/aarch64-apple/kernel/restricted.c": true,
+        "arch/aarch64-apple/kernel/restricted_service.h": true,
+        "arch/aarch64-apple/include/aros/apple/restricted.h": true,
+        "developer/debug/test/kernel/restricted_lifecycle_host/test.c": true,
+        "developer/debug/test/kernel/restricted_lifecycle_host/run.py": true
+      }
+    }
+  ],
+  "compilation": "artifacts/w-mem-publication-full-compile/result.json",
+  "native_build": "artifacts/w-mem-publication-build/build-result.json",
+  "runtime": "NOT_EXECUTED",
+  "limits": [
+    "Serialized HOST tests do not qualify SMP rendezvous or instruction caches.",
+    "Only private resident pages are publishable; shared executable views remain unsupported.",
+    "Dynamic PCs are not yet valid fault/callback/handler continuations.",
+    "The coherent v20 stack cohort predates these changes."
+  ]
+}

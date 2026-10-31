@@ -513,8 +513,7 @@ their table storage can already be undergoing native release.
 [Propagation component evidence](alias-propagation-evidence.json) covers the
 actual bridge/iteration and generic leaf engine. It does not qualify the native
 rendezvous/cache behavior or arbitrary native mappings outside the page arena.
-User-region executable transitions still require their own admission/revocation
-transaction and remain disabled.
+User-region executable transitions use the private-page transaction below.
 
 ## Multi-page immutable images
 
@@ -545,7 +544,21 @@ commit and decommit cannot bypass a pending transaction, and ordinary protection
 cannot turn an executable page writable outside this protocol.
 
 [Transaction evidence](publication-transaction-evidence.json) covers synthetic
-PTEs and a modeled native callback. The native controller path, full rendezvous,
-cache synchronization of dynamic pages, shared executable views and dynamic
-continuation identities are separate integration work. The public native API
-continues to reject EXEC until that integration is implemented.
+PTEs and a modeled native callback.
+
+The API v22 native controller acquires PageMapLock and completes remote
+rendezvous before entering the coordinator. A context identity authorizes
+publication inside that interval and is cleared before peers resume. The native
+alias helper requires existing arena leaves, allocates nothing and does not
+recursively acquire the coordinator. Dynamic instruction-cache cleaning resolves
+the owning private backing page and checks its physical identity; it never
+cleans an inactive user virtual address. Scalar payload protection cannot reopen
+an executable page.
+
+[Native integration evidence](publication-native-evidence.json) binds serialized
+HOST wrapper/alias checks and lifecycle controls to the candidate. Target kernel,
+service, protection adapter, guest and assembly compilation pass. The compiled
+guest phase publishes and rewrites private code in two domains with forced CPU
+migration, then checks write/scalar refusals and cleanup. This is not guest
+qualification until its matching coherent runtime passes. Shared executable
+views and dynamic continuation identities require additional implementation.

@@ -176,3 +176,11 @@ domains, refuses a code write and drains all image backing. For the independent
 layout inspector, set `AROS_RESTRICTED_CODE_ADDRESS=0x400000000`; its default
 `0x100000000` retains the qualified W-ISO through v20 layout. No unexecuted v21
 probe should be paired with the v20 SDK.
+
+For API v22 add `--dynamic-code-proof` to the SMP v21 workload. Two domains
+publish different generated code at the same address, execute on CPU 1, restore
+writability, rewrite and republish, then execute on CPU 0. Both reject writable
+executable permissions, scalar attempts to reopen executable pages and writes
+to published code; all backing must drain. This phase covers private pages;
+shared executable views and dynamic fault/callback continuations have separate
+acceptance requirements. Use the matching coherent SDK, never the v20 image.

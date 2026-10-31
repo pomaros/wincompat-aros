@@ -12,7 +12,7 @@ Coherent two-CPU AROS run **21702** PASS, supervisor PASS/no failures, 64.3 seco
 requests, private TLS/x18/vector checks, and 32 sparse commits forcing table
 replenishment pass with zero retained pages. All v16 phases and W-ISO regression
 also pass. [Runtime evidence](docs/memory/tables-runtime-evidence.json).
-No VM is live. Build **66058** and package **31272** are terminal PASS.
+The v20 qualification failed before AROS; the diagnostic below is active. Build **66058** and package **31272** are terminal PASS.
 Preserve `../Build/w-mem-tables-source`, `../Build/w-mem-tables-probe`,
 `../Build/wincompat-mem-tables-candidate`, and
 `artifacts/w-mem-tables-distribution/Resources`.
@@ -47,15 +47,29 @@ intermittent coexistence issue or establish full W-MEM reliability. Inspect both
 CPUs and the owner task before any lock fix; task_support.c and task_execfuncs.c
 contain the observed path; frozen v16 has FreeMem inside its critical section.
 
-**Active next build:** **30389**, distribution stage (core passed), frozen detached **f4bb4241fb6** (API v20),
-source `../Build/w-mem-stacks-source`, SDK `../Build/wincompat-mem-stacks-candidate`.
-Configuration **82840** passed. Script, lock and receipts are in
-`artifacts/w-mem-stacks-build`. Includes task-list fix/churn and explicit stack
-sizes. Do not change the frozen source or restart its live build. Future runtime
-uses its own probe with all v19 flags plus `--task-list-proof --large-stack-proof`.
+**v20 coherent runtime:** session **65794** terminal FAIL before AROS (92.5s), `artifacts/w-mem-stacks-regression`.
+Build **30389** and package **10282** passed; frozen **f4bb4241fb6**,
+source `../Build/w-mem-stacks-source`, SDK `../Build/wincompat-mem-stacks-candidate`,
+image `artifacts/w-mem-stacks-distribution/Resources`. All v19 flags plus
+`--task-list-proof --large-stack-proof`; no later code phases. Capture places CPU0 in UEFI MetronomeDxe, no guest marker. Loader/firmware
+hashes match v19; the X64 warning is also in the passing reference, not a cause.
+Diagnostic **92354** runs `artifacts/w-mem-boot-debug-tools/firmware.py` in
+`artifacts/w-mem-stacks-boot-debug`, capturing both CPUs and a framebuffer.
+[Failure evidence](docs/memory/stack-boot-evidence.json).
+
+**v22 build:** session **95918**, frozen **a1c105b1e8a**, source
+`../Build/w-mem-publication-source`, SDK `../Build/wincompat-mem-publication-candidate`.
+Configuration **43521** passed. `artifacts/w-mem-publication-build/build.py`
+is running core then distribution. Do not mutate the frozen tree. Future package
+and runtime require the v20 flags plus `--large-code-proof --dynamic-code-proof`.
+This includes native alias propagation, multi-page images and private code
+publication. [Component evidence](docs/memory/publication-native-evidence.json).
+HOST wrapper (7 controls) and lifecycle (37 controls) pass; five target objects
+compile. Dynamic-PC continuations, shared executable views, synchronization and
+full W-MEM acceptance remain open. No Wine PE has run.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **44f670d4450**, API v21 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **a1c105b1e8a**, API v22 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
