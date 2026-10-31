@@ -1,6 +1,6 @@
 {
-  "result": "PASS_HOST_ONLY",
-  "scope": "Actual production space/channel adapter with synthetic PTE memory; HOST only.",
+  "result": "PASS_COHERENT_AROS_REGRESSION",
+  "scope": "Cross-channel HOST checks plus coherent two-CPU AROS W-ISO regression of the production adapter; no shared-root thread execution claim.",
   "source_commit": "8c5673b1e490a5db94766136045a8d9530335c05",
   "receipt": "artifacts/w-mem-space-channel-host/result.json",
   "sha256": "2d760b4798b41d0150d5585f14738e0822f9fa9721e1c1129a396a878056d46b",
@@ -10,8 +10,22 @@
     "early-space-unmap"
   ],
   "limits": [
-    "Actual production adapter with synthetic page-table memory, not privileged execution",
-    "Candidate is on work/w-mem-domain pending coherent AROS W-ISO regression",
-    "Multiple execution threads sharing a root still require implementation"
-  ]
+    "HOST checks exercise two channels sharing a space; the AROS regression still creates one address space per invocation.",
+    "Multiple execution threads sharing a root require explicit attachment and an integrated workload."
+  ],
+  "runtime": {
+    "receipt": "artifacts/w-mem-domain-regression/result.json",
+    "sha256": "35b6ff4bd15641cfef09b04152cd5260fe5a5ded707d0dc08963a99b52f8e85d",
+    "source_commit": "8c5673b1e490a5db94766136045a8d9530335c05",
+    "input_hash_count": 17918,
+    "cpus": 2,
+    "accel": "tcg",
+    "seconds": 62.3,
+    "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=32 faulted=1 survived=1 heartbeat=4128 after_fault=2351 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+    "migrations": [
+      34,
+      28
+    ],
+    "competing_reaper_polls": 174
+  }
 }

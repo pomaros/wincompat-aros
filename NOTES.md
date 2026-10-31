@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-10-31 — Space/channel split passes coherent AROS regression
+
+Core 8c5673b1e49 is integrated into main and origin review/memory-domain-substrate
+after [coherent two-CPU AROS regression](docs/memory/space-channel-evidence.json):
+supervisor PASS/no failures in 62.3 seconds, 17,918 bound inputs, migrations 34/28,
+402 replies, 200 callbacks, remote retirement and zero retained pages. This
+qualifies the adapter with the W-ISO workload, not shared-root thread execution.
+The source is retained detached with its SDK/image; its task branch is removed.
+Original validated references and product pins are intact.
+
+Frozen follow-on source 01059346192 at `../Build/w-mem-context-source` is configured
+for SMP. Session 25992 builds the new coherent SDK, core then distribution. The
+implementation branch/worktree remains independent. The later API v11 fault-stack
+and private-TLS cases still require their own guest run with `--fault-stack-proof`.
+
+
 ## 2026-10-31 — Domain allocation and per-context storage separated
 
 Follow-up test commit 01059346192 replaces the lifecycle fixture's close helper

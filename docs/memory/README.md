@@ -61,7 +61,7 @@ two requesters sharing a domain/queue, one leaving after cancellation while the
 other collects, foreign-request refusal and final drain. Production thread/root
 sharing is not yet implemented by this component change.
 
-The production adapter candidate replaces its embedded domain/arena with an
+The integrated production adapter replaces its embedded domain/arena with an
 `AROSRestrictedSpace` reference. Each service channel has its own membership,
 queue/request, requester identity, worker lease and persistent channel generation.
 Native work identifies the channel separately from the buffer-space handle.
@@ -72,8 +72,8 @@ native control API is v9; all its probe consumers are updated together.
 
 [HOST evidence](space-channel-evidence.json) executes this actual adapter and
 the AArch64 table helpers with synthetic PTE memory, including stale-channel and
-early-unmap controls. A fresh coherent SMP build is underway for the W-ISO
-regression before integration. This is not multi-thread root execution yet:
+early-unmap controls. The [coherent two-CPU AROS regression](space-channel-evidence.json) passes and
+the space/channel lot is integrated. This is not multi-thread root execution yet:
 the run wrapper still embeds one space per invocation. The next production step
 must give the address space its own allocation/lifetime record and attach
 multiple execution contexts, each with private native continuation, TLS, guarded

@@ -5,96 +5,62 @@
 
 ## Active goal: W-MEM
 
-**Follow-on component:** clean `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, **01059346192**, contains production lot be937ceb325 and anonymous-memory lot ffac1545b75 and descends
-from candidate 8c5673b1e49.
-Later lots: **0a4f901730d** separates domain allocation records from execution
-contexts; **be937ceb325** gives every context distinct stack/fault/TLS VAs and a
-private zeroed TLS page (API v11). Clean HOST checks pass ten then eleven controls;
-clean target object compilation passes. See
-[receipts](docs/memory/thread-layout-evidence.json). No coherent v11 SDK exists.
-Session 19868/82669 completed. Latest test-only commit 01059346192 extracts
-actual `r_close` as well: thirteen HOST controls pass, including refusal to close
-a shared domain or an undrained space. Receipt `artifacts/w-mem-domain-close-host`;
-session 96120 completed. No production change after be937ceb325. The wrapper still creates one domain per run;
-next implement generation-tagged create/attach/close plus per-context detach,
-with stack/TLS unmap acknowledgement before release. Do not infer shared-root
-execution from these component checks.
+**Integrated core main and origin review/memory-domain-substrate:**
+**8c5673b1e490a5db94766136045a8d9530335c05**. Space/channel ownership separation
+passes the full coherent two-CPU W-ISO regression. Receipt:
+`artifacts/w-mem-domain-regression/result.json` — PASS_COHERENT_AROS, supervisor
+PASS/no failures, 62.3 seconds, 17,918 inputs bound. Guest: migrations 34/28,
+402 replies, 200 callbacks, two resumptions, three cancellations, eight remote
+owner retirements, competing CPU-1 reaper 174 polls, zero retained pages.
+[Curated evidence](docs/memory/space-channel-evidence.json).
 
-The earlier lot ba3e318239e adds a guarded alternate fault stack, active stack-bound checks,
-idle-handler unregister and API v10. Clean HOST receipt
-`artifacts/w-mem-altstack-policy-host/result.json` passes nine controls;
-`artifacts/w-mem-altstack-compile/result.json` compiles kernel/probe/payload
-against the candidate SDK (component compilation only, not coherent linkage).
-Session 43254 completed. Native payload adds five policy/guard cases, unexecuted;
-a later coherent v11 run must add `--fault-stack-proof`. No v11 SDK is built yet.
+Retain frozen detached source `../Build/w-mem-domain-source`, SDK
+`../Build/wincompat-mem-domain-candidate`, and
+`artifacts/w-mem-domain-distribution/Resources`. Build session 65800, package
+9956 and runtime 53554 completed. Work branch work/w-mem-domain was deleted after
+integration; its source stays frozen for the retained SDK. No VM is live.
+Original W-ISO validated source/SDK/image and all product pins stay unchanged.
 
-Adds anonymous virtual reserve/commit/decommit with a separate RESERVED state,
-physical release after acknowledged removal and generation advancement.
-Clean sanitized HOST checks pass: virtual semantics (five controls), mapping
-regression (17), actual space/channel adapter (three). See
-[receipt](docs/memory/virtual-commit-evidence.json). No guest allocator wiring or
-actual SMP TLB result is claimed. Sessions 18943/43345/24662 have completed.
-Keep this worktree for follow-on implementation; it is not consumed by the live
-8c build. Integrate only after the ancestor regression; its changed mapping
-layout needs its own later coherent cohort, not a relabelled 8c binary.
+**Active next build:** session **25992**, `artifacts/w-mem-context-build/build.py`,
+core then full distribution. State/logs: `artifacts/w-mem-context-build`.
+Frozen detached source **01059346192** at `../Build/w-mem-context-source`; SDK
+`../Build/wincompat-mem-context-candidate`. Configure session 44452 passed.
+Do not edit this source. Poll the same build handle; an observation timeout is
+not a failure and does not authorize a replacement build.
 
+**Implementation worktree:** `../Build/w-mem-commit-source`, branch
+work/w-mem-commit, clean **01059346192**, available for the next changes.
+This candidate is not integrated or publicly published yet. It contains:
 
-**Active candidate/build:** worktree `../Build/w-mem-domain-source`, branch
-work/w-mem-domain, clean commit **8c5673b1e49**, not yet integrated into main.
-It splits AROSRestrictedSpace from per-thread channels, with persistent channel
-generations, independent close/drain and API v9 (`Work.channel`). Full execution
-domains still need their own allocation records and multiple attached contexts.
-HOST actual-adapter receipt `artifacts/w-mem-space-channel-host/result.json`
-passes three semantic controls; slot lifecycle diagnostic also passes.
+- ffac1545b75: anonymous reserve/commit/decommit, distinct RESERVED state, actual
+  zero-pager HOST checks (five controls), mapping regression (17), adapter (three).
+- ba3e318239e: guarded alternate fault stack and handler lifetime policy; HOST
+  lifecycle checks and compiled guest guard/nested-fault cases.
+- 0a4f901730d: separate domain allocation records and execution slots.
+- be937ceb325: distinct per-context stack/fault/TLS addresses and private zeroed
+  TLS backing; native API v11. HOST controls and target objects pass.
+- 01059346192: actual production close helper extracted into the lifecycle suite;
+  thirteen sanitized controls pass. Session 96120 completed.
 
-**Live session 65800** builds the coherent SMP SDK
-`../Build/wincompat-mem-domain-candidate` (core passed; distribution live). Configuration
-session 82396 completed successfully. Build state and logs are in
-`artifacts/w-mem-domain-build`; poll the same session, never restart from an
-observation timeout. Keep this source worktree unchanged until the build ends.
-No VM is live. Once both stages pass, package a fresh image with
-`package-restricted-candidate.py --smp`, then run the full W-ISO driver with
-`--coherent --smp-restricted --owner-proof --stack-proof --lifecycle-proof`,
-the new SDK/source and resulting Resources. The SDK header and probe must both
-be API v9. Inspect any guest failure through the retained independent debugger
-before changing code. Integrate/push the candidate only after that regression.
+[Memory design and evidence](docs/memory/README.md) records the exact component
+limits. No v11 guest result exists. After build 25992 passes, package a fresh
+`--smp` image, then use `restricted-vm-diagnostic.py --coherent --smp-restricted
+--owner-proof --stack-proof --lifecycle-proof --fault-stack-proof` with this new
+SDK, its frozen source, matching kernel/stage2 and Resources. Inspect an actual
+failure via the retained independent debugger before fixes. Never relabel the
+8c runtime result as qualification of these later sources.
 
-Latest integrated core main and origin review/memory-domain-substrate:
-**0ab4863efd4**. W-BUF domain authority and service thread requester are separate
-arguments/fields. All native and fixture consumers were updated. Receipts:
-`artifacts/w-mem-request-identities-host` (PASS, eleven controls),
-`artifacts/w-mem-request-identities-mmu` (PASS, seven controls), and
-`artifacts/w-mem-request-identities-native-syntax.json` (syntax only).
-Sessions 53775/68647 completed; work/w-mem-identities and its worktree are gone.
-No new full AROS binary/SDK has been qualified for this source or the candidate.
+**Next implementation:** generation-tagged domain create/attach/close, detach a
+thread without stopping its domain, and unmap each thread's stack/TLS before
+returning backing. `RestrictedDomain` owns tables/code/data/space;
+`Restricted` owns continuation/frames/stacks/TLS/channel. The legacy run wrapper
+still creates one domain per invocation. Shared-root execution, dynamic guest
+allocation/shared views, suspend/wait operations and the full multi-domain
+acceptance remain incomplete. Keep allocations outside the coordinator.
 
-W-MEM is active and incomplete. [Implementation/acceptance](docs/memory/README.md)
-preserves the full objective: two multi-thread domains, dynamic private/shared
-memory, guarded alternate fault stacks, context/wait operations and teardown
-under in-flight work, qualified in coherent two-CPU AROS with W-ISO regression.
-
-First integrated lot: core commit **9777796652d** adds KrnMappingReserveAt. Clean sanitized HOST receipt
-`artifacts/w-mem-fixed-reservation/result.json` passes 17 semantic controls,
-including overlap and range refusal. No W-MEM guest or physical-backing result
-is claimed. Session 19787 completed; work/w-mem-map and its temporary worktree
-were removed after integration. The newer build session above is active.
-
-After candidate regression: continue the production domain/thread split using the documented
-[contract](docs/memory/README.md#domainthread-integration-contract). Restricted
-currently owns one context/root plus an embedded space. The candidate service
-references that space and has its own channel. Buffer registration retains the domain
-independently of execution members; thread exit must cancel only its own
-requests, not close that registry entry. The candidate already gives worker
-channels persistent generations independent of the shared domain handle.
-Shared-view validation and backing/alias retention remain to implement. Rebuild
-both restricted and restricted_service consumers together: request layout changed.
-The full remaining acceptance is in the W-MEM document; do not stop at the
-reservation helper or report HOST results as guest support.
-
-Core main has advanced beyond the W-ISO probe revision. For the W-ISO replay
-below, use a clean detached checkout of 833972704cc as `--probe-source`, not
-current main. The frozen SDK/image remains unchanged.
+Core main has advanced beyond the W-ISO probe revision. For replaying the old
+W-ISO frozen image, use clean 833972704cc as `--probe-source`, not current main.
+The original goal remains active in full; no Wine PE execution is claimed.
 
 ## Result and limits
 
