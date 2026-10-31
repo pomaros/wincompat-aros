@@ -3,6 +3,33 @@
 
 # When John is back
 
+## Key metadata accepted; next actual service is value enumeration
+
+Candidate18d661d is clean,59 patches. HOST metadata/layout/AROS compilation,
+59-patch replay, existing value/time regressions and coherent QEMU pass:
+docs/desktop/key-metadata-evidence.json. Key names now preserve spelling with
+case-insensitive lookup, timestamps use the actual native CLOCK_REALTIME via
+shared checked1601 conversion. Basic/Node/Full/Name/Cached protocol27 snapshots
+share protocol22 with value queries, now also bound to original syscall.
+Native Windows verifies time bounds, actual child statistics,384-byte replies,
+249-byte odd overflow, errors/rights and all previous regressions/zero resources.
+
+Independent actual GUI capture returns INVALID_HANDLE for NtEnumerateKey0x32
+(handle0,index0,class1), then reaches NtEnumerateValueKey0x13 with the same
+handle0/index0/class1/4096 capacity. It is stopped before execution, not an NT
+status: artifacts/w-gui-after-key-metadata-debug/key-metadata-boundary.json.
+Next implement genuine owned value enumeration (Basic/Full/Partial), respecting
+short/error outputs and immutable copied replies. Inspect pinned unix/registry.c
+and server/registry.c value enumeration first. Value names already preserve
+spelling and LastWriteTime updates on successful writes. Deletion may follow;
+do not fabricate display-device entries or claim a visible window.
+
+Native command: artifacts/w-gui-key-metadata-pe/runtime-command.json.
+GUI command: artifacts/w-gui-key-metadata-pe/debug-command.json, using ignored
+artifacts/inspect-direct-win32u-after-key-metadata.py. Accepted core/API31,SDK,
+image and frontend Win32u DLL preserved; no product pin/M1/GPU/Apple changes.
+Full editor/two-instance/x64 goal remains active and unqualified.
+
 ## Mutants qualified; next implement native registry key enumeration
 
 Wine candidate549b5c6 is clean,58 patches. HOST sanitizers/layout/AROS compilation,

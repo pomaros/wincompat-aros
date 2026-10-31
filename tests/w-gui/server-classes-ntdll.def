@@ -31,3 +31,6 @@ NtCreateMutant
 NtOpenMutant
 NtReleaseMutant
 NtQueryMutant
+NtQueryKey
+NtEnumerateKey
+NtQuerySystemTime

@@ -515,6 +515,11 @@ static int realtime_snapshot(void *unused,int64_t *seconds,uint32_t *nanoseconds
     if(clock_gettime(CLOCK_REALTIME,&ts) || ts.tv_nsec<0 || ts.tv_nsec>=1000000000)return 0;
     *seconds=(int64_t)ts.tv_sec;*nanoseconds=(uint32_t)ts.tv_nsec;return 1;
 }
+static int registry_timestamp(void *unused,uint64_t *ticks)
+{
+    (void)unused;const struct wine_aros_realtime_ops ops={NULL,realtime_snapshot};
+    return wine_aros_realtime_ticks(&ops,ticks);
+}
 static int wake_waiter(void *unused,uint64_t channel)
 {(void)unused;return api->wake_thread(domain,channel);}
 static int64_t resume_thread(void *unused,uint64_t channel)
@@ -643,6 +648,7 @@ int main(void)
     views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data,begin_shared_view};
     views.lcid=0x0409; /* deterministic initial en-US application profile */
     CHECK(wine_aros_registry_init(&registry,&handles));
+    CHECK(wine_aros_registry_clock(&registry,NULL,registry_timestamp));
     /* Explicit volatile profile configuration, not per-call canned answers. */
     const char *session_key="\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
     CHECK(wine_aros_registry_key(&registry,session_key));
@@ -857,7 +863,9 @@ int main(void)
                 wine_aros_system_dispatch(&system_info,work.bytes);
                 bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
-            } else if(words[1]==0x17 && words[2]==22) {
+            } else if((words[1]==0x16 || words[1]==0x32) && words[2]==27) {
+                wine_aros_registry_metadata(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else if((words[1]==0x17 || words[1]==0x16 || words[1]==0x32) && words[2]==22) {
                 wine_aros_registry_fetch(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[2]==6 && (words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37 || words[1]==0x7e || words[1]==0xb4)) {
                 struct wine_aros_name name={0};

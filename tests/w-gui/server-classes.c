@@ -438,6 +438,47 @@ static void registry_value_checks(void)
     if(NtSetValueKey(key,&name,0,REG_SZ,NULL,0) || NtQueryValueKey(key,&name,KeyValuePartialInformation,result,sizeof(result),&required) ||
        required!=12 || *(ULONG *)(result+8) || NtClose(key) || NtClose(root))fail(229);
 }
+static void registry_metadata_checks(void)
+{
+    HANDLE root,key,child,read;ULONG disposition,required;LARGE_INTEGER before,after;
+    WCHAR parent[]=L"WguiMetadata",alpha[]=L"Alpha",zulu[]=L"Zulu",longname[181];
+    UNICODE_STRING name={sizeof(parent)-2,sizeof(parent),parent};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&name,0,0,0};
+    unsigned char buffer[1024];
+    if(NtQuerySystemTime(&before) || RtlOpenCurrentUser(MAXIMUM_ALLOWED,&root))fail(337);
+    attr.RootDirectory=root;
+    if(NtCreateKey(&key,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition))fail(338);
+    attr.RootDirectory=key;name.Buffer=zulu;name.Length=sizeof(zulu)-2;name.MaximumLength=sizeof(zulu);
+    if(NtCreateKey(&child,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || NtClose(child))fail(339);
+    name.Buffer=alpha;name.Length=sizeof(alpha)-2;name.MaximumLength=sizeof(alpha);
+    if(NtCreateKey(&child,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || NtClose(child))fail(340);
+    for(unsigned i=0;i<180;++i)longname[i]='Q';longname[180]=0;
+    name.Buffer=longname;name.Length=360;name.MaximumLength=362;
+    if(NtCreateKey(&child,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || NtClose(child))fail(341);
+    if(NtQuerySystemTime(&after) || NtQueryKey(key,KeyFullInformation,buffer,sizeof(buffer),&required) || required!=44)fail(342);
+    KEY_FULL_INFORMATION *full=(void *)buffer;
+    if(full->SubKeys!=3 || full->MaxNameLen!=360 || full->Values || full->LastWriteTime.QuadPart<before.QuadPart || full->LastWriteTime.QuadPart>after.QuadPart)fail(343);
+    if(NtQueryKey(key,KeyCachedInformation,buffer,sizeof(buffer),&required) || required!=sizeof(KEY_CACHED_INFORMATION) ||
+       ((KEY_CACHED_INFORMATION *)buffer)->SubKeys!=3 || ((KEY_CACHED_INFORMATION *)buffer)->NameLength!=24)fail(344);
+    if(NtEnumerateKey(key,0,KeyNodeInformation,buffer,sizeof(buffer),&required) || required!=34)fail(345);
+    KEY_NODE_INFORMATION *node=(void *)buffer;
+    if(node->NameLength!=10 || node->ClassLength || node->ClassOffset!=~0u || memcmp(node->Name,alpha,10))fail(346);
+    memset(buffer,0xa5,sizeof(buffer));
+    if(NtEnumerateKey(key,1,KeyNodeInformation,buffer,sizeof(buffer),&required) || required!=384 ||
+       node->NameLength!=360 || memcmp(node->Name,longname,360) || buffer[384]!=0xa5)fail(347);
+    memset(buffer,0xa5,sizeof(buffer));
+    if(NtEnumerateKey(key,1,KeyNodeInformation,buffer,249,&required)!=STATUS_BUFFER_OVERFLOW || required!=384 ||
+       node->NameLength!=225 || memcmp(node->Name,longname,225) || buffer[249]!=0xa5)fail(348);
+    if(NtEnumerateKey(key,0,KeyBasicInformation,buffer,7,&required)!=STATUS_BUFFER_TOO_SMALL || required!=26)fail(349);
+    required=0xa5a5a5a5;memset(buffer,0xa5,sizeof(buffer));
+    if(NtEnumerateKey(NULL,0,KeyNodeInformation,buffer,sizeof(buffer),&required)!=STATUS_INVALID_HANDLE || required!=0xa5a5a5a5 || buffer[0]!=0xa5)fail(350);
+    if(NtEnumerateKey(NULL,~0u,KeyNodeInformation,buffer,sizeof(buffer),&required)!=STATUS_NO_MORE_ENTRIES || required!=0xa5a5a5a5)fail(351);
+    if(NtEnumerateKey(key,3,KeyNodeInformation,buffer,sizeof(buffer),&required)!=STATUS_NO_MORE_ENTRIES || required!=0xa5a5a5a5)fail(352);
+    name.Buffer=parent;name.Length=sizeof(parent)-2;name.MaximumLength=sizeof(parent);attr.RootDirectory=root;
+    if(NtOpenKeyEx(&read,KEY_QUERY_VALUE,&attr,0))fail(353);
+    if(NtEnumerateKey(read,0,KeyBasicInformation,buffer,sizeof(buffer),&required)!=STATUS_ACCESS_DENIED || required!=0xa5a5a5a5)fail(354);
+    if(NtQueryKey(read,KeyFullInformation,buffer,sizeof(buffer),&required) || NtClose(read) || NtClose(key) || NtClose(root))fail(355);
+}
 static void registry_create_checks(void)
 {
     HANDLE root,parent,child;ULONG disposition=0;
@@ -692,5 +733,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();desktop_checks();mutant_init();registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();mutant_init();registry_value_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

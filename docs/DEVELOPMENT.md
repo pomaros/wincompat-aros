@@ -587,3 +587,12 @@ Retirement abandons owned mutants before thread removal. The final gate requires
 WCONMUTANT live0/names0 before namespace/thread destruction. Preserve the base
 wait/queue regression gates. [Evidence](desktop/mutant-evidence.json) includes
 real display-mutex arguments and the subsequent key-enumeration boundary.
+
+
+The registry metadata profile binds native realtime before key provisioning.
+Protocol27 supports QueryKey/EnumerateKey; protocol22 collection binds the NT
+service as well as channel/token/cursor. Keep the registry Windows layout gate,
+including Cached40-byte padding. Windows exercises time bounds, real child
+statistics, fragmented enumeration and unchanged outputs on errors; preserve
+65534-byte value and realtime regressions. [Evidence](desktop/key-metadata-evidence.json)
+separates this service qualification from display initialization/presentation.

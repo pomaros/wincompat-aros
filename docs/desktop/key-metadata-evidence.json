@@ -1,0 +1,49 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native owned-key metadata and enumeration via genuine Windows ARM64/Wine; no presentation acceptance",
+  "wine_backend_commit": "18d661ded2151c78cb0a7d4fc0fb3697cd5bb5a4",
+  "patch_count": 59,
+  "host": {
+    "receipt": "artifacts/w-gui-key-metadata-host/result.json",
+    "sha256": "2b219baa914d689684ea1a0efc200ee95d561a70d36d48407fed3b9855ef8902"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-key-metadata-pe/result.json",
+    "sha256": "13db150abdb7d73fe1ebaa409bdbc395654a496556e0e45abd823f09646cda58"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-key-metadata-host/replay.json",
+    "sha256": "ee10aefcd1a7a71df54931c807c6440a6056c0f045b578cd4e31ede3d3748bb1"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-key-metadata-runtime/result.json",
+    "sha256": "571980b4a526c0f927e97cb2853434900d927e4d9398dadb08fa0e050d30ce73"
+  },
+  "value_regression": {
+    "receipt": "artifacts/w-gui-key-metadata-value-regression/result.json",
+    "sha256": "681eecf61395e9ced495363d1f0860d0a120d2557ac65ca6dd6b5f43b73fafdd"
+  },
+  "realtime_regression": {
+    "receipt": "artifacts/w-gui-key-metadata-realtime-regression/result.json",
+    "sha256": "e7beea28737a1a246bee21d437bd0ca19894890cade1861853a45be0bbc33f68"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-key-metadata-debug/key-metadata-boundary.json",
+    "sha256": "1738b9129f52bd5fdc189a27b7269fb96bb3aaca821f13b94694d7418c46a29c"
+  },
+  "replay_tree": "0c0de9541b7acb72bc105a3b5fd2b0a1260a7c74",
+  "checks": [
+    "HOST sanitizers verify actual direct-child ordering/statistics, preserved names, injected clock mutation/failure, access, short/error outputs and immutable channel/service-bound snapshots after handle close",
+    "Pinned Windows layouts verify basic/node/full/name offsets and cached padded40 bytes",
+    "Native Windows main bounds LastWriteTime with actual NtQuerySystemTime and queries Full/Cached metadata, case-preserved child names,384-byte enumeration and249-byte odd overflow through actual DLL exports",
+    "Native Windows verifies invalid handle/no-more/denied errors preserve outputs; all W-CON and prior GUI prerequisite tests pass with zero residual resources",
+    "Independent GUI debugger observes service0x32(handle0,index0,Node) returning INVALID_HANDLE and next service0x13 before execution"
+  ],
+  "limits": [
+    "ASCII case-insensitive registry names only; nonempty creation classes and persistence unsupported",
+    "HOST clock injection is separate from native CLOCK_REALTIME evidence",
+    "Native fixture covers Full/Cached query and Basic/Node enumeration; Name query and snapshot-after-close additionally covered on HOST",
+    "Value enumeration and key/value deletion are not implemented by this patch",
+    "No visible window, interactive editor, two-instance or x64 execution acceptance"
+  ]
+}

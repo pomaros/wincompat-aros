@@ -3,6 +3,18 @@
 
 # Journal
 
+## Native registry metadata qualified; GUI reaches value enumeration
+
+Patch0059 preserves key/value name spelling, retains modification timestamps
+from the native realtime provider and implements NtQueryKey/NtEnumerateKey over
+owned storage. HOST sanitizers/layout/AROS compilation,59-patch replay, existing
+value/clock regressions and genuine Windows QEMU pass. Windows verifies real
+time bounds, child statistics/order,384-byte enumeration, odd249-byte overflow,
+short-header/error output preservation and rights. W-CON and all prior GUI
+prerequisites drain cleanly. Independent GUI inspection observes NtEnumerateKey
+return INVALID_HANDLE for handle0, then NtEnumerateValueKey0x13 is the next
+unimplemented request. No visible window or full editor/x64 claim.
+
 ## Native mutants qualified; display initialization reaches key enumeration
 
 Patch0058 provides typed native mutex ownership, Unicode names, recursive waits,
