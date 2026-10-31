@@ -1,0 +1,42 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Owned NT registry value enumeration through genuine Wine ARM64/QEMU; no visible-window acceptance",
+  "wine_backend_commit": "e935605f0ed7d015a6284ea414b32ba8523c844d",
+  "patch_count": 60,
+  "host": {
+    "receipt": "artifacts/w-gui-value-enumeration-host/result.json",
+    "sha256": "a0e06959e7b5d22f3fb9ea31b8203b553b5bc04f9885a590c6b138648e166b9e"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-value-enumeration-pe/result.json",
+    "sha256": "bee6cb6d58b30d5f6968c82804677d9699a4762f3edaa2480f4b609e2ce19fef"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-value-enumeration-host/replay.json",
+    "sha256": "80434a6b5605c4475b0d62671a158fca4abfd0c2656d45ba07be46dfff677ba3"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-value-enumeration-runtime/result.json",
+    "sha256": "030412fcce28656be5cdb90ec72df61d43361deef57029c762842c6fabff0cae"
+  },
+  "value_regression": {
+    "receipt": "artifacts/w-gui-value-enumeration-value-regression/result.json",
+    "sha256": "3bd7ce486b220a6c609deb7a85829797b32afd0d4f5128befeca1c429b56459b"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-value-enumeration-debug/value-enumeration-boundary.json",
+    "sha256": "44443f272c01a1babf22fdb68bfc00ca5427e4b2f4e37119b5544b940696c314"
+  },
+  "replay_tree": "362df54055beb540a155bf7a7ecc3bbf0b152319",
+  "checks": [
+    "HOST sanitizers verify real/default ordered value names, Basic/Full/Partial layouts and returned prefixes, overflow below header, rights, errors and snapshots surviving replacement/handle close",
+    "Windows uses actual NtEnumerateValueKey exports for default name,543-byte full result,249-byte overflow,23-byte partial name and partial data/tiny buffer checks",
+    "Native Windows error paths preserve buffer/length for invalid handles, exhaustion and denied access; complete console and previous GUI prerequisites pass with zero retained resources",
+    "Independent GUI inspection passes value enumeration, observes Wine create its virtual adapter registry path and then returns NOT_SUPPORTED for SystemInterruptInformation class23"
+  ],
+  "limits": [
+    "Process-owned ASCII registry profile; value/key deletion and persistence are separate work",
+    "SystemInterruptInformation entropy provider is not implemented by this patch",
+    "No visible window, interactive editor, two-instance or x64 execution acceptance"
+  ]
+}

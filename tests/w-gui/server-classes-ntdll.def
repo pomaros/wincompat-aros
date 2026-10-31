@@ -34,3 +34,4 @@ NtQueryMutant
 NtQueryKey
 NtEnumerateKey
 NtQuerySystemTime
+NtEnumerateValueKey

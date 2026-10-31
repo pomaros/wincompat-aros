@@ -3,6 +3,20 @@
 
 # Journal
 
+## Registry value enumeration qualified; GUI reaches UUID entropy
+
+Patch0060 implements genuine NtEnumerateValueKey Basic/Full/Partial over owned
+values, with pinned returned-prefix lengths and short BUFFER_OVERFLOW behavior.
+HOST sanitizers/layout/AROS compile,60-patch replay, value regression and actual
+Windows QEMU pass. Windows checks543-byte full results,249-byte overflow,23-byte
+name prefixes, default values, tiny partial buffers and unchanged error outputs.
+HOST verifies snapshots across replacement/handle close. Full W-CON and previous
+GUI prerequisites drain. Real GUI passes value enumeration and creates Wine's
+virtual-adapter registry path, then SystemInterruptInformation class23 returns
+NOT_SUPPORTED inside sysparams.c uuid_create. This Wine class uses entropy,
+not actual interrupt counters. SDK-frozen getentropy/entropy.resource exist;
+next wire the real provider. No visible window or translated x64 qualification.
+
 ## Native registry metadata qualified; GUI reaches value enumeration
 
 Patch0059 preserves key/value name spelling, retains modification timestamps

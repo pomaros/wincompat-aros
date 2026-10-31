@@ -863,9 +863,9 @@ int main(void)
                 wine_aros_system_dispatch(&system_info,work.bytes);
                 bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
-            } else if((words[1]==0x16 || words[1]==0x32) && words[2]==27) {
+            } else if((words[1]==0x16 || words[1]==0x32 || words[1]==0x13) && words[2]==27) {
                 wine_aros_registry_metadata(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
-            } else if((words[1]==0x17 || words[1]==0x16 || words[1]==0x32) && words[2]==22) {
+            } else if((words[1]==0x17 || words[1]==0x16 || words[1]==0x32 || words[1]==0x13) && words[2]==22) {
                 wine_aros_registry_fetch(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[2]==6 && (words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37 || words[1]==0x7e || words[1]==0xb4)) {
                 struct wine_aros_name name={0};

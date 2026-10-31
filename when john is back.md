@@ -3,6 +3,33 @@
 
 # When John is back
 
+## Value enumeration accepted; next bind native entropy for display UUIDs
+
+Candidatee935605 clean,60 patches. HOST sanitizers/layout/AROS compile,60-patch
+replay, existing value regression and genuine Windows coherent QEMU pass:
+docs/desktop/value-enumeration-evidence.json. Protocol27 NtEnumerateValueKey
+Basic/Full/Partial uses real/default ordered names, returned-prefix metadata and
+BUFFER_OVERFLOW even below the header. Windows checks543-byte replies,249-byte
+overflow and errors; HOST tests snapshots after replacement/handle close.
+W-CON/prior GUI gates pass with zero resources.
+
+Real GUI advances into Wine-generated virtual adapter keys (PCI/VEN_0000...),
+then NtQuerySystemInformation0x36,class23,SystemInterruptInformation returns
+STATUS_NOT_SUPPORTED: artifacts/w-gui-after-value-enumeration-debug/
+value-enumeration-boundary.json. sysparams.c uuid_create intentionally uses this
+class for random bytes. Pinned unix/system.c3485 fills NumberOfProcessors *
+sizeof(SYSTEM_INTERRUPT_INFORMATION) bytes using getrandom or /dev/urandom.
+Do not invent interrupt statistics or a constant GUID. Existing frozen API31
+source already has compiler/crt/posixc/getentropy.c using entropy.resource;
+SDK posixc/unistd.h declares getentropy. Bind this real provider, preserve
+failure semantics and pinned length/pointer contract. Native has one effective
+Windows CPU in SystemBasic/PEB; validate the pinned interrupt structure size.
+
+Commands: artifacts/w-gui-value-enumeration-pe/runtime-command.json and
+.../debug-command.json (ignored inspector after-value-enumeration.py).
+Accepted core/API31/SDK/image/frontend DLL preserved. No core/product/M1/GPU/
+Apple changes. Full editor/two-instance/x64 objective remains active.
+
 ## Key metadata accepted; next actual service is value enumeration
 
 Candidate18d661d is clean,59 patches. HOST metadata/layout/AROS compilation,

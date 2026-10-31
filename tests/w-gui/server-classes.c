@@ -438,6 +438,43 @@ static void registry_value_checks(void)
     if(NtSetValueKey(key,&name,0,REG_SZ,NULL,0) || NtQueryValueKey(key,&name,KeyValuePartialInformation,result,sizeof(result),&required) ||
        required!=12 || *(ULONG *)(result+8) || NtClose(key) || NtClose(root))fail(229);
 }
+static void registry_enumeration_checks(void)
+{
+    HANDLE root,key,denied;ULONG disposition,required;WCHAR parent[]=L"WguiEnumeration",alpha[]=L"Alpha",zulu[]=L"Zulu";
+    UNICODE_STRING name={sizeof(parent)-2,sizeof(parent),parent};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&name,0,0,0};
+    unsigned char bytes[513],buffer[1024];
+    for(unsigned i=0;i<sizeof(bytes);++i)bytes[i]=(unsigned char)(i*37);
+    if(RtlOpenCurrentUser(MAXIMUM_ALLOWED,&root))fail(356);attr.RootDirectory=root;
+    if(NtCreateKey(&key,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || NtOpenKeyEx(&denied,KEY_ENUMERATE_SUB_KEYS,&attr,0))fail(357);
+    name.Buffer=zulu;name.Length=sizeof(zulu)-2;name.MaximumLength=sizeof(zulu);
+    if(NtSetValueKey(key,&name,0,REG_SZ,bytes,3))fail(358);
+    name.Buffer=alpha;name.Length=sizeof(alpha)-2;name.MaximumLength=sizeof(alpha);
+    if(NtSetValueKey(key,&name,0,REG_BINARY,bytes,sizeof(bytes)))fail(359);
+    name.Buffer=NULL;name.Length=name.MaximumLength=0;
+    if(NtSetValueKey(key,&name,0,REG_BINARY,bytes,1))fail(360);
+    if(NtEnumerateValueKey(key,0,KeyValueBasicInformation,buffer,sizeof(buffer),&required) || required!=12 || ((KEY_VALUE_BASIC_INFORMATION *)buffer)->NameLength)fail(361);
+    memset(buffer,0xa5,sizeof(buffer));
+    if(NtEnumerateValueKey(key,1,KeyValueFullInformation,buffer,sizeof(buffer),&required) || required!=543 || buffer[543]!=0xa5)fail(362);
+    KEY_VALUE_FULL_INFORMATION *full=(void *)buffer;
+    if(full->Type!=REG_BINARY || full->DataOffset!=30 || full->DataLength!=513 || full->NameLength!=10 || memcmp(full->Name,alpha,10) || memcmp(buffer+30,bytes,513))fail(363);
+    memset(buffer,0xa5,sizeof(buffer));
+    if(NtEnumerateValueKey(key,1,KeyValueFullInformation,buffer,249,&required)!=STATUS_BUFFER_OVERFLOW || required!=543 ||
+       full->DataLength!=219 || full->NameLength!=10 || full->DataOffset!=30 || memcmp(buffer+30,bytes,219) || buffer[249]!=0xa5)fail(364);
+    if(NtEnumerateValueKey(key,1,KeyValueFullInformation,buffer,23,&required)!=STATUS_BUFFER_OVERFLOW || full->NameLength!=3 || full->DataLength || full->DataOffset!=23)fail(365);
+    for(unsigned size=0;size<12;++size) {
+        memset(buffer,0xa5,sizeof(buffer));
+        if(NtEnumerateValueKey(key,1,KeyValuePartialInformation,buffer,size,&required)!=STATUS_BUFFER_OVERFLOW || required!=525 || buffer[size]!=0xa5)fail(366);
+    }
+    if(NtEnumerateValueKey(key,1,KeyValuePartialInformation,buffer,sizeof(buffer),&required) || required!=525 ||
+       ((KEY_VALUE_PARTIAL_INFORMATION *)buffer)->DataLength!=513 || memcmp(buffer+12,bytes,513))fail(367);
+    required=0xa5a5a5a5;memset(buffer,0xa5,sizeof(buffer));
+    if(NtEnumerateValueKey(NULL,0,KeyValueFullInformation,buffer,sizeof(buffer),&required)!=STATUS_INVALID_HANDLE || required!=0xa5a5a5a5 || buffer[0]!=0xa5)fail(368);
+    if(NtEnumerateValueKey(NULL,~0u,KeyValueFullInformation,buffer,sizeof(buffer),&required)!=STATUS_INVALID_HANDLE ||
+       NtEnumerateValueKey(key,3,KeyValueFullInformation,buffer,sizeof(buffer),&required)!=STATUS_NO_MORE_ENTRIES ||
+       NtEnumerateValueKey(denied,0,KeyValueFullInformation,buffer,sizeof(buffer),&required)!=STATUS_ACCESS_DENIED || required!=0xa5a5a5a5)fail(369);
+    if(NtClose(denied) || NtClose(key) || NtClose(root))fail(370);
+}
 static void registry_metadata_checks(void)
 {
     HANDLE root,key,child,read;ULONG disposition,required;LARGE_INTEGER before,after;
@@ -733,5 +770,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();desktop_checks();mutant_init();registry_value_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();mutant_init();registry_value_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

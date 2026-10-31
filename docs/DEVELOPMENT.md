@@ -596,3 +596,12 @@ including Cached40-byte padding. Windows exercises time bounds, real child
 statistics, fragmented enumeration and unchanged outputs on errors; preserve
 65534-byte value and realtime regressions. [Evidence](desktop/key-metadata-evidence.json)
 separates this service qualification from display initialization/presentation.
+
+
+Protocol27 includes NtEnumerateValueKey Basic/Full/Partial; protocol22 collection
+retains the original service identity. Its short-buffer status is OVERFLOW even
+below the header. Required total and returned name/data lengths are distinct.
+Windows543-byte results and249-byte overflow cross copied reply boundaries;
+HOST additionally verifies replacement/close retention. Keep the existing key
+metadata/value regressions. [Evidence](desktop/value-enumeration-evidence.json)
+records the subsequent display UUID entropy refusal independently of GUI acceptance.
