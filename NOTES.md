@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-10-31 — Task-list lock discipline candidate
+
+Independent debugger run 2356 captured both CPUs and an unlocked task list;
+the intermittent stall did not reproduce. Inspection of the previously
+identified path found unmasked list-lock owners and FreeMem under the lock.
+Candidate ae5a854781e masks acquisition, detaches before reclamation and
+serializes publication/iterator links. Clean HOST helper tests and three
+semantic controls pass; six AArch64 objects compile. This is not native proof
+or a claim that the stall is fixed. Frozen v19 build 66058 passed core and is
+building its distribution; it excludes this candidate.
+
 ## 2026-10-31 — Coherent regions pass; native lock stall remains open
 
 Production 2dd3267decf with test-only probe 57e8179207f passed the complete

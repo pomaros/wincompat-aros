@@ -30,21 +30,27 @@ Debugger **95529** (`artifacts/w-mem-regions-lock-debug`) did not reproduce
 that stall and reached all guest markers; its RSP thread enumeration only read
 one page. Pagination is now fixed in
 `artifacts/w-mem-regions-debug-tools/locks.py`. [Diagnosis/evidence](docs/memory/region-retirement-debug-evidence.json).
-No production lock fix exists. The complete passing replay does not close this
+Candidate ae5a854781e masks local preemption before list-lock acquisition,
+detaches before FreeMem, and serializes list publication/iterator links. Clean
+HOST **62388** PASS with three semantic controls, and six AArch64 objects compile:
+[component evidence](docs/memory/task-list-evidence.json). It is not in any
+executed image; the exact stall cause and its elimination remain unproven.
+Indexed debugger **2356** captured both CPUs idle with an unlocked list and
+did not reproduce the stall. The complete passing replay does not close this
 intermittent coexistence issue or establish full W-MEM reliability. Inspect both
 CPUs and the owner task before any lock fix; task_support.c and task_execfuncs.c
-use TaskListSpinLock, including FreeMem inside its critical section.
+contain the observed path; frozen v16 has FreeMem inside its critical section.
 
-**Active next build:** **66058**, frozen detached **b508b642a61** (API v19),
+**Active next build:** **66058**, distribution stage (core passed), frozen detached **b508b642a61** (API v19),
 source `../Build/w-mem-tables-source`, SDK `../Build/wincompat-mem-tables-candidate`.
 Configuration **74199** passed. Script, lock and receipts are in
-`artifacts/w-mem-tables-build`. It excludes test-only e586573e947; future runtime
+`artifacts/w-mem-tables-build`. It excludes test-only e586573e947 and task-list candidate ae5a854781e; future runtime
 must select a clean test-only probe at that commit. Do not change the frozen
 source or restart its live build. Current kernel debugging is on the earlier
 v16 source/image, not this unqualified SDK.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **e844ae6730e**, API v19 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **ae5a854781e**, API v19 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.

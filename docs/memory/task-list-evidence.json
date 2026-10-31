@@ -1,0 +1,11 @@
+{
+  "source_commit": "ae5a854781e31166d8624651842cb1930812f321",
+  "host_result": "HOST_PASS",
+  "semantic_controls": 3,
+  "host_receipt": "artifacts/w-mem-task-list-host-clean/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-task-list-compile-clean/result.json",
+  "inspection": "The stalled v16 capture locates a contender in task.resource RemTask/TaskListSpinLock. Source critical sections allowed owner preemption and FreeMem under that lock. The candidate masks before acquire, detaches before free and serializes list publication/iterator links.",
+  "limits": "The precise intermittent-stall cause is not proven. Follow-up indexed debugger capture observed both CPUs idle and did not reproduce the stall. No native execution of this candidate, no proof of stall elimination, and no extended lifetime for returned raw Task/TaskListEntry pointers. Existing task_init pointer-sign warnings remain.",
+  "debug_capture": "artifacts/w-mem-regions-lock-debug-indexed/all-cpu-capture.json"
+}

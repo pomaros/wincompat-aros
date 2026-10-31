@@ -448,3 +448,20 @@ unresolved issue and the orphan diagnosis. A complete passing run does not
 establish absence of the intermittent stall. This cohort excludes non-waiting
 metadata allocation and dynamic domain/context/table changes; their HOST checks
 remain distinct from pending coherent execution. Full W-MEM is incomplete.
+
+
+## Native task-list critical sections
+
+The task-list candidate masks local preemption before acquiring the SMP list
+spinlock. List removal and cleanup detach entries under the lock and reclaim
+them afterwards. Publication, iterator registration/removal and traversal share
+the same short lock. This prevents an unmasked local lock owner from being
+preempted by a contender and removes memory reclamation from the critical
+section. Returned raw Task/TaskListEntry pointers gain no new lifetime guarantee.
+
+[Component evidence](task-list-evidence.json) records extracted HOST helper
+checks, three semantic controls and AArch64 compilation. The precise cause of
+the observed intermittent stall remains unproven: the corrected all-CPU debugger
+capture did not reproduce it. Coherent native task churn/iteration and W-MEM
+coexistence qualification are required before closing this issue. The frozen
+v19 build predates these task-list changes.
