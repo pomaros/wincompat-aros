@@ -5,7 +5,7 @@
 
 Integrated core enables restricted SMP admission. The [actual two-CPU
 migration and remote lifetime diagnostic](smp-restricted-evidence.json) passes.
-The coherent latest SDK/distribution qualification remains separate.
+The [coherent SDK/distribution workload](coherent-smp-evidence.json) also passes.
 
 ## Service coordination
 
@@ -69,7 +69,7 @@ mapping implementation provides a stopped-CPU rendezvous. Integrating the
 private-domain mutation contract must account for scheduler migration, final
 root retirement and lock ordering. Executable cache synchronization uses broadcast ic ialluis after cleaning the
 owned backing. The restricted migration diagnostic executes both payloads on
-both CPUs; coherent distribution qualification remains a separate gate.
+both CPUs; the coherent distribution repeats that workload successfully.
 
 ## Required runtime proof
 
@@ -110,4 +110,5 @@ payload values and TLS. The full service/lifetime workload runs in the same VM.
 The integrated diagnostic passes with both clients on both CPUs, 28/26 observed
 migrations, and 151 lifetime polls by the competing CPU-1 reaper. CPU 0 removes
 the CPU-1 worker and eight CPU-1 owners. All backing drains before return zero.
-The same source also passes the UP regression. Coherent qualification is open.
+The production source also passes the UP regression. Coherent SMP qualification
+passes with the strengthened SIMD/TLS payload; see the bound receipt above.

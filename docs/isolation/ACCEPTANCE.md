@@ -3,14 +3,12 @@
 
 # W-ISO acceptance
 
-**PENDING: coherent SMP SDK and distribution execution.** The integrated
-[two-CPU diagnostic](smp-restricted-evidence.json) passes the workload below.
-It uses a mixed SDK and cannot complete this gate. The
-[control audit](CONTROLS.md) qualifies its specified mechanisms separately.
-The [register-context diagnostic](register-context-evidence.json) additionally
-checks full-width SIMD sentinels through callbacks and fault resumption.
-The [P0–P8 audit](EXPERIMENT-AUDIT.md) maps the original experiment and records
-the concrete internal ABI, independent layout evidence and remaining gate.
+**PASS for the bounded W-ISO experiment:** the [coherent two-CPU run](coherent-smp-evidence.json)
+passes the full workload below, with a clean frozen SDK/image and independently
+bound test-only revision. Its supervisor reports PASS without failures and
+observes command return zero. All 17,918 input hashes were rechecked.
+The [33-control audit](CONTROLS.md), [independent page-table capture](layout-evidence.json)
+and [P0–P8 audit](EXPERIMENT-AUDIT.md) supply the complementary evidence.
 
 | Requirement | Required runtime observation |
 |---|---|

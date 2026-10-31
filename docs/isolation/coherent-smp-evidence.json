@@ -1,0 +1,43 @@
+{
+  "result": "PASS_COHERENT_AROS",
+  "scope": "Bounded W-ISO restricted execution/service experiment on two-CPU AArch64 QEMU, not Wine",
+  "production_source_commit": "4ce0003ac32b50851c172353172850ba5ffc2ecb",
+  "probe_source_commit": "833972704ccb0f6493083b066dab869eca8419b7",
+  "probe_only_paths": [
+    "developer/debug/test/kernel/restricted_vm/README.md",
+    "developer/debug/test/kernel/restricted_vm/payload.S"
+  ],
+  "sdk": "../Build/wincompat-iso-smp-qualified",
+  "resources": "artifacts/w-iso-coherent-smp-distribution/Resources",
+  "runtime_receipt": "artifacts/w-iso-coherent-smp/result.json",
+  "receipt_hashes": {
+    "artifacts/w-iso-coherent-smp/result.json": "4eb8cdd3ea6735d512fe8dca1a3102289bb58da28c3de008dce460ea5319ff5a",
+    "artifacts/w-iso-coherent-smp-distribution/result.json": "1d0fd92b1bf51738302c96a2039716655c141fdc27940d7a9b32980e9f734169",
+    "artifacts/w-iso-smp-qualified/build-result.json": "c8828874a351cbe107807ca55a525614d69d8a547129d813433e1349a0ed6d52",
+    "artifacts/w-iso-smp-qualified/control-audit-final.json": "d34d4c1c2ca0b4e8a49d2e5e47e65f75b78227779471295b1f08504b867c0555",
+    "artifacts/w-iso-layout-verified/layout-verdict.json": "1402fd9a15522ab97abebe49f10e50765ecb080e6e2fc2633f9de0bb6127c4d5"
+  },
+  "markers": [
+    "[SMP] EL0 CPU anchor PASS",
+    "[SMP] ordinary task concurrent compute + x18/FPSIMD PASS",
+    "[SMP] ordinary task wake + concurrent compute PASS",
+    "[SMP] ordinary task teardown PASS",
+    "[SMP] unpinned load + BSP wake latency + teardown PASS",
+    "[SMP] concurrent page W^X + execution + reclamation PASS",
+    "[SMP] Exec two-core tasks PASS",
+    "[ISOVM] migration cpus0=3 cpus1=3 moves0=24 moves1=20 PASS",
+    "[ISOVM] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=167 PASS",
+    "[ISOVM] invalid-stack yield=1 collect=1 status=1 drained=3 PASS",
+    "[ISOVM] PASS restricted=2 yields=3072 denied=32 faulted=1 survived=1 heartbeat=4046 after_fault=2060 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+    "[ISOVM] observed-command-rc=0"
+  ],
+  "semantic_controls": 33,
+  "independent_preflight": true,
+  "input_hashes_rechecked": 17918,
+  "limits": [
+    "Four fixed resident domains; one code/data/guarded stack page per domain",
+    "Controlled owned-page fault handler uses guarded task stack, no general Windows exception ABI",
+    "No Wine PE execution or M1/GPU qualification",
+    "Product pins unchanged; maintained VM tooling commit remains local pending publication review"
+  ]
+}

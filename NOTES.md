@@ -3,6 +3,32 @@
 
 # Journal
 
+## 2026-10-31 — W-ISO coherent two-CPU qualification passes
+
+[Final evidence](docs/isolation/coherent-smp-evidence.json) binds frozen production
+core 4ce0003ac32, its complete SDK/distribution and probe-only revision 833972704cc.
+No system component overrides were used. Supervisor PASS has no failures,
+observes command return zero and finishes in 62.4 seconds. Both clients migrate
+(24/20), 402 replies and 200 callbacks pass, two faults resume, all three
+cancellations drain, and eight CPU-1 owners plus the remote worker are reclaimed
+under a competing reaper (167 polls). No backing remains. Native heartbeat
+continues after the confined fault (2060 ticks); invalid-stack and native SMP
+mapping/register/wake checks pass.
+
+The completion audit rechecked all 17,918 input hashes, source/SDK/package
+identities, 33 semantic controls, independent production table walks and the
+[P0–P8 requirements](docs/isolation/EXPERIMENT-AUDIT.md). W-ISO is PASS in the
+roadmap; this is the bounded isolation/service experiment, not Wine execution.
+General memory/fault/thread interfaces remain W-MEM.
+
+The integrated task worktree/branch and both obsolete mixed diagnostic SDKs
+were removed; cleanup receipt and metadata remain in `artifacts/w-iso-cleanup`.
+Qualified SMP, coherent UP, native SMP baseline and original product references
+remain intact. No VM is left running, product pins are unchanged and no hardware
+access occurred. Public VM tooling commit 98d1847 remains locally integrated
+pending publication review; private evidence and generic core review branch are
+published to their authorized origins.
+
 ## 2026-10-31 — Independent production layout verified; complete SMP SDK built
 
 The [layout inspector](tools/restricted-layout-debugger.py) stops the actual

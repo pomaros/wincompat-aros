@@ -4,21 +4,21 @@
 # W-ISO experiment audit
 
 This maps the W-AUD [experiment specification](../w1/ISOLATION-EXPERIMENT.md)
-to the implemented bounded contract. **Completion is unproven until the
-coherent SMP distribution passes.** Diagnostic observations and mechanism
-controls cannot replace that execution.
+to the implemented bounded contract. The [coherent SMP distribution](coherent-smp-evidence.json) passes the full
+workload. Diagnostic observations and mechanism controls complement that
+execution; they do not replace it.
 
 | Stage | Authoritative evidence | Qualification limit |
 |---|---|---|
 | P0 layout and admission | [Independent EL0 entry/table walk](layout-evidence.json), root controls, kernel-owned context classification and raw forbidden-entry calls | Layout capture intentionally stops execution; no full-workload verdict |
-| P1 same-address separation | Two physical data pages and seed values independently read by debugger; payload/native result checks over 3,072 yields | Full workload currently mixed SDK |
-| P2 restricted services | 32 forbidden SVCs return refusal; trusted heartbeat/worker and native SMP services continue | Full workload currently mixed SDK |
+| P1 same-address separation | Two physical data pages and seed values independently read by debugger; payload/native result checks over 3,072 yields | Full workload passes on coherent two-CPU AROS |
+| P2 restricted services | 32 forbidden SVCs return refusal; trusted heartbeat/worker and native SMP services continue | Full workload passes on coherent two-CPU AROS |
 | P3 fault/resume | Both handlers check FAR, write fault class and exact fault PC; unrepaired page, forged PC/token refused; two original stores resume; three invalid-stack paths drain | Bounded owned resident-page write fault, not general Windows exceptions |
 | P4 service bridge | 402 independently checked XOR replies, 16 rejects; W-BUF ownership/range/generation controls | One outstanding request per domain; copied staging buffers |
-| P5 callback/reentry | 200 callbacks with nested worker requests; [distinct full-width SIMD and TLS sentinels](register-context-evidence.json) survive task/callback/fault restoration | Full workload currently mixed SDK |
+| P5 callback/reentry | 200 callbacks with nested worker requests; [distinct full-width SIMD and TLS sentinels](register-context-evidence.json) survive task/callback/fault restoration | Full workload passes on coherent two-CPU AROS |
 | P6 lifetime/cancel | Queued and held-running cancellation; no late sentinel writes; worker removal; eight externally removed owners retain 1,027 pages until acknowledgement, then drain | Deterministic handshakes, not exhaustive race exploration |
 | P7 coexistence | One domain's kernel-memory fault is confined; survivor and heartbeat continue; native SMP compute/wake/mapping tests pass | QEMU generic AArch64 only |
-| P8 SMP/repeat | Both clients visit both CPUs; CPU-0 removal of CPU-1 worker/owners and competing CPU-1 reaper; repeated slot reuse returns page/request counts to zero; broadcast invalidation plus retirement controls | Coherent full SDK/image execution pending |
+| P8 SMP/repeat | Both clients visit both CPUs; CPU-0 removal of CPU-1 worker/owners and competing CPU-1 reaper; repeated slot reuse returns page/request counts to zero; broadcast invalidation plus retirement controls | Coherent SDK/image execution passes with zero retained pages |
 
 ## Concrete experimental ABI
 

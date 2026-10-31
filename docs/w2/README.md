@@ -3,7 +3,8 @@
 
 # W-ISO intermediate evidence
 
-**W-ISO is in progress.** The MMU mechanism, HOST ownership suite and trusted AROS task service
+**Historical mechanism/service evidence.** Full W-ISO subsequently passes the
+[coherent SMP acceptance](../isolation/ACCEPTANCE.md). The MMU mechanism, HOST ownership suite and trusted AROS task service
 integration pass; the
 [full experiment](../w1/ISOLATION-EXPERIMENT.md) requires AROS integration and its
 lifetime, native-service, callback, coexistence and SMP checks.
