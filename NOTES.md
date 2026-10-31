@@ -3,6 +3,18 @@
 
 # Journal
 
+## Native class metadata read by Wine under QEMU
+
+Patch0041 and the native integration implement create/destroy class requests,
+version/base atom ownership and real shared sequence/id/payload publication.
+Three Windows threads map two RO views, create/read class metadata, invalidate
+and recreate identities, check duplicate/missing errors and close cleanly.
+The first coherent runtime passes with W-CON and zero retained resources.
+HOST sanitizer suites, actual PE layouts, AROS object builds and full41-patch
+replay pass. [Evidence](docs/desktop/class-evidence.json). The user explicitly
+authorized continuation below the local quota threshold; no renewed approval
+is required for that threshold. Win32u initialization and windows remain next.
+
 ## Shared Wine views qualified under QEMU
 
 Patch0040 and the native integration map real shared backing read-only, including

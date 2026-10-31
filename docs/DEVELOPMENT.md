@@ -498,3 +498,9 @@ pinned Wine PE types and requires an acknowledged backing-close marker. Use
 also retains the original W-CON workload. The profile also maps read-only shared views, including partial ranges and
 retained views after handle closure; [mapping evidence](desktop/shared-view-evidence.json).
 It does not complete Win32u initialization. [Open/query evidence](desktop/named-section-evidence.json).
+
+Use `--wine-server-classes` with atoms, transport and shared-session flags to
+select the native class provider. `tools/build-wgui-server-classes.py` builds
+the Windows fixture; Wine's `tools/test-server-classes.py` records separate
+HOST, PE-layout and AROS-compilation checks. The native receipt requires class
+and session drain in addition to W-CON. [Evidence](desktop/class-evidence.json).

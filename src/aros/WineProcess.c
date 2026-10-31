@@ -36,6 +36,10 @@ static struct wine_aros_server_channels server_channels;
 #ifdef WCON_SERVER_ATOMS
 #include "server_atoms.h"
 static struct wine_aros_atoms server_atoms;
+#ifdef WCON_SERVER_CLASSES
+#include "server_classes.h"
+static struct wine_aros_classes server_classes;
+#endif
 #endif
 #endif
 #include <time.h>
@@ -239,6 +243,25 @@ static void release_session_backing(void *object)
     CHECK(object==&shared_session_backing && shared_session_backing);
     CHECK(api->close_shared(shared_session_backing));
     shared_session_backing=0;++shared_session_closed;
+}
+#endif
+
+#ifdef WCON_SERVER_CLASSES
+static int write_class_backing(void *object,uint64_t offset,const void *data,size_t size)
+{
+    CHECK(object==&shared_session_backing && shared_session_backing);
+    return api->write_shared(shared_session_backing,(size_t)offset,data,size);
+}
+static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char *request,size_t size,
+                               unsigned char *reply,size_t capacity,size_t *written)
+{
+    (void)unused;
+    uint32_t op=size>=4?le32(request):UINT32_MAX;
+    uint32_t status=(op==203 || op==204)?
+        wine_aros_classes_execute(&server_classes,channel,request,size,reply,capacity,written):
+        wine_aros_atoms_execute(&server_atoms,channel,request,size,reply,capacity,written);
+    CHECK(!server_classes.poisoned); /* never resume clients on an odd failed publication */
+    return status;
 }
 #endif
 
@@ -593,6 +616,9 @@ int main(void)
     unsigned char *nls_bytes=malloc((size_t)nls_size);CHECK(nls_bytes);
     CHECK(!read_file(NULL,nls_file,0,nls_bytes,(size_t)nls_size,&nls_read) && nls_read==nls_size);
     close_file(NULL,nls_file);CHECK(wine_aros_atoms_init(&server_atoms,nls_bytes,(size_t)nls_size));free(nls_bytes);
+#ifdef WCON_SERVER_CLASSES
+    CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_session_backing,write_class_backing,WINE_AROS_SESSION_INITIAL_SIZE));
+#endif
 #endif
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
@@ -636,7 +662,11 @@ int main(void)
         } else if(words[0]==30) {
             CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
 #ifdef WCON_SERVER_ATOMS
+            #ifdef WCON_SERVER_CLASSES
+            const struct wine_aros_server_ops server_ops={NULL,execute_server};
+#else
             const struct wine_aros_server_ops server_ops={&server_atoms,wine_aros_atoms_execute};
+#endif
             wine_aros_server_dispatch(&server_channels,&server_ops,work.channel,work.bytes);
 #else
             wine_aros_server_dispatch(&server_channels,NULL,work.channel,work.bytes);
@@ -734,6 +764,12 @@ int main(void)
     wine_aros_server_destroy(&server_channels);
     CHECK(!server_channels.head && !server_channels.count);
 #ifdef WCON_SERVER_ATOMS
+#ifdef WCON_SERVER_CLASSES
+    CHECK(!server_classes.live && !server_classes.poisoned && server_classes.next_id>=6 && server_atoms.user_live==28);
+    CHECK(wine_aros_classes_destroy(&server_classes));
+    CHECK(!server_classes.slots && !server_classes.classes);
+    bug("[WCONCLASS] live=0 poisoned=0 PASS\n");
+#endif
     wine_aros_atoms_destroy(&server_atoms);CHECK(!server_atoms.entries && !server_atoms.user_entries && !server_atoms.lower && !server_atoms.live && !server_atoms.user_live);
 #endif
 #endif

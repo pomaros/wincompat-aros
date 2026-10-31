@@ -1,0 +1,49 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native class create/destroy requests and actual shared metadata observed through real Wine ARM64 views on AROS/QEMU. No native window yet.",
+  "wine_backend_commit": "d52a8d17b6755cba9e1a401dceda1ddc4777ec5b",
+  "patch_count": 41,
+  "replay_tree": "cffba09b9c2e7d54b1a1828a5219c711e02c2b7b",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-class-host/result.json",
+    "sha256": "e4c3acd4eb70daa26ea6ac03e0214563aab1ddfe4d3595c65f6ed1c4d588bd5e",
+    "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+  },
+  "atom_regression": {
+    "receipt": "artifacts/w-gui-class-atoms-host/result.json",
+    "sha256": "8b9e0aee23e4a19a3544f6fa975194fbd8689f53eca92c530e0c42c713890339",
+    "result": "HOST_PASS_NOT_AROS_EXECUTION"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-class-pe/result.json",
+    "sha256": "2b5aabd794e6badfcb875245f66dcec1bdf97119c08e2b20ee1efcc8caa0ce5b",
+    "result": "PE_BUILD_PASS_NOT_EXECUTED"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-class-pe/replay.json",
+    "sha256": "2a70830d1e2211264224a1051580cba8bdf25b092711362fcc0bf4b17e2d4d22",
+    "result": "PASS"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-class-runtime/result.json",
+    "sha256": "7f58b3fa3f3a394c23e5b089ac1944bea4e11221152fc5bc236b9d5693d93329",
+    "result": "PASS_COHERENT_AROS"
+  },
+  "assertions": [
+    "main and two Windows workers use genuine SERVER_START_REQ create_class/destroy_class",
+    "two real read-only mappings observe native-published class fields and zero extras after section-handle closure",
+    "duplicate and missing class errors, instance matching and opaque client-pointer return",
+    "destroy invalidates ID; recreation uses greater ID and updated sequence, preserving stale-locator rejection",
+    "class-owned user atoms drain to28 predefined entries",
+    "full W-CON file/thread/stdout/exit, closed backing and zero retained pages"
+  ],
+  "limits": [
+    "one compatibility process with its own explicit session; no shared cross-process service yet",
+    "no window class counts or set/get_class_info until a real window provider exists",
+    "serial observation after server replies; no same-object reader/writer stress qualification",
+    "fixed initial section extent, no section growth",
+    "no GUI initialization, editor or translated x64 execution"
+  ],
+  "runtime_image_removed": true
+}
