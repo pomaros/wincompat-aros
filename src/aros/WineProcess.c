@@ -43,6 +43,7 @@ static struct wine_aros_atoms server_atoms;
 #include "server_winstation.h"
 #include "server_desktop.h"
 static struct wine_aros_desktops server_desktops;
+static struct wine_aros_users server_users;
 static struct wine_aros_winstations server_winstations;
 static struct wine_aros_classes server_classes;
 static struct wine_aros_shared_objects shared_objects;
@@ -275,7 +276,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     (void)unused;
     uint32_t op=size>=4?le32(request):UINT32_MAX;
     uint32_t status;
-    if((op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
+    if(op==144 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
     else if((op>=170 && op<=175) || op==184)
         status=wine_aros_winstations_execute(&server_winstations,channel,request,size,reply,capacity,written);
@@ -660,6 +661,8 @@ int main(void)
     CHECK(wine_aros_shared_init(&shared_objects,&shared_session_backing,write_session_backing,WINE_AROS_SESSION_INITIAL_SIZE));
     CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_objects));
     CHECK(wine_aros_desktops_init(&server_desktops,&server_winstations,&shared_objects,&threads));
+    CHECK(wine_aros_users_init(&server_users,&shared_objects));
+    CHECK(wine_aros_desktops_roots(&server_desktops,&server_users,&server_classes));
 #endif
 #endif
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
@@ -815,6 +818,12 @@ int main(void)
                 } else { memset(work.bytes,0,256);memcpy(work.bytes,&status,8); }
                 if(!registry_chunk)bug("[WCONPROCESS] named service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
                 CHECK(complete_work(&work));
+            } else if(words[1]==0x89 && words[2]==1) {
+                /* NtCreateUserProcess is not provided by this process-local
+                 * controller. Return an actual capability failure so Wine can
+                 * use its desktop-root fallback; no child/handle is fabricated. */
+                memset(work.bytes,0,256);uint32_t status=0xc00000bbu;
+                memcpy(work.bytes,&status,4);CHECK(complete_work(&work));
             } else {
                 /* Exploration stop: leave the actual call pending for debugger
                  * inspection. Supervisor bounds the run; no synthetic NT success. */
@@ -836,6 +845,10 @@ int main(void)
     CHECK(wine_aros_desktops_destroy(&server_desktops));
     CHECK(!server_desktops.head && !server_desktops.live && !server_desktops.bindings && !server_desktops.binding_count && !server_desktops.default_handle);
     bug("[WCONDESKTOP] live=0 bindings=0 default=0 PASS\n");
+    CHECK(!server_desktops.root_count && !server_users.live);
+    CHECK(wine_aros_users_destroy(&server_users));
+    CHECK(!server_users.entries && !server_users.count);
+    bug("[WCONUSER] live=0 roots=0 PASS\n");
     CHECK(wine_aros_winstations_destroy(&server_winstations));
     CHECK(!server_winstations.live && !server_winstations.head && !server_winstations.current);
     bug("[WCONWINSTA] live=0 current=0 PASS\n");

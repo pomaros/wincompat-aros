@@ -541,3 +541,13 @@ rundown requires WCONDESKTOP live0/bindings0/default0. All service completions
 check shared-store poison, including direct NtClose through the pre-close guard.
 [Evidence](desktop/desktop-evidence.json); HOST write-failure tests use Wine's
  tools/test-desktop.py and do not replace native exception/fault qualification.
+
+
+The desktop/class profile attaches the native USER manager and request144 root
+provider. Its Windows fixture creates real Desktop/Message classes, reads
+actual USER entries/window metadata through the RO shared session, checks
+repeated/per-desktop/default-thread identities and last-close invalidation.
+Teardown requires WCONUSER live0/roots0 in addition to the previous markers.
+The controller explicitly refuses NtCreateUserProcess: the genuine Wine caller
+can then use its root fallback. [Evidence](desktop/root-windows-evidence.json)
+separates this diagnostic from presentation or message-queue qualification.

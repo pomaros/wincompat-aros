@@ -3,6 +3,20 @@
 
 # Journal
 
+## Real Desktop and Message roots reach the Wine GUI caller
+
+Patch0054 attaches USER/class/shared ownership to actual per-desktop roots.
+HOST sanitizers/layout/native compilation and54-patch replay pass. The real
+Windows fixture reads USER identities/window payloads through RO mappings,
+checks repeated/per-desktop/default-thread handles and last-close invalidation.
+Root detachment releases temporary class references as pinned Wine does.
+Final147f15a HOST fault injection verifies compound-close fail-stop after USER
+revocation; coherent QEMU preserves all regressions with zero USER/root/domain resources.
+Independent debugger proves the real GUI receives both HWNDs after the native
+controller explicitly refuses Explorer process creation; its next missing
+request is get_msg_queue114. No visible window or input is claimed.
+[Evidence](docs/desktop/root-windows-evidence.json).
+
 ## Window-owned class metadata and coherent regression
 
 Patch0053 adds retained class references and copied real locators/window-extra

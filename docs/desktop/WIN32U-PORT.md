@@ -69,9 +69,11 @@ services; [key creation](create-key-evidence.json) supports the font hierarchy, 
 WinSta0. The [common shared-object store](shared-objects-evidence.json) owns
 allocation/publication independently of classes. [Desktop ownership](desktop-evidence.json)
 adds actual Default creation, thread binding and RO metadata; Win32u registers
-its built-in Desktop and Message classes. Native window/input/rendering protocols
-require separate integration. Independent inspection reaches the application
-entry after DLL startup; the next server boundary is get_desktop_window144. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+its built-in Desktop and Message classes. [Root ownership](root-windows-evidence.json)
+supplies genuine USER handles/window payloads. Independent inspection reaches
+the application entry, observes Explorer refusal and Wine's force1 fallback,
+then stops at get_msg_queue114. Queues, visible windows and input/rendering
+require separate integration. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve
@@ -170,6 +172,7 @@ Implement and verify these dependencies in order:
 
 The existing common object store owns object payload slots; the USER table
 occupies the fixed session header. Both must share the same fail-stop policy.
-The class provider currently needs retained-window references; the desktop
-provider needs explicit root ownership in addition to its thread-user counter.
-These are implementation prerequisites, not completed runtime capabilities.
+Class-window references and explicit desktop-owned roots implement these
+ownership prerequisites. Root detachment releases the creator's class reference,
+as pinned Wine does. Their evidence does not qualify message queues or visible
+window behavior.

@@ -1,0 +1,67 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Real Wine desktop/Message root object ownership, USER table guest consumption and coherent regression; no presentation or interactive GUI acceptance",
+  "wine_backend_commit": "147f15ae6508d597d183c14dd9c62994a8fffda3",
+  "patch_count": 54,
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-root-windows-final-host/result.json",
+    "sha256": "79867fe6d5fc3d548d2701d4f01734b340628ff7af512afa57fc1cce1d3705ed"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-root-windows-pe/result.json",
+    "sha256": "1320289460880afbbe009748d58b20f78e67925c917ce83042ea3ff7064c6262"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-root-windows-final-host/replay.json",
+    "sha256": "24ba4fc3576c8e37835c6a1892fc74b6c9c48efd8e4685c4e2701ed8fa738fd9"
+  },
+  "replay_tree": "18ce4ac981a7b62bb8bc59573ffa20f76e0d5503",
+  "runtime": {
+    "receipt": "artifacts/w-gui-root-windows-retirement-runtime/result.json",
+    "sha256": "a6e608b293ae50b084e1cca1b77774fa3e8f5067707fc68fda6b45df1638151e"
+  },
+  "debugger": {
+    "receipt": "artifacts/w-gui-root-fallback-debug/root-boundary.json",
+    "sha256": "e340da568881d71471e1a3142475d8b09a50efbb97971de501b67ad0adad7728"
+  },
+  "application_entry": {
+    "receipt": "artifacts/w-gui-root-fallback-debug/application-entry.json",
+    "sha256": "e7f6f683fbd7eac84c12d3d89da74a7161d3f5ec5e33c6baa512f460081b8344"
+  },
+  "server_trace": {
+    "receipt": "artifacts/w-gui-root-fallback-debug/server-services.json",
+    "sha256": "a73d7886574db5ae6c707248ad502189889838f3ffaa23f7ee468bbf2f58911d"
+  },
+  "explorer_parameters": {
+    "receipt": "artifacts/w-gui-root-fallback-debug/create-user-process.json",
+    "sha256": "043445e8826d3e7f120903f38398a732cded4d858c328d0e176444ae2f6b40b2"
+  },
+  "assertions": [
+    "Actual Windows server requests create Desktop/Message roots with native owners, real USER handles and shared window_shm_t",
+    "Windows reads actual USER entries and validates creator pid/tid, generation/type, shared locator, class locator and DPI via RO mapping",
+    "force0 returns zero without creation; force1 creates two distinct HWNDs and repeated calls preserve identity",
+    "main and inherited worker desktops have distinct roots; workers see default roots",
+    "last close of a temporary desktop revokes both USER entries and invalidates both root object identities",
+    "root detachment permits class unregister while roots remain, matching pinned Wine detach_window_thread",
+    "Native teardown drains all roots, USER handles, desktops, shared slots and domain backing",
+    "registry65534-byte, TLS73, Win32u lifecycle and full W-CON preserve clean exit",
+    "Independent debugger observes actual GUI program receiving HWNDs0x10020/0x10022 via force1 after explicit unsupported Explorer creation",
+    "Final HOST tests inject USER revoke and all three shared-root retirement write failures; every partial compound close poisons the store before a client can resume"
+  ],
+  "next_boundary": {
+    "request": "get_msg_queue",
+    "opcode": 114,
+    "status": "0xc00000bb"
+  },
+  "limits": [
+    "No message queues, event delivery, visible-window presentation, text rasterization or interactive editor qualified",
+    "root creator class references are detached; stored class locators may become invalid and require normal id checks",
+    "busy class removal for ordinary live windows remains HOST-only evidence",
+    "cross-process sessions, concurrent independent instances and translated x64 are not qualified",
+    "exploratory debugger drivers intentionally fail acceptance; they establish observations only",
+    "Debugger root capture predates the final retirement-failure hardening; final backend147f15a has its own HOST and coherent QEMU receipts"
+  ],
+  "runtime_images_removed": true,
+  "debugger_backend_commit": "a0455f8b22d672cb7381cd5b428ba44338081a6c"
+}

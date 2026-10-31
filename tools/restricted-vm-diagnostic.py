@@ -295,7 +295,7 @@ def main():
         inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','tls.c','tls.h','tests/tls-layout.c','wait.c','wait.h','tests/wait-layout.c','exit.c','exit.h','realtime.c','realtime.h']]
         if a.wine_server_transport:inputs += [wine_virtual.parent/x for x in ['server_channel.c','server_channel.h']]
         if a.wine_server_atoms:inputs += [wine_virtual.parent/x for x in ['server_atoms.c','server_atoms.h','tests/server-atoms-layout.c']]
-        if a.wine_server_classes:inputs += [wine_virtual.parent/x for x in ['server_classes.c','server_classes.h','tests/server-classes-layout.c','server_winstation.c','server_winstation.h','tests/server-winstation-layout.c','server_shared.c','server_shared.h','tests/server-shared-layout.c','server_desktop.c','server_desktop.h','tests/server-desktop-layout.c']]
+        if a.wine_server_classes:inputs += [wine_virtual.parent/x for x in ['server_classes.c','server_classes.h','tests/server-classes-layout.c','server_winstation.c','server_winstation.h','tests/server-winstation-layout.c','server_shared.c','server_shared.h','tests/server-shared-layout.c','server_desktop.c','server_desktop.h','tests/server-desktop-layout.c','server_user.c','server_user.h','tests/server-user-layout.c']]
         if a.wine_shared_session:inputs += [wine_virtual.parent/x for x in ['server_session.h','tests/server-session-layout.c']]
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
@@ -358,6 +358,11 @@ def main():
                 (out/'shared-object-layout-check.log').write_text(shared_layout.stdout+shared_layout.stderr)
                 result['shared_object_layout_check']={'command':shared_command,'exit':shared_layout.returncode}
                 if shared_layout.returncode or shared_layout.stderr:raise RuntimeError('shared object layout failed')
+                user_command=class_layout_cmd[:-1]+[str(wine_virtual.parent/'tests/server-user-layout.c')]
+                user_layout=subprocess.run(user_command,capture_output=True,text=True,timeout=60)
+                (out/'user-layout-check.log').write_text(user_layout.stdout+user_layout.stderr)
+                result['user_layout_check']={'command':user_command,'exit':user_layout.returncode}
+                if user_layout.returncode or user_layout.stderr:raise RuntimeError('USER layout failed')
                 desktop_command=class_layout_cmd[:-1]+[str(wine_virtual.parent/'tests/server-desktop-layout.c')]
                 desktop_layout=subprocess.run(desktop_command,capture_output=True,text=True,timeout=60)
                 (out/'desktop-layout-check.log').write_text(desktop_layout.stdout+desktop_layout.stderr)
@@ -429,7 +434,7 @@ def main():
                 sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
                 if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),'-DWCON_SERVER_ATOMS=1']
-                if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),'-DWCON_SERVER_CLASSES=1']
+                if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_user.c'),'-DWCON_SERVER_CLASSES=1']
                 if a.wine_shared_session:sources += ['-DWCON_SHARED_SESSION=1']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
@@ -533,7 +538,7 @@ def main():
             *(['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else []),
             *(['--expect',r'\[WCONREG\] pending=0 bytes=0 PASS'] if a.wine_process else []),
             *(['--expect',r'\[WCONTLS\] clears=[1-9][0-9]* pending=0 deferred=0 PASS'] if a.wine_tls_proof else []),
-            *(['--expect',r'\[WCONDESKTOP\] live=0 bindings=0 default=0 PASS','--expect',r'\[WCONSHARED\] live=0 slots=0 PASS','--expect',r'\[WCONWINSTA\] live=0 current=0 PASS','--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS'] if a.wine_server_classes else []),
+            *(['--expect',r'\[WCONUSER\] live=0 roots=0 PASS','--expect',r'\[WCONDESKTOP\] live=0 bindings=0 default=0 PASS','--expect',r'\[WCONSHARED\] live=0 slots=0 PASS','--expect',r'\[WCONWINSTA\] live=0 current=0 PASS','--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS'] if a.wine_server_classes else []),
             *(['--expect',r'\[WCONSESSION\] backing=1327104 closed=1 PASS'] if a.wine_shared_session else []),
             *(['--expect',r'\[ISOVM\] low-address fixed=0x7ffe0000 domains=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 exclusions=4 kernel_exclusions=2 retained_pages=0 PASS'] if a.low_address_proof else []),
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),

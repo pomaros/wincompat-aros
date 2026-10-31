@@ -253,6 +253,56 @@ static HANDLE desktop_create(const WCHAR *name,unsigned bytes)
     } SERVER_END_REQ;
     if(!handle)fail(250);return handle;
 }
+static UINT root_main[2],root_default[2];
+static void get_roots(unsigned force,UINT out[2])
+{
+    SERVER_START_REQ(get_desktop_window) {
+        req->force=force;if(wine_server_call(req))fail(272);
+        out[0]=reply->top_window;out[1]=reply->msg_window;
+    } SERVER_END_REQ;
+}
+static const shared_object_t *root_shared(void *view,SIZE_T size,UINT handle,struct obj_locator class)
+{
+    unsigned index=((handle&0xffff)-FIRST_USER_HANDLE)>>1;
+    if(!handle || index>=MAX_USER_HANDLES)fail(273);
+    const struct user_entry *entry=&((const session_shm_t *)view)->user_entries[index];
+    UINT64 uniq=__atomic_load_n((const volatile UINT64 *)&entry->uniq,__ATOMIC_ACQUIRE);
+    if(entry->type!=NTUSER_OBJ_WINDOW || entry->generation!=handle>>16 || entry->pid!=1 || entry->tid!=1)fail(274);
+    struct obj_locator loc={entry->id,entry->offset};const shared_object_t *obj=object(view,size,loc);
+    if(obj->id!=entry->id || (obj->seq&1) || obj->shm.window.class.id!=class.id ||
+       obj->shm.window.class.offset!=class.offset || obj->shm.window.dpi_context!=NTUSER_DPI_PER_MONITOR_AWARE ||
+       uniq!=__atomic_load_n((const volatile UINT64 *)&entry->uniq,__ATOMIC_ACQUIRE))fail(275);
+    return obj;
+}
+static void desktop_root_checks(void *view,SIZE_T size)
+{
+    struct obj_locator classes[2]={{0}};UINT atoms[2]={0};WCHAR message[]=L"Message";
+    for(unsigned i=0;i<2;++i) {
+        SERVER_START_REQ(create_class) {
+            req->local=0;req->atom=i?0:0x8001;req->style=0;req->instance=0;req->client_ptr=0;
+            req->cls_extra=0;req->win_extra=0;req->name_offset=0;
+            if(i)wine_server_add_data(req,message,sizeof(message)-2);
+            if(wine_server_call(req))fail(276);classes[i]=reply->locator;atoms[i]=reply->atom;
+        } SERVER_END_REQ;
+    }
+    UINT roots[2];get_roots(0,roots);if(roots[0] || roots[1])fail(277);
+    get_roots(1,root_main);if(!root_main[0] || !root_main[1] || root_main[0]==root_main[1])fail(278);
+    for(unsigned i=0;i<2;++i)root_shared(view,size,root_main[i],classes[i]);
+    get_roots(1,roots);if(roots[0]!=root_main[0] || roots[1]!=root_main[1])fail(279);
+    desktop_set(desktop_default_handle);get_roots(0,roots);if(roots[0] || roots[1])fail(280);
+    get_roots(1,root_default);if(root_default[0]==root_main[0] || root_default[1]==root_main[1])fail(281);
+    for(unsigned i=0;i<2;++i)root_shared(view,size,root_default[i],classes[i]);
+    WCHAR name[]=L"RootRetirement";HANDLE temp=desktop_create(name,sizeof(name)-2);desktop_set(temp);get_roots(1,roots);
+    const shared_object_t *old[2];for(unsigned i=0;i<2;++i)old[i]=root_shared(view,size,roots[i],classes[i]);
+    desktop_set(desktop_main_handle);if(NtClose(temp))fail(282);
+    for(unsigned i=0;i<2;++i) {
+        const struct user_entry *entry=&((const session_shm_t *)view)->user_entries[((roots[i]&0xffff)-FIRST_USER_HANDLE)>>1];
+        if(entry->type || old[i]->id || (old[i]->seq&1))fail(283);
+    }
+    for(unsigned i=0;i<2;++i) {
+        SERVER_START_REQ(destroy_class) {req->atom=atoms[i];req->instance=0;if(wine_server_call(req))fail(284);} SERVER_END_REQ;
+    }
+}
 static void desktop_thread_checks(void)
 {
     DWORD tid=(DWORD)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
@@ -262,6 +312,8 @@ static void desktop_thread_checks(void)
         req->tid=tid;if(wine_server_call(req) || wine_server_ptr_handle(reply->handle)!=expected ||
            reply->locator.id!=locator.id || reply->locator.offset!=locator.offset)fail(251);
     } SERVER_END_REQ;
+    UINT roots[2];get_roots(0,roots);UINT *expected_roots=tid==1?root_main:root_default;
+    if(roots[0]!=expected_roots[0] || roots[1]!=expected_roots[1])fail(285);
 }
 static void desktop_checks(void)
 {
@@ -309,7 +361,9 @@ static void desktop_checks(void)
     if(NtClose(alias))fail(268);
     SERVER_START_REQ(set_input_desktop) {req->handle=wine_server_obj_handle(desktop_main_handle);if(wine_server_call(req))fail(269);} SERVER_END_REQ;
     SERVER_START_REQ(open_input_desktop) {req->flags=0;req->access=MAXIMUM_ALLOWED;req->attributes=0;if(wine_server_call(req))fail(270);alias=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
-    if(!alias || NtClose(alias) || NtUnmapViewOfSection((HANDLE)-1,view))fail(271);
+    if(!alias || NtClose(alias))fail(271);
+    desktop_root_checks(view,size);
+    if(NtUnmapViewOfSection((HANDLE)-1,view))fail(271);
     desktop_thread_checks();
 }
 static void registry_value_checks(void)

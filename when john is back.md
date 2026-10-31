@@ -3,6 +3,54 @@
 
 # When John is back
 
+## Desktop/Message root ownership qualified; real GUI reaches queue boundary
+
+Source147f15a (54 patches) is clean. HOST/layout/AROS compilation, full replay,
+Windows PE build and coherent API31 QEMU pass. Exact receipts/hashes:
+docs/desktop/root-windows-evidence.json. The actual Windows fixture issues
+request144, reads real USER entries/window_shm_t via RO session views, checks
+same/default/other-desktop roots and direct last-close USER/shared invalidation.
+New required marker WCONUSER live0/roots0 passes alongside all regressions.
+Final acceptance command: artifacts/w-gui-root-windows-pe/retirement-runtime-command.json.
+An initial harness invocation rejected a missing repeated --expect before QEMU
+started; corrected/final runs pass. Do not confuse that tooling error with a
+guest fault. All root-lot disks/replay worktree removed; sessions terminal.
+
+Final HOST receipt: artifacts/w-gui-root-windows-final-host/result.json.
+Retirement fault injection exposed a compound-close edge: if USER revocation
+succeeds then slot retirement fails at its first write, poison is mandatory
+because the operation cannot roll back. Final147f15a latches both shared poison
+and desktop failure; four HOST injection points and native regression pass.
+The earlier GUI debugger capture used a0455f8 before that failure hardening;
+keep its distinct source provenance, not a final-cohort runtime claim.
+
+Actual GUI capture: artifacts/w-gui-root-fallback-debug/root-boundary.json.
+Real NtCreateUserProcess137 args confirm explorer.exe /desktop. The native
+controller explicitly returns NOT_SUPPORTED for protocol1 service0x89; no
+child/handles fabricated. Inspector skips only this observed Explorer refusal.
+Wine then calls get_desktop_window(force1) and receives genuine HWNDs0x10020,
+0x10022. Next missing server request is get_msg_queue114 (NOT_SUPPORTED).
+Reproduce: artifacts/w-gui-root-windows-pe/fallback-debug-command.json,
+helper artifacts/inspect-direct-win32u-root-fallback.py. The earlier
+next-debug capture stopped at Explorer before the explicit refusal was added.
+
+Roots are owned inside desktop records; close guard revokes root USER handles,
+then root payloads, then desktop payload. Forced stopped-client rundown frees
+native ownership even on poison. USER/class/shared managers outlive desktops.
+Important source detail: pinned detach_window_thread releases the creator's
+class ref and desktop user. Roots borrow desktop identity without a ref cycle;
+their class locators can become invalid after unregister, exactly as Wine.
+Ordinary windows will retain their own class and desktop/thread references.
+The earlier prospective notes about retaining root classes until teardown do
+not describe this implementation.
+
+Next implement real thread message queues, including shared queue/input state,
+queue handle/wait integration, retirement and wake semantics. Read pinned
+server/queue.c and request114 layouts before deciding API scope. Do not replace
+a queue with a dummy handle or claim GUI input from root creation. Native
+presentation/fonts and the complete editor/two-instance/x64 goal remain open.
+No core, product pin, M1/GPU or Apple sources changed.
+
 ## Class window references ready; patch53 QEMU regression accepted
 
 Candidate82ed53a (53 patches) is clean. Class acquire/release now holds metadata
