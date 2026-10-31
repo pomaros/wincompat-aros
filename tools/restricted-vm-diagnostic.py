@@ -28,6 +28,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
+    p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
     p.add_argument('--wine-system-dll',type=Path,action='append',default=[],help='inject a pinned DLL into the disposable C:windows/system32 directory; repeat per DLL')
     p.add_argument('--build', type=Path, default=BASE/'Build/pomaros-vm-common-reference')
     p.add_argument('--resources', type=Path, required=True)
@@ -81,6 +82,8 @@ def main():
     wine_modules={}
     wine_data={}
     if a.wine_nls_dir and not a.wine_process:p.error('--wine-nls-dir requires --wine-process')
+    if a.wine_nls_codepage and not a.wine_nls_dir:p.error('--wine-nls-codepage requires --wine-nls-dir')
+    if any(cp<1 or cp>65535 for cp in a.wine_nls_codepage):p.error('NLS codepages must be in 1..65535')
     if a.wine_system_dll and not a.wine_process:p.error('--wine-system-dll requires --wine-process')
     for item in a.wine_system_dll:
         module=item.resolve(strict=True);name=module.name.lower()
@@ -171,7 +174,8 @@ def main():
             if not version_match: p.error('unrecognized Wine VERSION')
             if a.wine_nls_dir:
                 if a.wine_nls_dir.resolve(strict=True)!=(wine_root/'nls').resolve():p.error('NLS inputs must come from the clean pinned Wine tree')
-                wine_data={name:(wine_root/'nls'/name).resolve(strict=True) for name in ['locale.nls','l_intl.nls','c_1252.nls','c_437.nls']}
+                nls_names=['locale.nls','l_intl.nls']+[f'c_{cp:03d}.nls' for cp in sorted({1252,437,*a.wine_nls_codepage})]
+                wine_data={name:(wine_root/'nls'/name).resolve(strict=True) for name in nls_names}
             wine_version=version_match[1]
             wine_build='wine-'+wine_version+'-aros-'+wine_backend_commit[:12]
     cpus = 2 if smp else 1
