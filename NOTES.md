@@ -3,6 +3,23 @@
 
 # Journal
 
+## 2026-10-31 — Actual metadata reaches Wine, next user token
+
+Added bounded SystemWineVersionInformation copyback, using clean Wine VERSION/
+backend identity and native AROS uname. The SDK POSIX include path corrected the
+initial compile error; no generic OS change. Actual guest metadata is11.0,
+wine-11.0-aros-20c76e92dad6,AROS,1.12. Independent GDB capture at the following
+TokenUser query reads those four strings in Wine's buffer. A late live attach
+had no endpoint; the preinstalled breakpoint provided the retained evidence.
+HOST sanitizer/short-buffer/alias tests, layout and AROS-object checks pass.
+Eight-patch replay matches tree97fa7705330d5d2f1e6014475a4422d86912d558;
+coherent heap/memory/query regression passes,rc0,zero resources. Full loader and
+console acceptance remain incomplete. Next: token identity and user registry.
+Evidence: wincompat-aros/docs/console/system-evidence.json and
+wine-aros/docs/system-evidence.json. Sessions terminal, disks/replay/temp binary
+removed; reference core/SDK/image untouched. No upstream submission.
+
+
 ## 2026-10-31 — Registry profile consumed by the real loader
 
 Added shared typed object handles, channel-owned fragmented names and a volatile

@@ -12,9 +12,44 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: registry values consumed, next system information
+## Latest: actual Wine/AROS metadata, next TokenUser
 
-Wine work/w-con is clean at7067be8cab0617e95393b1382dca690e2a1d9dcb.
+Wine work/w-con is clean at20c76e92dad68435c517ff831bd9b898543a9f11.
+Patch0008 adds system.[ch], protocol7 and pinned class/ULONG checks. Native
+integration0f68bb2 obtains actual uname from SDK posixc (include path added) and
+builds provenance from clean Wine VERSION/Git commit. GDB at next NtQueryInformationToken
+confirms Wine's own buffer0x2000b4170 contains43 bytes/four strings:
+11.0, wine-11.0-aros-20c76e92dad6, AROS,1.12.
+Evidence: docs/console/system-evidence.json. Metadata copy is real; full W-CON is not done.
+
+Next syscall0x21: NtQueryInformationToken, x0=-6 (current effective token),
+x1=1 (TokenUser), x2=0x100042678, x3=88, x4=0x1000426ec (ULONG result length).
+Pinned ntdll/reg.c:183 RtlFormatCurrentUserKeyPath uses TOKEN_USER.User.Sid to
+build \Registry\User\<SID>. reg.c:224 RtlOpenCurrentUser then invokes NtCreateKey
+(id0x1d), KEY_ALL_ACCESS, title0,classNULL,options0,dispositionNULL. Handle this
+as a coherent next lot: explicit process/profile token identity, valid guest-
+relative SID serialization, and actual per-user registry state/rights/lifetime.
+Do not return success with a null/fabricated output or silently bypass Wine's
+RtlOpenCurrentUser. Existing registry profile is read-only; persistent/full
+Windows registry and security semantics are not claimed. No question pending.
+
+Session37643 terminal: HOST backend PASS then first native compile failed because
+sys/utsname.h needs SDK include/aros/posixc. Fixed include path, no OS changes.
+Session8308 terminal: metadata call succeeds, held TokenUser yields exploratory
+FAIL. A late live attach found the already removed QMP endpoint; no capture from
+that attempt is claimed. Session52511 terminal: preinstalled NtQueryInformationToken
+breakpoint succeeds and metadata-consumed-capture.json retained. Its mailbox is
+the PREVIOUS metadata reply, not a TokenUser request; registers identify the call.
+Session70101 terminal: eight-patch replay identical, heap/memory/query dispatcher
+regression PASS_COHERENT_AROS,rc0,zero resources. Eight-patch replay
+35b1a98c36c8ac77650dc35887c4dfcb5a15d91f matches tree
+97fa7705330d5d2f1e6014475a4422d86912d558. Replay worktree removed.
+All profile disks removed, including debugger disk under exclusive lock and
+no lsof consumers. Temporary HOST executable removed; core/SDK/image unchanged.
+
+## Earlier: registry values consumed, next system information
+
+The registry-component source is7067be8cab0617e95393b1382dca690e2a1d9dcb.
 Patch0007 adds object.[ch] (shared typed handles), name.[ch] (owned name fragments),
 and registry.[ch] (volatile read-only profile). The dispatcher frame is224 bytes;
 registry names use protocol6 with128-byte chunks, up to65534 bytes,64 pending
@@ -26,15 +61,9 @@ GDB after independent QMP stop verifies Wine path_safe_mode=1 (initially0) and
 dll_safe_mode=1: actual reply consumption, not just native success statuses.
 Evidence: docs/console/registry-evidence.json.
 
-Next call: NtQuerySystemInformation, syscall0x36, class1000
-(SystemWineVersionInformation), buffer0x2000b4170, capacity256, optional lengthNULL.
-Pinned dlls/ntdll/unix/system.c:3908 describes four NUL-separated strings:
-PACKAGE_VERSION, wine_build, uname.sysname, uname.release. Implement honest
-metadata from the pinned Wine build and actual AROS provider with bounded output
-copy; do not report the macOS build host as the guest OS. version_init follows
-with current-user/token and registry queries; known-DLL namespace and actual
-file/section loader services remain. Full console stdout/file/two-thread/exit
-acceptance is unchanged and incomplete.
+The metadata request observed in this stage is implemented by the later lot above.
+Current-user/token and registry creation, known-DLL namespace, file/section loader
+services and full console/thread acceptance remain.
 
 Session53894 terminal: two HOST sanitized/layout/AROS-object suites pass, then
 loader reaches metadata call (overall exploratory FAIL). Live debugger capture
@@ -172,10 +201,10 @@ it is not a promise of arbitrary Windows preferred bases or WoW64 compatibility.
 
 ## Wine integration and remaining implementation
 
-Private wine-aros carries patches0001–0007, replayed against Wine11.0
+Private wine-aros carries patches0001–0008, replayed against Wine11.0
 base db11d0fe6a169c457e23d007e20404643d067aa8. Wine source worktree
 ../Build/w-con-wine-source, branch work/w-con, clean at
-7067be8cab0617e95393b1382dca690e2a1d9dcb. Historical four-patch replay tree
+20c76e92dad68435c517ff831bd9b898543a9f11. Historical four-patch replay tree
 03004260b4d2719cbeca3a862b195a054e245fd3 matches. Tools/DLL build stays
 ../Build/w-con-wine-tools; genuine ntdll/kernel32/kernelbase PEs are available.
 No DLL rebuild was needed for the heap: the controller patches its dispatcher

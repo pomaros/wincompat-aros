@@ -229,7 +229,7 @@ the initial block. The initial thread uses run_domain_stacks with256KiB;
 arbitrary replacement SP values are outside the native registered stack contract.
 
 Only implemented allocation/free/query, directory/close and registry-profile
-services are dispatched. An unsupported
+and Wine metadata services are dispatched. An unsupported
 NT call is held for debugger inspection, within the external supervisor deadline.
 The expected acceptance marker is intentionally unavailable: exploratory startup
 must not receive PASS_COHERENT_AROS from an intermediate loader call. Debugger
@@ -251,3 +251,9 @@ values and closes the key through the common handle table. The debugger verifies
 Wine's path-search mode after the read. This advances to system-information
 initialization; it does not supply a full persistent registry or Windows console
 acceptance. Names are copied under admitted service-channel ownership.
+
+The [system metadata exploration](system-evidence.json) supplies the actual
+Wine/backend version and AROS uname identity through the NT output boundary.
+The debugger reads the four strings in Wine's own buffer and observes its next
+TokenUser query. Token identity, user registry creation and the remaining loader
+services are separate work; metadata success is not console acceptance.

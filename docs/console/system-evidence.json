@@ -1,0 +1,120 @@
+{
+  "status": "ACTUAL_WINE_AROS_METADATA_COPIED_NOT_WCON_COMPLETE",
+  "integration_commit": "0f68bb2c74b65f175d648dd2b33ab5bcdae9ad07",
+  "wine_source": "20c76e92dad68435c517ff831bd9b898543a9f11",
+  "replay": {
+    "result": "PASS_IDENTICAL_TREE",
+    "source_commit": "20c76e92dad68435c517ff831bd9b898543a9f11",
+    "replay_commit": "35b1a98c36c8ac77650dc35887c4dfcb5a15d91f",
+    "tree": "97fa7705330d5d2f1e6014475a4422d86912d558",
+    "patch_sha256": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a",
+      "0007-ntdll-shared-handles-and-fragmented-registry.patch": "9a9adc2d50d00be4c3c80e7b8a8d9252be65fa9c8c6fb67341c7fb4df79c3df7",
+      "0008-ntdll-aros-system-version-metadata.patch": "8b705aa970602ddb62089f363a65342498ec6a70716228af0facf34496c1c180"
+    }
+  },
+  "backend": {
+    "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+    "receipt_sha256": "13884f4411da541d614a697a8ea105f0b938f7f768a791180cfc746af5753991",
+    "inputs": {
+      "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/system.c": "a77ac3d571f56c7161f585be508dd0b591faf585471dfa5d14f8d6e1980af3e5",
+      "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/system.h": "5d2c18670708cd5ce241a8ea16b6e707970c4a3994d12aa5311ce332fab11c6d",
+      "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/system.c": "c8a50622dd10821ba66733a6ef30439486f043863b31273bf6d1b236d9253d65",
+      "/Users/jkn/Source/aros-project/Build/w-con-wine-source/dlls/ntdll/aros/tests/system-layout.c": "a3eb556dc39579bd9e5e65f965b9d8f55c192f5b648a3b55b201716e90faf383"
+    },
+    "aros_object_sha256": "87e3c7cdc93a5d2aeab356b4a32a69aedb368423337f06f3109687c467e8cfe6"
+  },
+  "core": "3fd6fde6b281d6fffe9fb76eb755c78368646eac",
+  "sdk": "Build/wincompat-con-low-map-fix-candidate",
+  "runs": {
+    "w-con-system-loader-run": {
+      "result": "FAIL",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "receipt_sha256": "905aff136173c63b7bbfd21830d20121b7f2c71324972a58c1f633ddff2b67d1",
+      "binary_sha256": [
+        "664d58a6185059d5db3489ef51e333720723ec60f579fbcbd8cd1e3b42ef7a15",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true,
+      "metadata_inputs": {
+        "version": "11.0",
+        "build": "wine-11.0-aros-20c76e92dad6",
+        "backend_commit": "20c76e92dad68435c517ff831bd9b898543a9f11"
+      }
+    },
+    "w-con-system-token-debug": {
+      "result": "FAIL",
+      "error": "exploratory debugger session; inspect debugger capture",
+      "receipt_sha256": "68c3e1ba9d912361ad8618088ad41842f30322bd64f7a258f455f63f9a99a496",
+      "binary_sha256": [
+        "664d58a6185059d5db3489ef51e333720723ec60f579fbcbd8cd1e3b42ef7a15",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true,
+      "debugger_exit": 0,
+      "metadata_inputs": {
+        "version": "11.0",
+        "build": "wine-11.0-aros-20c76e92dad6",
+        "backend_commit": "20c76e92dad68435c517ff831bd9b898543a9f11"
+      }
+    },
+    "w-con-system-query-regression": {
+      "result": "PASS_COHERENT_AROS",
+      "error": null,
+      "receipt_sha256": "61a0699ce0bd83a64c5f6d02c60c6c75562cfc34b7152ec3ffb44a617839a600",
+      "binary_sha256": [
+        "9d19bc8123784f659a83b382cc8d5d5d30f1f7d249f9979f3075c8996c6ad2b9",
+        "56cf88b2b448ca688050faf887ef66c672024e819dba1ce5e6e52b05cc78c7bc"
+      ],
+      "current_inputs_match": true,
+      "disk_removed": true,
+      "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0"
+    }
+  },
+  "debugger": {
+    "registers": {
+      "pc": 8590347008,
+      "sp": 4295239280,
+      "x0": 18446744073709551610,
+      "x1": 1,
+      "x2": 4295239288,
+      "x3": 88,
+      "x4": 4295239404,
+      "x18": 8606711808,
+      "x20": 983103,
+      "TTBR0_EL1": 2003636224,
+      "cpsr": 1610612800
+    },
+    "wine_buffer_address": "0x2000b4170",
+    "four_strings": [
+      "11.0",
+      "wine-11.0-aros-20c76e92dad6",
+      "AROS",
+      "1.12"
+    ],
+    "capture_sha256": "a11d6c8a8809b2f43d93473e388683e1f5d678dd140364cc0ec886dbb26e1ed9",
+    "note": "At NtQueryInformationToken entry, mailbox contains the preceding metadata REPLY; raw capture request_words is a generic inspector label, not the next request. Next arguments are in registers."
+  },
+  "observations": [
+    "Native uname returns AROS/1.12",
+    "Source VERSION provides11.0; clean backend commit supplies downstream build identity",
+    "Actual Wine NtQuerySystemInformation class1000 protocol7 copies43 bytes and returns success",
+    "Independent breakpoint at NtQueryInformationToken verifies all four strings inside Wine ntdll output buffer",
+    "Next operation queries TokenUser1 on current effective token pseudo-handle-6, buffer88 bytes, ULONG return length supplied"
+  ],
+  "limits": [
+    "Only SystemWineVersionInformation implemented; other classes unsupported",
+    "Metadata payload at most232 bytes; invalid guest mappings still lack exception-to-NTSTATUS conversion",
+    "No token identity/user-registry create yet",
+    "No console entry/stdout, ordinary file data/sections, Windows threads or complete Wine shutdown"
+  ],
+  "next": "Implement process/profile token identity and TokenUser serialization, then real per-user registry creation required by RtlOpenCurrentUser. Follow observed calls and preserve full W-CON acceptance.",
+  "cleanup": "All run disks removed; debugger cleanup.json records exclusive lock and no lsof consumers. Replay worktree and temporary HOST test binary removed. Reference SDK/core/image untouched."
+}

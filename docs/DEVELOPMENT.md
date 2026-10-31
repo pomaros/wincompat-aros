@@ -371,3 +371,8 @@ layouts. Each process owns one typed handle table and one pending-name table.
 Registry profile values are provisioned before entry, then looked up by actual
 Wine calls. Inspect the resulting Wine state before claiming consumption of a
 successful reply. [Registry evidence](console/registry-evidence.json).
+
+Process exploration requires a clean Wine backend tree for version provenance.
+The driver binds VERSION and the backend commit to generated metadata defines,
+adds the canonical SDK POSIX include path for uname, and checks the Wine-only
+system-information class. [Metadata evidence](console/system-evidence.json).
