@@ -12,7 +12,37 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: process image metadata consumed, next Wine relocation protection
+## Latest: actual Wine main-image relocation complete
+
+Wine work/w-con clean at06a0cf4, patch0012. Protocol10 NtProtectVirtualMemory
+uses native protect_memory, page rounding, ULONG old protection and updates the
+private/image ledger. Rollback failures poison it. No WX/guard/cache support.
+Integration6572b33 copies main PE without relocation via wcon_pe_copy_image;
+ntdll remains pre-relocated. This fixes the double-relocation issue below.
+HOST protection/allocation regressions and PE copy tests pass; twelve-patch
+replay exact. Final capture artifacts/w-con-relocation-complete-debug/
+relocation-capture.json: eight protect returns0, final RX/RO/RW/RO, and slot
+0x204003000 changes0x140002028 ->0x204002028, exactly one delta. debugger_exit0,
+intentional exploratory FAIL; no console entry or RX console-code execution yet.
+
+Next: continue past observed NtQueryVirtualMemory (id0x23) at build_ntdll_module.
+Existing implementation should answer it; then inspect actual KnownDlls section
+lookup and file-based DLL loading. Actual kernel32/kernelbase PE binaries exist
+in Build/w-con-wine-tools/dlls/<name>/aarch64-windows/. Add real native file and
+section semantics with exact lifetime/mapping ownership, not synthetic imports.
+
+Session85973 terminal: faulty inspector repeats hardware breakpoint, incomplete.
+Session60554 terminal: partial good relocation/restoration capture, subsequent
+memory read outside readable guest root fails. No OS fix inferred. Use inspector
+artifacts/inspect-relocation-complete.py: remove entry breakpoint, run to caller
+return, then reinsert it; select Hg from each stop response before register reads.
+Session31092 terminal: complete targeted capture above. Session64705 terminal:
+PASS_COHERENT_AROS heap/query regression,rc0,zero pages. All disposable disks
+removed under lock/no-consumer checks, replay worktree and temporary binaries
+removed. No live batch process. Evidence docs/console/protect-evidence.json.
+No questions for John. W-CON active; QEMU only, core/SDK/product pins unchanged.
+
+## Earlier: process image metadata consumed, next Wine relocation protection
 
 Wine work/w-con clean atf73f1a4, patch0011: image_info.[ch] snapshots a validated
 ARM64 PE plus actual mapped base and serves protocol9, ProcessImageInformation37.

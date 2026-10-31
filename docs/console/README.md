@@ -221,7 +221,7 @@ cohort, ntdll, dispatcher, virtual backend and `--wine-heap` for pinned structur
 checks. This mode excludes `--wine-query`; it does not execute the heap diagnostic
 sequence. Wine owns heap creation through its actual LdrInitializeThunk.
 
-The controller streams ntdll, the relocated console PE and initial parameters
+The controller streams pre-relocated ntdll, the unrelocated console PE and initial parameters
 through copied256-byte service replies. It publishes both images, registers
 memory-query metadata, and starts Wine with a TEB/PEB and ARM64 CONTEXT matching
 the pinned headers. Parameters are owned by the NT VM ledger so Wine can release
@@ -268,8 +268,13 @@ separate work; the empty namespace does not imply that DLLs are loaded.
 
 The [process image information exploration](image-info-evidence.json) returns
 64-byte metadata from the actual PE. GDB verifies successful copyback and every
-field is compared with the source file. Wine then enters perform_relocations
-and requests RW protection for the first console section. NtProtectVirtualMemory
-and relocation ownership must be implemented together: the bootstrap currently
-pre-relocates the main image, which would double-apply relocations once Wine is
-allowed to continue. The process has not passed this boundary.
+field is compared with the source file. Wine then enters perform_relocations.
+
+The [protection/relocation backend](protect-evidence.json) delegates real page
+changes to the native domain and copies rounded base/size plus old protection.
+Wine makes four console sections writable, applies their relocation delta and
+restores original permissions. The bootstrap uses explicit unrelocated image
+copying for the main PE; ntdll retains bootstrap relocation. The relocation
+pointer is checked before and after Wine's operations, preventing a double delta
+from being mistaken for successful loading. This does not yet execute the
+console entry or load its kernel32 imports.

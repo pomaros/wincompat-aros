@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-31 — Wine relocates the main image exactly once
+
+Patch0012 adds NtProtectVirtualMemory protocol10, real permission callbacks,
+page rounding/old-protection copyback and rollback with poisoned-ledger handling.
+HOST sanitizer protection and allocation-regression tests and AROS objects pass.
+Twelve-patch replay matches source06a0cf4. Integration6572b33 adds explicit
+unrelocated main-image copying; ntdll remains pre-relocated. HOST PE tests pass.
+Initial inspector repeated a hardware breakpoint without stepping; second one
+observed relocation/restoration but failed a later guest-root read. Neither is
+presented as complete. Targeted inspector selects the stopped RSP thread and
+ends successfully at the following NtQueryVirtualMemory in build_ntdll_module.
+GDB verifies first RX->RW return0, size4096, oldprotection32; all remaining seven
+protect returns are0. Restore flags are RX,RO,RW,RO. Relocation slot0x204003000
+changes from0x140002028 to0x204002028, exactly one delta. This is real Wine
+relocation, not console entry or DLL-loading acceptance. Exploratory verdict
+remains FAIL with final debugger_exit0. Coherent dispatcher heap/query regression
+passes,rc0,zero retained pages. All sessions terminal; disposable disks, replay
+worktree and HOST temporary binaries removed. No core/SDK/product pin changes.
+Evidence: wincompat-aros/docs/console/protect-evidence.json. W-CON remains active.
+
 ## 2026-10-31 — Actual image metadata reaches Wine relocation
 
 Patch0011 supplies ProcessImageInformation from the validated native PE and
