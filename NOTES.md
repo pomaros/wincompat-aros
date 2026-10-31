@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Independent production layout verified; complete SMP SDK built
+
+The [layout inspector](tools/restricted-layout-debugger.py) stops the actual
+restricted payload at EL0 entry and reads TTBR0/TCR plus physical page tables.
+[Both clients pass](docs/isolation/layout-evidence.json): distinct roots and
+code/data/stack backing, distinct seed bytes, user RX code, user RW/NX data and
+stack, absent guard pages and an EL1-only system page. This intentionally stopped
+debugger session is layout evidence, not completed workload acceptance.
+The [P0–P8 audit](docs/isolation/EXPERIMENT-AUDIT.md) records the implemented
+contract and separates those observations from full execution.
+
+Session 96422 completed both coherent core and distribution builds at frozen
+4ce0003ac32 with exit zero. Packaging runs in session 62326 under
+`artifacts/w-iso-coherent-smp-distribution`; no runtime verdict is claimed yet.
+
 ## 2026-10-31 — Restricted SIMD callback and fault context checks pass
 
 The acceptance review found that native SIMD tests did not cover restricted

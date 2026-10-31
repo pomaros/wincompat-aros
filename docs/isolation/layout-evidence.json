@@ -1,0 +1,532 @@
+{
+  "result": "PASS_LAYOUT_ONLY",
+  "scope": "Independent stopped EL0 entry and physical table walk; not a completed runtime workload",
+  "probe_source_commit": "833972704ccb0f6493083b066dab869eca8419b7",
+  "production_sdk_scope": "two-CPU restricted migration and service/lifetime diagnostic; not coherent qualification",
+  "runtime_receipt": "artifacts/w-iso-layout-verified/result.json",
+  "artifacts": {
+    "artifacts/w-iso-layout-verified/result.json": "141ffe19a5804215c179930f41e8bae9d88f18aab042b68998eda0daa8fb19b9",
+    "artifacts/w-iso-layout-verified/layout-capture.json": "aaf8c700ab0a5ce51729f72c83eb41b7c73f53e6fda6d4bdbce0020389254fa5",
+    "artifacts/w-iso-layout-verified/layout-verdict.json": "1402fd9a15522ab97abebe49f10e50765ecb080e6e2fc2633f9de0bb6127c4d5",
+    "artifacts/w-iso-layout-verified/gdb-register-map.json": "5101f702fcef53d96738ed0dccebad792cee8e1fcd3b3c61e4b63dec474f5d73"
+  },
+  "observations": [
+    {
+      "x0": 12288,
+      "pc": 4294967296,
+      "TTBR0_EL1": 1999769600,
+      "TCR_EL1": 17188271376,
+      "cpsr": 536870976,
+      "data_value": 12288,
+      "pages": {
+        "0x100000000": {
+          "valid": true,
+          "physical": 1946771456,
+          "user": true,
+          "readonly": true,
+          "uxn": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015360,
+              "entry": 9007201201514439
+            }
+          ]
+        },
+        "0x100001000": {
+          "valid": true,
+          "physical": 1946775552,
+          "user": true,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015368,
+              "entry": 27021599711000391
+            }
+          ]
+        },
+        "0x100002000": {
+          "valid": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015376,
+              "entry": 0
+            }
+          ]
+        },
+        "0x100003000": {
+          "valid": true,
+          "physical": 1946779648,
+          "user": true,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015384,
+              "entry": 27021599711004487
+            }
+          ]
+        },
+        "0x100004000": {
+          "valid": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015392,
+              "entry": 0
+            }
+          ]
+        },
+        "0x40080000": {
+          "valid": true,
+          "physical": 1074266112,
+          "user": false,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773704,
+              "entry": 1999790083
+            },
+            {
+              "level": 2,
+              "entry_pa": 1999790080,
+              "entry": 27021598837966597
+            }
+          ]
+        }
+      }
+    },
+    {
+      "x0": 4096,
+      "pc": 4294967296,
+      "TTBR0_EL1": 1999769600,
+      "TCR_EL1": 17188271376,
+      "cpsr": 536870976,
+      "data_value": 4096,
+      "pages": {
+        "0x100000000": {
+          "valid": true,
+          "physical": 1946783744,
+          "user": true,
+          "readonly": true,
+          "uxn": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015360,
+              "entry": 9007201201526727
+            }
+          ]
+        },
+        "0x100001000": {
+          "valid": true,
+          "physical": 1946787840,
+          "user": true,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015368,
+              "entry": 27021599711012679
+            }
+          ]
+        },
+        "0x100002000": {
+          "valid": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015376,
+              "entry": 0
+            }
+          ]
+        },
+        "0x100003000": {
+          "valid": true,
+          "physical": 1946791936,
+          "user": true,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015384,
+              "entry": 27021599711016775
+            }
+          ]
+        },
+        "0x100004000": {
+          "valid": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773728,
+              "entry": 2000011267
+            },
+            {
+              "level": 2,
+              "entry_pa": 2000011264,
+              "entry": 2000015363
+            },
+            {
+              "level": 3,
+              "entry_pa": 2000015392,
+              "entry": 0
+            }
+          ]
+        },
+        "0x40080000": {
+          "valid": true,
+          "physical": 1074266112,
+          "user": false,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1999769600,
+              "entry": 1999773699
+            },
+            {
+              "level": 1,
+              "entry_pa": 1999773704,
+              "entry": 1999790083
+            },
+            {
+              "level": 2,
+              "entry_pa": 1999790080,
+              "entry": 27021598837966597
+            }
+          ]
+        }
+      }
+    },
+    {
+      "x0": 8192,
+      "pc": 4294967296,
+      "TTBR0_EL1": 1995575296,
+      "TCR_EL1": 17188271376,
+      "cpsr": 536870976,
+      "data_value": 8192,
+      "pages": {
+        "0x100000000": {
+          "valid": true,
+          "physical": 1946800128,
+          "user": true,
+          "readonly": true,
+          "uxn": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1995575296,
+              "entry": 1995579395
+            },
+            {
+              "level": 1,
+              "entry_pa": 1995579424,
+              "entry": 1995816963
+            },
+            {
+              "level": 2,
+              "entry_pa": 1995816960,
+              "entry": 1995821059
+            },
+            {
+              "level": 3,
+              "entry_pa": 1995821056,
+              "entry": 9007201201543111
+            }
+          ]
+        },
+        "0x100001000": {
+          "valid": true,
+          "physical": 1946804224,
+          "user": true,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1995575296,
+              "entry": 1995579395
+            },
+            {
+              "level": 1,
+              "entry_pa": 1995579424,
+              "entry": 1995816963
+            },
+            {
+              "level": 2,
+              "entry_pa": 1995816960,
+              "entry": 1995821059
+            },
+            {
+              "level": 3,
+              "entry_pa": 1995821064,
+              "entry": 27021599711029063
+            }
+          ]
+        },
+        "0x100002000": {
+          "valid": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1995575296,
+              "entry": 1995579395
+            },
+            {
+              "level": 1,
+              "entry_pa": 1995579424,
+              "entry": 1995816963
+            },
+            {
+              "level": 2,
+              "entry_pa": 1995816960,
+              "entry": 1995821059
+            },
+            {
+              "level": 3,
+              "entry_pa": 1995821072,
+              "entry": 0
+            }
+          ]
+        },
+        "0x100003000": {
+          "valid": true,
+          "physical": 1946808320,
+          "user": true,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1995575296,
+              "entry": 1995579395
+            },
+            {
+              "level": 1,
+              "entry_pa": 1995579424,
+              "entry": 1995816963
+            },
+            {
+              "level": 2,
+              "entry_pa": 1995816960,
+              "entry": 1995821059
+            },
+            {
+              "level": 3,
+              "entry_pa": 1995821080,
+              "entry": 27021599711033159
+            }
+          ]
+        },
+        "0x100004000": {
+          "valid": false,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1995575296,
+              "entry": 1995579395
+            },
+            {
+              "level": 1,
+              "entry_pa": 1995579424,
+              "entry": 1995816963
+            },
+            {
+              "level": 2,
+              "entry_pa": 1995816960,
+              "entry": 1995821059
+            },
+            {
+              "level": 3,
+              "entry_pa": 1995821088,
+              "entry": 0
+            }
+          ]
+        },
+        "0x40080000": {
+          "valid": true,
+          "physical": 1074266112,
+          "user": false,
+          "readonly": false,
+          "uxn": true,
+          "path": [
+            {
+              "level": 0,
+              "entry_pa": 1995575296,
+              "entry": 1995579395
+            },
+            {
+              "level": 1,
+              "entry_pa": 1995579400,
+              "entry": 1995595779
+            },
+            {
+              "level": 2,
+              "entry_pa": 1995595776,
+              "entry": 27021598837966597
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "limits": [
+    "Deliberately stopped at EL0 entry; outer exploratory receipt is not a completed workload PASS",
+    "Full coherent execution remains a separate acceptance gate"
+  ]
+}

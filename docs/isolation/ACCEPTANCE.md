@@ -9,6 +9,8 @@ It uses a mixed SDK and cannot complete this gate. The
 [control audit](CONTROLS.md) qualifies its specified mechanisms separately.
 The [register-context diagnostic](register-context-evidence.json) additionally
 checks full-width SIMD sentinels through callbacks and fault resumption.
+The [P0–P8 audit](EXPERIMENT-AUDIT.md) maps the original experiment and records
+the concrete internal ABI, independent layout evidence and remaining gate.
 
 | Requirement | Required runtime observation |
 |---|---|

@@ -28,9 +28,10 @@ validated references and physical hardware unchanged. Questions stay in this fil
   migration counts; SMP admission uses live per-CPU nesting.
 - Frozen detached source `../Build/w-iso-smp-qualified-source` is 4ce0003ac32.
   Coherent SDK `../Build/wincompat-iso-smp-qualified` configured with --smp.
-  **Live session 96422** runs `artifacts/w-iso-smp-qualified/build.py`: first
-  build-core apple-wanderer-payloads, then distribution.py build. Poll this
-  handle; do not restart based on an observation timeout. The stage state is
+  **Session 96422 completed BUILD_PASS_NOT_EXECUTED**: both core and distribution
+  commands exited zero. **Packaging session 62326** is active, output
+  `artifacts/w-iso-coherent-smp-distribution`. Poll that handle rather than
+  restarting. The completed build state is
   `artifacts/w-iso-smp-qualified/build-result.json`, logs core-build.log and
   distribution-build.log there, with detailed SDK vm-distribution.log.
 - Mixed UP/SMP SDKs `../Build/wincompat-iso-admission-diagnostic` and
@@ -74,12 +75,11 @@ buffer mutations were rerun; retained retirement/lifecycle fixture inputs are
 byte-identical. These are semantic controls, not AROS runtime qualification.
 Core build completed with exit zero; session 96422 continues distribution build.
 
-1. Poll 96422. On a build failure, inspect its terminal log and fix the actual
-   failure; never restart a live build. Keep the frozen source unchanged.
-2. Once BUILD_PASS_NOT_EXECUTED, package a fresh candidate:
+1. Core and distribution build completed successfully. Keep frozen source unchanged.
+2. Poll packaging session 62326. Its command is:
    `python3 tools/package-restricted-candidate.py --smp --build
    ../Build/wincompat-iso-smp-qualified --efi
-   ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI --out artifacts/FRESH`.
+   ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI --out artifacts/w-iso-coherent-smp-distribution`.
    Full runtime files are staged through distribution.py. The SMP profile uses
    a bounded 120-second desktop, starts both CPUs, excludes network startup.
 3. Run restricted-vm-diagnostic.py with `--coherent --smp-restricted
@@ -90,13 +90,12 @@ Core build completed with exit zero; session 96422 continues distribution build.
 4. Audit the full objective against exact coherent inputs, negative tests and
    runtime markers before finishing W-ISO. Do not substitute the mixed-SDK pass.
 
-The P0–P8 experiment specification must also be reviewed explicitly: P5's
-restricted SIMD gap is now exercised, but do not silently equate the concise
-acceptance matrix with every proposed diagnostic deliverable. In particular,
-identify the authoritative production layout/table-walk evidence, fault-stack
-contract and per-stage observation evidence before declaring completion. General
-Windows exception support remains W-MEM; record any experimental ABI decision
-explicitly rather than implying the original interface proposal was implemented.
+The [P0–P8 audit](docs/isolation/EXPERIMENT-AUDIT.md) records the concrete ABI and
+evidence limits. Restricted SIMD and independent production page-table inspection
+now pass; `artifacts/w-iso-layout-verified/layout-verdict.json` is PASS_LAYOUT_ONLY.
+The outer receipt intentionally denotes a stopped exploratory session, not full
+execution. The SDK/image runtime remains pending. General Windows exception
+support remains W-MEM; the bounded handler uses the owned guarded stack.
 
 ## Retained references and diagnosed failures
 
