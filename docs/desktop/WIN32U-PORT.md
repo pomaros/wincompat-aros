@@ -198,3 +198,11 @@ publication. Generic client USER allocation/free (server277/278) uses this same
 session table; [client evidence](client-user-evidence.json) includes actual icon
 allocation during Wine startup, followed by callback return. These identities
 remain separate from pixels, presentation and input.
+
+
+[Ordinary window lifecycle](window-lifecycle-evidence.json) adds native server
+creation/destruction, retained class/desktop ownership, actual queue preparation,
+parent/owner relationships and shared USER metadata. The diagnostic application
+obtains its main HWND; initialization of window metadata (server147) is its next
+unsupported request. Native presentation and interactive behavior require further
+providers and acceptance beyond this handle allocation.

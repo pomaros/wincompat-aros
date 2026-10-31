@@ -654,3 +654,12 @@ identity. Preserve type/generation/alias checks and the stopped-process cleanup
 before the USER live0 gate. The Windows fixture deliberately retains one icon
 identity for that cleanup. [Evidence](desktop/client-user-evidence.json) covers
 identities only; icon pixels and presentation require separate verification.
+
+
+Ordinary window qualification adds server142/143 to the desktop provider and
+prepares real queues through the queue manager. Keep six desktop HOST markers,
+ten window-publication failures and the queue regression. Use the full versioned
+class name for window lookup: create_class replies with its base atom, which
+may differ from the registered versioned atom. Windows checks real RO metadata,
+class retention and main/child/owned destruction. [Evidence](desktop/window-lifecycle-evidence.json)
+distinguishes server window ownership from native presentation and messages.

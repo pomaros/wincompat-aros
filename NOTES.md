@@ -3,6 +3,22 @@
 
 # Journal
 
+## Ordinary window lifecycle qualified; application main HWND allocated
+
+Patch0068 creates real thread-owned window records with class/window references,
+desktop pins, zeroed extra bytes, native identity and shared class/DPI payload.
+Native queue preparation precedes successful creation. Parent destruction walks
+children iteratively; owner destruction clears independent owner relationships.
+Thread/process rundown revokes USER/shared identities and releases all owners.
+HOST includes six allocation/four retirement publication failures. Layout/AROS
+compile,68-patch replay, queue regression, PE and coherent QEMU pass; W-CON/all
+prior gates drain. The initial fixture incorrectly supplied a base atom for a
+versioned class; debugger captures BAD_HANDLE. Corrected Windows fixture passes
+the real full name, verifies main/child/owned metadata and complete teardown.
+Actual GUI creates main HWND0x10028 then requests init_window_info147, still
+unsupported. No visible pixels/native presentation or editor/x64 acceptance.
+[Evidence](docs/desktop/window-lifecycle-evidence.json). No core/product pin change.
+
 ## Client USER identities qualified through genuine Windows requests
 
 Patches0066/0067 add owned client tokens for menu/icon/window-position/

@@ -1,0 +1,52 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native Wine server window identities, shared payload and ownership lifecycle; no native presentation",
+  "wine_backend_commit": "4d1b181370036c5ad999ecaa5e9662e48dd3308f",
+  "patch_count": 68,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-window-life-host/result.json",
+    "sha256": "e212ff0997a10566892f31ce6a22e9d9797bcf99ea3a1961fd8949405669f707"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-window-life-host/replay.json",
+    "sha256": "8e7e4cc0df54420eb0625fb381d135833034da1a90a2c4fb80ba722cdf751bbb"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-window-life-queue-regression/result.json",
+    "sha256": "281a9de2bf5d38b7387b68569a91153971ed7f6fca94a2de46bdb2447793e995"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-window-life-fixed-pe/result.json",
+    "sha256": "0165d83b5fd9fdc44abcee8c626a11ac78405206fd7333953d7e46d1368cb04f"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-window-life-debug/window-lifecycle-boundary.json",
+    "sha256": "c93a6acd8b0ee999f572f95cdf5d1f1fde798beac594323334681d4ba4cb6a9b"
+  },
+  "fixture_diagnosis": {
+    "receipt": "artifacts/w-gui-window-life-fixture-debug/fixture-diagnosis.json",
+    "sha256": "1066af3db912370a630b3a84b73e7b99799e639235b6af64b97124b71a9224ea"
+  },
+  "checks": [
+    "Window records retain real class window references, desktop users and desktop identity, zeroed extra bytes, style/instance/DPI and actual shared class locator",
+    "Native queue manager prepares a real per-thread queue before successful window creation",
+    "Parent children are destroyed in iterative postorder; owner relationships are cleared without destroying independent owned windows",
+    "HOST tests verify class removal busy, desktop switch busy, cross-thread child refusal, thread rundown, and six allocation/four revocation publication failures",
+    "Actual Windows fixture uses versioned class name, reads real RO USER/window payload, checks parent/owner/client pointer/extra/DPI and class retention, then destroys main/child/owned records",
+    "Independent genuine application creates main HWND0x10028 and reaches next unsupported request147 init_window_info",
+    "Initial native fixture used base atom for versioned class: debugger confirms BAD_HANDLE; fixed fixture passes full class name without backend workaround"
+  ],
+  "limits": [
+    "Process-owned window records are initially unlinked; no native Intuition presentation or pixels",
+    "Cross-thread child input attachment is explicitly unsupported",
+    "Window geometry, z-order, painting, messages, fonts, keyboard/mouse, clipboard and editor acceptance are separate",
+    "No two-instance or translated Windows x64 acceptance"
+  ],
+  "runtime": {
+    "receipt": "artifacts/w-gui-window-life-fixed-runtime/result.json",
+    "sha256": "b09c89372c65176664e81345172770ee650b402a0f27f9c8ffa66d0958f6c7ec"
+  }
+}

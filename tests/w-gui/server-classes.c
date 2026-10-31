@@ -353,6 +353,42 @@ static UINT64 publish_monitor(BOOL increment,struct monitor_info *info)
     } SERVER_END_REQ;
     return serial;
 }
+static UINT native_window_create(UINT parent,UINT owner,const WCHAR *name,UINT style)
+{
+    UINT handle=0;
+    SERVER_START_REQ(create_window) {
+        req->parent=parent;req->owner=owner;req->atom=0;req->class_instance=0x2233440000;
+        wine_server_add_data(req,name,52);
+        req->instance=0x2233440000;req->dpi_context=0x6010;req->style=style;req->ex_style=0;
+        if(wine_server_call(req) || !reply->handle || reply->parent!=parent || reply->owner!=owner ||
+           reply->extra!=16 || reply->class_ptr!=0xabcdef0123456789)fail(424);
+        handle=reply->handle;
+    } SERVER_END_REQ;
+    return handle;
+}
+static void native_window_destroy(UINT handle,NTSTATUS expected)
+{
+    SERVER_START_REQ(destroy_window) {req->handle=handle;if(wine_server_call(req)!=expected)fail(425);} SERVER_END_REQ;
+}
+static void native_window_checks(const void *view)
+{
+    WCHAR name[32]=L"v1!Native-0000000000000000";UINT atom=0;
+    struct obj_locator cls=create(name,0x2233440000,&atom,0);
+    UINT main=native_window_create(root_main[0],0,name,WS_OVERLAPPEDWINDOW);
+    UINT child=native_window_create(main,0,name,WS_CHILD);
+    UINT owned=native_window_create(root_main[0],main,name,WS_POPUP);
+    const struct user_entry *entry=(const struct user_entry *)view+(((main&0xffff)-FIRST_USER_HANDLE)/2);
+    const shared_object_t *shared=(const void *)((const char *)view+entry->offset);
+    if(entry->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread || entry->pid!=1 ||
+       entry->uniq!=(1|((UINT64)(main>>16)<<16)) || shared->id!=entry->id ||
+       shared->shm.window.class.id!=cls.id || shared->shm.window.class.offset!=cls.offset ||
+       shared->shm.window.dpi_context!=0x6010 || (shared->seq&1))fail(426);
+    destroy(name,0x2233440000,0xc0010000u|1412);
+    native_window_destroy(main,0);
+    if(entry->uniq&0xffff)fail(427);
+    native_window_destroy(child,0xc0010578u);native_window_destroy(main,0xc0010578u);
+    native_window_destroy(owned,0);destroy(name,0x2233440000,0);
+}
 static UINT client_alloc(USHORT type,NTSTATUS expected)
 {
     UINT handle=0;
@@ -455,7 +491,7 @@ static void desktop_checks(void)
     SERVER_START_REQ(set_input_desktop) {req->handle=wine_server_obj_handle(desktop_main_handle);if(wine_server_call(req))fail(269);} SERVER_END_REQ;
     SERVER_START_REQ(open_input_desktop) {req->flags=0;req->access=MAXIMUM_ALLOWED;req->attributes=0;if(wine_server_call(req))fail(270);alias=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
     if(!alias || NtClose(alias))fail(271);
-    desktop_root_checks(view,size);monitor_checks(view);client_user_checks(view);
+    desktop_root_checks(view,size);monitor_checks(view);client_user_checks(view);native_window_checks(view);
     if(NtUnmapViewOfSection((HANDLE)-1,view))fail(271);
     desktop_thread_checks();
 }

@@ -3,6 +3,31 @@
 
 # When John is back
 
+## Ordinary window lifecycle accepted; next window metadata group
+
+Wine candidate4d1b181370036c5ad999ecaa5e9662e48dd3308f clean,68 patches.
+HOST/layout/AROS compile,68-patch replay, queue regression, corrected PE and
+strict coherent QEMU PASS: docs/desktop/window-lifecycle-evidence.json.
+Accepted OS source/SDK/image unchanged. Native queue callback prepares real
+queues; cross-thread children explicitly unsupported pending input attachment.
+Window ownership/class refs/parent/owner/extra/DPI/shared identities and thread
+rundown implemented; six creation/four destruction failures have HOST evidence.
+
+Initial runtime53916 failed424: debugger65848 confirms fixture used a base atom
+for a versioned class, BAD_HANDLE. Corrected full-name fixture passes in strict
+session38235. HOST27903,queue58309,replay20153,GUI84776 all terminal.
+Actual GUI creates main HWND0x10028,parent0x10020, then fails server147
+init_window_info. Boundary artifacts/w-gui-after-window-life-debug/window-lifecycle-boundary.json.
+Next implement coherent window metadata operations146/147/148: style/exstyle,
+Unicode flag, instance/id/userdata, bounded real extra-byte reads/writes, previous
+values and pending nonclient paint state as in pinned server/window.c. Preserve
+class/desktop ownership and root special cases; then inspect geometry/message/
+presentation requirements. No visible pixels/editor/two-instance/x64 acceptance.
+Commands artifacts/w-gui-window-life-fixed-pe/runtime-command.json and
+artifacts/w-gui-window-life-pe/debug-command.json. All temporary disks, replay
+worktree and /tmp/wine-window cleaned after locks/consumer checks; accepted
+SDK/image/final binaries and all receipts retained. Product pins/M1 untouched.
+
 ## Client USER identities accepted; GUI callback observation in progress
 
 Candidate e2c4c9f58a687f28a05d6facf0147f1c488a8375 clean,67 patches.
