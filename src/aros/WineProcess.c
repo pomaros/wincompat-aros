@@ -300,7 +300,7 @@ int main(void)
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
-    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file};
+    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,NULL};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     sections.files=&files;sections.validate=validate_section;
     views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data};
@@ -352,7 +352,7 @@ int main(void)
                 wine_aros_context_dispatch(&context_ops,work.channel,work.bytes);
                 bug("[WCONPROCESS] continue admission status=%lx\n",(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
-            } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
+            } else if(((words[1]==0x33 || words[1]==0x55) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));

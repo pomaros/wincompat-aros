@@ -9,6 +9,8 @@ kernel32 BaseThreadInitThunk and calls NtCreateFile for its roundtrip file.
 [Context and console observations](context-evidence.json) distinguish a
 register-pattern test from the unmodified console path. File creation/I/O,
 stdout, two Windows threads and complete process shutdown are not qualified.
+The [create transport/provider contract](create-contract-evidence.json) passes
+HOST tests and AROS compilation; its native creation provider is absent.
 
 The acceptance image's ARM64 machine, console subsystem and thirteen kernel32
 imports are verified. Wine11.0 is pinned at

@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — Create-file contract and mutation ordering
+
+Wine patch0019 handles the captured create request and reserves the Windows
+handle before any provider mutation. Sanitized create/directory/read/section/view
+checks pass; Windows layout, ARM64 assembly and the API30 WineProcess compile.
+No new runtime run: native create provider awaits atomic DOS result reporting.
+The19-patch replay matches; its temporary worktree is removed.
+[Evidence](docs/console/create-contract-evidence.json).
+
 ## 2026-10-31 — Windows console enters and calls NtCreateFile
 
 The full coherent API30 QEMU suite passes37 required markers, rc0 and zero

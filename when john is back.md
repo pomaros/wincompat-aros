@@ -13,7 +13,28 @@ successful Windows file I/O, Windows thread creation,
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: real console entry and NtCreateFile reached
+## Latest: create contract implemented, native provider pending
+
+Wine source c6092c0022d2422a9e148af3679ada1b9f4d39a3 / patch0019.
+Nineteen-patch replay matches tree622dc32b381d25a7ce55c9299396f0cb0bfc1dcc.
+See docs/console/create-contract-evidence.json. Five sanitized HOST suites pass:
+create mock contract plus real directory/read and section/view regressions.
+Windows layouts, ARM64 dispatcher and AROS file/object modules compile; the
+complete updated WineProcess links against the coherent API30 SDK. This is
+compilation, not execution. Native overwrite_file remains NULL and refuses.
+The replay worktree was removed; no QEMU session or disk was created this lot.
+
+Next: implement an OS-owned atomic open result in aros-core and its filesystem
+provider, then connect overwrite_file and inspect actual Windows creation and
+subsequent I/O under the debugger. Existing FAT OpOpenFile serializes creation/
+truncation under its exclusive file lock, but packet FINDOUTPUT returns only
+DOSTRUE; it does not expose created-versus-overwritten. POSIX __open in
+compiler/crt/posixc/__fdesc.c does a separate Lock/existence check before Open;
+that is not an atomic substitute. Inspect generic DOS Open/fs_Open and FAT
+OpOpenFile/packet dispatch before selecting the extension. No second POSIX
+implementation, invented Information or racy pre-stat. No change to core yet.
+
+## Qualified runtime: real console entry and NtCreateFile reached
 
 Generic API30 restoration is qualified by the full coherent two-CPU W-MEM
 regression:37 required markers, normal rc0 and retained_pages0.
