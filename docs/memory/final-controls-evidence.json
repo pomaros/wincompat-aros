@@ -1,0 +1,458 @@
+{
+  "result": "PASS_CONTROLS_ONLY",
+  "source_commit": "ab1924adc2e57eb8e22c30fae43a89277da9c37e",
+  "controls": 73,
+  "suites": [
+    {
+      "suite": "root-host",
+      "result": "PASS",
+      "receipt": "artifacts/w-mem-final-root-host/result.json",
+      "receipt_sha256": "e9a7f7097e8e24ef2621a204a9142f9f1de198b95bc0ed7cab6f440f7229fa8b",
+      "inputs": 6,
+      "controls": [
+        {
+          "name": "keep-user",
+          "oracle": "FAIL deny-el0",
+          "output_sha256": "3c4f9711b691183483d983b975e2d23eef33ca78edfdf297a3f5d28f1e7b6b99"
+        },
+        {
+          "name": "omit-uxn",
+          "oracle": "FAIL force-uxn",
+          "output_sha256": "36825405d72842230f81a105a48694af453d0178719e5b846fa6834ac79b417f"
+        },
+        {
+          "name": "omit-pxn",
+          "oracle": "FAIL preserve-el1-execute",
+          "output_sha256": "315fffd766a51dc029d9b592720c318276de534464074a9e42dc0ee507dafc2e"
+        },
+        {
+          "name": "ignore-budget",
+          "oracle": "FAIL count-budget",
+          "output_sha256": "ba559cb4b32d54da0fc62a437a711e1806c244ed39f9b6c94f006b8dd8ff7e50"
+        },
+        {
+          "name": "unused-root",
+          "oracle": "FAIL count-unused",
+          "output_sha256": "728575063f93ff59910f0a7d92c4106c41d503ca3469b5970ad1ba94f348d593"
+        },
+        {
+          "name": "count-off-by-one",
+          "oracle": "FAIL count-repeated-subtree",
+          "output_sha256": "c357e6efe5b9510d68c9b25b37dec9b413cc0d9546a491510f0833c40b443c2c"
+        }
+      ]
+    },
+    {
+      "suite": "entry-controls",
+      "result": "PASS",
+      "receipt": "artifacts/w-mem-final-entry-controls/result.json",
+      "receipt_sha256": "8770044d4e48d18369c34b0b98627e44012a4893bb37298b1f8ba34a101b070c",
+      "inputs": 12,
+      "controls": [
+        {
+          "name": "entry-keeps-root",
+          "oracle": "FAIL runtime-trusted-root",
+          "output_sha256": "162c4bfd0f5ff3a31522cfa35dc24e246acedd6204e5d5ec30b2c8c122914e14"
+        },
+        {
+          "name": "entry-keeps-tls",
+          "oracle": "FAIL runtime-kernel-tls",
+          "output_sha256": "fa63e76284e7f47b9ddc33f29de997be1aacea775f8799e830885149003b3014"
+        },
+        {
+          "name": "return-keeps-tls",
+          "oracle": "FAIL runtime-task-tls",
+          "output_sha256": "8a76d1f927b3c6cb411524881be1f4d1d1e8601542ab05ca35d364c4254bcd47"
+        }
+      ]
+    },
+    {
+      "suite": "root-controls",
+      "result": "PASS",
+      "receipt": "artifacts/w-mem-final-root-controls/result.json",
+      "receipt_sha256": "9ca9093b62c7d232c7bd6aa31b6fcfd30c04239bdad0e132cf868ed5e3d4a629",
+      "inputs": 8,
+      "controls": [
+        {
+          "name": "clone-keeps-user",
+          "oracle": "FAIL guest-kernel-access",
+          "output_sha256": "f9c276b4b95ac20890b8963f8e94aec3da74655a7179d704b981d1f528c6800d"
+        }
+      ]
+    },
+    {
+      "suite": "buffer-controls",
+      "result": "PASS",
+      "receipt": "artifacts/w-mem-final-buffer-controls/result.json",
+      "receipt_sha256": "01a67267c44661343ec9357353c93f96d55f0573c4407c4c5a946c6acf620bfd",
+      "inputs": 20,
+      "controls": [
+        {
+          "name": "reset-record-generation",
+          "oracle": "FAIL buffer-cross-queue-generation",
+          "output_sha256": "454716607384d9fc6226734c020599d06834d3a5cb824643b8913c09f9221650"
+        },
+        {
+          "name": "stale-worker",
+          "oracle": "FAIL buffer-cross-queue-worker",
+          "output_sha256": "0e707dd08edb213bd93b0caa882644ffb9535c1ab5e54b0239b2d51b1226449b"
+        },
+        {
+          "name": "foreign-domain",
+          "oracle": "FAIL buffer-foreign-domain",
+          "output_sha256": "39f4b51c20477c99e9fefe84c01beba32d5559e472a10d652fd696e82cf68fb8"
+        },
+        {
+          "name": "stale-domain",
+          "oracle": "FAIL buffer-stale-domain",
+          "output_sha256": "124da72ad7357848f961e814961a8faa6d673e996bac0376069a7becb3c4f129"
+        },
+        {
+          "name": "foreign-page",
+          "oracle": "FAIL buffer-foreign-page",
+          "output_sha256": "6da42ab304f2c35c10f373f0e54fa3670a7f7b6ff21d189e3f77c4880d61f408"
+        },
+        {
+          "name": "readonly-ledger",
+          "oracle": "FAIL buffer-readonly-ledger",
+          "output_sha256": "c2b5c86600be3d9c63bd20aea202ed68e6e93bfc8e109c1fb676211c7905e291"
+        },
+        {
+          "name": "cancel-early-release",
+          "oracle": "FAIL buffer-cross-queue-pinned",
+          "output_sha256": "4fcc575feaaeae0bca4666a6e3ec666bef34ca7930e3d1aec867f1b7ab726336"
+        }
+      ]
+    },
+    {
+      "suite": "mmu-controls",
+      "result": "PASS",
+      "receipt": "artifacts/w-mem-final-mmu-controls/result.json",
+      "receipt_sha256": "97c01fb009e3f88ad1b70dbe07bc10385b6dfe433eedbcf4773be6fcaf94ec7c",
+      "inputs": 8,
+      "controls": [
+        {
+          "name": "shared-backing",
+          "oracle": "FAIL guest-data",
+          "output_sha256": "bb45551c3aec06e974f168b91d5c52a12f0ae487a24f693e332fb19bd248403b"
+        },
+        {
+          "name": "admit-supervisor",
+          "oracle": "FAIL guest-svc",
+          "output_sha256": "9eb04c368c41a10295924b91fe95d99bc49449293d64ca601918f546d2a8acae"
+        },
+        {
+          "name": "skip-protect",
+          "oracle": "FAIL completion-counts",
+          "output_sha256": "9f264335499ed8a9157bbf3d096e1f8c1865247664766f7515f3b6ae31945ba8"
+        },
+        {
+          "name": "expose-kernel",
+          "oracle": "FAIL guest-kernel-access",
+          "output_sha256": "75e983090ea71c06a5b26815121b5ff7ba4ab56be17118089d7a50c24ad83672"
+        }
+      ]
+    },
+    {
+      "suite": "restricted_space_host",
+      "result": "PASS",
+      "receipt": "artifacts/w-mem-final-restricted_space_host/result.json",
+      "receipt_sha256": "3e36fa3314b0cdd4b5336655d4f013150bb9574c977c67f7cf20be9c57c0f5ef",
+      "inputs": 21,
+      "controls": [
+        {
+          "name": "reserved-fault-ledger",
+          "oracle": "FAIL reserved-fault-ledger-refused",
+          "output_sha256": "1fff1a61663ce386817486b5fb87292276acfaade2b0c145fbac0dc9ee22ae03"
+        },
+        {
+          "name": "reserved-fault-pending",
+          "oracle": "FAIL reserved-fault-pending-refused",
+          "output_sha256": "bc553daae6ae7e8868eb829e5cfa913190d7a712aa10596131f19b634368bb05"
+        },
+        {
+          "name": "reserved-fault-state",
+          "oracle": "FAIL reserved-fault-state-refused",
+          "output_sha256": "68fc6ceae7223e266a954a593f01e25a14af2c2faa11290119ec997791da95b5"
+        },
+        {
+          "name": "reserved-fault-generation",
+          "oracle": "FAIL reserved-fault-generation-exhausted",
+          "output_sha256": "32e42eef6f978fa10a53ee048e1bbe2a2951e3b8f51d773476f4a159f37ff735"
+        },
+        {
+          "name": "reserved-fault-pte",
+          "oracle": "FAIL reserved-fault-pte-refused",
+          "output_sha256": "26ccb815a7484c552cab2c940b94660296b22a84911ed6e3c97b658d6077e3b0"
+        },
+        {
+          "name": "shared-exec-write-conflict",
+          "oracle": "FAIL shared-publish-write-conflict",
+          "output_sha256": "37347857d36bfea5d55985ce1ea21c91829e77ff96a4b320be80df1a973e0076"
+        },
+        {
+          "name": "shared-write-exec-conflict",
+          "oracle": "FAIL shared-publish-commit-writer-refused",
+          "output_sha256": "e06bf5c9e7067b728adbb1b6106c95c94379c29a4d4c210a49fcfe3c91b919d6"
+        },
+        {
+          "name": "shared-native-writer",
+          "oracle": "FAIL shared-publish-keeps-native-readonly",
+          "output_sha256": "6e3e72868173943b3a5596e09f5b9be7c09937302b49c610eda4ae0fa738f9d7"
+        },
+        {
+          "name": "shared-pending-owner",
+          "oracle": "FAIL shared-publish-pending-other-transaction",
+          "output_sha256": "f667261f64545ca315299ae542eb8a2505468ff143a217a29b11afa0da72e581"
+        },
+        {
+          "name": "shared-pending-decommit",
+          "oracle": "FAIL shared-publish-pending-decommit",
+          "output_sha256": "39dd8ee20500b6f3a011f2d29eb524a91f78e41e8227cfa4851d78c59018e2fe"
+        },
+        {
+          "name": "shared-pending-detach",
+          "oracle": "FAIL shared-publish-detach-pending",
+          "output_sha256": "2926dccf63e4f9fda7f8db237be3b80f2e7a519e11fda577e21ff346a5db5530"
+        },
+        {
+          "name": "fixed-channel-cap",
+          "oracle": "FAIL channel-growth-init",
+          "output_sha256": "36db48f71fe1e58e2322c0359a109a55599c6d9e2ca516c8935652ab0c0f0fa9"
+        },
+        {
+          "name": "channel-stops-domain",
+          "oracle": "FAIL channel-close-keeps-domain",
+          "output_sha256": "d7d9a1a9abbedec2cae3cb539402e7730a235a5b542f980f229e9a052b99b44b"
+        },
+        {
+          "name": "stale-channel",
+          "oracle": "FAIL stale-channel-refused",
+          "output_sha256": "b18ce2658da822d89c23649bba14973b2f06c12c0142297657adef6c3f194a29"
+        },
+        {
+          "name": "early-space-unmap",
+          "oracle": "FAIL space-keeps-live-backing",
+          "output_sha256": "6098fb528bc14958ffd59b5e0238fabf5487ab471022aae677d894be7e3f63e3"
+        },
+        {
+          "name": "duplicate-space",
+          "oracle": "FAIL duplicate-space-backing",
+          "output_sha256": "a5045150773f4d259b0e4ce3690db65a28a6ddc8cb759660e1f6bf97c9f2eeec"
+        },
+        {
+          "name": "private-alias",
+          "oracle": "FAIL private-alias-refused",
+          "output_sha256": "2eb464e0d36f6cfc2efba32a054e2938c581e20420541382871bdeffbf72f22e"
+        },
+        {
+          "name": "publication-generation",
+          "oracle": "FAIL publication-generation-advanced",
+          "output_sha256": "13bae7d38c731a7b5e96894b40d0480ffb9c97acfa2e309f8352bfe07632397b"
+        },
+        {
+          "name": "publication-skip-revoke",
+          "oracle": "FAIL publication-revoked-before-native",
+          "output_sha256": "7d2c4d0269a67acf3a9d5cb29ebd5d0e89f0e96dcf4b01c41017befd74c8b0c2"
+        },
+        {
+          "name": "publication-pinned",
+          "oracle": "FAIL publication-pinned-refused",
+          "output_sha256": "36afb8e9103049aa0bb2289a720d98d18b9153e1a67456a3d68c423cd3228ed6"
+        },
+        {
+          "name": "publication-early-pending",
+          "oracle": "FAIL publication-revoked-before-native",
+          "output_sha256": "7d2c4d0269a67acf3a9d5cb29ebd5d0e89f0e96dcf4b01c41017befd74c8b0c2"
+        },
+        {
+          "name": "publication-direct-write",
+          "oracle": "FAIL publication-exec-direct-write-refused",
+          "output_sha256": "8a4716825cb67c88a84aa9284bf638e1a6d10dfa062fe7d0b91d5bc092d71c63"
+        },
+        {
+          "name": "unowned-install",
+          "oracle": "FAIL unowned-region-install",
+          "output_sha256": "badab5096ca3d41357862bbb810acc3eca76209103c14f2efd84727e52cb0d73"
+        },
+        {
+          "name": "pinned-backing",
+          "oracle": "FAIL region-decommit-pinned",
+          "output_sha256": "e3f66cf7bb47016b5e8a4fc05455e1c86d98a5306e015e35119073c08ff341e4"
+        },
+        {
+          "name": "attached-region",
+          "oracle": "FAIL space-keeps-data-with-regions",
+          "output_sha256": "d7af036cf03e90bc3f154aecc8c3a41d42931f8a7871997f518c6ccf91936935"
+        },
+        {
+          "name": "eager-readonly",
+          "oracle": "FAIL eager-write-permission",
+          "output_sha256": "1f9429fdf6f630fc3d3a338b7049f81cdaaa02f17e85918e9514dcf832448c8f"
+        },
+        {
+          "name": "guard-readonly",
+          "oracle": "FAIL guard-to-write",
+          "output_sha256": "51315206708ec4bb14e3b9aed1eb96cde50ba478e326456af3b6cd4c03711c5c"
+        },
+        {
+          "name": "reused-reservation",
+          "oracle": "FAIL reused-reservation-distinct-identity",
+          "output_sha256": "91de31b0f68d5d9595a93c8c554fdf5ff2e442d3c71474d799352671980c153f"
+        },
+        {
+          "name": "identity-pte-mismatch",
+          "oracle": "FAIL identity-pte-mismatch",
+          "output_sha256": "05cd0c64eb9e6fee654dba4102556cae43e37d59fa90e25f8c2b81f0b7124655"
+        },
+        {
+          "name": "shared-early-close",
+          "oracle": "FAIL shared-close-retained",
+          "output_sha256": "c4a3000119e7e461d538fe3c1f49bd648a0486c041a29d51a41a9ef8575a03ee"
+        },
+        {
+          "name": "shared-unretained",
+          "oracle": "FAIL shared-view-count",
+          "output_sha256": "c12448703e96840d99a08f35be1ea6f0f4a82eee1701d08ebe6bce7c60f0fc25"
+        },
+        {
+          "name": "shared-owned-decommit",
+          "oracle": "FAIL shared-decommit-retains-object",
+          "output_sha256": "be3ae5ea56542530c6f5025facc4f6717e6c3c1ba9c18753661f72c3234f70e4"
+        },
+        {
+          "name": "shared-owned-detach",
+          "oracle": "FAIL shared-detach-no-ownership",
+          "output_sha256": "421a958e98ddf5fa89b7e384c907f4698fed738a3b80da91bb74a665fcfb1b08"
+        },
+        {
+          "name": "shared-closing-attach",
+          "oracle": "FAIL shared-close-stops-attach",
+          "output_sha256": "5386ae4b1d6258a8383885e6515435b589fb25a1749daa74acd089a8212800d7"
+        },
+        {
+          "name": "shared-untracked-pa",
+          "oracle": "FAIL shared-duplicate-pa",
+          "output_sha256": "e2198df43af33b3b30ab8fb6f44549e24ecae69e095bdfe13e0396204a0ad2d6"
+        },
+        {
+          "name": "recommit-zero",
+          "oracle": "FAIL region-recommit-zero",
+          "output_sha256": "30bc9dc599126c21907d587b28f6f6850355bce09de0fe579d7934c148c87ad7"
+        }
+      ]
+    },
+    {
+      "suite": "restricted_continuation_host",
+      "result": "HOST_PASS",
+      "receipt": "artifacts/w-mem-final-restricted_continuation_host/result.json",
+      "receipt_sha256": "13397af3a548fc11c2e6c40e4b87532e5e235e4a95b99c492936a4d615227fba",
+      "inputs": 4,
+      "controls": [
+        {
+          "name": "reserved-extra-commit",
+          "oracle": "frame.x[0]==UINT64_MAX && slot.fault_active && !slot.result.resumed",
+          "output_sha256": "bfbd255a3aacdf162b78356f800726d610d320b9ea3728ad8d8c5624a3aac4f5"
+        },
+        {
+          "name": "stale-generation",
+          "oracle": "!r_match_code(&slot,&id)",
+          "output_sha256": "78b9d8fbd6be6a1f621904725ffb6b538a566c21dc4212eeffc3bffaff03b9ef"
+        },
+        {
+          "name": "stale-reservation",
+          "oracle": "!r_match_code(&slot,&id)",
+          "output_sha256": "b3a4aee7b4d7ccc19c1892f7fead489e3d5ae8d9f77aba4a05c09a3f3eec52bd"
+        },
+        {
+          "name": "wrong-backing",
+          "oracle": "!r_match_code(&slot,&id)",
+          "output_sha256": "aaa463dc22cc375db6aedf50d36a35d98baf0aa9fbe583f3440d153cb920b0a6"
+        },
+        {
+          "name": "unaligned-pc",
+          "oracle": "!r_capture_code(&slot,dynamic+1,&id)",
+          "output_sha256": "3b129e294010b1c36dfaf7f2c63ccaab978d51da08fe8644152d4beb07336085"
+        },
+        {
+          "name": "stale-callback-entry",
+          "oracle": "slot.result.status==-4 && !slot.callback_active",
+          "output_sha256": "1bdd52035333f202435f84e7ec83015eddd432d307ddd7b729989d9ca8b9e7a0"
+        },
+        {
+          "name": "stale-callback-return",
+          "oracle": "slot.result.status==-4",
+          "output_sha256": "4c551392eb5eb40833e5763c1e89ae588f8bf18aaa0122d878b5e1c83c04a6d6"
+        },
+        {
+          "name": "stale-fault-code",
+          "oracle": "frame.x[0]==UINT64_MAX && slot.fault_active && !slot.result.resumed",
+          "output_sha256": "7fd3bb359de8d4ce77a66f4c36b86591a893ce6e6febc4caee2bf875fe26a7cc"
+        },
+        {
+          "name": "overwrite-pending-entry",
+          "oracle": "!frame.x[0] && !memcmp(&id,&slot.callback_entry,sizeof(id))",
+          "output_sha256": "9f9a6aaa87d1c6e69c2163ebedd77eda4dd12c614747f6ea25eb0d4f68835812"
+        }
+      ]
+    },
+    {
+      "suite": "restricted_alias_host",
+      "result": "HOST_PASS",
+      "receipt": "artifacts/w-mem-final-restricted_alias_host/result.json",
+      "receipt_sha256": "79bff3995107a41c3fa60ce61b05c1a616367caac6a9d6d59814b07de4a81969",
+      "inputs": 4,
+      "controls": [
+        {
+          "name": "missing-quiescence",
+          "oracle": "map_lock && rendezvous && publication_context==&owner_context && !coordinator",
+          "output_sha256": "662bcf97ded96feefe95b814f44582c944854fb9d113a86771a170b586004778"
+        },
+        {
+          "name": "retained-publication-context",
+          "oracle": "token==456 && rendezvous && !publication_context",
+          "output_sha256": "2b3e32d612b3a2520d28dc29e340b2ee2964f456f937212543c1a439c31d860c"
+        },
+        {
+          "name": "recursive-coordinator",
+          "oracle": "map_lock && rendezvous && !coordinator",
+          "output_sha256": "b7e7402610db50cbc9976f856620f34cccaddcfb3d44b8475a959f9594126cde"
+        },
+        {
+          "name": "skip-propagation",
+          "oracle": "protect_one_page() && native_permissions==flags[i] && calls==2",
+          "output_sha256": "77f8af635e3287d99b87983b1c277c4918b85572d07378286f8ff9af09fd9c53"
+        },
+        {
+          "name": "retired-root",
+          "oracle": "protect_one_page() && native_permissions==flags[i] && calls==2",
+          "output_sha256": "77f8af635e3287d99b87983b1c277c4918b85572d07378286f8ff9af09fd9c53"
+        },
+        {
+          "name": "ignore-failure",
+          "oracle": "!protect_one_page() && calls==2 && native_permissions==29 && !coordinator",
+          "output_sha256": "0a2dd82756ce325ac907ba454422b6c1d86eba945d5a856b78194d154c1e26c4"
+        },
+        {
+          "name": "user-alias-flags",
+          "oracle": "roots[0]==1 && roots[1]==2 && policies[0]==expected[i] && policies[1]==expected[i]",
+          "output_sha256": "e8f517702e66d4de70a87f4cf761992f9e4454ba979c132256a40f7a3bd9de4d"
+        }
+      ]
+    },
+    {
+      "suite": "restricted_allocation_host",
+      "result": "HOST_PASS",
+      "receipt": "artifacts/w-mem-final-restricted_allocation_host/result.json",
+      "receipt_sha256": "e831e51f9c55d7d4412b795b8ad47c4d59f573f66067b919d3647c3ecd92a22d",
+      "inputs": 4,
+      "controls": []
+    }
+  ],
+  "scope": "Current-source HOST and freestanding real-MMU controls; not coherent AROS execution",
+  "limits": [
+    "Existing W-ISO reference receipts unchanged",
+    "Native scheduler integration requires coherent runtime evidence",
+    "This inventory does not replace separate wait/lifecycle/dispatch/admission fixtures"
+  ]
+}

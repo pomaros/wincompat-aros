@@ -1,0 +1,22 @@
+{
+  "result": "COMPILE_PASS_NOT_EXECUTED",
+  "probe_revision": "be487e65ce9e9f86383b04cb6d6b461476c6462b",
+  "sdk_source": "ab1924adc2e",
+  "receipt": "artifacts/w-mem-code-revisit-compile/result.json",
+  "receipt_sha256": "a3932f48de4bd41b7561e89cda431c1e9bac577eacef55232a66d0e16ee2d025",
+  "changed_paths": [
+    "developer/debug/test/kernel/restricted_vm/RestrictedTasks.c",
+    "developer/debug/test/kernel/restricted_vm/payload.S"
+  ],
+  "checks": [
+    "two private and two shared executable clients run old instructions on CPU1",
+    "after rewriting and publishing, clients check new values on CPU0",
+    "a fourth held request changes affinity back to CPU1 without another publication",
+    "original CPU must return the rewritten values; three migrations and four replies required"
+  ],
+  "limits": [
+    "compiled only; final coherent run required",
+    "QEMU proof is not physical Apple hardware qualification",
+    "queued timed-wait run still uses frozen7c probe"
+  ]
+}

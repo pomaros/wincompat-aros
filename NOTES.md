@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-10-31 — Acceptance audit binds controls and exposes a publication gap
+
+Nine suites reran against frozen API28 sources: 73 semantic negative controls
+and the allocation baseline passed, with every input hash checked.
+[Inventory](docs/memory/final-controls-evidence.json). Historical W-ISO receipts
+remain unchanged. The [requirement audit](docs/memory/ACCEPTANCE-AUDIT.md) records
+qualified API27 behavior separately from missing API28/combined/context evidence.
+
+Source review found the prior publication workload rewrote code then executed
+on CPU0, but did not revisit CPU1 where the old instructions had run. Test-only
+be487e65ce9 adds a fourth request, returns both private/shared clients to CPU1
+without another publication, and checks the rewritten values. C/assembly
+compile; [evidence](docs/memory/code-revisit-evidence.json). This strengthens
+the runtime proof, not the kernel implementation.
+
+Frozen w-mem-acceptance-probe supersedes the unused transition-only worktree,
+removed after clean-state/ancestry/consumer checks. Queued qualification61116
+still uses7c; build65321 remains live in distribution. No newly compiled test
+is labelled as a guest pass.
+
 ## 2026-10-31 — Full context comparisons compile across three transitions
 
 Test-only07ac93f4c51 adds snapshots around YIELD, collection/callback and the

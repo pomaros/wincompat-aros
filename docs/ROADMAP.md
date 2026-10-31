@@ -52,6 +52,9 @@ production scheduler, complete restricted-process isolation or a Wine PE.
 W-ISO retains its full acceptance, including restricted service admission,
 callback/reentry, native coexistence and SMP teardown.
 
+The [W-MEM requirement audit](memory/ACCEPTANCE-AUDIT.md) distinguishes
+qualified requirements, compiled assertions and missing final proof.
+
 ## Next work package: W-MEM
 
 W-ISO qualifies the bounded restricted execution and service experiment on a

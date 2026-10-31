@@ -12,6 +12,10 @@ scalar service boundary, ownership and unsupported Windows semantics.
 The [review classification](UPSTREAM-REVIEW.md) separates generic candidates,
 experimental PomAROS facilities and private integration without submitting them.
 
+The [requirement audit](ACCEPTANCE-AUDIT.md) records remaining acceptance work;
+[current-source control evidence](final-controls-evidence.json) binds refreshed
+HOST and freestanding regressions independently of coherent AROS results.
+
 ## Source audit and ownership
 
 `rom/kernel/mapping` already supplies ordered reservations, page generations,
@@ -817,3 +821,8 @@ then compares preserved state on return. Callback and fault FP settings differ
 from their callers. This extends the full wait checks without treating selected
 register checks on CPU-bound suspension as an exhaustive register audit.
 Only compilation evidence exists until `--context-proof` passes in AROS.
+
+The [code-revisit probe](code-revisit-evidence.json) returns private/shared
+execution to the CPU that ran the old instructions, after republishing and
+checking the new value on the other CPU. It compiles; its extra runtime marker
+remains required for the acceptance probe.
