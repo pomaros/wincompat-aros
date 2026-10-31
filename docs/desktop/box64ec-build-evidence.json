@@ -1,0 +1,57 @@
+{
+  "status": "BOX64EC_DLL_BUILD_PASS_NOT_EXECUTED",
+  "decision": "Use Box64EC C interpreter as the first ARM64EC integration prototype; retain FEX as an alternative. No runtime translator is qualified.",
+  "source_commit": "e86a766cbe1e147fd90ff8248e2bf9beb007ff8e",
+  "source_authored_changes": false,
+  "toolchain": {
+    "release": "20261020",
+    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-macos-universal.tar.xz",
+    "sha256": "e9c13e4ede38e715003ffc674d4d00a1088df8235439d1f0c16188ff0704c17e",
+    "scope": "Local cross-toolchain only; not an AROS runtime"
+  },
+  "receipt": "artifacts/w-xlt-box64-build/result.json",
+  "receipt_sha256": "8e188f19e24ec2337660163c82474ddb620c90d9c94082a524ae849c89194e61",
+  "binary": {
+    "argv": [
+      "/Users/jkn/Source/aros-project/Build/w-xlt-toolchain/llvm-mingw-20261020-ucrt-macos-universal/bin/llvm-readobj",
+      "--file-headers",
+      "--coff-imports",
+      "--coff-exports",
+      "--coff-load-config",
+      "/Users/jkn/Source/aros-project/Build/w-xlt-box64ec-build/box64ec-prefix/src/box64ec-build/box64ec.dll"
+    ],
+    "exit": 0,
+    "binary": "/Users/jkn/Source/aros-project/Build/w-xlt-box64ec-build/box64ec-prefix/src/box64ec-build/box64ec.dll",
+    "sha256": "d2c07fafc318bfe756c811b5e70e34e9b3c8ec0f1139fd9374c68f3b4af88c8a",
+    "bytes": 569344
+  },
+  "exports": [
+    "BTCpu64IsProcessorFeaturePresent",
+    "BeginSimulation",
+    "DispatchJump",
+    "ExitToX64",
+    "ProcessInit",
+    "ResetToConsistentState",
+    "RetToEntryThunk",
+    "ThreadInit",
+    "ThreadTerm",
+    "UpdateProcessorInformation"
+  ],
+  "import_libraries": [
+    "ntdll.dll"
+  ],
+  "import_count": 72,
+  "arm64_export_comparison": {
+    "binary": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll",
+    "sha256": "9288c6bacef90157bb2699a010f8c3b27dfd7215002c62d03e13f9463e3f28ae",
+    "import_count": 72,
+    "missing_names": [],
+    "scope": "Name presence only; plain ARM64 ABI and service behavior do not satisfy ARM64EC runtime requirements."
+  },
+  "limits": [
+    "No x64 PE execution under AROS or another runtime.",
+    "Existing plain ARM64 ntdll has all imported names but does not satisfy the ARM64EC ABI or hybrid runtime contracts.",
+    "C interpreter build does not qualify x64 atomics, SIMD, exceptions or threading.",
+    "No Box64 upstream contribution or product pin change."
+  ]
+}

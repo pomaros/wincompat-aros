@@ -98,3 +98,38 @@ control forwarding tables and the PEB callback table at syscall0x147a.
 [Win32u port requirements](WIN32U-PORT.md) describe the complete initialization
 side effects and the guest/native implementation boundary to prototype. The
 host code is not made portable by merely compiling its PE syscall wrappers.
+
+## Measured ARM64EC toolchain and runtime gaps
+
+The installed LLVM22 compiler accepts `--target=arm64ec-w64-windows-gnu` and
+produces `IMAGE_FILE_MACHINE_ARM64EC` for a freestanding exported C function.
+The commands, object inspection and tool hashes are retained in
+`artifacts/w-xlt-arm64ec-toolchain/result.json`. This is an object-format probe,
+not a translator build. The `arm64ec-w64-mingw32-clang` driver required by the
+pinned Box64 toolchain file is absent from the global PATH. The isolated
+[LLVM-MinGW20261020 archive](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261020)
+supplies the driver, headers and runtime libraries without changing existing
+toolchains. Its release digest was verified before extraction; provenance is
+recorded in `../Build/w-xlt-toolchain/provenance.json`. The unmodified pinned Box64EC source builds with this toolchain;
+[DLL evidence](box64ec-build-evidence.json) verifies ARM64EC machine type, CHPE
+metadata, ten interface exports and72 imports from ntdll alone. All imported
+names exist in the console ntdll, which does not establish ABI or service
+compatibility. Runtime qualification remains separate. Compiler target support alone
+does not supply mingwex, builtins or the MinGW headers.
+
+Source inspection of Box64's pinned `wine/box64ec/box64ec_thread.c` shows that
+ThreadInit requires a CHPE_V2_CPU_AREA_INFO, emulator stack bounds, AMD64 context
+and per-thread emulator state. `module.S` consults PEB.EcCodeBitMap on hybrid
+transitions. `box64ec_syscalls.c` discovers the Wine syscall dispatcher and
+NtContinue ID; `module.S` resumes a full ARM64 context through that dispatcher,
+with a Windows SVC fallback. The fallback is not an AROS service path.
+The plain ARM64 console cohort does not establish these hybrid loader, bitmap,
+thread-area or context contracts. An ARM64EC-aware Wine cohort and explicit
+native context boundary are prerequisites for selecting this integration path.
+
+Box64EC's C interpreter is the first integration prototype because its unmodified
+PE DLL links with a measured ntdll-only import boundary and an available pinned
+cross-toolchain. FEX remains an alternative; no performance or compatibility
+comparison is claimed. [Reproduction](BOX64EC-BUILD.md) and the evidence receipt
+bind this prototype. Wine's ARM64EC loader/runtime and the real x64 fixture must
+work under AROS before W-XLT can pass.

@@ -35,7 +35,7 @@
       "ref": "main",
       "commit": "e86a766cbe1e147fd90ff8248e2bf9beb007ff8e",
       "local_path": "../references/box64-wincompat",
-      "purpose": "Compare Wine ARM64EC and WOW64 translator integration against FEX; inspection only, not selected or built",
+      "purpose": "First ARM64EC integration prototype; unmodified C-interpreter PE DLL built, no runtime execution qualification",
       "clone": "shallow partial; inspection only"
     }
   ],
@@ -49,5 +49,14 @@
     "audited_source_commit": "2f3145a04852820557371effc0df8a6a9bbbe98b",
     "evidence": "docs/w1/evidence.json"
   },
-  "runtime_core_sdk_note": "Existing VM reference selected for comparison; W-ISO must build a new isolated candidate from canonical core and qualify it separately. Do not rebuild this retained SDK against the newer source checkout."
+  "runtime_core_sdk_note": "Existing VM reference selected for comparison; W-ISO must build a new isolated candidate from canonical core and qualify it separately. Do not rebuild this retained SDK against the newer source checkout.",
+  "toolchain_archives": [
+    {
+      "name": "llvm-mingw-arm64ec",
+      "release": "20261020",
+      "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-macos-universal.tar.xz",
+      "sha256": "e9c13e4ede38e715003ffc674d4d00a1088df8235439d1f0c16188ff0704c17e",
+      "purpose": "Isolated Box64EC cross build; not a guest runtime"
+    }
+  ]
 }

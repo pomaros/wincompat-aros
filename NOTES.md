@@ -3,6 +3,17 @@
 
 # Journal
 
+## Box64EC interpreter DLL built
+
+The pinned unmodified Box64 source builds its ARM64EC DLL with the verified
+LLVM-MinGW20261020 archive. Binary inspection verifies CHPE metadata, the ten
+interface exports and72 ntdll imports. All names exist in the console ntdll,
+but its plain ARM64 ABI and limited NT service profile remain distinct. Box64EC
+is the first integration prototype, with FEX retained as an alternative.
+[Evidence](docs/desktop/box64ec-build-evidence.json) and
+[reproduction](docs/desktop/BOX64EC-BUILD.md) record the build. No translated
+Windows program has run under AROS; no upstream changes were made.
+
 ## Windows x64 acceptance fixture built
 
 The console builder accepts explicit arm64/x64 targets. The AMD64 PE preserves

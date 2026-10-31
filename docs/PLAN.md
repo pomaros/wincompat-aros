@@ -42,7 +42,7 @@ assumed consequence of distributing a library.
 ```text
 Windows ARM64 PE                 Windows x64/x86 PE
        |                                |
-       |                     translator (candidate: FEX)
+       |                     translator (Box64EC prototype; FEX alternative)
        +----------------+---------------+
                         |
               Wine PE DLLs / ntdll
