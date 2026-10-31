@@ -5,6 +5,19 @@
 
 ## Active goal: W-MEM
 
+**Follow-on component:** clean `../Build/w-mem-commit-source`, branch
+work/w-mem-commit, **ffac1545b75**, descends from candidate 8c5673b1e49.
+Adds anonymous virtual reserve/commit/decommit with a separate RESERVED state,
+physical release after acknowledged removal and generation advancement.
+Clean sanitized HOST checks pass: virtual semantics (five controls), mapping
+regression (17), actual space/channel adapter (three). See
+[receipt](docs/memory/virtual-commit-evidence.json). No guest allocator wiring or
+actual SMP TLB result is claimed. Sessions 18943/43345/24662 have completed.
+Keep this worktree for follow-on implementation; it is not consumed by the live
+8c build. Integrate only after the ancestor regression; its changed mapping
+layout needs its own later coherent cohort, not a relabelled 8c binary.
+
+
 **Active candidate/build:** worktree `../Build/w-mem-domain-source`, branch
 work/w-mem-domain, clean commit **8c5673b1e49**, not yet integrated into main.
 It splits AROSRestrictedSpace from per-thread channels, with persistent channel

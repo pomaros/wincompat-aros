@@ -84,6 +84,28 @@ relaxing the buffer adapter's current refusal of shared mappings. An available
 native alias is not ownership. Allocation and reclamation remain outside the
 coordinator; exclusive publication/reaping claims cover those intervals.
 
+## Anonymous reservation states
+
+`KrnMappingReserveVirtual` reserves an exact or first-fit VA range without physical
+allocation. `KMAP_RESERVED` is deliberately distinct from the committed,
+demand-pageable `KMAP_ABSENT`: a decommitted page must fault instead of silently
+loading again. `KrnMappingCommitRange` preflights the range before changing
+reserved pages, preserves already committed data/protection, and rejects W+X.
+The native coordinator must supply zero-backed pages through `KPAGER_ZERO`.
+
+`KrnMappingDecommitPage` refuses retained or busy mappings and requires successful
+removal/invalidation before returning backing to the caller. It preserves the
+VA reservation and advances the page generation, rejecting stale completions.
+The caller owns physical release after that acknowledgement. These helpers apply
+only to private anonymous reservations; shared/file objects need separate backing
+and alias ownership. Range-level physical rollback belongs to the coordinator.
+
+[Sanitized HOST evidence](virtual-commit-evidence.json) exercises the actual zero
+pager, deliberate backing reuse, pinned/decommit refusal, failed removal,
+commit preflight and stale completion. It also retains the mapping and actual
+space/channel adapter regressions. This component is not wired to guest allocation
+or a qualified SMP invalidation path yet.
+
 ## Evidence and completion
 
 The first source change adds `KrnMappingReserveAt` to the existing engine. Its

@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Anonymous commit/decommit component checked
+
+Core candidate ffac1545b75 adds a reserved-but-uncommitted state and private
+anonymous reserve/commit/decommit primitives. Decommit retains VA ownership,
+requires removal acknowledgement before returning backing, and advances the
+page generation. The actual zero pager clears deliberately reused backing.
+[Sanitized HOST checks](docs/memory/virtual-commit-evidence.json) pass five
+semantic controls plus 17 mapping and three production-adapter regression
+controls. Guest allocation wiring and real SMP invalidation are not claimed.
+
+The component is isolated in work/w-mem-commit, based on 8c5673b1e49. The latter's
+coherent build continues in its unchanged source worktree, session 65800;
+canonical core main stays 0ab4863efd4 pending the full W-ISO regression.
+
+
 ## 2026-10-31 — Production space/channel split enters coherent build
 
 Candidate core 8c5673b1e49 separates AROSRestrictedSpace from per-thread service

@@ -1,0 +1,32 @@
+{
+  "result": "PASS_HOST_ONLY",
+  "source_commit": "ffac1545b75c390ce45b9b9626a91aee28ef8b31",
+  "scope": "Anonymous virtual reservation, commit and single-page decommit with the actual zero pager; sanitized HOST execution.",
+  "receipts": [
+    {
+      "path": "artifacts/w-mem-virtual-commit-host/result.json",
+      "sha256": "c1173e9bdc0b158431baf2b5fdb6e014c0c5289f21cfde364ae5f25276407691",
+      "result": "PASS"
+    },
+    {
+      "path": "artifacts/w-mem-virtual-mapping-regression/result.json",
+      "sha256": "ced8a20d14aeca7304b1f0c063e67ec5b02d62f19da1ff68f365c2792448349f",
+      "result": "PASS"
+    },
+    {
+      "path": "artifacts/w-mem-virtual-space-regression/result.json",
+      "sha256": "acf229dc15a9a2b46ccd35c713528bc9f13b35d44ea3e27b550105442b0c7456",
+      "result": "PASS"
+    }
+  ],
+  "semantic_controls": {
+    "virtual": 5,
+    "mapping_regression": 17,
+    "space_channel_regression": 3
+  },
+  "limits": [
+    "Candidate depends on the space/channel split awaiting coherent AROS regression.",
+    "No guest allocation/provider wiring or real SMP invalidation claim.",
+    "Range-level physical rollback and shared backing remain coordinator work."
+  ]
+}
