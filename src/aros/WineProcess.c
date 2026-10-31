@@ -16,6 +16,8 @@
 #include "file.h"
 #include "registry.h"
 #include "system.h"
+#include "token.h"
+#include <unistd.h>
 #include <sys/utsname.h>
 APTR KernelBase;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
@@ -29,6 +31,7 @@ static struct wine_aros_handles handles;
 static struct wine_aros_names names;
 static struct wine_aros_registry registry;
 static struct wine_aros_system system_info;
+static struct wine_aros_token token;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -160,6 +163,10 @@ int main(void)
     CHECK(wine_aros_registry_key(&registry,session_key));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
+    wine_aros_token_init(&token,(uint32_t)getuid());
+    CHECK(wine_aros_registry_key(&registry,WINE_AROS_USER_KEY));
+    CHECK(wine_aros_registry_key_access(&registry,WINE_AROS_USER_KEY,0xf003f));
+    bug("[WCONPROCESS] current native uid=%lu Wine user key=%s\n",(unsigned long)token.native_uid,WINE_AROS_USER_KEY);
     struct utsname host;CHECK(!uname(&host));
     CHECK(wine_aros_system_init(&system_info,WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release));
     bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
@@ -192,11 +199,15 @@ int main(void)
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
+            } else if(words[1]==0x21 && words[2]==8) {
+                wine_aros_token_dispatch(&token,work.bytes);
+                bug("[WCONPROCESS] token query class=%lu status=%lx\n",(unsigned long)words[5],(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
             } else if(words[1]==0x36 && words[2]==7) {
                 wine_aros_system_dispatch(&system_info,work.bytes);
                 bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
-            } else if(words[2]==6 && (words[1]==0x12 || words[1]==0x17)) {
+            } else if(words[2]==6 && (words[1]==0x12 || words[1]==0x17 || words[1]==0x1d)) {
                 struct wine_aros_name name={0};
                 uint64_t status=wine_aros_name_push(&names,work.channel,work.bytes,&name);
                 if(!status) {
