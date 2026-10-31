@@ -3,6 +3,14 @@
 
 # Journal
 
+## 2026-10-31 — Thread creation ABI checked against pinned Wine
+
+The existing Windows ARM64 layout gate now checks the two creation attributes,
+CLIENT_ID, suspended flag, access mask and ThreadBasicInformation offsets. It
+compiles without diagnostics. The next debugger inspector decodes and checks
+the actual two attribute records. Native thread creation remains unimplemented;
+the coherent FAT correction build continues in session54099.
+
 ## 2026-10-31 — FAT exclusive-lock defect diagnosed before Windows entry
 
 The coherent DOS50.88 memory regression passes with zero retained pages. Native

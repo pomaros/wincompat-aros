@@ -44,3 +44,23 @@ _Static_assert(offsetof(TEB,StaticUnicodeString.Buffer)==0x1260,"static unicode 
 _Static_assert(offsetof(TEB,StaticUnicodeString.MaximumLength)==0x125a,"static unicode capacity");
 _Static_assert(offsetof(TEB,StaticUnicodeBuffer)==0x1268,"static unicode buffer");
 _Static_assert(sizeof(((TEB *)0)->StaticUnicodeBuffer)==522,"static unicode bytes");
+
+/* Thread startup outputs used by pinned kernelbase CreateRemoteThreadEx. */
+_Static_assert(sizeof(CLIENT_ID)==16,"client id pair");
+_Static_assert(offsetof(CLIENT_ID,UniqueThread)==8,"thread id output");
+_Static_assert(sizeof(PS_ATTRIBUTE)==32,"thread attribute stride");
+_Static_assert(offsetof(PS_ATTRIBUTE,Size)==8,"attribute size");
+_Static_assert(offsetof(PS_ATTRIBUTE,ValuePtr)==16,"attribute output pointer");
+_Static_assert(offsetof(PS_ATTRIBUTE,ReturnLength)==24,"attribute return length");
+_Static_assert(offsetof(PS_ATTRIBUTE_LIST,Attributes[2])==72,"two thread attributes");
+_Static_assert(PS_ATTRIBUTE_CLIENT_ID==0x10003,"client id attribute");
+_Static_assert(PS_ATTRIBUTE_TEB_ADDRESS==0x10004,"TEB attribute");
+_Static_assert(THREAD_CREATE_FLAGS_CREATE_SUSPENDED==1,"initial suspension");
+_Static_assert(THREAD_ALL_ACCESS==0x1fffff,"thread access mask");
+_Static_assert(sizeof(THREAD_BASIC_INFORMATION)==48,"thread query size");
+_Static_assert(offsetof(THREAD_BASIC_INFORMATION,ExitStatus)==0,"thread exit status");
+_Static_assert(offsetof(THREAD_BASIC_INFORMATION,TebBaseAddress)==8,"thread query TEB");
+_Static_assert(offsetof(THREAD_BASIC_INFORMATION,ClientId)==16,"thread query IDs");
+_Static_assert(offsetof(THREAD_BASIC_INFORMATION,AffinityMask)==32,"thread affinity");
+_Static_assert(offsetof(THREAD_BASIC_INFORMATION,Priority)==40,"thread priority");
+_Static_assert(offsetof(THREAD_BASIC_INFORMATION,BasePriority)==44,"thread base priority");

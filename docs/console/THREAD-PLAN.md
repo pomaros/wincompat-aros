@@ -18,7 +18,10 @@ THREAD_CREATE_FLAGS_CREATE_SUSPENDED to NtCreateThreadEx. It requests two output
 attributes: PS_ATTRIBUTE_CLIENT_ID and PS_ATTRIBUTE_TEB_ADDRESS. It initializes
 activation-context state before NtResumeThread when the Win32 caller did not ask
 for a suspended thread. Thus even CreateThread with flags0 requires correct
-initial suspension, both output records, and resume semantics. A handle pointing
+initial suspension, both output records, and resume semantics.
+The process-mode [layout gate](../../tests/w-con/wine-layout.c) checks the ARM64
+attribute IDs/strides,72-byte list, CLIENT_ID and48-byte THREAD_BASIC_INFORMATION
+against the pinned headers. These are compile checks, not thread execution. A handle pointing
 to an already running pthread would violate the consumer's ordering.
 
 GetExitCodeThread queries ThreadBasicInformation and uses its ExitStatus.
