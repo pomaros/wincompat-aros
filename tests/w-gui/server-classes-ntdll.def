@@ -21,3 +21,4 @@ NtOpenKeyEx
 NtQueryValueKey
 NtCreateKey
 RtlOpenCurrentUser
+NtSetValueKey

@@ -3,6 +3,20 @@
 
 # Journal
 
+## Typed registry values and immutable query snapshots
+
+Patch0048 stores raw typed values through copied uploads and collects immutable
+partial-information snapshots. HOST covers replacement while collecting, foreign
+channels, stale tokens and wrong cursors. Coherent AROS/QEMU passes65534 data
+bytes with a260-byte name, large/short/overflow queries, replacement, default
+values and write denial, plus73 TLS clears, Win32u lifecycle, classes and W-CON.
+The source audit aligned mandatory ReturnLength and short header writes with
+pinned Wine. Full48-patch replay passes. Native shutdown verifies no retained
+query or value bytes. Internal transport chunks no longer consume an artificial
+1024-NT-call quota; the existing supervisor bounds runs. Actual init_user passes
+Codepages/LogPixels writes and reaches further registry initialization.
+Evidence: wincompat-aros/docs/desktop/registry-values-evidence.json.
+
 ## Native key creation and real font hierarchy
 
 Patch0047 supplies bounded normal/volatile key creation, parent/root rights,

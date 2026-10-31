@@ -178,6 +178,49 @@ static void utf8_checks(void)
     if(ntdll_wcstoumbs(text,0,NULL,0,TRUE) || ntdll_wcstoumbs(text,6,NULL,0,FALSE) ||
        ntdll_wcstoumbs(text,0xffffffffu,output,sizeof(output),FALSE)!=-1)fail(161);
 }
+static void registry_value_checks(void)
+{
+    HANDLE root,key,readonly;ULONG disposition,required=0;
+    WCHAR path_text[]=L"WguiValues",value_text[131];
+    UNICODE_STRING path={sizeof(path_text)-2,sizeof(path_text),path_text},name={260,262,value_text};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&path,0,0,0};
+    unsigned char bytes[1025],result[1038];
+    for(unsigned i=0;i<130;++i)value_text[i]=(WCHAR)('a'+i%26);value_text[130]=0;
+    for(unsigned i=0;i<sizeof(bytes);++i)bytes[i]=(unsigned char)(i*37);
+    if(RtlOpenCurrentUser(MAXIMUM_ALLOWED,&root))fail(216);attr.RootDirectory=root;
+    if(NtCreateKey(&key,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition))fail(217);
+    if(NtSetValueKey(key,&name,0,REG_BINARY,bytes,sizeof(bytes)))fail(218);
+    if(NtQueryValueKey(key,&name,KeyValuePartialInformation,result,1037,&required) || required!=1037 ||
+       *(ULONG *)(result+4)!=REG_BINARY || *(ULONG *)(result+8)!=sizeof(bytes))fail(219);
+    for(unsigned i=0;i<sizeof(bytes);++i)if(result[12+i]!=bytes[i])fail(220);
+    for(unsigned size=0;size<=14;++size) {
+        memset(result,0xa5,sizeof(result));
+        if(NtQueryValueKey(key,&name,KeyValuePartialInformation,result,size,&required)!=(size<12?STATUS_BUFFER_TOO_SMALL:STATUS_BUFFER_OVERFLOW) ||
+           required!=1037 || result[size]!=0xa5)fail(221);
+        const unsigned char header[12]={0,0,0,0,REG_BINARY,0,0,0,1,4,0,0};
+        for(unsigned i=0;i<size;++i)if(result[i]!=(i<12?header[i]:bytes[i-12]))fail(232);
+    }
+    memset(result,0xa5,sizeof(result));
+    if(NtQueryValueKey(key,&name,KeyValuePartialInformation,result,234,&required)!=STATUS_BUFFER_OVERFLOW || result[234]!=0xa5)fail(222);
+    for(unsigned i=0;i<222;++i)if(result[12+i]!=bytes[i])fail(223);
+    if(NtSetValueKey(key,&name,0,REG_SZ,bytes,3))fail(224);
+    value_text[0]='A';
+    if(NtQueryValueKey(key,&name,KeyValuePartialInformation,result,sizeof(result),NULL)!=STATUS_ACCESS_VIOLATION)fail(233);
+    if(NtQueryValueKey(key,&name,KeyValuePartialInformation,result,sizeof(result),&required) || *(ULONG *)(result+4)!=REG_SZ ||
+       *(ULONG *)(result+8)!=3 || result[12]!=bytes[0] || result[13]!=bytes[1] || result[14]!=bytes[2])fail(225);
+    if(NtOpenKeyEx(&readonly,KEY_READ,&attr,0))fail(226);
+    if(NtSetValueKey(readonly,&name,0,REG_BINARY,bytes,4)!=STATUS_ACCESS_DENIED || NtClose(readonly))fail(227);
+    if(NtSetValueKey(key,&name,0,REG_BINARY,NULL,1)!=STATUS_ACCESS_VIOLATION)fail(228);
+    static unsigned char large[65534],large_result[65546];
+    for(unsigned i=0;i<sizeof(large);++i)large[i]=(unsigned char)(i*17+(i>>8));
+    if(NtSetValueKey(key,&name,0,REG_BINARY,large,sizeof(large)) ||
+       NtQueryValueKey(key,&name,KeyValuePartialInformation,large_result,sizeof(large_result),&required) ||
+       required!=sizeof(large_result) || *(ULONG *)(large_result+8)!=sizeof(large))fail(230);
+    for(unsigned i=0;i<sizeof(large);++i)if(large_result[12+i]!=large[i])fail(231);
+    name.Length=name.MaximumLength=0;name.Buffer=NULL;
+    if(NtSetValueKey(key,&name,0,REG_SZ,NULL,0) || NtQueryValueKey(key,&name,KeyValuePartialInformation,result,sizeof(result),&required) ||
+       required!=12 || *(ULONG *)(result+8) || NtClose(key) || NtClose(root))fail(229);
+}
 static void registry_create_checks(void)
 {
     HANDLE root,parent,child;ULONG disposition=0;
@@ -320,5 +363,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    registry_create_checks();class_checks();wcon_mainCRTStartup();
+    registry_value_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

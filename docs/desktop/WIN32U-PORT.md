@@ -63,7 +63,8 @@ the load/export/query/unload path under AROS/QEMU. The [direct initialization
 capture](direct-init-evidence.json) reaches init_user's SystemBasicInformation
 query. The [native system profile](system-basic-evidence.json) and
 [extended registry opens](open-key-ex-evidence.json) supply its next initialization
-services; [key creation](create-key-evidence.json) supports the font hierarchy. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+services; [key creation](create-key-evidence.json) supports the font hierarchy, and
+[typed values](registry-values-evidence.json) carries actual font/system settings. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

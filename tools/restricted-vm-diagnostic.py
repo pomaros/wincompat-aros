@@ -516,6 +516,7 @@ def main():
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else []),
+            *(['--expect',r'\[WCONREG\] pending=0 bytes=0 PASS'] if a.wine_process else []),
             *(['--expect',r'\[WCONTLS\] clears=[1-9][0-9]* pending=0 deferred=0 PASS'] if a.wine_tls_proof else []),
             *(['--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS'] if a.wine_server_classes else []),
             *(['--expect',r'\[WCONSESSION\] backing=1327104 closed=1 PASS'] if a.wine_shared_session else []),

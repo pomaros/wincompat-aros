@@ -1,0 +1,57 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Genuine Wine ARM64 NtSetValueKey and immutable fragmented NtQueryValueKey partial-information results on AROS/QEMU; full class/TLS/DLL/W-CON regression.",
+  "wine_backend_commit": "e56272dabc2a270b6a89f6a462aa49d1dd72226c",
+  "patch_count": 48,
+  "replay_tree": "82263d1fea2e33f641d90f84ab0a750cabeedd26",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "frontend_dll_commit": "84db2e0dd5f162cbe6381d186a7cbe22caf42644",
+  "host": {
+    "receipt": "artifacts/w-gui-registry-values-qualified-host/result.json",
+    "sha256": "0ccc06cc07e6ddf69b5edcba24e7adfbd326d2571d6f67be35997d12a5d825f7"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-registry-values-qualified-pe/result.json",
+    "sha256": "e0662d7f29349980ee072de0a1ccb7c8492bbf9621d30cee00d2530c21a28925"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-registry-values-qualified-pe/replay.json",
+    "sha256": "4f60a57a54c74c4f9b7fabb09d8d0b0c807f521fecc0024302bd92ff834c6b2a"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-registry-values-qualified-runtime/result.json",
+    "sha256": "2cb11cbe3f65bf043f9e9d45e438db596efd83838ba0baf2ec8eb1327fff88b3"
+  },
+  "assertions": [
+    "Windows writes and checks65534 bytes with a260-byte value name; upload crosses the name/data boundary and original64KiB transfer boundary",
+    "Windows query collects65546-byte metadata/data result through immutable224-byte chunks",
+    "Windows short buffers0..14 receive the correct header/data prefix;234-byte overflow spans two chunks and preserves the next byte",
+    "Windows checks REG_SZ replacement with odd raw data length, case-insensitive lookup, default/empty value, denied write and null data refusal",
+    "ReturnLength is required, matching pinned ntdll/unix/registry.c; omitted storage returns ACCESS_VIOLATION",
+    "HOST validates replacement while an earlier query snapshot is being collected, foreign/stale token refusal, wrong-cursor cancellation and cleanup",
+    "native worker retirement cancels name uploads and registry queries; normal shutdown requires zero pending queries and freed value bytes",
+    "73 TLS clears, actual Win32u lifecycle, shared classes/session and W-CON file/thread/stdout/exit0 regression"
+  ],
+  "native_registry_marker": "[WCONREG] pending=0 bytes=0 PASS",
+  "transport_limits": {
+    "name_bytes": 65534,
+    "value_bytes": 65534,
+    "combined_upload_bytes": 131068,
+    "resident_value_bytes": 4194304,
+    "value_count": 4096,
+    "query_snapshots": 64
+  },
+  "limits": [
+    "printable ASCII name profile; full Unicode names and case-preserving enumeration not implemented",
+    "TitleIndex0 and KeyValuePartialInformation only; no registry hive persistence or ACL evaluator",
+    "capacity/fault-injected allocation and simultaneous native writer/query stress not qualified; immutable replacement covered on HOST",
+    "no arbitrary invalid guest mapping exception conversion",
+    "no native font rasterization, GUI window/editor or translated x64 acceptance"
+  ],
+  "runtime_image_removed": true,
+  "direct_init": {
+    "receipt": "artifacts/w-gui-registry-values-qualified-debug/next-services.json",
+    "result": "REAL_WIN32U_CODEPAGES_AND_LOGPIXELS_WRITES_SUCCEEDED",
+    "scope": "Independent debugger observation; no window or GUI acceptance. Trace stopped before the existing NtQueryDefaultLocale service."
+  }
+}

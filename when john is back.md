@@ -3,6 +3,36 @@
 
 # When John is back
 
+## Typed registry values qualified; full init_user follow-through
+
+Wine candidate is clean at `e56272d` (48 patches). HOST, PE/native compilation,
+full replay and coherent API31 AROS/QEMU pass. Exact receipts/commits are in
+`docs/desktop/registry-values-evidence.json`. Windows verifies65534 raw bytes
+with a260-byte name, fragmented query success/overflow, short header prefixes,
+mandatory ReturnLength, replacement, default values, denied writes and null data.
+HOST also changes a value during snapshot collection and checks foreign/stale
+and wrong-cursor refusal. Query snapshots and resident values drain completely.
+73 TLS clears, real Win32u lifecycle, classes and W-CON remain qualified.
+
+Protocol6 extends the existing name transfer with concatenated SET name/data;
+protocol22 collects immutable query snapshots, owned by native channel identity.
+Values are capped to65534 bytes and4MiB resident storage, with4096 value entries
+and64 snapshots. The controller never reads guest value pointers. Partial name
+uploads and queries cancel on worker retirement. Native call metrics exclude
+packet fragments; supervisor timeouts replace the arbitrary1024-API ceiling.
+
+Actual GUI init writes Codepages and LogPixels successfully, then populates
+user settings. The256-call trace ends normally at its debugger trace capacity,
+not at an OS failure. Follow-through uses
+`artifacts/w-gui-registry-values-qualified-pe/full-debug-command.json`, output
+`artifacts/w-gui-registry-full-debug`, inspector
+`artifacts/inspect-direct-win32u-registry-full.py`. It traces up to1024 NT/server
+calls and records explicit trace exhaustion. The server helper RVA0xf5810 is a
+unique match to its complete COFF object text in the validated frontend DLL;
+provenance: `artifacts/w-gui-registry-values-qualified-pe/server-packet-symbol.json`.
+
+Keep font rasterization and x64 goal limits below. No window is qualified.
+
 ## Native registry key creation qualified; value writes next
 
 Wine candidate is clean at `9fc4102` (47 patches). Full replay, sanitized HOST,

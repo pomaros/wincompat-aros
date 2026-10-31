@@ -493,7 +493,10 @@ static void service_children(void)
     while((t=*link)) {
         if(__atomic_load_n(&t->finished,__ATOMIC_ACQUIRE)) {
             CHECK(!pthread_join(t->native,NULL));
-            if(t->channel)wine_aros_waits_cancel(&waits,t->channel);
+            if(t->channel) {
+                wine_aros_waits_cancel(&waits,t->channel);wine_aros_name_cancel(&names,t->channel);
+                wine_aros_registry_cancel(&registry,t->channel);
+            }
 #ifdef WCON_SERVER_TRANSPORT
             if(t->channel)wine_aros_server_cancel(&server_channels,t->channel);
 #endif
@@ -708,8 +711,10 @@ int main(void)
             CHECK(published && words[0]==3);
             int tls_chunk=words[1]==0xd && words[2]==21 && words[3];
             int view_chunk=(words[1]==0x28 || words[1]==0x9e || words[1]==0x9b) && words[2]==12 && words[3];
-            if(!view_chunk && !tls_chunk)CHECK(++nt_count<1024);
-            if(!view_chunk && !tls_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
+            int registry_chunk=words[2]==22 || (words[2]==6 && words[15]);
+            /* Count NT calls, not internal packet fragments; supervisor bounds runtime. */
+            if(!view_chunk && !tls_chunk && !registry_chunk)CHECK(++nt_count);
+            if(!view_chunk && !tls_chunk && !registry_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if(words[1]==0xd && words[2]==21) {
                 wine_aros_tls_dispatch(&tls,work.channel,work.bytes);
                 CHECK(!tls.failed_release);
@@ -772,16 +777,18 @@ int main(void)
                 wine_aros_system_dispatch(&system_info,work.bytes);
                 bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
                 CHECK(api->complete(&work));
-            } else if(words[2]==6 && (words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37)) {
+            } else if(words[1]==0x17 && words[2]==22) {
+                wine_aros_registry_fetch(&registry,work.channel,work.bytes);CHECK(api->complete(&work));
+            } else if(words[2]==6 && (words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37)) {
                 struct wine_aros_name name={0};
                 uint64_t status=wine_aros_name_push(&names,work.channel,work.bytes,&name);
                 if(!status) {
                     if(words[1]==0x58 || words[1]==0x37)
                         wine_aros_namespace_dispatch(&object_namespace,&name,work.bytes);
-                    else wine_aros_registry_dispatch(&registry,&name,work.bytes);
+                    else wine_aros_registry_dispatch_channel(&registry,work.channel,&name,work.bytes);
                     free(name.bytes);
                 } else { memset(work.bytes,0,256);memcpy(work.bytes,&status,8); }
-                bug("[WCONPROCESS] named service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
+                if(!registry_chunk)bug("[WCONPROCESS] named service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
                 CHECK(api->complete(&work));
             } else {
                 /* Exploration stop: leave the actual call pending for debugger
@@ -821,7 +828,9 @@ int main(void)
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     CHECK(wine_aros_views_destroy(&views));
     wine_aros_sections_destroy(&sections);
-    wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);wine_aros_registry_destroy(&registry);
+    wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&registry);
+    CHECK(!registry.nodes && !registry.queries && !registry.query_count && !registry.value_bytes);
+    bug("[WCONREG] pending=0 bytes=0 PASS\n");
     wine_aros_events_destroy(&events);
     wine_aros_namespace_destroy(&object_namespace);
 #ifdef WCON_SHARED_SESSION

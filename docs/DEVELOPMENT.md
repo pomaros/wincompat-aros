@@ -513,3 +513,10 @@ and the ARM64 scalar/FP state probe. Run with `--wine-tls-proof` to require
 acknowledged clearing and a drained native transaction queue.
 [Complete lifecycle evidence](desktop/tls-evidence.json).
 [Service evidence](desktop/pe-services-evidence.json), [DLL evidence](desktop/module-evidence.json).
+
+The Windows class fixture also checks native registry key/value state and long
+partial-information queries. Successful Wine process runs require the WCONREG
+marker with zero pending queries and zero retained value bytes. The dispatcher
+streams owned data and immutable results; it does not expose a native pointer.
+Transport fragments are excluded from the NT call count, and the supervisor
+bounds runtime without an artificial1024-call ceiling. [Evidence](desktop/registry-values-evidence.json).
