@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-10-31 — Wait guest scenario and parked acknowledgement compile
+
+Candidate 641e38fb7a9 adds a task-lock-protected thread-state snapshot and the
+two-domain/four-thread wait scenario. It requires actual parked acknowledgement
+before controller/peer wake or close, checks foreign/stale/controller ownership,
+rejects native SVCs from payloads and preserves selected register/FP state across
+CPU migration. Nine HOST controls and five target objects compile/pass.
+[Evidence](docs/memory/wait-guest-evidence.json). No guest execution claim.
+
+Frozen API24 build7933 finished core and distribution; package85264 is live.
+The driver adds `--wait-proof` for the later API26 cohort, requiring reserved
+fault coverage as well. Timeouts, suspension and combined qualification remain.
+
+
 ## 2026-10-31 — Native wait/wake component implemented
 
 Core candidate 2653e291ebf/API26 parks restricted members after complete context

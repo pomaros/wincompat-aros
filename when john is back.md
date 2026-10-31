@@ -22,23 +22,21 @@ full combined W-MEM acceptance remain open.
 
 **Next coherent candidate:** frozen **f83999044ef**, API v24, source
 `../Build/w-mem-shared-code-source`, SDK `../Build/wincompat-mem-shared-code-candidate`.
-Configuration **83453** passed; build **7933** is live: core passed and distribution is running. Script and lock:
+Configuration **83453** passed; build **7933** completed core and distribution successfully. Packaging **85264** is live in `artifacts/w-mem-shared-code-distribution`. Script and lock:
 `artifacts/w-mem-shared-code-build/build.py`, `CORE.lock`. Do not restart the live
 build. Runtime requires all v22 flags plus `--continuation-proof`
 and `--shared-code-proof`; it must use its own probe and matching packaged SDK.
 Includes ten dynamic-continuation cases and two-domain/three-view shared code.
 Do not retarget or edit frozen sources while their build consumes them.
 
-**Native waiting candidate:** editable core is clean at **2653e291ebf**, API26.
+**Native waiting candidate:** editable core is clean at **641e38fb7a9**, API26.
 THREAD_INFO/WAIT/WAKE and controller wake_thread use channel identity and wake
 generation. Scheduler parks after context save; task-lock serialization covers
 wake before/after park; dispatch re-parks native signal wakeups. Close wakes
 parked members; an external freeze stays frozen but remembers a satisfied wait
-for its eventual thaw. Eight HOST controls and four target objects pass:
-[evidence](docs/memory/wait-evidence.json). No guest wait workload exists yet.
-Next: add guest peer/controller wake, stale/foreign refusal and parked close
-with full context/TLS assertions; implement timeouts and suspend/resume.
-Frozen API24 build7933 remains live in distribution and excludes this work.
+for its eventual thaw. Nine HOST controls and five target objects pass:
+[guest workload evidence](docs/memory/wait-guest-evidence.json). Guest source covers peer/controller wake, actual parked acknowledgement, foreign/stale refusal, native-SVC denial and parked close with selected register/TLS/FP assertions. It has not executed. Next: qualify this cohort and implement timeouts and suspend/resume.
+Frozen API24 build7933 is complete and package85264 is live; both exclude this work.
 
 **Scheduler prerequisite candidate:** editable `../Build/w-mem-commit-source`
 contains **97f7fc450a1**, following API25 reserved-fault commit 5ecb0379ece.

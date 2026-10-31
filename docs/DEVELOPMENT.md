@@ -206,3 +206,10 @@ premature resume, then delegate commit to the native controller. First read and
 write repairs resume; an extra commit cycle and a recreated reservation are
 refused. Both CPUs and zero retained backing are required. Do not pair this
 probe with the frozen v24 SDK.
+
+For API v26 add `--wait-proof` after `--reserved-fault-proof`. Two domains each
+contain a waiter and a peer. The workload checks early-generation refusal,
+controller and peer wake after actual PARKED acknowledgement, foreign/stale
+identities, native-SVC refusals, selected register/FP state, CPU migration and
+close while parked. It requires its matching SDK; the API24 image cannot run
+this probe. It does not cover timeout or suspend/resume.

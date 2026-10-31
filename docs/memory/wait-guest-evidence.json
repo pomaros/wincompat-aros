@@ -1,0 +1,27 @@
+{
+  "result": "COMPONENT_PASS_GUEST_WORKLOAD_NOT_EXECUTED",
+  "source_commit": "641e38fb7a90297ab5e7dfb18ba41dfef084b190",
+  "api_version": 26,
+  "host_receipt": "artifacts/w-mem-wait-state-host-fixed/result.json",
+  "host_sha256": "b54e52b30bf2c8d88c071d67d928ffb4ef601391f0eabd4b2dba827536c32788",
+  "committed_inputs_match_host": true,
+  "semantic_controls": 9,
+  "compile_receipt": "artifacts/w-mem-wait-guest-final-compile/result.json",
+  "compile_sha256": "96815d7c78e2057afb5c4db92ef0441b2161d7dda27ddcde127b8072f42080d4",
+  "guest_expectation": "[ISOVM] wait-wake domains=2 threads=4 early=2 controller=2 peer=2 foreign=6 native_refused=4 parked_close=2 contexts=6 retained_pages=0 PASS",
+  "guest_requirements": [
+    "Two owned domains, waiter and peer in each",
+    "Wake before WAIT registration must return immediately on old generation",
+    "Controller and peer wake after task-lock-protected PARKED acknowledgement",
+    "Cross-domain channel and foreign-controller refusals; restricted native SVC refusals",
+    "CPU 0 to 1 to 0 waiter migration; peer migration to CPU 1",
+    "TLS/x18, x9/x10, SP, SIMD v8/v31, NZCV, FPCR/FPSR preserved across returned waits",
+    "Close while PARKED returns natively, followed by join, stale refusal and zero backing"
+  ],
+  "limitations": [
+    "HOST models lists/locks; no actual SMP or guest execution",
+    "Context checks cover selected registers and FP state, not all register values",
+    "Timeout and suspend/resume still required",
+    "Frozen API24 build excludes this cohort"
+  ]
+}

@@ -696,3 +696,9 @@ It does not qualify real SMP scheduling. Guest peer/controller wake, parked
 close, ownership negatives and full-context/retirement assertions are required.
 The API supplies indefinite waits only; timeout and suspend/resume are separate
 unimplemented parts of the W-MEM acceptance contract.
+
+The controller's `thread_state` snapshot distinguishes an admitted wait from a
+completed save on the scheduler wait list. Ready and externally frozen tasks
+are not reported PARKED. The [guest workload evidence](wait-guest-evidence.json)
+binds the two-domain/four-thread scenario and nine HOST controls. Compilation
+does not establish runtime behavior; use `--wait-proof` with a matching image.
