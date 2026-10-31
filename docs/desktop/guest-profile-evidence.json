@@ -1,0 +1,42 @@
+{
+  "scope": "Guest Win32u objects and actual uncontended NT lock adapter, not GUI execution",
+  "wine_candidate": "e8cf35a83f32b9389ea1a856fac327a18afa843e",
+  "patches": 32,
+  "tree": "3e41adc7379c08fcc727696d38fca5ae194b21cf",
+  "objects": "9 selected ARM64 COFF objects, SEH metadata in font/defwnd/DIB DC",
+  "expanded_compile_audit": {
+    "compiled": 42,
+    "total": 47,
+    "not_compiled": [
+      "d3dkmt.c",
+      "freetype.c",
+      "main.c",
+      "opengl.c",
+      "vulkan.c"
+    ]
+  },
+  "runtime": {
+    "result": "PASS_COHERENT_AROS",
+    "checks": [
+      "once callback executes exactly once",
+      "static mutex initialized and destroyed",
+      "recursive critical section count two then zero",
+      "unsupported mutex attribute rejected",
+      "original console body: file roundtrip, two joined workers, stdout68, exit0, zero resources"
+    ]
+  },
+  "limitations": [
+    "No linked GUI DLL or window",
+    "No mutex/once contention qualification; keyed-event NT services absent",
+    "No Windows SEH dispatch execution",
+    "No x64 execution"
+  ],
+  "receipts": {
+    "artifacts/w-gui-guest-profile-build/result.json": "0a6cb6c9a19e556c7214d2dce807cfd43243be7777483b1dbd69015dbffe7cc8",
+    "artifacts/w-gui-guest-profile-build/replay.json": "8d2e5eb5f3c88f3da33cba3907ffeb445f096b302e9ca44dfdfe333cc17eaefc",
+    "artifacts/w-gui-full-compile-audit/result.json": "89a432b80e37e12c080571f79a7d91d50eb4aae0994ec7e07ca0ecb2fc4dd4f1",
+    "artifacts/w-gui-locks-pe/result.json": "0e91e7abcc0f7e1b3c1039e98edbc478c1a5f445163020fa3f76dd2367896e3c",
+    "artifacts/w-gui-locks-pe/runtime-command.json": "ff139f6dab44eda10b68d1f3dfcecc5f533d34daa889f5f28c46e7454dee98c1",
+    "artifacts/w-gui-locks-runtime/result.json": "38735f58d242a6a50635ec148f9a0d2df35a86b2be53b1c518d8694c97c08f56"
+  }
+}

@@ -3,6 +3,20 @@
 
 # Journal
 
+## Guest Win32u profile and real NT locks
+
+The explicit guest PE profile builds nine genuine Win32u implementation objects
+with Windows SEH metadata. An expanded audit compiles42/47 files; Unix loading,
+module entry and generated Direct3D headers require further work. All32 Wine
+patches replay to the recorded tree. The actual Windows lock fixture passes on
+coherent AROS/QEMU using real ntdll: once, static and recursive locks, attributes
+and destruction, then the full console workload with exit0 and zero resources.
+Contention, SEH dispatch, a linked GUI module, windows and x64 remain unqualified.
+Evidence: wincompat-aros/docs/desktop/guest-profile-evidence.json. The console
+source/runtime reference is preserved; the opt-in candidate is a separate clean
+Wine worktree. No kernel or Apple changes.
+
+
 ## Real user32 initialization reached
 
 The post-realtime GUI run reaches NtUserInitializeClientPfnArrays0x147a. Its

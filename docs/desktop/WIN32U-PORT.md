@@ -40,24 +40,24 @@ publishing a GUI success. A complete native win32u port would instead require
 per-call pointer marshalling, TEB/PEB adaptation and callbacks throughout its code;
 compiling a Unix module for AROS alone cannot resolve those address-space issues.
 
-The source experiment demonstrates that ordinary Windows PE compile flags do
-not build the host logic unchanged. Six representative files encounter the GDI
-Unix-side guard. Enabling WINE_UNIX_LIB also activates incompatible CRT/header
-paths, including an ARM64 setjmp/register-name collision with keyboard macros.
-The experiment used a declaration-only pthread model to expose dependencies;
-it provides no runtime implementation, object build or ABI evidence. Do not ship
-that model or bypass header guards merely to obtain a passing compilation.
+## Explicit guest profile
 
-The next implementation batch must establish an explicit guest build profile:
+The Wine patch queue provides an opt-in `WINE_AROS_GUEST` PE profile, a private
+NT-backed mutex/once adapter and Windows SEH code generation. The selected nine
+implementation objects compile; an expanded exploratory audit compiles42 of47
+files. The remaining failures cover Unix dynamic loading, the existing module
+entry and a generated Direct3D header. Neither result is a linked GUI DLL.
+See [build and runtime evidence](guest-profile-evidence.json) and the
+[Wine profile contract](https://github.com/pomaros/wine-aros/blob/main/docs/AROS-GUEST-WIN32U.md).
 
-- Port the selected Win32u host primitives to a Wine-private abstraction backed
-  by NT services; do not create another generic AROS POSIX provider.
-- Define the CRT, exception and callback ABI deliberately, then compile/link the
-  genuine class/window/message/GDI code with resolved imports.
-- Connect Wine server/session initialization and a native window provider with
-  explicit object ownership, event delivery and cleanup.
-- Qualify the existing window/edit probe before the document and concurrent
-  instance acceptance. Preserve the complete W-CON regression as the baseline.
+The earlier declaration-only pthread experiment is superseded by the real
+adapter. Contended run-once requires keyed-event services; generated SEH tables
+require a functioning exception dispatcher. These semantics need runtime tests
+before concurrent GUI initialization or exception recovery can be claimed.
 
-No success reply for0x147a, no GUI rendering and no x64 execution are claimed by
-this source audit. The goal's W-GUI/W-APP/W-XLT requirements remain unchanged.
+The remaining implementation must resolve imports and module entry, preserve
+Wine server/session initialization, and connect a native window provider with
+explicit object ownership, event delivery and cleanup. Qualify the window/edit
+probe before the document and concurrent-instance acceptance. Preserve W-CON
+as the baseline. No success reply for0x147a, GUI rendering or x64 execution is
+established by this build profile.

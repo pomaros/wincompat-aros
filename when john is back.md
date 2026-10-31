@@ -161,3 +161,23 @@ flags expose Unix/CRT guards and an ARM64 setjmp/keyboard macro collision.
 No GUI or x64 qualification is implied. No question blocks implementation.
 All sessions90837,52675,59512 are terminal and their temporary disks removed.
 The latest quota check reported25 percent remaining; no quota pause requested.
+
+### Guest Win32u implementation and lock runtime
+
+Candidate ../Build/w-gui-win32u-source, branch work/w-gui-win32u, commit
+ e8cf35a83f32b9389ea1a856fac327a18afa843e (32 patches). Original console source
+../Build/w-con-wine-source remains at c0c935e with31 patches; do not switch it
+while its existing build consumes it. Nine selected objects build via
+wine-aros/tools/build-guest-win32u.py. Expanded audit:42/47 files compile.
+Actual guest lock test PASS_COHERENT_AROS in artifacts/w-gui-locks-runtime,
+fixture build and command in artifacts/w-gui-locks-pe. It checks uncontended
+NT primitives before the unchanged console body, not GUI or contention.
+Full receipt map: docs/desktop/guest-profile-evidence.json.
+
+Next: resolve genuine Win32u module/import boundary, server/session/callback
+services and native window presentation. Keyed-event services are required for
+contended once; SEH metadata does not prove exception execution. Preserve the
+complete GUI/document/two-instance/x64 goal. No question blocks this work.
+Sessions23105/2878/76258 are terminal; replay worktree removed, runtime disk
+removed by supervisor. Both Wine source worktrees remain useful. Latest quota
+check:24 percent remaining. No physical hardware touched.
