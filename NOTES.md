@@ -3,6 +3,18 @@
 
 # Journal
 
+## Desktop application and translated x64 goal
+
+John authorized going beyond the first Wine window. The active goal requires
+W-GUI plus a document editor with secondary dialogue, clipboard, overlap/repaint,
+file persistence and two independent simultaneous instances (W-APP), and a first
+translated Windows x64 console with file/output/exit verification (W-XLT).
+The full W-CPU gate retains its broader semantics. See
+[the acceptance contract](docs/desktop/GOAL.md). Initial pinned-source inspection
+identified the win32u PE/host split; no graphical or x64 runtime result is claimed.
+W-CON's qualified cohort stays unchanged. Plan, roadmap and continuation state
+are updated; no question is pending.
+
 ## W-CON qualified: unchanged Windows ARM64 console and clean shutdown
 
 The no-debugger coherent run passes in62.3 seconds with no supervisor failures.

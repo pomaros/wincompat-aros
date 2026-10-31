@@ -89,8 +89,11 @@ reproduction command consumes them.
 
 ## Following work
 
-Use the roadmap's W-GUI and W-CPU dependency gates for the next objective, with
-translator feasibility assessed before promising x64 applications. Preserve
-this console as a regression baseline. John owns Ferail/Zed GPU and physical
-M1 work; this compatibility project owns QEMU. No new goal is implied by this
-handover and no Diablo IV execution is claimed.
+John authorized the active [desktop and x64 goal](docs/desktop/GOAL.md).
+W-GUI, W-APP and W-XLT are its required outcomes; W-CON remains the regression
+baseline. The initial pinned-source inspection identifies win32u's PE/host
+implementation split as the first architecture boundary to resolve. No GUI or
+translated x64 runtime has passed. The existing FEX inspection clone is available
+at ../references/fex-wincompat; inspect its pinned sources before selecting it.
+No question is pending. John owns Ferail/Zed GPU and physical M1 work; this
+project owns QEMU. No game compatibility is claimed.

@@ -17,6 +17,10 @@ first application outcome is a tiny ARM64 Windows console executable that uses
 files and two threads. [Diablo IV](DIABLO-IV.md) is the long-term stress target,
 not the initial implementation scope or a promise of compatibility.
 
+The next application objective combines [desktop integration and first x64
+execution](desktop/GOAL.md): an interactive ARM64 document application with
+multiple windows and concurrent instances, followed by a translated x64 console.
+
 ## Constraints and prior decisions
 
 Our POSIX submission was refused by the upstream maintainer. PomAROS decision
