@@ -527,3 +527,9 @@ process binding and both server/NT close protection paths. Successful class
 runs require WCONWINSTA live0/current0 at process teardown. Desktop objects,
 station enumeration and cross-process sessions are separate qualification.
 [Evidence](desktop/winstation-evidence.json).
+
+The class backend borrows the session-wide shared-object store. Native class
+runs require WCONSHARED live0/slots0 after all class owners release their slots.
+Use wine-aros/tools/test-server-shared.py for allocator/publication checks and
+its test-server-classes.py for interleaved ownership and real NLS class behavior.
+[Evidence and scope](desktop/shared-objects-evidence.json).

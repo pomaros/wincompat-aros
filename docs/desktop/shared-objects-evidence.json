@@ -1,0 +1,48 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Common session-wide shared-object allocation/publication with the genuine Wine class provider; station/registry/TLS/DLL/W-CON regression.",
+  "wine_backend_commit": "30ca3f8dd2327e3cbf4e40d1cd1210308451feaa",
+  "patch_count": 50,
+  "replay_tree": "f6c88d3df53268ae82e8665fb0bfa2adf4513fdc",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-shared-objects-host/result.json",
+    "sha256": "1a82c654f8ce42cd7150a5627f1744ead67e7f6bce59ab6cf2e00c62d8482ad3"
+  },
+  "class_host": {
+    "receipt": "artifacts/w-gui-shared-objects-classes-host/result.json",
+    "sha256": "f9ce2c77283f87ab25f4fdbc844fee03c2bd92066a057747d3e2ecc84d016dcf"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-shared-objects-pe/result.json",
+    "sha256": "454eee845363db5daee3e2974a06b721ba3cd96c8df837ec7457ed8e83b39856"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-shared-objects-pe/replay.json",
+    "sha256": "061bd188cc2a79a565d1011bf70bfd26485ddae775a2eb373441813d5a986de7"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-shared-objects-runtime/result.json",
+    "sha256": "df10915e9adde72fc06e32dd77eb9914ab2a5ba360e527de8c6368ba53ac8597"
+  },
+  "assertions": [
+    "one native owner of offsets, capacities, monotonic IDs, sequences and publication poison",
+    "HOST interleaves a real class with another payload owner; class removal leaves the other payload intact",
+    "HOST reuse preserves sequence, changes identity and zeros the entire retained capacity",
+    "HOST updates preserve identity and advance sequence; foreign and duplicate releases fail",
+    "HOST covers ID/sequence exhaustion, bounded extent and each publication write failure",
+    "Windows layout gate binds the common wrapper and class/desktop/queue union geometry to pinned Wine",
+    "AROS/QEMU exercises real class bytes, extras, invalidation and reuse through the extracted store on three Windows threads",
+    "station Unicode/binding/close protection,65534-byte registry transfers,73 TLS clears and genuine Win32u lifecycle remain qualified",
+    "native shutdown checks zero active shared owners before freeing slot bookkeeping, followed by complete W-CON exit0 and zero domain pages"
+  ],
+  "native_marker": "[WCONSHARED] live=0 slots=0 PASS",
+  "limits": [
+    "native owners serialize operations and discard slot pointers after release; guest stale locators use ID validation",
+    "initial word callback failure must not modify memory; later publication failure requires fail-stop",
+    "fixed section extent and at most64KiB per payload write; no shared-section growth",
+    "cross-kind interleaving is HOST evidence; native consumer in this gate is the class provider",
+    "desktop/queue protocols, native windows, font rasterization and x64 execution remain unimplemented or unqualified"
+  ],
+  "runtime_image_removed": true
+}

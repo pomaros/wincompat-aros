@@ -3,6 +3,54 @@
 
 # When John is back
 
+## Shared-object store qualified; implement desktop ownership next
+
+Wine candidate is clean at `30ca3f8` (50 patches). Full replay, store HOST,
+class HOST (with actual NLS), PE layouts/native compilation and coherent API31
+QEMU pass. Receipts: `docs/desktop/shared-objects-evidence.json`.
+Class ownership now borrows `wine_aros_shared_objects`; one store owns offsets,
+IDs, capacities, sequences and publication poison. HOST mixes a real class with
+an independent payload, proving nonoverlap/independent lifetime, then checks
+zeroed cross-size reuse, update, foreign/duplicate refusal, id/sequence/extent
+bounds and every publication write failure. Native class bytes/RO views,
+stations, registry65534 bytes, TLS73 clears, Win32u lifecycle and W-CON pass.
+Before store teardown Native checks no active owners; after it no slot records.
+
+This batch is a prerequisite, not a desktop implementation or GUI advance.
+The last actual GUI boundary remains get_thread_desktop182(tid1) from the49-patch
+capture below. Use the same direct-debug command with a fresh output and the
+current clean backend after desktop integration. Do not call this goal complete.
+
+Next: extend the station provider with desktop create/open/close, real thread
+bindings and locators allocated from the shared store. Wine desktop_shm_t has
+flags/cursor/keystate and monitor/keystate epochs; gate exact offsets with PE
+assertions. Initial monitor/keystate serials are1, flags/cursor/keys otherwise
+follow actual newly-created state (server/winstation.c:create_desktop).
+The actual Win32u sequence uses177 create,183 set-thread and reads the locator
+through the mapped session; get_thread_desktop182 initially returns unassigned0
+only for a real admitted live thread. Validate IDs/channels against thread.h.
+
+Important ownership: desktops retain their station; binding a desktop handle
+must prevent both server and NtClose paths from closing it. The first process
+default desktop keeps an additional pin even when its first thread switches.
+Thread retirement releases its own binding before thread metadata disappears.
+A last close must invalidate its shared slot before freeing ownership. Since
+NtClose uses the generic handle table, add a pre-close validation/publication
+hook if needed rather than hiding publication failure in a void destructor.
+Any odd-sequence failure must fail-stop before completing/resuming the guest;
+a rejected initial word write must leave memory unchanged. Rundown happens
+with clients stopped, releases desktop owners before station/store teardown.
+
+Public store interface: server_shared.h; borrowed slot pointers expire on
+release. Payloads have at least the real544-byte union and a16-byte wrapper;
+new/reused capacity is fully zeroed and IDs never repeat. Update preserves id;
+release publishes0 and advances seq. No second arena/ID source is needed.
+
+All sessions terminal; no QEMU/build remains. Replay worktree and our workload
+disk are removed. Accepted SDKs/images and final PE/HOST/runtime receipts stay.
+No core/kernel, Apple, M1/GPU or product pin changes. Full editor/two-instance/
+x64 objective and native font-rasterization prerequisite remain outstanding.
+
 ## Window-station lifecycle qualified; desktop objects next
 
 Wine candidate is clean at `0e48fca` (49 patches). HOST sanitizer, PE layout,

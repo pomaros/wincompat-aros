@@ -66,7 +66,9 @@ query. The [native system profile](system-basic-evidence.json) and
 services; [key creation](create-key-evidence.json) supports the font hierarchy, and
 [typed values](registry-values-evidence.json) carries actual font/system settings.
 [Window-station ownership](winstation-evidence.json) lets Wine create and assign
-WinSta0; thread desktop/shared-object ownership is the following boundary. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+WinSta0. The [common shared-object store](shared-objects-evidence.json) owns
+allocation/publication independently of classes; thread desktop protocol and
+metadata are the following boundary. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

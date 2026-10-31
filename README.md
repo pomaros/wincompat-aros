@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Shared-object ownership](docs/desktop/shared-objects-evidence.json): one allocator and publication owner for class/desktop integration.
 - [Window-station lifecycle](docs/desktop/winstation-evidence.json): genuine WinSta0 creation/assignment and native handle ownership.
 - [Typed registry values](docs/desktop/registry-values-evidence.json):64KiB Windows roundtrip and immutable query snapshots.
 - [Registry key creation](docs/desktop/create-key-evidence.json): Wine creates its font-key hierarchy in native process state.

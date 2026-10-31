@@ -43,6 +43,7 @@ static struct wine_aros_atoms server_atoms;
 #include "server_winstation.h"
 static struct wine_aros_winstations server_winstations;
 static struct wine_aros_classes server_classes;
+static struct wine_aros_shared_objects shared_objects;
 #endif
 #endif
 #endif
@@ -254,7 +255,7 @@ static void release_session_backing(void *object)
 #endif
 
 #ifdef WCON_SERVER_CLASSES
-static int write_class_backing(void *object,uint64_t offset,const void *data,size_t size)
+static int write_session_backing(void *object,uint64_t offset,const void *data,size_t size)
 {
     CHECK(object==&shared_session_backing && shared_session_backing);
     return api->write_shared(shared_session_backing,(size_t)offset,data,size);
@@ -270,7 +271,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     else status=(op==203 || op==204)?
         wine_aros_classes_execute(&server_classes,channel,request,size,reply,capacity,written):
         wine_aros_atoms_execute(&server_atoms,channel,request,size,reply,capacity,written);
-    CHECK(!server_classes.poisoned); /* never resume clients on an odd failed publication */
+    CHECK(!shared_objects.poisoned); /* never resume clients on an odd failed publication */
     return status;
 }
 #endif
@@ -642,7 +643,8 @@ int main(void)
     const char *station_dirs[]={"\\Sessions","\\Sessions\\0","\\Sessions\\0\\Windows",WINE_AROS_WINSTATIONS_DIRECTORY};
     for(unsigned i=0;i<4;++i)CHECK(wine_aros_namespace_directory(&object_namespace,station_dirs[i],0xf000f));
     CHECK(wine_aros_winstations_init(&server_winstations,&object_namespace,&server_atoms));
-    CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_session_backing,write_class_backing,WINE_AROS_SESSION_INITIAL_SIZE));
+    CHECK(wine_aros_shared_init(&shared_objects,&shared_session_backing,write_session_backing,WINE_AROS_SESSION_INITIAL_SIZE));
+    CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_objects));
 #endif
 #endif
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
@@ -819,9 +821,12 @@ int main(void)
     CHECK(wine_aros_winstations_destroy(&server_winstations));
     CHECK(!server_winstations.live && !server_winstations.head && !server_winstations.current);
     bug("[WCONWINSTA] live=0 current=0 PASS\n");
-    CHECK(!server_classes.live && !server_classes.poisoned && server_classes.next_id>=6 && server_atoms.user_live==28);
+    CHECK(!server_classes.live && !shared_objects.poisoned && shared_objects.next_id>=6 && server_atoms.user_live==28);
     CHECK(wine_aros_classes_destroy(&server_classes));
-    CHECK(!server_classes.slots && !server_classes.classes);
+    CHECK(!server_classes.classes && !shared_objects.live);
+    CHECK(wine_aros_shared_destroy(&shared_objects));
+    CHECK(!shared_objects.slots && !shared_objects.live && !shared_objects.write);
+    bug("[WCONSHARED] live=0 slots=0 PASS\n");
     bug("[WCONCLASS] live=0 poisoned=0 PASS\n");
 #endif
     wine_aros_atoms_destroy(&server_atoms);CHECK(!server_atoms.entries && !server_atoms.user_entries && !server_atoms.lower && !server_atoms.live && !server_atoms.user_live);

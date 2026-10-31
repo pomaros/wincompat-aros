@@ -3,6 +3,18 @@
 
 # Journal
 
+## Common shared-object ownership qualified
+
+Patch0050 extracts class slot allocation/publication into one session-wide
+owner of offsets, IDs, sequences and poison. HOST interleaves actual classes
+with another payload, checks retained-slot zeroing, independent lifetime,
+ID/sequence/extent limits and every publication failure. Class and store
+HOST/layout/native compilation checks and50-patch replay pass. Coherent QEMU
+preserves class RO-byte checks, stations, registry65534-byte transfers, TLS73,
+Win32u lifecycle and W-CON; no active slots or bookkeeping remain at shutdown.
+This is a prerequisite for actual desktop metadata, not desktop/GUI acceptance.
+Evidence: wincompat-aros/docs/desktop/shared-objects-evidence.json.
+
 ## Window-station lifecycle and actual WinSta0 assignment
 
 Patch0049 adds real station names/handles/flags and process bindings, canonical
