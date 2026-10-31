@@ -32,6 +32,7 @@ def main():
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--stage2', type=Path, required=True)
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
+    p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--owner-proof', action='store_true', help='require external owner retirement and retained backing reclamation')
     p.add_argument('--retirement-proof', action='store_true', help='require external native worker removal and lease reclamation')
     p.add_argument('--lifetime-proof', action='store_true', help='require cancellation and close-drain results')
@@ -40,14 +41,22 @@ def main():
     p.add_argument('--service-proof', action='store_true', help='require native worker and owned-buffer results')
     p.add_argument('--debugger-script', type=Path, help='bounded exploratory GDB script; receives port and output path')
     a = p.parse_args()
+    if a.remote_retire_proof and any((a.owner_proof, a.retirement_proof, a.lifetime_proof, a.fault_proof, a.callback_proof, a.service_proof)):
+        p.error('native remote retirement is a separate workload')
     out = a.out.resolve(); build = a.build.resolve(); res = a.resources.resolve()
     if out.exists(): p.error('use a fresh output directory')
     core = a.source.resolve(); source = core/'developer/debug/test/kernel/restricted_vm'
+    if a.remote_retire_proof: source = core/'developer/debug/test/kernel/remote_retire_vm'
+    probe, runner = ('RemoteRetire','RemoteRun') if a.remote_retire_proof else ('RestrictedTasks','RestrictedRun')
+    cpus = 2 if a.remote_retire_proof else 1
     mapping = core/'rom/kernel/mapping'; cross = BASE/'aros-crosstools'
     sdk = build/'bin/apple-aarch64/AROS/Developer'; host = build/'bin/darwin-aarch64/tools'
     harness = BASE/'pomaros-native/tools/qemu-product-check'
     qmp_tool = BASE/'pomaros-qemu/tools/qualify.py'
     meta = json.loads((build/'vm-build-environment.json').read_text())
+    configure = json.loads((build/'vm-configure-command.json').read_text())
+    if ('--enable-target-variant=smp' in configure) != a.remote_retire_proof:
+        p.error('workload and configured Exec ABI differ')
     provenance = json.loads((res/'provenance.json').read_text())
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip()
     if meta['source_revision'] != revision: p.error('SDK source identity mismatch')
@@ -79,6 +88,13 @@ def main():
             if sha(Path(path)) != digest: p.error('packaged input changed: '+path)
     elif sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
         p.error('rebuilt component identities differ from the diagnostic receipt')
+    paired = {}
+    if a.remote_retire_proof and not a.coherent:
+        for name, relative, key in [('exec.library','boot/apple/Libs/exec.library','exec_sha256'),
+                                    ('task.resource','Devs/task.resource','task_sha256')]:
+            component = build/'bin/apple-aarch64/AROS'/relative
+            if sha(component) != delta.get(key): p.error('paired bridge component mismatch: '+name)
+            paired[name] = component
     if meta['source_lock']['CORE_X18_POLICY'] != 'unrestricted': p.error('guest x18 ABI required')
     if subprocess.check_output(['git','status','--porcelain','--','arch/aarch64-apple','developer/debug/test/kernel/restricted_vm'],cwd=core):
         p.error('commit core inputs first')
@@ -89,11 +105,15 @@ def main():
         'coherent':a.coherent,
         'probe_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip(),
         'base_image_commit':provenance['guest']['source_revision'], 'kernel_override':None if a.coherent else str(kernel), 'stage2_override':None if a.coherent else str(stage2),
-        'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':delta, 'accel':'tcg', 'cpus':1}
+        'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':delta, 'accel':'tcg', 'cpus':cpus}
+    if a.remote_retire_proof:
+        result['scope'] = 'two-CPU native remote retirement prerequisite; restricted SMP not exercised'
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
-    inputs = [kernel,stage2,source/'RestrictedTasks.c',source/'RestrictedRun.c',source/'payload.S',
+    inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
+    inputs += list(paired.values())
+    if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
     if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
@@ -107,7 +127,7 @@ def main():
         result['compiler_version'] = subprocess.check_output([str(cross/'bin/clang'),'--version'],text=True).splitlines()[0]
         result['qemu_version'] = subprocess.check_output(['/opt/homebrew/bin/qemu-system-aarch64','--version'],text=True).splitlines()[0]
         result['builds'] = []
-        for name in ['RestrictedTasks','RestrictedRun']:
+        for name in [probe,runner]:
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
@@ -136,6 +156,9 @@ def main():
             expected=expected.replace('denied=6','denied=12').replace('joined=3','joined=4 replies=400 rejected=12 callbacks=200')
         elif a.service_proof:
             expected=expected.replace('joined=3','joined=4 replies=200 rejected=8')
+        prefix = 'RETIRE' if a.remote_retire_proof else 'ISOVM'
+        if a.remote_retire_proof:
+            expected = r'\[RETIRE\] PASS cpus=2 removed=24 compute=8 switching=8 waiting=8 controller_removed=1'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['fault_proof']=a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
@@ -144,10 +167,14 @@ def main():
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
         cmd = [str(harness),str(runtime),'--image',str(res/'System.img'),'--firmware',str(res/'edk2-aarch64-code.fd'),
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
-            '--accel','tcg','--timeout','90','--gdb',str(port),'--gdb-wait',
-            '--file','System/C/RestrictedTasks='+str(out/'RestrictedTasks'),
-            '--file','System/C/RestrictedRun='+str(out/'RestrictedRun'),
-            '--run','VMWORK0:System/C/RestrictedRun','--expect',expected,'--expect',r'\[ISOVM\] observed-command-rc=0']
+            *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
+            '--accel','tcg','--cpus',str(cpus),'--timeout','90','--gdb',str(port),'--gdb-wait',
+            '--file','System/C/'+probe+'='+str(out/probe),
+            '--file','System/C/'+runner+'='+str(out/runner),
+            *(['--linger','45'] if a.remote_retire_proof else []),
+            '--run',('Run ' if a.remote_retire_proof else '')+'VMWORK0:System/C/'+runner,
+            '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
+            *(['--expect',r'\[SMP\] Exec two-core tasks PASS'] if a.remote_retire_proof else [])]
         result['runtime_command'] = cmd
         log = (out/'harness.log').open('w')
         process = subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
@@ -179,9 +206,9 @@ def main():
         result['runtime_verdict'] = verdict
         serial = (runtime/'serial.log').read_text(errors='replace')
         matches = re.findall(expected,serial)
-        if verdict['result']!='PASS' or len(matches)!=1 or serial.count('[ISOVM] observed-command-rc=0')!=1:
+        if verdict['result']!='PASS' or verdict['cpus'] != cpus or len(matches)!=1 or serial.count('['+prefix+'] observed-command-rc=0')!=1:
             raise RuntimeError('runtime verdict or unique serial result mismatch')
-        if '[ISOVM] FAIL' in serial: raise RuntimeError('guest assertion failed')
+        if '['+prefix+'] FAIL' in serial: raise RuntimeError('guest assertion failed')
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         result['result'] = 'PASS_COHERENT_AROS' if a.coherent else 'DIAGNOSTIC_PASS'

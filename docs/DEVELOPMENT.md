@@ -78,3 +78,12 @@ UP build for the different Exec ABI. After the core and selected desktop-driver
 targets complete, `tools/candidate-boot.py --smp` packages and supervises the
 native two-CPU compute/wake/teardown and CPU-widget gates. It refuses the wrong
 configured ABI. Passing this gate does not enable or qualify restricted SMP.
+
+The SMP desktop packages the CLI ABI probe; its gate requires timer, IRQ chain,
+graphics IRQ and native SMP/widget evidence. The FDT/PCI platform probe belongs
+to the headless UP boot gate.
+
+Use `restricted-vm-diagnostic.py --remote-retire-proof` for the separate native
+two-CPU retirement workload. Mixed SDKs must bind Exec, kernel and task.resource
+to the same private bridge version; all three are overridden together. The
+receipt does not qualify restricted admission or a coherent distribution.

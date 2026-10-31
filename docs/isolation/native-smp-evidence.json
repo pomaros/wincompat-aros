@@ -1,0 +1,16 @@
+{
+  "result": "PASS_NATIVE_SMP",
+  "scope": "two-CPU native Exec regression; restricted SMP admission not exercised",
+  "source_commit": "c412b0dc1596276dcd9f0387bafebfa88655535c",
+  "receipt": "artifacts/w-iso-smp-baseline-native-proof/result.json",
+  "receipt_sha256": "f0b7189a2604f5bcf8e281fd055eeb83684c51b248c968aac6a0d96be31fff1b",
+  "cpus": 2,
+  "supervisor_preflight": true,
+  "exec_smp_verified": true,
+  "widget_image_captured": true,
+  "limits": [
+    "Baseline predates remote retirement fence; restricted SMP admission remains disabled.",
+    "Desktop profile builds the CLI ABI probe, not the headless FDT/PCI platform probe.",
+    "Earlier strict failure retained in artifacts/w-iso-smp-baseline-boot-complete; only missing predicate was the unbuilt platform probe."
+  ]
+}

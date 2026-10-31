@@ -3,6 +3,39 @@
 
 # Journal
 
+## 2026-10-31 — Remote native retirement passes on two CPUs
+
+[Supervised mixed-SDK proof](docs/isolation/retirement-fence-evidence.json)
+passes with 24 remote victims (eight each computing, switching and waiting),
+controller removal and observed-command-rc=0. The native SMP compute/register,
+wake, load and shared mapping reclamation proof passes in the same run.
+The supervisor completes normally after the bounded observation interval;
+native ticks continue after the retirement workload. Core integrates through
+633061a2003; product pins and physical hardware remain untouched.
+
+The corrected asynchronous runner waits for desktop admission. An intermediate
+compile failed on DOS unsigned buffer typing; another launch failed because my
+Run command and the harness each redirected stdout. The shell rejects duplicate
+redirection; the retained debugger capture and source predicate identified it.
+Those failures remain failures, not hidden retries of a qualified workload.
+The private bridge requires paired Exec, kernel and task.resource replacements.
+Restricted SMP admission and coherent latest-service qualification remain open.
+
+## 2026-10-31 — Native SMP baseline qualified; remote workload launch corrected
+
+[Native two-CPU evidence](docs/isolation/native-smp-evidence.json) passes on the
+frozen c412 baseline. The desktop uses a CLI ABI probe; the candidate driver no
+longer demands the headless-only platform probe for this profile. The original
+strict failure and independent register captures remain available.
+
+Private bridge ABI audit found task.resource as a third consumer alongside
+Exec and kernel. Its 25 objects were rebuilt in the explicitly mixed SDK.
+The first remote-removal attempt failed its CPU-count assertion because the
+synchronous Initial CLI had not exited, preventing secondary startup. QMP
+captured that state before shutdown. Probe-only commit 234623561fb waits for
+desktop admission; the harness launches it asynchronously with bounded linger.
+Core fence changes remain local pending the corrected real SMP workload.
+
 ## 2026-10-31 — Remote retirement fence implementation, runtime pending
 
 Task branch 517b60013e7 terminally freezes externally removed tasks, prevents

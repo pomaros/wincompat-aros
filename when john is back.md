@@ -20,15 +20,15 @@ hardware-specific code stays private. No upstream submission is authorized.
 
 ## Authoritative source and build locations
 
-- Canonical `../aros-core` and its public review branch are at `a0f996de7bd`:
+- Canonical `../aros-core` and its public review branch are at `633061a2003`:
   restricted execution, worker, callbacks, fault upcalls, cancellation/drain, worker and owner retirement.
 - Active implementation worktree `../Build/w-iso-integration-source`, branch
-  `work/w-iso-integration`, is at `517b60013e7`: terminal freeze and remote
-  dispatch retirement fence, paired Exec/kernel API v5. HOST and compilation
-  pass; two-CPU runtime and integration into core main are pending.
+  `work/w-iso-integration`, is at `633061a2003`: integrated terminal freeze and
+  remote dispatch retirement fence, paired Exec/kernel/task API v5. HOST,
+  compilation and two-CPU native retirement diagnostic pass.
 - Mixed diagnostic SDK `../Build/wincompat-iso-admission-diagnostic` matches
   a0f996de7bd through `DEVELOPMENT-DELTA.json`; the implementation worktree
-  has advanced to 517b60013e7, so rebuild before using it with that source. Base SDK is
+  has advanced to 633061a2003, so rebuild before using it with that source. Base SDK is
   a550b6b4740; image base is 9b25c2456d7. Never label this coherent qualification.
   Focused kernel/stage2 builds pass. The retained command script is
   `artifacts/w-iso-entry-candidate/focused-build.py`; exact commands and hashes
@@ -180,29 +180,55 @@ Coordinator locking at a0f996de7bd passes the full UP owner/worker regression
 in `artifacts/w-iso-coordinator-lock` (session 1225 completed).
 
 Frozen source `../Build/w-iso-smp-baseline-source` at c412b0dc159 and isolated
-SDK `../Build/wincompat-iso-smp-baseline` are configured with --smp. Core build
-67566 completed exit 0. Supplemental PCI/virtio/USB driver build **9815** is live;
-log `artifacts/w-iso-smp-baseline/drivers-build.log`. Poll before packaging or
-cloning its SDK. The baseline source deliberately keeps restricted admission
-disabled and does not include the remote retirement fence.
+SDK `../Build/wincompat-iso-smp-baseline` are configured with --smp. Core,
+PCI/virtio/USB drivers and workbench-c builds completed successfully.
+[Native SMP baseline](docs/isolation/native-smp-evidence.json) passes supervised
+TCG with two CPUs, compute/wake/register/teardown and widget evidence. It retains
+restricted admission disabled and predates the remote retirement fence.
+The first package attempt lacked Assign/MakeDir; the first actual boot had all
+native SMP markers but failed an inappropriate headless-platform predicate.
+Both failures remain in artifacts; the corrected native gate passed.
 
-After drivers finish, run `tools/candidate-boot.py --smp --build
-../Build/wincompat-iso-smp-baseline --efi ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI
---out artifacts/FRESH`. This packages a bounded 12-second SMP desktop and checks
-native compute/wake/teardown, register state, timer/IRQ and widget evidence.
-Then prepare a distinctly marked diagnostic SMP SDK for worktree 517b60013e7,
-rebuilding BOTH Exec and kernel (private bridge v5), and paired stage2. Do not
-patch only the kernel against baseline Exec v4. Native test sources are
-`developer/debug/test/kernel/remote_retire_vm/{RemoteRetire,RemoteRun}.c`.
-Use a locked fresh profile with two CPUs and require both RETIRE markers.
+Diagnostic SDK `../Build/wincompat-iso-smp-diagnostic` is a separate cloned SMP
+baseline. All 307 Exec/kernel objects and all 25 task.resource objects were
+forced to rebuild; all three modules consume private bridge API v5. Paired
+stage2 was linked too. `DEVELOPMENT-DELTA.json` binds their hashes and records
+the bridge consumers. Native binaries are from 517b60013e7; source branch HEAD
+633061a2003 adds only a RemoteRun startup-barrier correction.
+
+First remote run `artifacts/w-iso-remote-retirement-smp` failed before the
+workload: synchronous startup kept Initial CLI alive, so CPU 1 had not started.
+Live QMP inspection captured CPU 0 in KrnSwitch / Wait / WaitIO / DoIO and CPU 1
+at reset; the probe rejected CPUCount != 2. No fence qualification follows.
+The startup contract waits for Initial CLI to exit even after G4Ready.
+
+The corrected run uses `restricted-vm-diagnostic.py --remote-retire-proof`, an
+asynchronous RemoteRun, a bounded desktop-admission wait and a 10-second native
+proof interval. Harness linger is 45 seconds; total runtime remains bounded at
+90 seconds with stopped-debugger preflight and failure capture. Session 39515
+completed DIAGNOSTIC_PASS. No QEMU or build is live. Output is
+`artifacts/w-iso-remote-retirement-smp-run`; packaged baseline seed and WORK
+volume are `artifacts/w-iso-remote-retirement-seed-async/Resources`. It replaces
+Exec, kernel, task.resource and stage2 together. The seed is not a distribution.
 
 [Retirement fence evidence](docs/isolation/retirement-fence-evidence.json):
-12 HOST actual-body cases pass (seven negative controls), plus five modified
-kernel/Exec objects and RemoteRetire compile with SMP headers. Artifacts:
-`artifacts/w-iso-retirement-fence-host-committed` and
-`artifacts/w-iso-retirement-fence-objects`. No linked runtime claim. Changes are
-committed locally on the task branch only; core main/review remain a0f996de7bd.
-No QEMU is live. The task branch and all source-bound builds remain active.
+12 HOST actual-body cases pass with seven negative controls. The real mixed-SDK
+run passed all 24 remote victims (8 compute, 8 switching, 8 waiting), controller
+removal, native SMP proof and observed-command-rc=0. The core task branch was
+fast-forwarded into main at 633061a2003 and submitted to the authorized review
+branch. Product pins and validated reference images are unchanged.
+
+Intermediate async attempt failed compilation (DOS buffer signedness);
+`...-smp-admitted` failed startup because my Run command duplicated the harness
+stdout redirection. Shell convertRedir rejects this with ERROR_TOO_MANY_LEVELS;
+live QMP captured the startup failure. The successful run removes that duplicate.
+
+Next: restricted SMP admission stays disabled. Implement shared slot
+publication/reaping and exception/stack-finish synchronization, respecting
+PageMapLock -> coordinator -> scheduler/task ordering. Audit instruction cache
+visibility, migration root/TLS and remote owner/worker retirement before enabling
+admission. Then run full restricted two-CPU proof and build the coherent latest
+SDK/distribution. The native fence pass alone does not finish W-ISO.
 
 ## Reported Ferail overlap on M1
 

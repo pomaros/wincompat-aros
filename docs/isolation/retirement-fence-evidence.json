@@ -1,6 +1,6 @@
 {
-  "result": "HOST_PASS",
-  "scope": "actual extracted retirement/dispatch logic; not SMP runtime qualification",
+  "result": "PASS_HOST_AND_DIAGNOSTIC_SMP",
+  "scope": "native remote task retirement on two CPUs; restricted admission disabled; mixed SDK",
   "source_commit": "517b60013e7",
   "cases": 12,
   "negative_controls": 7,
@@ -9,8 +9,19 @@
   "compile_receipt": "artifacts/w-iso-retirement-fence-objects/result.json",
   "compile_receipt_sha256": "83380d303fadd952c0afdaa190bf4842aa9b48f2f0d71b44ffbebdb8afa97b5b",
   "limits": [
-    "Two-CPU linked runtime and remote removal not yet executed",
-    "Changes remain on work/w-iso-integration, not integrated into core main",
+    "Coherent latest distribution and restricted SMP qualification remain open",
+    "One bounded runtime run exercises 24 remote victims, not all race interleavings",
+    "Kernel binaries at 517b600; probe-only fixes through 633061a2003 recorded in development delta",
     "Restricted SMP admission disabled"
+  ],
+  "runtime_source_commit": "633061a2003fc98ed26018045d8d3887661593dd",
+  "runtime_receipt": "artifacts/w-iso-remote-retirement-smp-run/result.json",
+  "runtime_receipt_sha256": "f410371a5b42ffb1b94f8f1bb167b3832b1000196f540ee03834ea45bc5e8313",
+  "guest_result": "[RETIRE] PASS cpus=2 removed=24 compute=8 switching=8 waiting=8 controller_removed=1",
+  "runtime_cpus": 2,
+  "paired_bridge_consumers": [
+    "exec.library",
+    "kernel.resource",
+    "task.resource"
   ]
 }

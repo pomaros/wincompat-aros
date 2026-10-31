@@ -53,6 +53,8 @@ def main():
               'source_commit': revision, 'build_metadata': metadata, 'input_hashes': hashes, 'commands': [],
               'profile_lock': str(out/'profile.lock'), 'isolated_profile': str(out/'runtime/esp')}
     try:
+        # package-core selects the platform probe only for headless images;
+        # the SMP desktop embeds the CLI probe and has separate native gates.
         commands = [
             [sys.executable, str(packager), '--backend', 'qemu', '--build', str(build),
              '--efi', str(efi), '--output', str(out/'esp'),
@@ -60,7 +62,8 @@ def main():
             [sys.executable, str(runner), '--esp', str(out/'esp'), '--output', str(out/'runtime'),
              '--accel', 'tcg', '--profile', 'wanderer' if args.smp else 'core', '--supervise', '--timeout', '180' if args.smp else '90',
              *(['--cpus','2','--console','virtio','--virtio-desktop','--require-exec-smp','--require-gpu-irq','--msi-controller','gicv2m'] if args.smp else []),
-             '--require-timer', '--require-irq-chain', '--require-platform', '--firmware', str(firmware)],
+             '--require-timer', '--require-irq-chain',
+             *([] if args.smp else ['--require-platform']), '--firmware', str(firmware)],
         ]
         # The runtime runner owns the QEMU deadline, stopped-register failure
         # capture and process cleanup. Do not kill its supervisor prematurely.
@@ -75,7 +78,8 @@ def main():
         result['runtime'] = verdict
         if (verdict['result'] != 'PASS' or not verdict['supervisor_preflight'] or
                 verdict['backend'] != 'tcg' or verdict['cpus'] != (2 if args.smp else 1) or
-                not all(verdict[k] for k in ('timer_required', 'irq_chain_required', 'platform_required'))):
+                not all(verdict[k] for k in ('timer_required', 'irq_chain_required')) or
+                verdict['platform_required'] != (not args.smp)):
             raise RuntimeError('native regression qualification incomplete')
         if args.smp and not (verdict.get('exec_smp_verified') and verdict.get('widget_image_captured')):
             raise RuntimeError('SMP native execution evidence incomplete')
