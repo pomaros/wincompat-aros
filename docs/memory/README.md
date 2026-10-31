@@ -626,5 +626,8 @@ identity.
 
 [Shared publication evidence](shared-publication-evidence.json) covers three
 views, conflicting permissions, native alias policy, failure/retry and cleanup
-in HOST tests. The candidate compiles; native shared execution and SMP cache
-behavior require their own guest workload and coherent runtime proof.
+in HOST tests. The compiled guest
+phase executes generated values 51 then 77 in two migrating domains, with a
+third read-only view, four conflicting-permission refusals and zero retained
+backing. Native shared execution and SMP cache behavior require the matching
+coherent runtime proof.

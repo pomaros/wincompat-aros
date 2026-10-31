@@ -10,9 +10,12 @@
   "scope": "Actual shared-view publication policy with synthetic page tables, modeled native protection callback and alias identity fixture.",
   "test_development": "Initial shared-pending-owner mutant was rejected only later because injected native failure masked the admission bug. Strengthened refusal to assert unchanged transaction owner, peer state and native call count. The intended assertion now rejects it.",
   "limits": [
-    "No shared executable guest workload has run; the probe only updates API version to 24.",
+    "The two-domain/three-view guest phase compiles but has not run.",
     "The frozen v22 publication build excludes all continuation and shared executable changes.",
     "Native SMP and cache correctness require coherent runtime qualification.",
     "No automatic revocation of peer writers: controller must explicitly revoke conflicting views."
-  ]
+  ],
+  "guest_candidate_commit": "f83999044efca3196af80f004f73ee08197c501d",
+  "guest_compile_receipt": "artifacts/w-mem-shared-code-guest-compile/result.json",
+  "guest_runtime": "NOT_EXECUTED"
 }

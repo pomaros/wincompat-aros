@@ -92,15 +92,17 @@ in `artifacts/w-mem-continuation-compile`. [Evidence](docs/memory/continuation-i
 before EXEC/WRITE admission, retains RO native aliases while any view executes,
 and serializes failed object publication until retry or publishing-view detach.
 31 adapter and 38 alias/lifecycle controls pass; five AArch64 objects compile.
-[Evidence](docs/memory/shared-publication-evidence.json). Shared guest workload
-is next; latest probe is API v24 and cannot run on frozen v22. After v22
+[Evidence](docs/memory/shared-publication-evidence.json). Guest **f83999044ef** compiles two domains/three views with shared code 51→77,
+four permission conflicts, two write faults and scalar refusals; both migrate
+CPU 0→1→0. Add `--shared-code-proof` to all continuation/v22 flags. Latest
+probe is API v24 and cannot run on frozen v22. After v22
 qualification, select a new coherent v24 build including continuations and the
 shared guest phase, rather than retargeting any frozen source/SDK. Build 95918
 remains live in distribution; detailed progress is in
 `../Build/wincompat-mem-publication-candidate/vm-distribution.log`.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **d00de4d3d4f**, API v24 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **f83999044ef**, API v24 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.

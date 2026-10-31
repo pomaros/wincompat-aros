@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-10-31 — Shared generated-code guest workload compiles
+
+Core f83999044ef adds the API v24 two-domain/three-view shared executable
+workload. Both clients execute 51 then 77 from shared generated instructions,
+migrating CPU 0→1→0; controller barriers enforce revocation before rewriting.
+Four alias conflicts, two write faults and two scalar refusals are asserted,
+then all domains/views/backing must drain. Kernel/probe/payload compile.
+[Evidence](docs/memory/shared-publication-evidence.json). The driver adds
+`--shared-code-proof`; this is not guest qualification. Frozen v22 build 95918
+continues distribution without retargeting.
+
+
 ## 2026-10-31 — Shared executable publication component passes
 
 Core d00de4d3d4f/API v24 extends publication to shared views with explicit

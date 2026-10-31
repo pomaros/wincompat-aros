@@ -192,3 +192,10 @@ callback return. Each client must run on both CPUs and every domain must drain.
 Use the v23 SDK: the frozen v22 candidate cannot run this probe. Four additional cases decommit/recommit code pages or release/re-reserve
 them at the same address. This flag does not qualify shared executable views
 or uncommitted-page repair.
+
+For API v24 add `--shared-code-proof` to the complete continuation workload.
+Two domains execute the same shared generated function, retain a third read-only
+view, revoke execution to permit a writer, then re-publish updated instructions.
+Both execute on CPU 1 and then CPU 0; four alias permission conflicts, two
+write faults, two scalar refusals and zero retained pages are required. Only
+a matching coherent v24 SDK can qualify this phase.
