@@ -5,33 +5,43 @@
 
 ## Active goal: W-CON
 
-### In-flight low-address prerequisite
+### Low-address candidate: actual commit failure diagnosed
 
-Candidate generic core is0e5b2104bde7fe16acb1c3fae03c0105c8e940ac, frozen detached
-in ../Build/w-con-low-va; branch work/w-con-low-va retains it. Canonical core
-main/review and product pins have not moved. API29 admits [64KiB,4GiB) plus the
-existing [8GiB,16GiB), excludes the entire thread/bootstrap gap, and keeps the
-channel data page at its exact existing address. HOST ASan/UBSan baseline plus
-36 semantic controls pass; all recorded source hashes match the committed
-candidate. [Evidence](docs/console/low-address-evidence.json).
+Core candidate0e5b2104bde7fe16acb1c3fae03c0105c8e940ac remains frozen detached
+in ../Build/w-con-low-va; branch work/w-con-low-va retains it. Main/review stay
+b6cdf4c32eb, product pins unchanged. HOST baseline+36 controls pass. SDK
+../Build/wincompat-con-low-va-candidate and complete image
+artifacts/w-con-low-va-distribution/Resources build/package successfully;
+sessions33225/37098 are terminal. Full regression59863 FAILS at RestrictedTasks.c
+line238: high-address memory completes, low-address commit returns0. This is NOT
+qualified API29 and must not be integrated as working low mapping support.
 
-Build session33225 completed configure, core and distribution (exit0);
-artifacts/w-con-low-va-build/build-result.json is BUILD_PASS_NOT_EXECUTED.
-Packaging session37098 prepares artifacts/w-con-low-va-distribution. Poll the
-existing session/process before any restart.
-SDK: ../Build/wincompat-con-low-va-candidate. Build record/logs live in
-artifacts/w-con-low-va-build. Never edit the frozen source while consumed.
-No low-address guest claim yet. After core/distribution build passes, package
-with tools/package-restricted-candidate.py --smp, --build that SDK,
---efi ../Build/wincompat-iso-entry-efi/BOOTAA64.EFI,
---out artifacts/w-con-low-va-distribution. The exact full W-MEM plus low-address
-regression command is artifacts/w-con-low-va-build/guest-command.json.
+Independent debug session7122 captured the actual low-address failure:
+artifacts/w-con-low-va-debug-geometry/low-commit-capture.json. VA0x7ffe0000 has
+inherited privileged identity leaf0x6000007ffe0707, EL0 access clear; requested
+new backing0x7410e000, commit returns0. Root0x776d4000, native TCR has48-bit VA.
+[Evidence](docs/console/low-address-evidence.json). Earlier debugger attempts
+14467/67843 were corrected to single-step past rearmed hardware breakpoints and
+to derive table levels from TCR instead of the HOST fixture's39-bit assumption.
+All three exploratory disks were removed after locks/lsof; captures retained.
+No build/QEMU/debugger is live.
 
-Uncommitted private integration adds --low-address-proof, accepts API29 in the
-Wine diagnostic and documents candidate state. Qualify complete W-MEM plus low
-address, then rerun the Wine NT diagnostic with this coherent SDK/image. Only
-then integrate core via authorized review branch/local main, commit/push private
-integration and clean obsolete task resources. Keep old references intact.
+**Next core work:** inspect native root clone and exception transition footprint,
+then implement safe low-page replacement in isolated roots. Native vector entry
+saves onto the EL1 stack and reads CPU metadata before switching to trusted root;
+return also restores registers after switching back. Those mappings must remain
+pinned/excluded. Do not simply overwrite arbitrary inherited privileged leaves.
+Relevant files: arch/aarch64-all/kernel/mapping.c (ClonePrivilegedRoot/MapPage),
+arch/aarch64-apple/kernel/restricted.c:r_prepare_domain,
+restricted_service.c:install, runtime_vectors.S (entry/return root switches).
+The frozen0e5 SDK/capture remains a reproducer; do not edit its source in place.
+Use a separate canonical-core task worktree for the fix and diagnostic delta
+iteration before another coherent build. Exact full regression command remains
+artifacts/w-con-low-va-build/guest-command.json (select fresh output/cohort).
+
+After a fix, qualify full W-MEM+low-address, rerun NT memory diagnostic against
+the new coherent SDK, then integrate via authorized core review branch/local
+main and clean obsolete candidates. Original API28 references remain intact.
 
 ### Qualified NT memory backend
 

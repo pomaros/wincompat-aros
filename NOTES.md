@@ -1516,3 +1516,16 @@ HOST packet admission/ledger fixtures and AROS object compilation pass; the
 three-patch series replays to the same tree, and replay worktree is cleaned.
 Full heap/process initialization, invalid-pointer exception conversion and
 file/two-Windows-thread console acceptance remain open.
+
+
+## Low-address guest failure independently diagnosed
+
+Coherent candidate0e5b2104bde builds/packages successfully, but full regression
+fails low commit at line238 after the high-address phase passes. Debugger7122
+records inherited privileged identity leaf0x6000007ffe0707 at0x7ffe0000, new
+backing0x7410e000 and commit return0. [Evidence](docs/console/low-address-evidence.json).
+HOST empty-root tests missed the inherited mapping. No speculative kernel fix
+or core-main/review publication was made. Next preserve the exception transition
+footprint while admitting low guest pages. Breakpoint stepping and native48-bit
+walk geometry were corrected in exploratory tooling. All runs are terminal;
+three disposable debugger disks cleaned after locks/consumer checks.

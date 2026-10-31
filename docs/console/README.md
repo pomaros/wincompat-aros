@@ -172,8 +172,11 @@ candidate adds [64KiB,4GiB) beside [8GiB,16GiB), with reservations confined to
 one window. Null addresses, the entire bootstrap/thread region and the code
 window remain excluded. Channel data uses an exact reservation rather than
 first-fit in the expanded arena. API29 identifies the additional capability.
-[Evidence and qualification state](low-address-evidence.json) distinguish the
-HOST sanitizer result from the coherent SDK/image and required guest regression.
+[Evidence and qualification state](low-address-evidence.json) record HOST success
+but an actual AROS commit failure. The coherent build completes; the low address
+already has an inherited privileged identity mapping, confirmed independently
+by the debugger. Safe replacement must preserve the exception transition
+footprint. The candidate is not qualified or integrated into core main.
 This adds mapping capability; populating KUSER_SHARED_DATA and initializing the
 Wine process remain separate backend work.
 

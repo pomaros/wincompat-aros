@@ -1,5 +1,5 @@
 {
-  "result": "HOST_DIAGNOSTIC_PASS_GUEST_PENDING",
+  "result": "HOST_PASS_AROS_LOW_COMMIT_FAIL",
   "scope": "Low fixed-address reservation policy, synthetic AArch64 PTEs, ownership/protection/recommit; not AROS execution",
   "source_commit": "0e5b2104bde7fe16acb1c3fae03c0105c8e940ac",
   "host_receipt": "artifacts/w-con-low-va-host/result.json",
@@ -12,6 +12,88 @@
     "[0x200000000,0x400000000)"
   ],
   "build": "artifacts/w-con-low-va-build/build-result.json",
-  "guest": "pending coherent SDK/image build",
-  "core_build": "PASS exit0; distribution build active; use build record for terminal state"
+  "guest": "artifacts/w-con-low-va-regression/result.json",
+  "core_build": "BUILD_PASS_NOT_EXECUTED: core and distribution exit0; session33225 terminal",
+  "package": "artifacts/w-con-low-va-distribution/result.json",
+  "debugger": {
+    "capture": "artifacts/w-con-low-va-debug-geometry/low-commit-capture.json",
+    "sha256": "b198931a4e07c8ffab18f88f1780051b71bc9673b97ab4d8488ec1946bb3b1ca",
+    "entry": {
+      "label": "low-commit-entry",
+      "skipped": 6,
+      "registers": {
+        "x0": 1947258888,
+        "x1": 0,
+        "x2": 1947262976,
+        "x3": 3,
+        "x4": 4096,
+        "x5": 4096,
+        "x6": 1088570880,
+        "x7": 0,
+        "x8": 0,
+        "x9": 1088570664,
+        "x10": 1930448640,
+        "x11": 1947243096,
+        "x12": 1,
+        "x13": 3,
+        "x14": 8192,
+        "x15": 18446744073642442752,
+        "x16": 1088021632,
+        "x17": 1931292656,
+        "x18": 1088025296,
+        "x19": 1947242496,
+        "x20": 1947258880,
+        "x21": 1930448640,
+        "x22": 42348,
+        "x23": 21,
+        "x24": 1,
+        "x25": 1088575128,
+        "x26": 1088575496,
+        "x27": 70368746356776,
+        "x28": 70368746356808,
+        "x29": 1930448400,
+        "x30": 1930601220,
+        "sp": 1930448384,
+        "pc": 1930613164
+      },
+      "region": 1947258888,
+      "space": 1947242640,
+      "root": 2003648512,
+      "tcr": 17188271376,
+      "walk": [
+        {
+          "shift": 39,
+          "slot": 2003648512,
+          "descriptor": 2003652611
+        },
+        {
+          "shift": 30,
+          "slot": 2003652616,
+          "descriptor": 2003668995
+        },
+        {
+          "shift": 21,
+          "slot": 2003673080,
+          "descriptor": 2003853315
+        },
+        {
+          "shift": 12,
+          "slot": 2003857152,
+          "descriptor": 27021599911577351
+        }
+      ]
+    },
+    "returned": 0,
+    "finding": "Low VA 0x7ffe0000 already has privileged identity leaf 0x6000007ffe0707 (EL0 access clear), inherited from native root; requested new backing is0x7410e000. Commit returns0. Exact-address reservation alone does not make inherited low mappings replaceable.",
+    "limits": "No fix qualified. Must preserve exception-entry/return code, EL1 stacks and CPU metadata while making low guest mappings independent.",
+    "debugger_corrections": [
+      "Hardware breakpoint must be stepped past before rearming",
+      "Native TCR uses48-bit VA; derive walk geometry instead of assuming39-bit HOST fixture"
+    ]
+  },
+  "cleaned_debug_disks": [
+    "w-con-low-va-debug",
+    "w-con-low-va-debug-stepped",
+    "w-con-low-va-debug-geometry"
+  ]
 }
