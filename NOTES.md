@@ -3,6 +3,20 @@
 
 # Journal
 
+## Named session section opened by real Windows threads
+
+Wine patch0039 adds named shared objects and per-handle rights to the existing
+section/namespace tables. The native profile creates1327104 bytes of real owned
+shared backing, checked against Wine session geometry. Real NtOpenSection and
+NtQuerySection calls from main and both Windows workers verify independent
+rights, metadata, short-buffer/type/stale refusals and handle lifetime. W-CON
+file/thread/stdout/exit checks pass and backing/domain resources drain.
+
+Three HOST sanitizer suites, Windows layout checks, AROS compilation and39-patch
+replay pass. [Evidence](docs/desktop/named-section-evidence.json) binds the native
+receipt. Shared views and actual class/session object allocation remain pending;
+no GUI claim. Core58162b6789 and product pins are unchanged by this lot.
+
 ## Owned shared-backing copies qualified
 
 Generic core API31 adds bounded controller read/write through owned shared

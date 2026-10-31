@@ -112,3 +112,11 @@ shared backing but no controller buffer read/write entry. The [qualified API31 p
 through the opaque shared handle, with ownership checks, executable-view refusal
 and atomic eight-byte transfers. Its HOST checks and coherent two-CPU AROS/QEMU regression pass, followed by
 the real Wine console/global-user-atom regression. This primitive does not implement Wine session allocation or classes.
+
+
+The [named section layer](named-section-evidence.json) provisions actual native
+shared storage under `\KernelObjects\__wine_session`. Real Wine open/query calls
+pass on three Windows threads with independent handle rights and complete
+teardown. The initial extent is checked against pinned session/object layouts.
+Opening the object does not map it: add the read-only shared-view path before
+Win32u can read session entries, then supply real class objects and locators.

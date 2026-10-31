@@ -489,3 +489,11 @@ candidate. It requires controller updates visible to a read-only guest, cross-pa
 copies, foreign-owner and executable-view refusal, closing/stale refusal and
 zero retained backing. The fixture uses real native API entry points. Its HOST
 adapter receipt is separate evidence and cannot replace this QEMU gate.
+
+
+`--wine-shared-session` requires a Wine process and API31. It provisions the
+session name with real native backing, validates its initial extent against the
+pinned Wine PE types and requires an acknowledged backing-close marker. Use
+`tools/build-wgui-session.py` for the Windows open/query/rights fixture, which
+also retains the original W-CON workload. This profile does not enable shared
+views or complete Win32u initialization. [Evidence](desktop/named-section-evidence.json).

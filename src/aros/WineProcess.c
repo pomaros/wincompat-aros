@@ -230,6 +230,18 @@ static uint32_t test_user_apcs(void *unused,uint64_t channel)
     (void)unused;
     return (api->thread_state(domain,channel)&AROS_RESTRICTED_THREAD_ACTIVE)?0:0xc000004bu;
 }
+#ifdef WCON_SHARED_SESSION
+#include "server_session.h"
+static uint64_t shared_session_backing;
+static unsigned shared_session_closed;
+static void release_session_backing(void *object)
+{
+    CHECK(object==&shared_session_backing && shared_session_backing);
+    CHECK(api->close_shared(shared_session_backing));
+    shared_session_backing=0;++shared_session_closed;
+}
+#endif
+
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
 {
     struct wcon_pe pe;
@@ -536,6 +548,15 @@ int main(void)
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
     CHECK(wine_aros_namespace_init(&object_namespace,&handles));
     CHECK(wine_aros_namespace_directory(&object_namespace,"\\KnownDlls",0xf000f));
+#ifdef WCON_SHARED_SESSION
+    CHECK(api->version==31);
+    shared_session_backing=api->create_shared(WINE_AROS_SESSION_INITIAL_SIZE);CHECK(shared_session_backing);
+    struct wine_aros_section *session=wine_aros_section_shared(&shared_session_backing,
+        WINE_AROS_SESSION_INITIAL_SIZE,release_session_backing);CHECK(session);
+    CHECK(wine_aros_namespace_directory(&object_namespace,"\\KernelObjects",0xf000f));
+    CHECK(wine_aros_namespace_section(&object_namespace,"\\KernelObjects\\__wine_session",session,5));
+    wine_aros_section_release(session);
+#endif
     wine_aros_token_init(&token,(uint32_t)getuid());
     CHECK(wine_aros_registry_key(&registry,WINE_AROS_USER_KEY));
     CHECK(wine_aros_registry_key_access(&registry,WINE_AROS_USER_KEY,0xf003f));
@@ -710,6 +731,10 @@ int main(void)
     wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);wine_aros_registry_destroy(&registry);
     wine_aros_events_destroy(&events);
     wine_aros_namespace_destroy(&object_namespace);
+#ifdef WCON_SHARED_SESSION
+    CHECK(!shared_session_backing && shared_session_closed==1);
+    bug("[WCONSESSION] backing=%u closed=1 PASS\n",WINE_AROS_SESSION_INITIAL_SIZE);
+#endif
     wine_aros_handles_destroy(&handles);CHECK(!handles.objects);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);

@@ -1,0 +1,57 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Named shared section open/query and ownership through real Wine calls on AROS. No shared view mapping or GUI initialization yet.",
+  "wine_backend_commit": "b51c07549c397ef43400fa1340da26c0b0b6a58e",
+  "patch_count": 39,
+  "replay_tree": "1a1f749d964fbfd7cc146361eefe9d067526c0a3",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "namespace": {
+      "receipt": "artifacts/w-gui-named-section-namespace-final-host/result.json",
+      "sha256": "ca6f49cebd94ca92791c8d4ce10ff00e74cb31ae21c31d93111266708e34c812",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "section": {
+      "receipt": "artifacts/w-gui-named-section-section-final-host/result.json",
+      "sha256": "c281989276d72f38c4fe9a14cecf9eda9d41b3a3e0b77baa9ea995547955cece",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "view": {
+      "receipt": "artifacts/w-gui-named-section-view-final-host/result.json",
+      "sha256": "937f7a013f18191fc408044040748242a269d8a4fedcf27ce4239e3b0333baa2",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    }
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-named-section-final-pe/result.json",
+    "sha256": "b78b07576d2e2b2b7808a856936ed0edf9459ab6a2d8db0b886059aba6934a75",
+    "binary_sha256": "a92d237e014205814e3f9cd9dbf5332a95f4769ace870fd73a5400fcdb656127"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-named-section-final-pe/replay.json",
+    "sha256": "9441d387dd71ea10865c1b2ca0d7750c605444b0b5acb28cdda6f294b8b8db70"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-named-section-runtime/result.json",
+    "sha256": "5b2409f96efd278784627629e2953147232807a1e3c9cb370989586e4f5cc481",
+    "result": "PASS_COHERENT_AROS",
+    "cpus": 2,
+    "seconds": 62.5,
+    "failures": [],
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0",
+    "runtime_disk_removed": true
+  },
+  "verified": [
+    "Real controller-owned shared backing of1327104 bytes bound to \\KernelObjects\\__wine_session.",
+    "Main and both actual Windows workers use NtOpenSection and NtQuerySection.",
+    "Per-handle QUERY/MAP_READ rights; zero grants remain zero; denied write access and directory/section type mismatch.",
+    "BasicInformation size, flags, padding and return length; short buffer and stale-handle refusal.",
+    "HOST references survive namespace and handle release; final backing callback runs exactly once.",
+    "Real Windows console file roundtrip, event synchronization, two joined workers, independent68-byte stdout reread, exit0 and zero retained domain/shared resources."
+  ],
+  "limits": [
+    "No NtMapViewOfSection shared-view path yet; no direct guest reads of this session backing.",
+    "No class/shared-object allocator, session seqlocks, window creation or cross-process session sharing.",
+    "Generic core and product pins unchanged by this Wine lot."
+  ]
+}
