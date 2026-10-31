@@ -746,3 +746,14 @@ require parked state until the last resume, CPU migration and selected register
 preservation; closing the suspended case must retain a PC in the no-SVC region.
 The wait workload also covers both wait/suspend orderings. Compilation supplies
 no runtime qualification; `--suspend-proof` requires both guest markers.
+
+## Native entry admission coverage
+
+The outer trap gate admits the native thread-control services through resume,
+as well as the earlier memory/service controls. Unrelated native services and
+privileged origins remain refused; restricted payloads reach the independent
+inner policy. [Admission evidence](admission-evidence.json) reproduces the old
+range defect and verifies the corrected gate with three semantic controls.
+The prior inner-handler fixtures did not exercise this outer filter. Frozen
+API26 at 641e38fb7a9 contains the defect and cannot qualify native wait/wake.
+A corrected coherent SDK is required; the qualified API24 reference is unaffected.

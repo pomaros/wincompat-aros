@@ -222,3 +222,9 @@ parked. Normal resume migrates to CPU0 and checks selected register/FP state.
 Close requires a native return with its saved PC in the no-SVC region. The
 existing wait scenario separately requires both wait/suspend orderings and
 close with both reasons active. This needs the API27 SDK, not frozen API26.
+
+The frozen API26 source 641e38fb7a9 has a defective outer native-service gate.
+Its compilation cannot qualify wait/wake; use a corrected coherent cohort.
+Run the core restricted_admission_host fixture as well as operation fixtures
+when adding native SVC numbers: direct helper tests cannot prove trap admission.
+[Admission defect and evidence](memory/admission-evidence.json).

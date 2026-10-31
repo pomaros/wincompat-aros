@@ -1,0 +1,21 @@
+{
+  "result": "COMPONENT_PASS_NOT_GUEST_QUALIFIED",
+  "source_commit": "d4e68e6423391291f95c0bc4d00c5a0e6f15631c",
+  "api_version": 27,
+  "before_receipt": "artifacts/w-mem-admission-before/result.json",
+  "before_sha256": "34663fb8942c9f502eb94e366902b2e05daa71b3ab273ba5154416edd0b90459",
+  "after_receipt": "artifacts/w-mem-admission-fixed/result.json",
+  "after_sha256": "0fd92a616e40915af674e8b30131fd0f57c3bccab5bd02536a282eb350ca1c8d",
+  "committed_inputs_match_host": true,
+  "semantic_controls": 3,
+  "compile_receipt": "artifacts/w-mem-admission-compile/result.json",
+  "defect": "Outer native admission ended at R_TABLE_GROW, so R_WAKE/R_THREAD_STATE/R_SUSPEND/R_RESUME never reached inner dispatch",
+  "fix": "Extend outer native range through R_RESUME; test every defined native service and unrelated/privileged refusal",
+  "affected_frozen_candidate": "641e38fb7a9/API26 build94838 contains the old gate and must not be qualified as wait/wake support",
+  "unaffected_reference": "f83999044ef/API24 has no new native thread-control API",
+  "limits": [
+    "HOST extracts real outer admission but stubs inner handlers/scheduler",
+    "Target compilation is not guest qualification",
+    "Timeout implementation remains outstanding"
+  ]
+}

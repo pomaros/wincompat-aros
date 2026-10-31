@@ -3,6 +3,23 @@
 
 # Journal
 
+## 2026-10-31 — Outer native admission defect reproduced and fixed
+
+The timeout entry-path audit found that the outer restricted trap gate still
+ended at R_TABLE_GROW: new native wake/state/suspend/resume services could not
+reach their tested inner handlers. The extracted real gate fails the baseline
+before the fix. d4e68e64233 extends it through R_RESUME; baseline and three
+semantic controls pass, and the kernel object compiles.
+[Evidence](docs/memory/admission-evidence.json). Prior helper fixtures were
+insufficient to prove admission; no guest success was claimed for these APIs.
+
+Live API26 build94838 contains the defect and is superseded as a qualification
+candidate. Its core passed and distribution is still running. A separate frozen
+API27 cohort prepares the corrected gate plus suspension workload. Its
+configuration1071 passed and build21746 is live in core. Qualified API24 is
+unaffected. Timeouts remain outstanding.
+
+
 ## 2026-10-31 — CPU-bound suspension guest workload compiles
 
 Core ddfd2b06f03 adds a CPU1 reader looping without SVC, a CPU0 shared-flag

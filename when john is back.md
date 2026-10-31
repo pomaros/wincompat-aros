@@ -17,21 +17,33 @@ image `artifacts/w-mem-shared-code-distribution/Resources`. No VM is live;
 the disposable runtime disk was removed. Earlier validated references and
 product pins remain intact. No Wine PE has run.
 
-**Next coherent candidate:** frozen **641e38fb7a9**, API26, source
+**Known-defective frozen candidate:** **641e38fb7a9**, API26, source
 `../Build/w-mem-wait-source`, SDK `../Build/wincompat-mem-wait-candidate`.
-Configuration **84923** passed; build **94838** is live (core then distribution).
+Configuration **84923** passed; build **94838** is live in distribution; core passed.
 Script/lock: `artifacts/w-mem-wait-build/build.py`, `CORE.lock`. Do not restart
-or retarget it. Runtime requires all API24 flags plus `--reserved-fault-proof`
-and `--wait-proof`, with its own matching packaged SDK and probe.
-Includes API25 first-commit faults, dispatch close checking and API26 waiting.
+or retarget it. Do not qualify native wait/wake from this SDK: its outer
+trap filter ends at R_TABLE_GROW and rejects the new native thread services.
+Let its already-running build reach a terminal state; supersede it with the
+corrected API27 cohort. Preserve its failure evidence, not as a validated reference.
 
 **Editable candidate:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **ddfd2b06f03**, API27. Counted suspension follows the frozen API26 cohort.
+`work/w-mem-commit`, clean **d4e68e64233**, API27. Counted suspension follows the frozen API26 cohort.
 The wait scenario covers two domains/four threads, early/controller/peer wake,
 foreign/stale identities, native-SVC refusals, actual parked acknowledgement,
 selected GP/SIMD/FP/TLS state, migration and parked close. Nine HOST controls
 and five target objects pass; the guest scenario has not run.
 [Guest workload evidence](docs/memory/wait-guest-evidence.json).
+
+**Native admission correction:** d4e68e64233 fixes the outer gate through
+R_RESUME. The actual filter fails its new baseline before the fix and passes
+afterwards with three controls; kernel compilation passes.
+[Evidence](docs/memory/admission-evidence.json). This gap was not covered by
+inner-handler fixtures. New frozen source `../Build/w-mem-suspend-source` at
+d4e68e64233 and `artifacts/w-mem-suspend-build/CORE.lock`/`build.py` prepare
+the corrected cohort. Configuration **1071** passed for SDK
+`../Build/wincompat-mem-suspend-candidate`; build **21746** is live in core.
+Do not restart either live build. The corrected runtime needs every API24
+flag plus `--reserved-fault-proof --wait-proof --suspend-proof`.
 
 **Suspension component:** API27 adds controller-only counted suspend/resume.
 Running members receive a scheduling IPI; PARKED acknowledges completed save.
@@ -49,6 +61,17 @@ The wait workload also covers both wait/suspend orderings and closing both
 reasons. Driver `--suspend-proof` requires `--wait-proof` and both new markers.
 Next implementation is timeouts; real suspension qualification still requires
 a matching future SDK. Do not pair this probe with the live API26 build.
+
+**Timeout audit (not implemented):** avoid acquiring the coordinator inside
+timer.device callbacks or scheduler task/list locks. `vm_irq.c` can expire
+waits after GIC EOI and handler completion, before core_ExitInterrupt; the
+generic FIQ timer path has a corresponding point after AROSAppleTimerHandle
+returns. Keep deadline and one-shot wake/timeout result in retained restricted
+metadata; dispatch/save must deliver the result exactly once, while close wins
+by restoring the native frame. Expiry clears only WAIT, not SUSPEND. Validate
+zero duration, overflow, late wake versus expiry, suspended expiry and both
+wake-before-save/after-park races. Check the timer entry context and lock order
+before adding the hook.
 
 **Next implementation:** timeouts and guest qualification, then full combined W-MEM
 acceptance, independent layout inspection with CODE=0x400000000, W-CON interface
