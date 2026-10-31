@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper */
+#ifndef WCON_PE_IMAGE_H
+#define WCON_PE_IMAGE_H
+#include <stddef.h>
+#include <stdint.h>
+/* Bootstrap validation only. No execution, OS mappings or Windows API stubs. */
+struct wcon_pe {
+    const unsigned char *file;
+    size_t file_size;
+    uint64_t preferred_base;
+    uint32_t image_size, headers_size, entry, section_offset;
+    uint16_t sections;
+    uint32_t directories[16][2];
+};
+enum wcon_pe_error { WCON_PE_OK, WCON_PE_FORMAT, WCON_PE_RANGE,
+    WCON_PE_ARCH, WCON_PE_RELOCATION, WCON_PE_OVERLAP, WCON_PE_NOT_FOUND };
+/* Output is unchanged on failure. Files remain caller-owned and immutable. */
+int wcon_pe_open(const void *, size_t, struct wcon_pe *);
+/* Caller supplies separate fresh writable storage >= image_size. On failure
+ * discard it; never publish executable mappings before all fixups succeed. */
+int wcon_pe_materialize(const struct wcon_pe *, void *, size_t, uint64_t);
+struct wcon_pe_export { uint32_t rva; const char *forwarder; };
+/* Forwarder points into caller-owned mapped storage; it must be resolved as a
+ * module/symbol, never called as code. Output unchanged on failure. */
+int wcon_pe_find_export(const struct wcon_pe *, const void *, size_t,
+    const char *, struct wcon_pe_export *);
+#endif

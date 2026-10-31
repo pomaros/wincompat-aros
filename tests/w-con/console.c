@@ -6,6 +6,8 @@
 static HANDLE start_event;
 static DWORD values[2];
 static const char content[] = "PomAROS Wine ARM64 file roundtrip\n";
+/* Keep a real absolute data pointer so execution verifies PE relocation. */
+static const char *volatile file_payload = content;
 static DWORD WINAPI worker(void *argument)
 {
     ULONG_PTR id = (ULONG_PTR)argument;
@@ -22,7 +24,7 @@ void mainCRTStartup(void)
     HANDLE file = CreateFileW(L"w-con-roundtrip.txt", GENERIC_READ | GENERIC_WRITE,
         0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (file == INVALID_HANDLE_VALUE) fail(10);
-    if (!WriteFile(file, content, sizeof(content)-1, &count, NULL) || count != sizeof(content)-1) fail(11);
+    if (!WriteFile(file, file_payload, sizeof(content)-1, &count, NULL) || count != sizeof(content)-1) fail(11);
     if (SetFilePointer(file, 0, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER) fail(12);
     if (!ReadFile(file, buffer, sizeof(buffer), &count, NULL) || count != sizeof(content)-1) fail(13);
     for (DWORD i=0; i<count; ++i) if (buffer[i] != content[i]) fail(14);

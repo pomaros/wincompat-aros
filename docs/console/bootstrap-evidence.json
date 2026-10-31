@@ -2,9 +2,9 @@
   "result": "BUILD_ONLY_NOT_EXECUTED",
   "wine_commit": "db11d0fe6a169c457e23d007e20404643d067aa8",
   "acceptance_pe": {
-    "receipt": "artifacts/w-con-pe-build/result.json",
-    "sha256": "86739c09851f040cac7440e3b7b2047353bb687a1283444bef2410bee9909d5b",
-    "binary_sha256": "f41cf1e426b954e6e82d4b92fe873d8f2c443c19b9750e892a9b85147d1e45c6",
+    "receipt": "artifacts/w-con-pe-relocatable/result.json",
+    "sha256": "890ef42d32ad8d4db321abe81d480a062fec3dd1e4680f87bdcec09de7943e54",
+    "binary_sha256": "6c0d30f6884b31f424282d7dda0c6b1f1f2d3824ca96e0a920c89bf653dde2b7",
     "imports": [
       "CloseHandle",
       "CreateEventW",

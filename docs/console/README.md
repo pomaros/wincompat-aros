@@ -74,3 +74,32 @@ see [its contract](../memory/W-CON-CONTRACT.md) and
 [final receipt](../memory/final-runtime-evidence.json). Keep its frozen SDK,
 image and product pins unchanged during initial development. Translation,
 graphics, Battle.net and Diablo IV are later milestones.
+
+## Bootstrap image loader
+
+Original independent code in src/pe/image.c validates PE32+ ARM64 inputs,
+materializes sections with zero-filled virtual tails, applies DIR64 base
+relocations and resolves named exports while identifying forwarders. It only
+prepares bytes; it neither executes instructions nor implements Windows APIs.
+Mapped storage stays private/writable until all fixups and final permissions
+succeed. The source image stays immutable; relocation metadata is read from it
+so a fixup cannot overwrite later relocation instructions.
+
+The HOST sanitizer fixture covers malformed images and the actual four PE
+inputs. The same loader compiles to an AROS AArch64 object using the retained
+SDK. [Evidence](loader-evidence.json) is explicitly component/compile-only.
+Wine's DLLs use64KiB file/section alignment; the executable uses4KiB sections.
+The acceptance executable carries a real relocated data pointer, so ignoring
+its relocation table cannot silently satisfy the eventual file-content test.
+
+Named export lookup finds ntdll's dispatcher pointers and initialization
+entries. Wine's CreateFileW is an import thunk, while CtrlRoutine is a forwarded
+export; these are different cases. Import binding and forwarded-name recursion
+still need implementation before publishing a loaded module graph.
+
+The source audit confirms that Wine's ARM64 NT thunk passes the syscall number
+in x8 and the original return address in x9 to its indirect dispatcher. AROS
+must supply a restricted dispatcher, not jump to Wine's Unix native code under
+the isolated root. The original Wine loader_init initializes heaps, process
+parameters, DLL dependencies and thread entry; bypassing that initialization
+would not establish W-CON.

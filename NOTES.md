@@ -4,6 +4,16 @@
 # Journal
 
 
+## W-CON bootstrap image loader
+
+The original PE bootstrap component validates and materializes ARM64 images,
+applies DIR64 relocations and resolves named exports without confusing
+forwarders with code. Sanitized HOST tests pass with malformed fixtures and
+all four actual PE inputs; AROS object compilation also passes. The acceptance
+executable contains a real data relocation. Import binding and the actual
+AROS/Wine process initialization remain. [Evidence](docs/console/loader-evidence.json).
+
+
 ## W-CON bootstrap
 
 The pinned Wine11.0 host tools build on macOS. The actual Windows ARM64

@@ -1,0 +1,22 @@
+{
+  "result": "HOST_PASS_AND_AROS_OBJECT_ONLY",
+  "receipt": "artifacts/w-con-pe-loader-cohort/result.json",
+  "receipt_sha256": "a4b487ca7ddc91b6d3617f54e764f9600cdf7518cd917b76289662b28b4a0ac6",
+  "target_object": "artifacts/w-con-pe-exports-final/image-aros.o",
+  "target_object_sha256": "054b53d5e423d02fac5740aec15e644a8626df13182e3ac7d6d6a8b29976461c",
+  "checks": [
+    "ARM64 PE32+ and section/header/directory bounds",
+    "4KiB and Wine64KiB section alignment",
+    "page-disjoint sections and rejection of writable executable sections",
+    "exact synthetic DIR64 relocation and zero fill",
+    "malformed architecture, overlap, truncation, bad relocation type/block/target refused",
+    "real Wine ntdll/kernel32/kernelbase section materialization and relocation",
+    "ntdll initialization/dispatcher exports, kernel32 import thunk and forwarded export distinguished",
+    "actual acceptance PE contains a data-pointer relocation"
+  ],
+  "limits": [
+    "No PE code executed",
+    "No guest address space allocated or published",
+    "Import binding, protection publication, TEB/PEB initialization and NT host services remain"
+  ]
+}

@@ -7,7 +7,7 @@
 
 The true Windows ARM64 acceptance program is built/import-checked, NOT executed.
 Sources: tests/w-con/console.c and kernel32.def. Reproducible builder:
-tools/build-wcon-probe.py; receipt artifacts/w-con-pe-build/result.json reports
+tools/build-wcon-probe.py; receipt artifacts/w-con-pe-relocatable/result.json reports
 PE_BUILD_PASS_NOT_EXECUTED. Thirteen real kernel32 imports; no implementation
 stubs. [Plan and workload](docs/console/README.md).
 
@@ -27,6 +27,16 @@ This is a PE cross-build using macOS host tools, not an AROS Wine runtime.
 Next: inspect actual module imports/entry/TEB/syscall dispatch requirements,
 implement the Wine AROS backend and its owned memory/service transitions.
 No Windows PE, Wine server or game has executed. No question needs John yet.
+
+Latest implementation: src/pe/image.[ch] validates/materializes ARM64 PE images,
+applies DIR64 relocations and looks up named exports/forwarders. Sanitized HOST
+suite passes on a synthetic negative fixture plus the real executable and three
+Wine DLLs. AROS object compilation passes. Neither result executes PE code.
+Receipt: artifacts/w-con-pe-loader-cohort/result.json; docs/console/loader-evidence.json.
+The executable now has a volatile initialized data pointer so relocation is
+required; its authoritative build is artifacts/w-con-pe-relocatable.
+Next implement module import binding/forwarder recursion, guest loader transport,
+and real ntdll initialization/NT backend. All commands this lot are terminal.
 
 ## W-MEM qualified
 
