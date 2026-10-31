@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Coherent regions pass; native lock stall remains open
+
+Production 2dd3267decf with test-only probe 57e8179207f passed the complete
+two-CPU v16 scenario in 68.6 seconds with 17,918 input bindings and zero retained
+resources. Core main/review now includes 57e. The orphan proof first failed
+because pthread completion preceded native context deletion; independent GDB
+inspection identified the still-owned object, and the probe now waits boundedly
+for retirement. No production patch was needed for that assertion.
+
+An intervening replay stalled in TaskListSpinLock before ISOVM markers. Its
+CPU0/lock capture is retained; CPU1 was not captured correctly. A subsequent
+debugger run and the full normal run reached all markers, but the intermittent
+lock issue remains open. The v19 coherent build is session 66058 on frozen
+b508b642a61; its metadata, dynamic context/table changes remain unqualified.
+
 ## 2026-10-31 — Native tables replenish outside coordinator locks
 
 Candidate b508b642a61 (API v19) replaces the 1024-table slab with owned chunks.

@@ -430,3 +430,21 @@ full and partial chunks with exact lengths. The guest scenario commits 32 pages
 at 2 MiB intervals, requires table backing to grow, releases the region and
 closes the domain with zero retained pages. It is compiled, not executed.
 [Table ownership evidence](dynamic-table-evidence.json) records these limits.
+
+
+## Region runtime evidence and open coexistence issue
+
+[Region runtime evidence](regions-runtime-evidence.json) records a complete
+coherent two-CPU API v16 pass for private/shared regions, protection, recommit,
+shared-object orphan cleanup, alternate-stack repair and stale continuation
+refusal after page or reservation replacement, together with the legacy
+migration/service/domain-close regressions. The probe waits boundedly for native
+creator-context retirement after pthread completion; join alone is an earlier
+notification. The production image and test-only probe identities are separate.
+
+A preceding run stalled in task.resource's TaskListSpinLock before ISOVM markers.
+[Independent captures](region-retirement-debug-evidence.json) preserve that
+unresolved issue and the orphan diagnosis. A complete passing run does not
+establish absence of the intermittent stall. This cohort excludes non-waiting
+metadata allocation and dynamic domain/context/table changes; their HOST checks
+remain distinct from pending coherent execution. Full W-MEM is incomplete.

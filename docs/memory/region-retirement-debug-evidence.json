@@ -1,0 +1,29 @@
+{
+  "result": "DIAGNOSED_WITH_PASSING_REPLAY",
+  "production_source_commit": "2dd3267decf1e2330fdd8d3bee9f5aa9aaf17e25",
+  "failed_run": "artifacts/w-mem-regions-regression/result.json",
+  "debug_run": "artifacts/w-mem-regions-debug/result.json",
+  "capture": "artifacts/w-mem-regions-debug/shared-capture.json",
+  "lifetime": "artifacts/w-mem-regions-debug/shared-lifetime.json",
+  "observation": "After orphan pthread_join, one shared object/page remains, zero views, closing=0 and owner_context=0x40e5a910 unchanged across lifetime(). Context-retirement ownership has not yet ended. pthread starter publishes finished before native context deletion.",
+  "probe_change": "Bounded drain after pthread completion, no production change; final zero-resource assertion retained.",
+  "probe_commit": "57e8179207f",
+  "candidate_probe_commit": "e586573e947",
+  "qualification": "artifacts/w-mem-regions-regression-qualified/result.json PASS_COHERENT_AROS, 68.6 seconds; separate intermittent lock stall remains open.",
+  "hashes": {
+    "artifacts/w-mem-regions-debug-tools/shared.py": "7fb3c167cf12210db3f396016cb378905b40f82d859449f0b8ce5a97c0ab75c7",
+    "artifacts/w-mem-regions-debug/shared-capture.json": "19d8d402526a9b028631c0220526fd0253a5823a78c352b6b5f7c5fdecc1356a",
+    "artifacts/w-mem-regions-debug/shared-lifetime.json": "1fc096ed4b04a60e6f27986b35304186d8078a6b7b7ead2b3d7ce0b10db4fa5a",
+    "artifacts/w-mem-regions-regression/runtime/stopped-guest.json": "7e12bd59fcc70a3707b910c9de7fd4b93227c09ec938c4cf394b619091ac61de"
+  },
+  "followup": "Bounded-drain probe reached all markers under the debugger and in the complete normal coherent replay. No production change for the orphan observation.",
+  "independent_issue": {
+    "run": "artifacts/w-mem-regions-regression-retirement",
+    "result": "STALLED_BEFORE_ISOVM_MARKERS",
+    "cpu0_pc": "0x731389c0",
+    "lock": "0x40099fe8",
+    "recorded_owner": "0x40142640",
+    "caller": "task.resource RemTask wrapper, waiting for TaskListSpinLock",
+    "limits": "CPU1 was not captured: HMP CPU selection did not persist between commands. GDB follow-up did not reproduce stall and used only first thread-info page; pagination fixed in exploration script. Cause unresolved; no production patch."
+  }
+}

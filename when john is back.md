@@ -5,34 +5,46 @@
 
 ## Active goal: W-MEM
 
-**Qualified/integrated core main and origin review/memory-domain-substrate:**
-**5c95317a722998fda30a11e072374528761744f6**, API v13. Coherent two-CPU
-AROS qualification PASS, supervisor PASS/no failures, 66.3 seconds, 17,918
-input hashes. Two domains/four threads all migrate (33/41/38/42 moves), share
-within their domain, preserve TLS, exchange native replies and join. Explicit
-close and creator retirement cancel CPU-bound clients with held workers,
-prevent late writes and reclaim all pages. Legacy W-ISO/fault-stack regression
-also passes. [Runtime evidence](docs/memory/managed-runtime-evidence.json).
-Build **54824**, package **44803**, runtime **57078** are terminal PASS. No VM is live.
-Preserve frozen `../Build/w-mem-managed-source`, SDK
-`../Build/wincompat-mem-managed-candidate`, and
-`artifacts/w-mem-managed-distribution/Resources`. Earlier qualified W-ISO,
-v9 space/channel and v11 context cohorts stay intact; product pins are unchanged.
+**Integrated core main and origin review/memory-domain-substrate:**
+**57e8179207f**, test-only follow-up to production **2dd3267decf**, API v16.
+Coherent two-CPU AROS run **26791** PASS, supervisor PASS/no failures, 68.6 seconds,
+17,918 inputs. Private/shared regions, per-view protection, zero/recommit,
+orphan drain, alternate-stack repair and replaced-page/reservation refusal pass,
+alongside domain migration, close/orphan cancellation and the W-ISO regression.
+[Runtime evidence](docs/memory/regions-runtime-evidence.json). No VM is live.
+Build **35472** and package **85751** are terminal PASS. Preserve SDK
+`../Build/wincompat-mem-regions-candidate`, frozen production source
+`../Build/w-mem-regions-source`, detached probe `../Build/w-mem-regions-probe`,
+and `artifacts/w-mem-regions-distribution/Resources`. Probe branch was deleted
+after main integration; the validated detached source stays intact.
+Earlier qualified v13/5c, v11, v9 and W-ISO references and product pins remain.
 
-**Active next build:** session **35472**, distribution stage (core passed), from frozen detached
-**2dd3267decf** at `../Build/w-mem-regions-source` (API v16). Configuration
-**85742** passed. SDK `../Build/wincompat-mem-regions-candidate`; script, lock,
-state and logs in `artifacts/w-mem-regions-build`. Poll the same handle; do not
-edit the frozen source or duplicate its build. After core/distribution pass,
-package a fresh `--smp` image, then run matching source/SDK/Resources through
-`restricted-vm-diagnostic.py --coherent --smp-restricted --owner-proof
---stack-proof --lifecycle-proof --fault-stack-proof --domain-proof --memory-proof
---shared-memory-proof --region-fault-proof`. All flags describe required guest
-assertions, not completed evidence. Inspect failures via the independent
-debugger before speculative fixes.
+**Open native TaskListSpinLock stall:** initial run **6548** failed its orphan
+assertion; debugger **47363** showed a live owner context after pthread_join,
+so probe 57e waits boundedly for the native retirement hook. Replay **37181**
+then stalled before ISOVM markers in task.resource RemTask's TaskListSpinLock
+(`0x40099fe8`, recorded owner `0x40142640`, CPU0 PC `0x731389c0`).
+Stopped/live captures: `artifacts/w-mem-regions-regression-retirement`.
+`both-cpu-capture.json` selected CPU0 twice; do NOT use it as CPU1 evidence.
+Debugger **95529** (`artifacts/w-mem-regions-lock-debug`) did not reproduce
+that stall and reached all guest markers; its RSP thread enumeration only read
+one page. Pagination is now fixed in
+`artifacts/w-mem-regions-debug-tools/locks.py`. [Diagnosis/evidence](docs/memory/region-retirement-debug-evidence.json).
+No production lock fix exists. The complete passing replay does not close this
+intermittent coexistence issue or establish full W-MEM reliability. Inspect both
+CPUs and the owner task before any lock fix; task_support.c and task_execfuncs.c
+use TaskListSpinLock, including FreeMem inside its critical section.
+
+**Active next build:** **66058**, frozen detached **b508b642a61** (API v19),
+source `../Build/w-mem-tables-source`, SDK `../Build/wincompat-mem-tables-candidate`.
+Configuration **74199** passed. Script, lock and receipts are in
+`artifacts/w-mem-tables-build`. It excludes test-only e586573e947; future runtime
+must select a clean test-only probe at that commit. Do not change the frozen
+source or restart its live build. Current kernel debugging is on the earlier
+v16 source/image, not this unqualified SDK.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **b508b642a61**, API v19 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **e844ae6730e**, API v19 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
@@ -59,11 +71,11 @@ Next replace fixed code/stack capacities and implement executable publication,
 suspend/resume and wait/wake/cancel. Keep full W-MEM scope.
 
 
-Frozen build **35472** remains at API v16/2dd3267decf. It excludes the
+Frozen v16 SDK **35472** is complete at API v16/2dd3267decf. It excludes the
 non-waiting metadata fix, dynamic domains/contexts and new accounting. Its
 matching probe must retain its own expected counts; do not use the v18 probe.
-Commits after 5c are not integrated or publicly published pending coherent
-qualification. The v16 candidate contains:
+The v16 cohort is integrated through 57e; subsequent production changes are
+not publicly published pending their coherent qualification. The v16 candidate contains:
 
 - Private fixed reservations, eager zero commit, decommit/recommit, guards and
   retryable detach with retained backing. Controller-owned native memory API.
@@ -86,7 +98,8 @@ passed 24 extracted controls. None of these component checks qualifies the
 later features in AROS; only the frozen v13 cohort has the runtime PASS above.
 
 **Outstanding full-goal work:** replace
-fixed code/stack limitations with managed scalable storage; implement
+fixed code/stack limitations with managed scalable storage; resolve the native
+TaskListSpinLock stall; implement
 executable publication including privileged aliases (`r_sync` still cleans only
 fixed code); native suspend/resume and wait/wake/cancel with teardown; broader
 fault/handler lifetime and payload allocation integration; then the complete
