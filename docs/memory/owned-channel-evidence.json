@@ -1,0 +1,9 @@
+{
+  "source_commit": "2dd3267decf1e2330fdd8d3bee9f5aa9aaf17e25",
+  "adapter_result": "PASS",
+  "semantic_controls": 20,
+  "adapter_receipt": "artifacts/w-mem-owned-channels-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-owned-channels-compile/result.json",
+  "limits": "Thirty-two channels with synthetic PTEs and target compilation only. Native domain/thread allocation remains fixed; production AROS qualification is pending."
+}

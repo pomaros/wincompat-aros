@@ -3,6 +3,28 @@
 
 # Journal
 
+## 2026-10-31 — Managed domains qualified on coherent two-CPU AROS
+
+Core 5c95317a722 passes the complete v13 domain workload: two domains, four
+threads migrating across both CPUs (33/41/38/42 moves), private TLS, native
+replies and joins, stale handles, CPU-bound explicit close and creator retirement
+with held worker requests, cancellation without late writes and zero backing.
+The legacy W-ISO/fault-stack regression also passes. Supervisor and post-run
+input checks give PASS_COHERENT_AROS; [receipt](docs/memory/managed-runtime-evidence.json).
+Integrated core main and authorized review branch. No later region API or Wine
+execution is implied.
+
+## 2026-10-31 — Dynamic channel registrations pass component checks
+
+Candidate 2dd3267decf removes the sixteen-channel adapter cap. Thirty-two
+channels submit, alternating requests cancel, remaining replies complete and
+all registrations drain. Twenty adapter semantic controls and target compilation
+pass; native execution slots remain fixed separately.
+
+Frozen v13 build 54824 and package 44803 passed. Runtime 57078 has emitted
+all expected shared-domain migration and CPU-bound close/orphan markers; final
+supervisor/post-hash qualification is pending.
+
 ## 2026-10-31 — W-BUF registry no longer caps spaces at four
 
 Candidate 1e71821f54c moves buffer registration storage to its owning space,

@@ -304,9 +304,23 @@ linked rather than indexed by a handle. The model checks 32 simultaneous spaces
 and complete retirement, plus handle reuse and exhaustion refusals.
 
 This removes the registry's four-space limit only. Native execution domains,
-thread slots and channel records still require dynamic allocation; increasing
+thread slots still require dynamic allocation; increasing
 constants is not their completion criterion. The freestanding one-CPU MMU proof
 passes with the changed registry; full AROS/SMP qualification remains separate.
 
 [Owned registry evidence](owned-registry-evidence.json) binds HOST, freestanding
 MMU and compilation results separately.
+
+Channels likewise use caller-owned linked records and a monotonic handle counter,
+without an adapter slot cap. Close unlinks only after worker acknowledgement,
+request cancellation and membership drain. The fixture admits 32 channels in
+one space, cancels alternating requests, completes the others and drains all
+records. Native execution-thread allocation remains a separate limitation.
+
+[Owned channel evidence](owned-channel-evidence.json) records the adapter checks
+and target compilation.
+
+[Managed-domain runtime evidence](managed-runtime-evidence.json) qualifies the
+API v13 two-domain/four-thread cohort on coherent two-CPU AROS, including all
+four contexts migrating, held-worker cancellation and CPU-bound/orphan teardown.
+Later region/registry/fault changes require their separate coherent cohort.
