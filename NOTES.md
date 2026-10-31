@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-10-31 — Owned private regions pass component checks
+
+Candidate ff99dc1e56d adds fixed reservations, eager zero-backed commit, guards,
+decommit and retryable detach with a native backing ledger. Eleven adapter,
+seventeen mapping and five virtual-memory semantic controls pass on clean
+sources; AArch64 restricted/service objects compile. Generation exhaustion,
+conflicting PTEs, pinned workers and partial unmap preserve ownership.
+[Evidence and limits](docs/memory/private-region-evidence.json).
+
+Native guest API wiring and shared/executable backing are pending. Coherent
+v13 build 54824 continues from the separate frozen 5c95317a722 source; it
+excludes these region changes. No new guest execution claim.
+
 ## 2026-10-31 — Alternate fault stacks qualified on coherent AROS
 
 Core 01059346192 passes the v11 two-CPU workload in 62.3 seconds, including

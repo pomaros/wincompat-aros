@@ -1,0 +1,34 @@
+{
+  "source_commit": "ff99dc1e56d0b7667b9016535ae91097311e3f57",
+  "receipts": [
+    {
+      "receipt": "artifacts/w-mem-regions-host/result.json",
+      "result": "PASS",
+      "source_commit": "ff99dc1e56d0b7667b9016535ae91097311e3f57",
+      "scope": "Actual production space/channel adapter with synthetic PTE memory; HOST only.",
+      "controls": 11
+    },
+    {
+      "receipt": "artifacts/w-mem-regions-mapping-host/result.json",
+      "result": "PASS",
+      "source_commit": "ff99dc1e56d0b7667b9016535ae91097311e3f57",
+      "scope": "HOST portable mapping object engine with PTE callbacks, no actual platform/ABI/scheduler/pager/guest acceptance",
+      "controls": -1
+    },
+    {
+      "receipt": "artifacts/w-mem-regions-virtual-host/result.json",
+      "result": "PASS",
+      "source_commit": "ff99dc1e56d0b7667b9016535ae91097311e3f57",
+      "scope": "HOST anonymous reservation/commit/decommit with actual zero pager; no guest claim.",
+      "controls": 5
+    },
+    {
+      "receipt": "artifacts/w-mem-regions-compile/result.json",
+      "result": "COMPILE_PASS_NOT_EXECUTED",
+      "source_commit": "ff99dc1e56d0b7667b9016535ae91097311e3f57",
+      "scope": null,
+      "controls": 1
+    }
+  ],
+  "limits": "HOST checks and target compilation only. Native guest allocation API and coherent runtime validation are pending. Shared/executable pages are refused."
+}

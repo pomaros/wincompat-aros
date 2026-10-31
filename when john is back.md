@@ -25,11 +25,17 @@ poll this handle before packaging. Build script and lock under
 adapter changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, HEAD **5c95317a722**, with uncommitted native region-adapter
-and generic resident-commit changes. Diagnostic session 7544 passed eleven
-semantic HOST controls, including partial detach and retained ownership. These
-changes need review, generic regressions, target compilation and a clean commit;
-they are not wired to the guest allocation API.
+work/w-mem-commit, clean **ff99dc1e56d**. Owned private-region adapter and eager
+resident commit are committed. Eleven adapter controls, seventeen mapping
+controls and five virtual-memory controls pass from clean sources; native
+restricted/service objects compile. [Evidence](docs/memory/private-region-evidence.json).
+Generation exhaustion and partial detach retain ownership. The virtual runner's
+mutation selector was narrowed after the new commit helper duplicated its old
+search string; both runners resolve their own source paths before hashing.
+These regions are not wired to the native guest allocation API yet. Next: add
+native reserve/commit/decommit/protect/release operations with retained domain
+ownership, allocate/free outside the coordinator, and retire the full region
+list during domain close. Preserve v13 frozen source while build 54824 runs.
 This candidate is not integrated or publicly published yet. It contains:
 
 - ffac1545b75: anonymous reserve/commit/decommit, distinct RESERVED state, actual

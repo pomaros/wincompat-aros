@@ -185,3 +185,20 @@ payloads, inputs and expected failures. Retain a W-ISO regression, classify
 upstream candidates without submitting them, document the W-CON-facing contract
 and audit every goal requirement. No Wine or game execution follows from a
 memory-substrate result.
+
+## Private region adapter
+
+`AROSRestrictedRegion` binds an exact-address reservation and native backing
+ledger to its registered space. Eager commit publishes caller-owned zeroed pages
+with their requested read/write/no-access permissions. Private physical aliases
+are rejected across registered spaces. W-BUF can retain ranges crossing these
+pages and validates the live translations before copying.
+
+Decommit transfers backing to the caller after acknowledged unmap, retaining
+the reservation. Detach closes admission and waits for pins; a failed partial
+unmap retains all metadata and backing until retry succeeds. Space close refuses
+attached regions. Native allocation and freeing belong outside the coordinator.
+Shared and executable pages require the separate alias/publication protocol;
+this adapter refuses them. The guest allocation entry points remain pending.
+[Component evidence](private-region-evidence.json) covers eleven adapter controls,
+seventeen mapping regressions, five virtual-memory controls and target objects.
