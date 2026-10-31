@@ -76,9 +76,15 @@ Fresh frozen source ../Build/w-con-fat-lock-source at93305c7a54e and SDK
 ../Build/wincompat-con-fat-lock-candidate are building in LIVE session54099.
 Poll the same handle. Configuration includes --smp and succeeded. Script and
 receipts: artifacts/w-con-fat-lock-build/build.py and build-result.json.
-After build PASS, run python3 artifacts/w-con-fat-lock-build/qualify.py for
-packaging plus full memory regression; then execute argv from that directory's
+The gated continuation is already LIVE in session42694, running
+python3 artifacts/w-con-fat-lock-build/continue.py. DO NOT launch qualification
+or the debugger a second time. It waits (bounded30min) for build PASS, then runs
+qualify.py for packaging/full memory regression; only on success it executes
 file-event-thread-command.json. Output is fresh w-con-fat-lock-file-event-debug.
+Poll session42694 and inspect continuation-result.json plus its stage logs.
+The exploratory debugger may return1 by design; inspect debugger_exit and the
+actual capture before claiming any Windows success. Core stage of54099 has
+finished with exit0; distribution remains active.
 The Windows inspector retains valid pinned DLL addresses; no native DOS address
 assumption is needed for that run. Do not edit the frozen source. Do not merge
 or publish core until native OpenWithInfo/share behavior is qualified.
