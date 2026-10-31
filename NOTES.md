@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-10-31 — Wine maps the real kernel32.dll image
+
+Patch0015 adds staged protocol12 view preparation/copy/publication and unmap.
+The native provider copies unrelocated PE sections, publishes actual permissions
+and registers MEM_IMAGE; independent view storage survives section close.
+HOST sanitizer view/section tests and AROS objects pass. Initial compile found
+an assembly forward-label mistake, corrected before guest execution. Fifteen
+patches replay to source6b60231 treeee4363c2f58c590a5ae52c08609f9dbda4ddc4b1.
+First debugger reached map success but waited for protection; native inspection
+showed earlier unsupported NtAreMappedFilesTheSame0x6c, not a mapping fault.
+Adjusted inspector confirms status0,base0x240000000,size1900544, complete headers,
+samples of12 sections, x18 preservation, then exact compare
+arguments ntdll0x200000000/kernel32 view. debugger_exit0; overall exploratory
+FAIL remains, not Windows console acceptance. Heap/query regression passes
+coherent AROS with rc0 and retained_pages0. Native view-unmap is not qualified. This DLL has no virtual tail beyond raw
+section bytes, so the conditional zero-tail check did not run; zero extension
+is HOST-only evidence.
+Sessions24805/70599/66648/98810 terminal; debugger disks removed under exclusive
+locks/no-consumer checks. Staged/replay copies removed; core/product pins intact.
+[Evidence](docs/console/view-evidence.json). W-CON active.
+
 ## 2026-10-31 — Image section created; Wine requests mapping
 
 Patch0014 implements anonymous SEC_IMAGE object creation and image metadata

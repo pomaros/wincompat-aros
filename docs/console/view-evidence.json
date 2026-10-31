@@ -1,0 +1,122 @@
+{
+  "scope": "Real Wine NtMapViewOfSection for kernel32.dll on AROS/QEMU; not DLL initialization or console execution",
+  "result": "DEBUGGER_OBSERVATION_CONFIRMED",
+  "runtime_result": "FAIL",
+  "debugger_exit": 0,
+  "source": {
+    "version": "11.0",
+    "build": "wine-11.0-aros-6b602317f3c2",
+    "backend_commit": "6b602317f3c241ebf4195f641d2b12a870adba92"
+  },
+  "capture": {
+    "map_stop": "T05thread:p01.01;",
+    "map_args": {
+      "x0": 24,
+      "x1": 18446744073709551615,
+      "x2": 4295240272,
+      "x3": 0,
+      "x4": 0,
+      "x5": 0,
+      "x6": 4295240264,
+      "x7": 1,
+      "x18": 8606711808,
+      "sp": 4295240032
+    },
+    "map_return": "T05thread:p01.01;",
+    "map_status": 0,
+    "base": 9663676416,
+    "size": 1900544,
+    "section_samples": [
+      {
+        "name": ".text",
+        "rva": 65536,
+        "sha256": "e9b1203678ff4c2df8cca30ce1a70fdd399e67f5a59a159825f739ea7d8d80ad"
+      },
+      {
+        "name": ".rdata",
+        "rva": 262144,
+        "sha256": "2e7723fa9ac645d91986e9aed423c4a6e9220d3650c2902d910d69373ecc73eb"
+      },
+      {
+        "name": ".data",
+        "rva": 393216,
+        "sha256": "a09ccdcfa530dc0d2b21e445940b2ab6adfbc3e7fa9282bc87057649a928f439"
+      },
+      {
+        "name": ".pdata",
+        "rva": 458752,
+        "sha256": "197025a3a8d6f296f2b28978cb21b3ae15c89d1c79d1a2867240dbf823091d1d"
+      },
+      {
+        "name": ".rsrc",
+        "rva": 524288,
+        "sha256": "cdbb957aa6f2c9f37f3dff55ca461a83f3aa9607e2fd2a3c9d22a096447b2bb6"
+      },
+      {
+        "name": ".reloc",
+        "rva": 589824,
+        "sha256": "07ff8838f7f21f80340d56769a247e2a8ef4e92c9f3b7ed79cdf04c9c55e9c07"
+      },
+      {
+        "name": "/4",
+        "rva": 655360,
+        "sha256": "e086fd15dfe8b1e3a9cf32aab693b558136f43302af2367b6a2b296d68740c6b"
+      },
+      {
+        "name": "/43",
+        "rva": 720896,
+        "sha256": "290c3d96b1c1306d2b3181f41b935e4c9891aa69c450cadfc37b98787293864d"
+      },
+      {
+        "name": "/55",
+        "rva": 1114112,
+        "sha256": "92c3f02b991fd40f6401f21a42fd50cba56f30f55cae95302c0c4808ba66939c"
+      },
+      {
+        "name": "/67",
+        "rva": 1245184,
+        "sha256": "96a7abf6473e17e8dd8e87f5d09861be429b04b8326471cccb3e7f16acf2787c"
+      },
+      {
+        "name": "/18",
+        "rva": 1507328,
+        "sha256": "cb7132f436dc4845ee8913ea9e962ec8d5b6fffc224c7012bbea43f6673391c1"
+      },
+      {
+        "name": "/32",
+        "rva": 1572864,
+        "sha256": "0b973d9926fcf676891e3afc951484f22767add2b070db646bcdbc4d1029265f"
+      }
+    ],
+    "headers_sha256": "1be3e9330aa6ab8555812e0b1bdf2e4f1e43d3a593780d7b1a4106725f9dbf46",
+    "next_compare_stop": "T05thread:p01.01;",
+    "compare_args": {
+      "pc": 8590349408,
+      "x0": 8589934592,
+      "x1": 9663676416,
+      "x18": 8606711808
+    }
+  },
+  "regression": {
+    "result": "PASS_COHERENT_AROS",
+    "guest_result": "[WCONBOOT] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0"
+  },
+  "artifacts": {
+    "artifacts/w-con-view-loader-boundary/result.json": "fedaa73d0a93ca39cba9623e0851765ad9818917a3aa069bfef9b2952839ee45",
+    "artifacts/w-con-view-loader-boundary/view-capture.json": "bb28f5a2e656ce8d2f8b57f847d510b8f36c34eb5295259f390ead29c2df3278",
+    "artifacts/w-con-view-loader-boundary/debugger.log": "1426844cb2e5e6cc0fa94f38e2e7a5528fd1cee9a613c2984f5d14abd2a6dd4a",
+    "artifacts/w-con-view-loader-boundary/runtime/serial.log": "f38b56ddea2d089740c85812c3f48430dabc58a496a44925a581098d3ac69079",
+    "artifacts/w-con-view-backend-fixed/result.json": "de8a92f27d4939fb755ca8cc205995b08fa5873001575ae8dd0b0d64d82f072b",
+    "artifacts/w-con-view-backend/replay-fixed.json": "64c23d9da6dc5f8ab4495767169fa29ba106768af3a719c57ddf379351f641d2",
+    "artifacts/w-con-view-query-regression/result.json": "8370920601a39445e7d1b80d164ba7e556216a29c35cbb427b4f1f79193fdd5e"
+  },
+  "next": "NtAreMappedFilesTheSame id0x6c compares ntdll0x200000000 with kernel32 view0x240000000 before DLL relocation",
+  "limits": [
+    "Only complete anonymous SEC_IMAGE/current process/ViewShare mapping",
+    "64 MiB per-image admission and monotonic 0x240000000..0x300000000 address pool",
+    "Guest bytes checked by headers and section samples, not full-image hash",
+    "Native unmap/rollback not yet exercised by actual Wine; HOST provider tests only",
+    "DLL relocation/initialization, console output, file writes, Windows threads and full shutdown incomplete",
+    "This DLL has no VirtualSize > SizeOfRawData section; runtime zero-tail assertion did not execute. HOST transfer test checks zero extension."
+  ]
+}

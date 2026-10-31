@@ -386,3 +386,7 @@ This changes workload files only; the qualified OS image stays intact.
 Process exploration links the Wine section backend. Its image validator uses
 the shared PE parser; image-section create/query tests and actual loader
 observations are recorded in [section evidence](console/section-evidence.json).
+
+Process mode links view.c/view.h for staged image transfer and publication.
+Use a bounded debugger to verify mapped bytes independently; a successful map
+return alone does not prove image content, DLL initialization or teardown.

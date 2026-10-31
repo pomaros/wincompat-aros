@@ -167,3 +167,15 @@ receipts remain narrower evidence.
 W-CON must bind its adapter to that cohort or a freshly qualified replacement,
 then demonstrate an actual ARM64 PE performing file I/O and two-thread
 create/join. This contract does not implement that adapter or waive acceptance.
+
+## Wine image-view consumer
+
+Wine protocol12 maps validated PE snapshots through private reservations and
+explicit publication. The controller uses numeric guest addresses for kernel
+operations; the guest copies marshalled bytes inside its own address space.
+Only after full transfer does the controller apply final page permissions and
+register MEM_IMAGE metadata. The view owns its storage independently of the
+section handle. Wine performs relocations through the VM protection service.
+These private snapshots do not add file-backed shared/COW semantics to the
+kernel API. See the [Wine image-view contract](https://github.com/pomaros/wine-aros/blob/main/docs/AROS-VIEWS.md)
+and the [console implementation](../console/README.md) for evidence boundaries.

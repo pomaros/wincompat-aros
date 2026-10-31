@@ -20,6 +20,7 @@
 #include "namespace.h"
 #include "image_info.h"
 #include "section.h"
+#include "view.h"
 #include <unistd.h>
 #include <sys/utsname.h>
 APTR KernelBase;
@@ -38,6 +39,7 @@ static struct wine_aros_token token;
 static struct wine_aros_namespace object_namespace;
 static struct wine_aros_image_info image_info;
 static struct wine_aros_sections sections;
+static struct wine_aros_views views;
 static int finished;
 #define CHECK(x) do { if(!(x)) { bug("[WCONPROCESS] FAIL line=%d\n",__LINE__);abort(); } } while(0)
 #define NTDLL UINT64_C(0x200000000)
@@ -125,6 +127,53 @@ static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
     return 0;
 }
 
+struct image_view {uint64_t base,size;unsigned char *bytes,*protection;unsigned registered;};
+static uint64_t next_view=UINT64_C(0x240000000);
+static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t *base,uint64_t *size,void **object)
+{
+    (void)unused;struct wcon_pe pe;
+    if(wcon_pe_open(bytes,length,&pe)!=WCON_PE_OK)return 0xc000007bu;
+    if(pe.image_size>64*1024*1024 || next_view>UINT64_C(0x300000000)-pe.image_size)return 0xc0000017u;
+    struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
+    v->size=pe.image_size;v->base=next_view;
+    v->bytes=malloc(v->size);v->protection=malloc(v->size/4096);
+    if(!v->bytes || !v->protection) {free(v->bytes);free(v->protection);free(v);return 0xc0000017u;}
+    CHECK(wcon_pe_copy_image(&pe,v->bytes,v->size)==WCON_PE_OK);
+    for(uint64_t offset=0;offset<v->size;offset+=4096)v->protection[offset/4096]=permissions(&pe,(uint32_t)offset);
+    if(!api->reserve_memory(domain,v->base,v->size)) {free(v->bytes);free(v->protection);free(v);return 0xc0000018u;}
+    for(uint64_t offset=0;offset<v->size;offset+=4096)if(!api->commit_memory(domain,v->base+offset,3)) {
+        CHECK(api->release_memory(domain,v->base));free(v->bytes);free(v->protection);free(v);return 0xc0000017u;
+    }
+    next_view=(v->base+v->size+65535)&~UINT64_C(65535);
+    *base=v->base;*size=v->size;*object=v;return 0;
+}
+static int copy_view(void *unused,void *object,uint64_t offset,void *bytes,size_t length)
+{
+    (void)unused;struct image_view *v=object;
+    if(offset>v->size || length>v->size-offset)return 0;
+    memcpy(bytes,v->bytes+offset,length);return 1;
+}
+static uint32_t publish_view(void *unused,void *object)
+{
+    (void)unused;struct image_view *v=object;
+    for(uint64_t offset=0;offset<v->size;offset+=4096)
+        if(!api->protect_memory(domain,v->base+offset,v->protection[offset/4096]))return 0xc0000001u;
+    for(uint64_t i=0;i<v->size/4096;++i) {
+        unsigned access=v->protection[i];v->protection[i]=access==5?0x20:access==3?4:access==1?2:1;
+    }
+    if(!wine_aros_vm_register_image(&vm,v->base,v->size,v->protection))return 0xc0000001u;
+    v->registered=1;
+    bug("[WCONPROCESS] image view published base=%lx bytes=%lu\n",(unsigned long)v->base,(unsigned long)v->size);
+    return 0;
+}
+static int release_view(void *unused,void *object)
+{
+    (void)unused;struct image_view *v=object;
+    if(!api->release_memory(domain,v->base))return 0;
+    if(v->registered)CHECK(wine_aros_vm_forget_image(&vm,v->base));
+    free(v->bytes);free(v->protection);free(v);return 1;
+}
+
 static void reserve(uint64_t base,uint64_t size)
 {
     CHECK(api->reserve_memory(domain,base,size));
@@ -198,6 +247,7 @@ int main(void)
     const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     sections.files=&files;sections.validate=validate_section;
+    views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view};
     CHECK(wine_aros_registry_init(&registry,&handles));
     /* Explicit volatile profile configuration, not per-call canned answers. */
     const char *session_key="\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
@@ -234,13 +284,18 @@ int main(void)
             memcpy(work.bytes,reply,256);CHECK(api->complete(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
         } else {
-            CHECK(published && words[0]==3 && ++nt_count<1024);
-            bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
+            CHECK(published && words[0]==3);
+            int view_chunk=words[1]==0x28 && words[2]==12 && words[3];
+            if(!view_chunk)CHECK(++nt_count<1024);
+            if(!view_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
             if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
             } else if((words[1]==0x33 && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
+                CHECK(api->complete(&work));
+            } else if((words[1]==0x28 || words[1]==0x2a) && words[2]==12) {
+                wine_aros_views_dispatch(&views,work.channel,work.bytes);
                 CHECK(api->complete(&work));
             } else if((words[1]==0x4a || words[1]==0x51) && words[2]==11) {
                 wine_aros_sections_dispatch(&sections,work.bytes);
@@ -281,6 +336,7 @@ int main(void)
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; startup not qualified\n",(long)result.status,(unsigned long)result.value,nt_count);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
+    CHECK(wine_aros_views_destroy(&views));
     wine_aros_sections_destroy(&sections);
     wine_aros_files_destroy(&files);wine_aros_registry_destroy(&registry);
     wine_aros_namespace_destroy(&object_namespace);

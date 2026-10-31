@@ -317,3 +317,18 @@ SECTION_IMAGE_INFORMATION and an optional64-bit SIZE_T return length.
 [Section evidence](section-evidence.json) verifies successful creation/query,
 metadata against the raw DLL, original file-handle close and Wine's subsequent
 NtMapViewOfSection call. This does not establish a mapped DLL or console entry.
+
+## Private DLL image mapping
+
+The native provider prepares an independent unrelocated PE image with its page
+permissions in a dedicated region starting at0x240000000. Each image is bounded
+to64 MiB; addresses increase without recycling below0x300000000. Protocol12
+transfers consecutive224-byte chunks inside the guest root and publishes final
+permissions before NtMapViewOfSection returns. MEM_IMAGE metadata belongs to
+the VM ledger. View storage survives section-handle close; release retires native
+mapping and metadata. Failed release retains ownership for retry.
+
+[View evidence](view-evidence.json) verifies the actual kernel32 map return,
+full copied headers, samples of all twelve sections, preserved x18. Wine next requests NtAreMappedFilesTheSame before relocating
+this DLL. The native unmap and failure paths have HOST-provider tests only;
+this observation does not establish DLL initialization or console entry.

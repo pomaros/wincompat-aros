@@ -12,7 +12,27 @@ synchronized/joined, expected exit and no residual service/domain resources.
 Battle.net, game, x86 translation or GPU result is claimed. No question needs
 John. QEMU only; do not touch his M1/GPU work or publish private Apple sources.
 
-## Latest: real SEC_IMAGE object/query verified; mapping next
+## Latest: real kernel32.dll mapped; file identity comparison next
+
+Wine source6b602317f3c241ebf4195f641d2b12a870adba92, patch0015 view.c/h,
+protocol12, real unrelocated private image mapping in WineProcess.c.
+Actual NtMapViewOfSection returns0, base0x240000000,size1900544. Inspector
+compares complete headers, samples of12 sections; x18 preserved.
+Then NtAreMappedFilesTheSame0x6c at0x200065460 compares ntdll0x200000000 with
+kernel32 view0x240000000. See docs/console/view-evidence.json.
+Next inspect/implement actual mapped-file identity semantics before loader
+relocation; do not return canned equality. Pinned unix/virtual.c:6756 shows
+invalid-address, private-allocation conflict, same-view success, system-view
+inequality and server backing-identity comparison. Our initial bootstrap images
+and DOS-backed sections have different provenance; design explicit identities.
+Wine loader.c build_module performs DLL relocations after its duplicate check.
+Native view unmap/rollback are only HOST tested; final teardown must exercise them.
+Initial compile failed on b6f vs b6b and was fixed. First runtime inspector waited
+for a later protect call and stopped on supervisor interruption; retain as FAIL.
+Adjusted boundary inspector exit0. Heap/query regression PASS_COHERENT_AROS.
+All sessions terminal and owned runtime disks removed; no question for John.
+
+## Previous: real SEC_IMAGE object/query verified; mapping next
 
 Wine source4080130695395fcde4c57de70c9ad17f96828940 implements section.c/h,
 protocol11 NtCreateSection0x4a/NtQuerySection0x51. Snapshot validation callback
