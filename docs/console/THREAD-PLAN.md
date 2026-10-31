@@ -3,7 +3,9 @@
 
 # Windows thread and wait implementation plan
 
-This is planned work, not a runtime capability claim. The acceptance workload
+Native creation, suspension, waits and exit integration are planned work, not
+a runtime capability claim. The [thread object layer](thread-object-evidence.json)
+passes HOST lifetime/rollback checks and AROS compilation; it has no NT transport. The acceptance workload
 remains [the complete console program](../../tests/w-con/console.c), including
 file roundtrip, two synchronized/joined Windows threads, stdout and clean exit.
 The retained event object layer and unnamed create/set transport pass HOST

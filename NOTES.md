@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Retained thread metadata foundation integrated
+
+Wine patch23 separates pending/live native ownership from public handles and
+retained wait/query references. Close-before-exit, exact live membership,
+retained exit259 readiness, foreign/type/access refusals and startup rollback
+pass HOST sanitizers. Windows layouts and AROS objects compile;23-patch replay
+matches. Native thread transport/scheduling remain the next implementation.
+[Evidence](docs/console/thread-object-evidence.json). No guest run was repeated
+for this unlinked object layer.
+
 ## 2026-10-31 — Actual Windows file roundtrip and event creation observed
 
 Coherent core93305c7a54e builds and passes the full memory regression with zero

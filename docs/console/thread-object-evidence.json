@@ -1,0 +1,50 @@
+{
+  "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "scope": "Retained thread identities, pending/live membership and exit metadata; no native creation or NT transport",
+  "source_commit": "c75f41b2f88d579fc869e25a67a5be9990206e03",
+  "replay": {
+    "result": "PASS_PATCH_REPLAY",
+    "base": "db11d0fe6a169c457e23d007e20404643d067aa8",
+    "source_commit": "c75f41b2f88d579fc869e25a67a5be9990206e03",
+    "replay_commit": "89d9336ab64eeaf38e681593a2803d5339b69bda",
+    "tree": "c5ecb5cc588698c967edf08fe2b7302a17d11ae2",
+    "patches": {
+      "0001-ntdll-Add-isolated-ARM64-AROS-syscall-transport.patch": "6e76fa879b1b4c5aede6b04e0884f01dc89de62dba54b911647910ed6fd5793e",
+      "0002-ntdll-track-aros-virtual-memory.patch": "9fc50a44d2ae2204535a963c0e0b2553067dcb1b96b6f1c76c00dfaaf83d96d6",
+      "0003-ntdll-marshal-aros-virtual-memory.patch": "ee57a04fafb7a0f2062ae1008b3c89836419221049ff7e23d7a09b8452d858f3",
+      "0004-ntdll-query-aros-virtual-memory.patch": "9f1ff56d84568e42c4f204b90bdae38072158a70eb8784dc85ada6d515e971fb",
+      "0005-ntdll-serialize-aros-process-parameters.patch": "3cef3c9fee3adb2769a92f63320a14374d5e4b76c5286e9e4cefb178d9dcf160",
+      "0006-ntdll-marshal-aros-directory-handles.patch": "b7c33de6c9590c6ac7ab43817c1a050afc291cf660d2c970c29a0b1b4caa724a",
+      "0007-ntdll-shared-handles-and-fragmented-registry.patch": "9a9adc2d50d00be4c3c80e7b8a8d9252be65fa9c8c6fb67341c7fb4df79c3df7",
+      "0008-ntdll-aros-system-version-metadata.patch": "8b705aa970602ddb62089f363a65342498ec6a70716228af0facf34496c1c180",
+      "0009-ntdll-aros-user-token-and-registry.patch": "6d4de9646449bf29581af589fd311e6439e38777a5dfab9a1532112f8ddac1fc",
+      "0010-ntdll-aros-object-namespace.patch": "6aa18dec9974f9b00990d4bae1894c9bb39046825c9cdba156ad9b1476c47aa5",
+      "0011-ntdll-aros-process-image-information.patch": "d6816d867980110f0de517893cf3be410e8191a72b7792eb242f898b1b3fc508",
+      "0012-ntdll-aros-protect-virtual-memory.patch": "5da149f3284722293ea4d5d66f1a2e71da377d635d91b8d8257c18b984d8e800",
+      "0013-ntdll-aros-readonly-file-backing.patch": "7e528ec7ed713f6c3900d44a12fd592b0e517415ec346ec1c2680d89359b324a",
+      "0014-ntdll-aros-image-sections.patch": "45cae5dd21f7c769e4f4b42d84c3e44c17ecdec772839e78c877350fa9ceb429",
+      "0015-ntdll-aros-image-views.patch": "1c475b4490443aa3d2c5009fa4ed0fcde3a678a7c2029664508fa297942920b6",
+      "0016-ntdll-aros-mapped-file-identity.patch": "0a3b280750ec169478faeb860d5309a6c586e2e90b19fc3e7e7dc4bdd161287e",
+      "0017-ntdll-aros-nls-readonly-views.patch": "17f3bc701b403eb999f6125c2db3f38c0ffe526833dc1c9b9c100a3a6f57b704",
+      "0018-ntdll-aros-context-restore.patch": "bdcf3e99d169d99d8ecedc0e09df69eedf99a22ff8c9fc121d1491b6fcc52864",
+      "0019-ntdll-aros-create-file-contract.patch": "9b6c9e6a39e08d2d891aa3e166069234a17584b43059eb6bf457c50e60b102e4",
+      "0020-ntdll-aros-file-io.patch": "076e20340229707b1a3ef9bf8ad14386242818419942974ab3471e97e18a70ee",
+      "0021-ntdll-aros-event-objects.patch": "65f1f6bbca8a483409549edc894b1f4395a096c5db27fd28d15db9f44b474a27",
+      "0022-ntdll-aros-event-transport.patch": "bf207cbb801da978d29966af5e79f7d1240c3793f075521ad659e762bf2110e4",
+      "0023-ntdll-aros-thread-objects.patch": "1ea9c2521bce918af1c9f4ec1b0daaa2055678e7501bfdc1f29c81184cf4c7ff"
+    }
+  },
+  "host_markers": [
+    "PASS thread lifecycle: pending isolation, unique channel/TEB, close preserves execution, live membership and retained exit",
+    "PASS thread retention: access/type checks, exit259 readiness, post-exit query and references after table teardown",
+    "PASS thread rollback: handle/ID exhaustion, failed admission unchanged, abort-only-before-bind and monotonic identities"
+  ],
+  "aros_objects": {
+    "thread": "d913240b0587c83bb51a1f0004d21c2b4b0631990e3a221da2c37302239029be",
+    "object": "6af5f41afd7c2fac34a0ad740d4377be5fbd81c94cc8a6990533573a164f25c3",
+    "event": "e4a2869c93483a4bce4fbc457532730e3b94004328b6788ebd050a1abe1c08b0"
+  },
+  "test_receipt": "artifacts/w-con-thread-object-checks/result.json",
+  "test_receipt_sha256": "c2e30c02842524e820f127d31012cbd8063f5df2234b1694dce57f4ec7bed19c",
+  "native_thread_execution": false
+}

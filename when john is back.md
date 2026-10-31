@@ -36,10 +36,11 @@ No product CORE.lock/TOOLS.lock was changed; official upstream is fetch-only.
 - Memory receipt: artifacts/w-con-fat-lock-regression/result.json.
 - Build scripts/receipts: artifacts/w-con-fat-lock-build/.
 - Wine source: ../Build/w-con-wine-source, work/w-con, clean at
-  a13bf1491dcdbcdc74f8bf509cbbd6938ec6c7dd. Wine11.0 base
-  db11d0fe6a169c457e23d007e20404643d067aa8;22 patches replay to tree
-  cb54d2a68920887b918258669f4429711c616c69.
-- Private patch repository: wine-aros main157a2d9, pushed.
+  c75f41b2f88d579fc869e25a67a5be9990206e03. Wine11.0 base
+  db11d0fe6a169c457e23d007e20404643d067aa8;23 patches replay to tree
+  c5ecb5cc588698c967edf08fe2b7302a17d11ae2. The actual file/event runtime
+  evidence used patch22; patch23 adds unlinked thread metadata only.
+- Private patch repository: wine-aros mainfb7c2ab, pushed.
 - Real pinned PE DLLs: ../Build/w-con-wine-tools/dlls/{ntdll,kernel32,kernelbase}/aarch64-windows/.
 - Acceptance PE: artifacts/w-con-pe-relocatable/console.exe; source tests/w-con/console.c.
 - Native integration: src/aros/WineProcess.c and src/aros/process-payload.S.
@@ -54,6 +55,18 @@ consumers; capture and cleanup receipts remain in
 artifacts/w-con-fat-lock-file-event-debug/.
 
 ## Next implementation: actual Windows threads and waits
+
+Thread object foundation is integrated in Wine patch23: thread.c/thread.h,
+WINE_AROS_THREAD7, prepare (optional public handle), bind unique channel/TEB,
+abort before bind, finish after native exit/join, retained acquire/snapshot/ready,
+live lookups and last-thread query. Registry owns pending/live executions;
+public close does not end them. Pending handles cannot be acquired. Finish and
+abort release a borrowed pointer; do not use it afterward. Destroy refuses
+until all executions are retired. Metadata alone does not suspend/start/stop
+native threads and is not yet linked into WineProcess.
+Tests: artifacts/w-con-thread-object-checks/result.json and replay.json pass.
+Thread basic/create layout checks and three HOST suites cover lifetime/rollback,
+including valid exit259. Replay worktree is removed; no process is live.
 
 Read [THREAD-PLAN.md](docs/console/THREAD-PLAN.md). Captured NtCreateThreadEx:
 current process(-1), THREAD_ALL_ACCESS0x1fffff, CREATE_SUSPENDED1, ZeroBits0,
