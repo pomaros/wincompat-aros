@@ -157,3 +157,8 @@ For API v19 add `--dynamic-table-proof` after `--dynamic-thread-proof`. Its gues
 phase commits 32 sparse pages to force table replenishment, then releases all
 backing through region and domain close. The lifetime table subtotal is distinct
 from metadata; use the matching probe and SDK. This flag alone is not evidence.
+
+For the task-list critical-section candidate, add `--task-list-proof` to the
+SMP API v19 workload. It requires both pinned task-list readers to progress
+during 128 native thread creations and joins. Use a coherent SDK containing
+the task-list changes; the frozen table-allocation SDK predates them.

@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Task-list churn acceptance probe
+
+Core candidate 57a0d0f3813 adds two CPU-pinned readers alongside 128 native
+thread creations/joins, requiring reader progress during churn. The driver
+requires its marker with `--task-list-proof`. The clean AArch64 object compiles;
+no guest execution or stall-elimination claim follows.
+[Evidence](docs/memory/task-list-evidence.json). This phase requires a future
+coherent SDK containing ae5's task-list changes; the active frozen b508 build
+continues independently and must use its test-only orphan-retirement probe.
+
 ## 2026-10-31 — Task-list lock discipline candidate
 
 Independent debugger run 2356 captured both CPUs and an unlocked task list;

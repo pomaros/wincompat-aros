@@ -35,6 +35,7 @@ def main():
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
+    p.add_argument('--task-list-proof', action='store_true', help='require SMP task-list iteration during 128 native thread lifetimes')
     p.add_argument('--dynamic-table-proof', action='store_true', help='require API v19 sparse mappings with table replenishment')
     p.add_argument('--dynamic-thread-proof', action='store_true', help='require API v18 thirty-two concurrent contexts and held workers')
     p.add_argument('--dynamic-domain-proof', action='store_true', help='require API v17 twelve-domain allocation and cleanup')
@@ -56,6 +57,8 @@ def main():
     if a.smp_restricted and (not a.lifecycle_proof or a.remote_retire_proof):
         p.error('--smp-restricted requires the restricted lifecycle workload')
     smp = a.remote_retire_proof or a.smp_restricted
+    if a.task_list_proof and not (a.dynamic_table_proof and a.smp_restricted):
+        p.error('--task-list-proof requires --dynamic-table-proof --smp-restricted')
     if a.dynamic_table_proof and not a.dynamic_thread_proof:
         p.error('--dynamic-table-proof requires --dynamic-thread-proof')
     if a.dynamic_thread_proof and not a.dynamic_domain_proof:
@@ -214,6 +217,7 @@ def main():
         result['dynamic_domain_proof']=a.dynamic_domain_proof
         result['dynamic_thread_proof']=a.dynamic_thread_proof
         result['dynamic_table_proof']=a.dynamic_table_proof
+        result['task_list_proof']=a.task_list_proof
         result['region_fault_proof']=a.region_fault_proof
         result['shared_memory_proof']=a.shared_memory_proof
         result['memory_proof']=a.memory_proof
@@ -233,6 +237,7 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
             *(['--expect',r'\[ISOVM\] fault-stack alternate=1 unregister=1 active-refusal=1 nested=1 guards=2 drained=5 PASS'] if a.fault_stack_proof else []),
+            *(['--expect',r'\[ISOVM\] task-list readers=2 cpus=3 created=128 joined=128 sweeps0=[1-9][0-9]* sweeps1=[1-9][0-9]* PASS'] if a.task_list_proof else []),
             *(['--expect',r'\[ISOVM\] table-growth sparse_commits=32 replenished=1 retained_pages=0 PASS'] if a.dynamic_table_proof else []),
             *(['--expect',r'\[ISOVM\] thread-growth concurrent=32 held_workers=32 joined=32 tls=32 retained_pages=0 PASS'] if a.dynamic_thread_proof else []),
             *(['--expect',r'\[ISOVM\] domain-growth domains=12 runs=12 joined=12 retained_pages=0 PASS'] if a.dynamic_domain_proof else []),

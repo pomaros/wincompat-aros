@@ -7,5 +7,13 @@
   "compile_receipt": "artifacts/w-mem-task-list-compile-clean/result.json",
   "inspection": "The stalled v16 capture locates a contender in task.resource RemTask/TaskListSpinLock. Source critical sections allowed owner preemption and FreeMem under that lock. The candidate masks before acquire, detaches before free and serializes list publication/iterator links.",
   "limits": "The precise intermittent-stall cause is not proven. Follow-up indexed debugger capture observed both CPUs idle and did not reproduce the stall. No native execution of this candidate, no proof of stall elimination, and no extended lifetime for returned raw Task/TaskListEntry pointers. Existing task_init pointer-sign warnings remain.",
-  "debug_capture": "artifacts/w-mem-regions-lock-debug-indexed/all-cpu-capture.json"
+  "debug_capture": "artifacts/w-mem-regions-lock-debug-indexed/all-cpu-capture.json",
+  "churn_probe": {
+    "source_commit": "57a0d0f38130f4552ba8eb9bfad2b38d2ce5d2ed",
+    "result": "COMPILE_PASS_NOT_EXECUTED",
+    "receipt": "artifacts/w-mem-task-churn-compile-clean/result.json",
+    "workload": "Two pinned readers enumerate task lists while 128 native pthread workers are created and joined on both CPUs; both readers must progress during churn. Returned Task pointers are not dereferenced.",
+    "required_flag": "--task-list-proof",
+    "cohort": "Requires task-list candidate in a future coherent SDK; excluded from frozen b508 tables build."
+  }
 }

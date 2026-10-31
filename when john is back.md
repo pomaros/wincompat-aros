@@ -35,6 +35,11 @@ detaches before FreeMem, and serializes list publication/iterator links. Clean
 HOST **62388** PASS with three semantic controls, and six AArch64 objects compile:
 [component evidence](docs/memory/task-list-evidence.json). It is not in any
 executed image; the exact stall cause and its elimination remain unproven.
+Probe **57a0d0f3813** adds two pinned task-list readers during 128 native
+thread lifetimes. Clean AArch64 compilation passes in
+`artifacts/w-mem-task-churn-compile-clean/result.json`. It has not run.
+The driver flag `--task-list-proof` requires a future coherent task-list cohort,
+not the live frozen b508 build.
 Indexed debugger **2356** captured both CPUs idle with an unlocked list and
 did not reproduce the stall. The complete passing replay does not close this
 intermittent coexistence issue or establish full W-MEM reliability. Inspect both
@@ -50,7 +55,7 @@ source or restart its live build. Current kernel debugging is on the earlier
 v16 source/image, not this unqualified SDK.
 
 **Editable implementation:** `../Build/w-mem-commit-source`, branch
-`work/w-mem-commit`, clean **ae5a854781e**, API v19 (dynamic contexts at a891133f355). Domain and thread
+`work/w-mem-commit`, clean **57a0d0f3813**, API v19 (dynamic contexts at a891133f355). Domain and thread
 records allocate on demand from the non-waiting page arena. The fixed four-domain
 and sixteen-thread arrays are removed. Per-domain stack/TLS intervals remain
 owned until release acknowledgement; lifetime accounting includes metadata.
