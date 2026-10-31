@@ -176,3 +176,11 @@ first-fit in the expanded arena. API29 identifies the additional capability.
 HOST sanitizer result from the coherent SDK/image and required guest regression.
 This adds mapping capability; populating KUSER_SHARED_DATA and initializing the
 Wine process remain separate backend work.
+
+
+The Wine-specific reservation ledger is prepared in patch0002 of wine-aros:
+[native VM design](https://github.com/pomaros/wine-aros/blob/main/docs/AROS-VIRTUAL.md).
+Its HOST fixture and AROS object compile cover bookkeeping/failure ownership,
+not guest mappings or NT calls. Dispatcher pointer marshalling and native
+controller callback binding are the next integration steps before real Wine
+heap creation can use it.

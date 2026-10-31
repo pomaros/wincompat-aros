@@ -1492,3 +1492,14 @@ zero/recommit, protection and close at0x7ffe0000 alongside the complete W-MEM
 regression. Driver --low-address-proof requires its separate marker. Existing
 qualified API28 references and product pins are unchanged. Next poll this build,
 package, execute/debug, then integrate only after guest qualification.
+
+
+## W-CON VM backend preparation during coherent build
+
+Prepared Wine patch0002, a native allocation ledger using controller callbacks.
+HOST ASan/UBSan and AROS object compilation pass; no NT allocation or Wine heap
+has run. Failed commit rolls back fresh pages, failed cleanup retains ownership,
+and unsupported policies fail explicitly. Full patch replay matches its source
+tree and the replay worktree was cleaned. See wine-aros/docs/virtual-evidence.json.
+The separate core API29 distribution build remains session33225; poll that live
+session and its build-result.json before starting dependent guest qualification.

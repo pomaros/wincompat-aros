@@ -32,6 +32,24 @@ address, then rerun the Wine NT diagnostic with this coherent SDK/image. Only
 then integrate core via authorized review branch/local main, commit/push private
 integration and clean obsolete task resources. Keep old references intact.
 
+### Prepared NT memory backend (HOST only)
+
+Wine worktree work/w-con is now edf053e7248eb685d3d87f87140b758ea9f0dc30.
+Patch0002 in wine-aros adds virtual.c/virtual.h and a HOST fixture. It tracks
+private64KiB reservations and4KiB commits, first-fit reuse, zero/recommit,
+rollback and retained ownership on failure. Native controller callbacks provide
+real mappings; only native staging pointers reach the helper. ASan/UBSan passes
+and AROS object compiles: artifacts/w-con-virtual-bound/result.json. Full series
+replay tree1200ceb0127f3613264c6712828c811e26ace5a9; replay worktree removed.
+
+Next bind callbacks to the domain controller and marshal NtAllocateVirtualMemory
+(id0x18) / NtFreeVirtualMemory(id0x1e) input/output values through the dispatcher.
+Their base/size pointers often live on guest stacks; do not dereference them in
+the native root. Heap allocations need real returned guest addresses, not host
+malloc addresses. The ledger supports only the documented subset, not executable
+pages, partial release, query/protect, sections or remote process semantics.
+No heap/NT allocation has executed yet. Details: ../wine-aros/docs/AROS-VIRTUAL.md.
+
 ### Last qualified Wine execution
 
 **Wine NT transport qualified; full application acceptance remains open.**
@@ -51,9 +69,9 @@ field is initialized; full Windows TEB/PEB/process setup remains missing. The
 native controller detects premature caller exit instead of spinning. Debugger
 disk removed after lock/lsof checks; captures retained. All NT diagnostic runs are terminal; the low-address build above is separate.
 
-Wine editing worktree `../Build/w-con-wine-source`, branch work/w-con, is clean
-at2ae00e74b5f0ff712d6aa8545cd0d76b4fc1befc. Its single LGPL transport commit is
-exported as the first patch in wine-aros/patches/series. Clean replay b0031586
+The qualified dispatcher comes from commit2ae00e74b5f0ff712d6aa8545cd0d76b4fc1befc,
+exported as patch0001 in wine-aros/patches/series. The editing worktree also
+contains the prepared memory-ledger commit described above. Clean replay b0031586
 has treef7c14e067b6e3f19e2fff43e0b5e65ceb217ff03; AROS assembly passes.
 Replay worktree removed after verification. Existing tools/PE DLL build remains
 `../Build/w-con-wine-tools`, from immutable Wine11.0 base db11d0fe6a169c457e23d007e20404643d067aa8.
