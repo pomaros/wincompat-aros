@@ -58,6 +58,12 @@ validated references and physical hardware unchanged. Questions stay in this fil
 
 ## Next qualification steps
 
+The [33-control audit](docs/isolation/CONTROLS.md) passes against frozen 4ce:
+`artifacts/w-iso-smp-qualified/control-audit-final.json`. Twenty MMU/root/entry/
+buffer mutations were rerun; retained retirement/lifecycle fixture inputs are
+byte-identical. These are semantic controls, not AROS runtime qualification.
+Core build completed with exit zero; session 96422 continues distribution build.
+
 1. Poll 96422. On a build failure, inspect its terminal log and fix the actual
    failure; never restart a live build. Keep the frozen source unchanged.
 2. Once BUILD_PASS_NOT_EXECUTED, package a fresh candidate:

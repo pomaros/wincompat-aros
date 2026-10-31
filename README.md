@@ -41,6 +41,7 @@ same rule. This keeps each change in one authoritative home.
 - [Coherent candidate disk packager](tools/package-restricted-candidate.py): build a source-bound QEMU disk and record packaging separately from execution.
 - [Restricted-task diagnostic driver](tools/restricted-vm-diagnostic.py): explicit coherent or mixed SDK/image identities, bounded debugger scripts, locked profile and supervised execution; `--remote-retire-proof` selects the native two-CPU retirement prerequisite.
 - [Candidate boot regression driver](tools/candidate-boot.py): package a coherent SDK and run supervised native timer/IRQ/platform checks.
+- [Isolation control audit](tools/audit-isolation-controls.py): bind 33 semantic negative controls to candidate sources; [scope and reproduction](docs/isolation/CONTROLS.md).
 - [Service VM proof driver](tools/service-vm-proof.py) and [goal acceptance](docs/w2/GOAL-ACCEPTANCE.md).
 - [Journal](NOTES.md).
 

@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-10-31 — Candidate negative controls bound to exact sources
+
+The [control audit](docs/isolation/CONTROLS.md) passes 33 semantic controls
+against frozen core 4ce0003ac32. Twenty root/entry/buffer/MMU mutations were
+rerun on this cohort; seven retirement and six lifecycle mutations retain
+byte-identical implementation/fixture inputs. Each failure matches its
+intended oracle. Receipt: `artifacts/w-iso-smp-qualified/control-audit-final.json`.
+This is mechanism evidence, not coherent AROS execution. The full SMP core
+build has completed successfully; distribution build continues in session 96422.
+
 ## 2026-10-31 — Restricted migration and remote lifetime pass on two CPUs
 
 Core 4ce0003ac32 integrates API v8 and [actual SMP evidence](docs/isolation/smp-restricted-evidence.json).
