@@ -27,6 +27,7 @@
 #include "context.h"
 #include "event.h"
 #include "thread.h"
+#include "tls.h"
 #include "wait.h"
 #include "exit.h"
 #include "realtime.h"
@@ -66,6 +67,9 @@ static struct wine_aros_vm vm;
 static struct wine_aros_files files;
 static struct wine_aros_events events;
 static struct wine_aros_threads threads;
+static struct wine_aros_tls tls;
+struct deferred_work {struct deferred_work *next;struct AROSRestrictedWork work;};
+static struct deferred_work *deferred_head,**deferred_tail=&deferred_head;
 static struct wine_aros_waits waits;
 static struct wine_aros_exit process_exit;
 static unsigned joined_workers;
@@ -478,6 +482,10 @@ static int wake_waiter(void *unused,uint64_t channel)
 {(void)unused;return api->wake_thread(domain,channel);}
 static int64_t resume_thread(void *unused,uint64_t channel)
 {(void)unused;return api->resume_thread(domain,channel);}
+static int64_t suspend_thread(void *unused,uint64_t channel)
+{(void)unused;return api->suspend_thread(domain,channel);}
+static unsigned thread_state(void *unused,uint64_t channel)
+{(void)unused;return api->thread_state(domain,channel);}
 static void service_children(void)
 {
     struct native_thread **link=&children,*t;
@@ -548,6 +556,11 @@ int main(void)
     memcpy(regions[0].bytes+dispatcher-NTDLL,&dispatcher_va,8);
     uint64_t ldr=symbol(&pe[0],regions[0].bytes,"LdrInitializeThunk",5);
     uint64_t start=symbol(&pe[0],regions[0].bytes,"RtlUserThreadStart",5);
+    tls.threads=&threads;
+    tls.ops=(struct wine_aros_tls_ops){NULL,
+        symbol(&pe[0],regions[0].bytes,"RtlEnterCriticalSection",5),
+        symbol(&pe[0],regions[0].bytes,"RtlLeaveCriticalSection",5),
+        suspend_thread,resume_thread,thread_state,wait_clock};
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
     const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm,protect_vm};
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000)));
@@ -623,11 +636,23 @@ int main(void)
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE) || children) {
-        service_children();
+        CHECK(wine_aros_tls_poll(&tls));
+        if(!tls.exclusive)service_children();
         if(waits.count)CHECK(wine_aros_waits_poll(&waits));
         struct AROSRestrictedWork work;
-        if(!api->take(&work)) { KrnSwitch();continue; }
+        if(!tls.exclusive && deferred_head) {
+            struct deferred_work *held=deferred_head;deferred_head=held->next;
+            if(!deferred_head)deferred_tail=&deferred_head;
+            work=held->work;free(held);
+        } else if(!api->take(&work)) { KrnSwitch();continue; }
+        if(tls.exclusive && work.channel!=wine_aros_tls_owner(&tls)) {
+            struct deferred_work *held=malloc(sizeof(*held));CHECK(held);
+            held->next=NULL;held->work=work;*deferred_tail=held;deferred_tail=&held->next;
+            continue;
+        }
         uint64_t words[32];CHECK(work.length==256);memcpy(words,work.bytes,256);
+        if(tls.exclusive && !(words[0]==3 && words[1]==0xd && words[2]==21))
+            CHECK(wine_aros_tls_cancel(&tls,work.channel)); /* owner is stopped at this request */
         if(words[0]==10) {
             CHECK(index<3 && !described && words[1]==index && !published);
             memset(work.bytes,0,256);memcpy(work.bytes,&regions[index].base,8);memcpy(work.bytes+8,&regions[index].size,8);
@@ -675,10 +700,15 @@ int main(void)
 #endif
         } else {
             CHECK(published && words[0]==3);
+            int tls_chunk=words[1]==0xd && words[2]==21 && words[3];
             int view_chunk=(words[1]==0x28 || words[1]==0x9e || words[1]==0x9b) && words[2]==12 && words[3];
-            if(!view_chunk)CHECK(++nt_count<1024);
-            if(!view_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
-            if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
+            if(!view_chunk && !tls_chunk)CHECK(++nt_count<1024);
+            if(!view_chunk && !tls_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
+            if(words[1]==0xd && words[2]==21) {
+                wine_aros_tls_dispatch(&tls,work.channel,work.bytes);
+                CHECK(!tls.failed_release);
+                CHECK(api->complete(&work));
+            } else if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
                 wine_aros_vm_dispatch(&vm,work.bytes);CHECK(api->complete(&work));
             } else if((words[1]==4 || words[1]==0x5b) && words[2]==19) {
                 CHECK(wine_aros_thread_by_channel(&threads,work.channel));
@@ -773,6 +803,9 @@ int main(void)
     wine_aros_atoms_destroy(&server_atoms);CHECK(!server_atoms.entries && !server_atoms.user_entries && !server_atoms.lower && !server_atoms.live && !server_atoms.user_live);
 #endif
 #endif
+    CHECK(!deferred_head && !tls.exclusive && wine_aros_tls_destroy(&tls));
+    CHECK(!tls.head && !tls.failed_release);
+    bug("[WCONTLS] clears=%lu pending=0 deferred=0 PASS\n",(unsigned long)tls.completed);
     struct AROSRestrictedWork orphan;CHECK(!api->take(&orphan));
     CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.status));
     wine_aros_waits_destroy(&waits);CHECK(!waits.count && !waits.head);

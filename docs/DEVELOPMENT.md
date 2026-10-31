@@ -508,6 +508,8 @@ and session drain in addition to W-CON. [Evidence](desktop/class-evidence.json).
 The class builder also tests bounded UTF-8 conversion and real SRW reader/writer
 ownership in the43-patch guest cohort. Add `--win32u-dll-proof` to include the
 genuine Win32u load/export/query/unload diagnostic; inject the linked DLL and
-ucrtbase with codepage20127. That diagnostic requires ThreadZeroTlsCell to
-finish; retain its FAIL/capture rather than reporting load as complete unload.
+ucrtbase with codepage20127. Use `--tls-proof` to add ordinary/expansion values across main and both workers
+and the ARM64 scalar/FP state probe. Run with `--wine-tls-proof` to require
+acknowledged clearing and a drained native transaction queue.
+[Complete lifecycle evidence](desktop/tls-evidence.json).
 [Service evidence](desktop/pe-services-evidence.json), [DLL evidence](desktop/module-evidence.json).

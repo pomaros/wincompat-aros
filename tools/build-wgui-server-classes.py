@@ -13,6 +13,7 @@ def main():
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
     parser.add_argument('--win32u-dll-proof',action='store_true',help='include genuine Win32u load/export/query/unload probe')
+    parser.add_argument('--tls-proof',action='store_true',help='ordinary/expansion TLS clear across main and two workers')
     args = parser.parse_args()
     source, out = args.wine.resolve(), args.out.resolve()
     if out.exists(): parser.error('use a fresh output directory')
@@ -25,9 +26,16 @@ def main():
     code = ROOT/'tests/w-gui/server-classes.c'
     exports = ROOT/('tests/w-gui/server-classes-dll-kernel32.def' if args.win32u_dll_proof else 'tests/w-con/kernel32.def')
     nt_exports = ROOT/('tests/w-gui/server-classes-dll-ntdll.def' if args.win32u_dll_proof else 'tests/w-gui/server-classes-ntdll.def')
+    base_exports,base_nt_exports=exports,nt_exports
+    tls_exports=[]
+    if args.tls_proof:
+        tls_exports=[ROOT/'tests/w-gui/tls-kernel32.def',ROOT/'tests/w-gui/tls-ntdll.def']
+        exports=out/'kernel32-exports.def';nt_exports=out/'ntdll-exports.def'
+        exports.write_text(base_exports.read_text()+tls_exports[0].read_text().split('EXPORTS\n')[1])
+        nt_exports.write_text(base_nt_exports.read_text()+tls_exports[1].read_text().split('EXPORTS\n')[1])
     assembly = source/'dlls/ntdll/aros/server_packet_arm64.S'
     commands = [
-        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD',*(['-DWGUI_DLL_PROOF'] if args.win32u_dll_proof else []),'-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD',*(['-DWGUI_DLL_PROOF'] if args.win32u_dll_proof else []),*(['-DWGUI_TLS_PROOF'] if args.tls_proof else []),'-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'console.d'),
          '-c',str(code),'-o',str(out/'console.obj')],
         [str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/'kernel32.lib')],
@@ -42,8 +50,14 @@ def main():
         obj=out/(code_extra.stem+'.obj')
         commands.insert(-2,compile_base+['-MF',str(out/(code_extra.stem+'.d')),'-c',str(code_extra),'-o',str(obj)])
         commands[-2].append(str(obj))
+    tls_assembly=[]
+    if args.tls_proof:
+        tls_assembly=[ROOT/'tests/w-gui/tls-abi-arm64.S']
+        obj=out/'tls-abi.obj'
+        commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(tls_assembly[0]),'-o',str(obj)])
+        commands[-2].append(str(obj))
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'win32u_dll_probe':args.win32u_dll_proof,'commands':[]}
+              'wine_headers_commit':actual,'win32u_dll_probe':args.win32u_dll_proof,'tls_proof':args.tls_proof,'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -56,7 +70,7 @@ def main():
         required = exports.read_text().split('EXPORTS\n')[1].split() + nt_exports.read_text().split('EXPORTS\n')[1].split()
         for name in required:
             if 'Symbol: '+name+' (' not in report: raise RuntimeError('missing import '+name)
-        inputs = [*extra,code,assembly,exports,nt_exports,Path(__file__),clang,dlltool,readobj,args.linker]
+        inputs = [*extra,*tls_assembly,code,assembly,exports,nt_exports,base_exports,base_nt_exports,*tls_exports,Path(__file__),clang,dlltool,readobj,args.linker]
         dependencies = []
         for dep in out.glob('*.d'): dependencies += dep.read_text().replace('\\\n','').split(': ',1)[1].split()
         inputs += [Path(x) for x in dependencies]

@@ -1,0 +1,44 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Genuine Wine process-wide ordinary/expansion TLS clearing, complete Win32u DLL load/export/query/unload and class/W-CON regression on AROS/QEMU.",
+  "wine_backend_commit": "00e0b30f9691b1992dc78a6273000bc3e3d005f7",
+  "patch_count": 44,
+  "replay_tree": "568dda3c90ee94cf24e0a27cecb54c381303d9cd",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "frontend_dll_commit": "84db2e0dd5f162cbe6381d186a7cbe22caf42644",
+  "frontend_dll_sha256": "394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178",
+  "host": {
+    "receipt": "artifacts/w-gui-tls-qualified-host/result.json",
+    "sha256": "f1308af6d628556dcc481cc2ac812805deaae13e29cf346d448ef49a40b690b2"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-tls-qualified-pe/result.json",
+    "sha256": "2c12b8f1d380aea535509f937cc45d0a2a723efb5f1c099227e853048801c403"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-tls-qualified-pe/replay.json",
+    "sha256": "e07562904430a08b19de7c61900a778def5265285f980eca36b06969dd716dd0"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-tls-qualified-runtime/result.json",
+    "sha256": "db855df7c3b626fbe7521f91bcd17c5bfbf92003e601012f318143f690679f6f"
+  },
+  "completed_clears": 73,
+  "assertions": [
+    "ordinary and expansion values cleared in main and two actual Windows workers",
+    "highest expansion index1087 cleared, out-of-range1088 refused",
+    "invalid length, null data and unsupported handle refused",
+    "assembly-supplied dirty upper register halves ignored for32-bit class/length",
+    "SIMD q0/q7/q16/q31, FPCR/FPSR and NZCV preserved across the real RTL loader-lock calls",
+    "actual Win32u load/export/RX-image query/unload completes; trace contains native unmaps of Win32u and ucrtbase",
+    "classes, user atoms, file roundtrip, two joined workers, checked stdout and exit0",
+    "73 acknowledged clears; no pending grants, exclusive barrier, deferred work or retained pages"
+  ],
+  "limits": [
+    "control deadline with a live exposed batch fails closed; no lease revocation while guest stores remain possible",
+    "arbitrary invalid-pointer exception conversion, queued loader-lock contention and faulted-copy recovery not qualified",
+    "not an exhaustive native creation/retirement interleaving stress test; HOST covers rollback/lease/state cases",
+    "no GUI window/editor or translated x64 execution"
+  ],
+  "runtime_image_removed": true
+}

@@ -10,8 +10,10 @@ initialization and NtUserInitializeClientPfnArrays, syscall0x147a. It verifies
 17 ANSI and17 Unicode procedure slots,11 empty workers, the PEB callback table
 and the ntdll Button/Edit forwarding functions. The initial inspector expected
 raw user32 addresses and failed; ntdll/rtl.c explains the actual indirection.
-The corrected capture and symbol checks establish the contract. This is not
-window creation, and the syscall is not implemented by the current backend.
+The corrected capture and symbol checks establish the original thunk contract.
+The [direct PE implementation](direct-init-evidence.json) enters real init_user
+instead of sending that thunk to the native service table. Window creation is
+a later gate.
 
 The [layout fixture](../../tests/w-gui/user-layout.c) checks the pinned table
 sizes, offsets, control indexes and syscall ID in every GUI probe build.
@@ -26,27 +28,26 @@ parameters, window station and the desktop class. Returning success after
 copying procedure addresses would omit necessary semantics. Preserve the
 initialization sequence and subsequent Windows window/message behavior.
 
-## Implementation direction to prototype
+## Guest implementation boundary
 
-Prototype reuse of Wine's win32u implementation within the isolated compatibility
-address space, keeping Windows pointers and callback execution there. Native AROS
+Wine's win32u implementation runs within the isolated compatibility address
+space, keeping Windows pointers and callback execution there. Native AROS
 providers own window handles, input and presentation through copied or explicitly
 shared buffers. Wine server state and cross-instance ownership require a separate
 service boundary; native code must not dereference guest pointers.
 
-This is a candidate implementation route, not a qualified architecture change.
-Measure its build/runtime dependencies before replacing the console transport or
-publishing a GUI success. A complete native win32u port would instead require
-per-call pointer marshalling, TEB/PEB adaptation and callbacks throughout its code;
-compiling a Unix module for AROS alone cannot resolve those address-space issues.
+The direct DLL link, load/unload and native service boundaries have separate
+evidence below. Window presentation, messages, input and complete GUI behavior
+require their own runtime gates. The console transport remains a regression
+through the same genuine NT DLLs and native service bridge.
 
 ## Explicit guest profile
 
 The Wine patch queue provides an opt-in `WINE_AROS_GUEST` PE profile, a private
-NT-backed mutex/once adapter and Windows SEH code generation. The selected nine
-implementation objects compile; an expanded exploratory audit compiles42 of47
-files. The remaining failures cover Unix dynamic loading, the existing module
-entry and a generated Direct3D header. Neither result is a linked GUI DLL.
+NT-backed mutex/once adapter and Windows SEH code generation. The complete46-object
+implementation profile compiles and links an ARM64 DLL. The original nine-object
+tool remains a focused component build. DLL lifecycle and entry into init_user
+are verified separately from window operations.
 See [build and runtime evidence](guest-profile-evidence.json) and the
 [Wine profile contract](https://github.com/pomaros/wine-aros/blob/main/docs/AROS-GUEST-WIN32U.md).
 
@@ -57,9 +58,10 @@ before concurrent GUI initialization or exception recovery can be claimed.
 
 The [direct module build](module-evidence.json) compiles all46 objects and
 links a genuine ARM64 DLL, retaining1540 Wine spec exports/ordinals and four
-implementation helpers. A load/export/query diagnostic reaches FreeLibrary,
-then stops on the missing ThreadZeroTlsCell service. The captured failure is
-not clean DLL unload acceptance. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
+implementation helpers. [Process-wide TLS clearing](tls-evidence.json) qualifies
+the load/export/query/unload path under AROS/QEMU. The [direct initialization
+capture](direct-init-evidence.json) reaches init_user's SystemBasicInformation
+query, whose provider remains to implement. [UTF-8 conversion and shared-reader SRW locks](pe-services-evidence.json)
 pass separately under AROS/QEMU.
 
 The remaining implementation must resolve imports and host-library loading, preserve

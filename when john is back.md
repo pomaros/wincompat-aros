@@ -3,53 +3,52 @@
 
 # When John is back
 
-## Complete Win32u DLL linked; process-wide TLS clearing next
+## Process TLS/lifecycle qualified; native system metadata next
 
-John's quota override remains in force. Wine candidate is clean at
-`84db2e0dd5f162cbe6381d186a7cbe22caf42644`,43 patches, replay tree
-`3dfd5999c234730f9d67a0d8c6d7cd316bad2df3`. No kernel/product/hardware changes.
-All46 objects compile in `artifacts/w-gui-pe-providers-final-build`.
-The maintained link tool produces `artifacts/w-gui-guest-dll-final-link/win32u.dll`,
-SHA256 `394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178`. It has1540 original spec exports/ordinals and four
-known helper exports; all imports match the actual NT/CRT/kernel32 DLLs. Local
-helper link warnings are retained. No host optional font/EGL/Vulkan library is
-configured; this is explicit library absence, not fake loader success. Unix-fd
-D3DKMT transfer is refused before submitting a server request.
+John's quota override remains in force; do not request it again. Wine candidate
+`../Build/w-gui-win32u-source` is clean at `00e0b30f9691b1992dc78a6273000bc3e3d005f7`,
+44 patches, replay tree `568dda3c90ee94cf24e0a27cecb54c381303d9cd`.
+Core/SDK/image remain the coherent API31 cohort below; no hardware/product pin
+or generic kernel change was needed. Frontend DLL stays the validated43-patch
+build at `artifacts/w-gui-guest-dll-final-link/win32u.dll`; it is unchanged by
+the native TLS service. Source/binary identities are explicit in the evidence.
 
-`artifacts/w-gui-utf8-srw-final-runtime/result.json` is PASS_COHERENT_AROS:
-UTF-8 edge cases, two simultaneous shared readers, writer/read exclusion,
-live/idle destroy, classes and complete W-CON. Queued SRW waits are not covered.
-The class fixture's `--win32u-dll-proof` mode separately tests real DLL loading,
-exports/RX image metadata and unloading. Its diagnostic reaches FreeLibrary,
-then stops on NtSetInformationThread id0xd, class10 ThreadZeroTlsCell.
-`artifacts/w-gui-guest-dll-tls-debug/tls-free-capture.json` is an independent
-GDB capture at actual ntdll NtSetInformationThread0x200064880: index1, size4,
-current thread pseudo-handle. The Win32u export/RX query addressed0x2406c57c4,
-matching its real RVA0x57c4. No successful unload acceptance is claimed.
-[DLL evidence](docs/desktop/module-evidence.json), [services](docs/desktop/pe-services-evidence.json).
+`artifacts/w-gui-tls-qualified-runtime/result.json` is PASS_COHERENT_AROS:
+73 process-wide clears, ordinary/expansion values in main and two workers,
+index1087, invalid arguments, dirty upper scalar bits, SIMD/FP/NZCV preservation,
+actual Win32u load/export/RX-query/unload, classes and complete W-CON. No pending
+grants, exclusive barrier, deferred work or retained pages. HOST/build20222 and
+final replay82664 are terminal exit0. Replay worktree and runtime workload disks
+are removed. [TLS evidence](docs/desktop/tls-evidence.json).
 
-Next implement ThreadZeroTlsCell for the process, not a no-op or self-only
-success. Pinned kernelbase/thread.c TlsFree calls it; ntdll/unix/virtual.c
-virtual_clear_tls_index clears every TEB, including expansion slots. Native
-src/aros/WineProcess.c reap_children releases peer TEB mappings at thread exit,
-so a guest-side list/copy protocol needs mapping leases or suspension/retirement
-synchronization until clearing is acknowledged. Native code must not dereference
-guest pointers. Expansion storage can also be freed on peer exit; account for
-that separately from holding the TEB. Consider actual peer suspension/ack or
-another real owned-memory mechanism. Do not qualify only index1/single thread
-and describe it as general process TLS clearing. Then rerun the DLL proof with
-fresh locked profiles and resume actual NtUserInitializeClientPfnArrays/init_user.
+The protocol grants real guest RtlEnter/LeaveCriticalSection addresses. Guest
+acquires PEB.LoaderLock before native snapshot/suspension. Native waits for all
+peers PARKED, defers peer work/publication/TEB retirement, then gives numeric
+TEBs in batches. Stores occur only in guest space and are acknowledged before
+peers resume. A live exposed write lease cannot expire into normal dispatch;
+that condition fails closed. Cancellation/destroy require the owner stopped at
+its native request or retired, and final teardown requires all guest clients
+stopped. Ordinary/expansion limits match Wine64+1024. Queued loader-lock wait,
+fault recovery and exhaustive retirement interleavings are not qualified.
 
-Reproduction tools: wine-aros/tools/build-guest-win32u-module.py then
-wine-aros/tools/link-guest-win32u.py; wincompat tools/build-wgui-server-classes.py
-supports --win32u-dll-proof. Preserve final objects/DLL and the API31 cohort below.
-The exact failed load/debug commands and inspector are in
-artifacts/w-gui-guest-dll-pe/{runtime-command.json,debug-command.json} and
-artifacts/inspect-guest-tls-free.py. The standalone maintained link DLL is byte
-identical to the manual DLL used in those captures. Build45612, runtime56809,
-load33208, debugger4243, final runtime77665 and replay/build7868 are terminal.
-No live QEMU/build; replay worktree and runtime workload disks were removed.
-No question or external blocker for John. GUI/editor/two instances/x64 remain.
+Next: implement SystemBasicInformation in the native system provider.
+`artifacts/w-gui-direct-init-final-debug/direct-init-capture.json` is an independent
+GDB capture of the actual direct Win32u init_user SystemBasicInformation call:
+class0, length64, caller LR inside the loaded Win32u DLL. This is the only such
+call in pinned win32u source (class.c:250). system.h/system.c implement only
+Wine class1000, so obtain actual native/profile memory/CPU values for class0;
+do not return fabricated initialization success. Preserve subsequent
+init_startup_info, shared_session_init, gdi_init, sysparams_init, winstation_init
+and register_desktop_class. [Direct capture](docs/desktop/direct-init-evidence.json).
+
+The debugger driver intentionally records FAIL on exploratory stop. Its first
+attempt failed because run_to reinserted a breakpoint at the current PC; the
+corrected inspector single-steps before retry. Final debug7081 is terminal.
+Reproduce with `artifacts/w-gui-direct-init-pe/final-debug-command.json` and
+`artifacts/inspect-direct-win32u-init.py` in a fresh profile/output directory.
+The GUI PE uses pinned baseline public headers; backend44 and direct frontend43
+are separately hashed. No window/editor/x64 execution is claimed. No QEMU/build
+is running. Full goal remains unfinished; no question or external blocker.
 
 ## Class provider qualified; continuation authorized
 

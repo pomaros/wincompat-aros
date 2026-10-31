@@ -1,6 +1,6 @@
 {
-  "status": "DLL_LINKED_LOAD_PHASE_OBSERVED_UNLOAD_INCOMPLETE",
-  "scope": "Complete direct ARM64 Win32u DLL link and real Wine load/export/query observation. Clean unloading remains incomplete at ThreadZeroTlsCell; no GUI window.",
+  "status": "PASS_COHERENT_AROS_LOAD_UNLOAD",
+  "scope": "Complete direct ARM64 Win32u DLL link and genuine Wine load/export/RX-query/unload with process-wide TLS clearing. No GUI window.",
   "wine_commit": "84db2e0dd5f162cbe6381d186a7cbe22caf42644",
   "patch_count": 43,
   "replay_tree": "3dfd5999c234730f9d67a0d8c6d7cd316bad2df3",
@@ -47,19 +47,17 @@
     "export_rva": "0x57c4",
     "evidence": "fixture reached FreeLibrary after LoadLibrary, export checks and MEM_IMAGE/PAGE_EXECUTE_READ query; no termination request preceded TLS clear"
   },
-  "unload_missing": {
-    "syscall": "NtSetInformationThread",
-    "class": "ThreadZeroTlsCell (10)",
-    "index": 1,
-    "length": 4,
-    "required": "Clear the selected TLS index in every admitted process TEB, with mapping lifetime synchronized against thread retirement; expansion slots need ownership/synchronization too."
-  },
   "pe_services": "pe-services-evidence.json",
   "limits": [
-    "no successful load/unload acceptance receipt; diagnostic runtime is FAIL as expected for the missing NT service",
-    "no native graphics provider, GUI initialization, editor or translated x64 execution",
-    "optional host libraries are absent in the bound Wine configuration; no fake dlopen provider is installed",
-    "D3DKMT Unix-fd transfers explicitly return NOT_SUPPORTED before any server request",
-    "link warnings for four local helpers and existing compile warnings are recorded; this is not a warning-free build"
-  ]
+    "Win32u initialization is observed separately; no window/editor or translated x64 execution",
+    "optional host libraries absent in bound configuration; Unix-fd transfers explicitly NOT_SUPPORTED",
+    "known local-helper link warnings and compile warnings are recorded"
+  ],
+  "wine_backend_commit": "00e0b30f9691b1992dc78a6273000bc3e3d005f7",
+  "backend_patch_count": 44,
+  "load_unload_runtime": {
+    "receipt": "artifacts/w-gui-tls-qualified-runtime/result.json",
+    "sha256": "db855df7c3b626fbe7521f91bcd17c5bfbf92003e601012f318143f690679f6f"
+  },
+  "tls_evidence": "tls-evidence.json"
 }

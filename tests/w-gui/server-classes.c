@@ -11,6 +11,10 @@
 #include <pthread.h>
 static DWORD WINAPI class_wait(HANDLE,DWORD);
 static void WINAPI class_exit(UINT);
+#ifdef WGUI_TLS_PROOF
+static BOOL WINAPI tls_start_event(HANDLE);
+#define SetEvent tls_start_event
+#endif
 #define ExitProcess class_exit
 #define WaitForSingleObject class_wait
 #define mainCRTStartup wcon_mainCRTStartup
@@ -18,6 +22,9 @@ static void WINAPI class_exit(UINT);
 #undef mainCRTStartup
 #undef WaitForSingleObject
 #undef ExitProcess
+#ifdef WGUI_TLS_PROOF
+#undef SetEvent
+#endif
 static pthread_rwlock_t rwlock=PTHREAD_RWLOCK_INITIALIZER;
 static HANDLE readers_ready,readers_release;
 static unsigned readers;
@@ -35,6 +42,59 @@ static void reader_checks(void)
     } else fail(168);
     if(pthread_rwlock_unlock(&rwlock))fail(169);
 }
+#ifdef WGUI_TLS_PROOF
+NTSTATUS __wine_aros_tls_padding_probe(ULONG *);
+static DWORD tls_indices[70],ordinary_index,expanded_index;
+static HANDLE tls_ready,tls_release;
+static unsigned tls_arrivals;
+static void tls_init(void)
+{
+    ordinary_index=expanded_index=TLS_OUT_OF_INDEXES;
+    for(unsigned i=0;i<70;++i) {
+        DWORD index=TlsAlloc();if(index==TLS_OUT_OF_INDEXES)fail(180);tls_indices[i]=index;
+        if(index<64 && ordinary_index==TLS_OUT_OF_INDEXES)ordinary_index=index;
+        if(index>=64 && expanded_index==TLS_OUT_OF_INDEXES)expanded_index=index;
+    }
+    if(ordinary_index==TLS_OUT_OF_INDEXES || expanded_index==TLS_OUT_OF_INDEXES)fail(181);
+    if(!TlsSetValue(ordinary_index,(void *)0x1111) || !TlsSetValue(expanded_index,(void *)0x2222))fail(182);
+    NtCurrentTeb()->TlsExpansionSlots[1023]=(void *)0x3333;
+    tls_ready=CreateEventW(NULL,TRUE,FALSE,NULL);tls_release=CreateEventW(NULL,TRUE,FALSE,NULL);
+    if(!tls_ready || !tls_release)fail(183);
+    ULONG bad=1088;
+    if(NtSetInformationThread((HANDLE)-2,ThreadZeroTlsCell,&bad,4)!=STATUS_INVALID_PARAMETER ||
+       NtSetInformationThread((HANDLE)-2,ThreadZeroTlsCell,NULL,3)!=STATUS_INVALID_PARAMETER ||
+       NtSetInformationThread((HANDLE)-2,ThreadZeroTlsCell,NULL,4)!=STATUS_ACCESS_VIOLATION ||
+       NtSetInformationThread(NULL,ThreadZeroTlsCell,&ordinary_index,4)!=STATUS_NOT_SUPPORTED)fail(184);
+    ULONG last=1087;
+    if(__wine_aros_tls_padding_probe(&last) || NtCurrentTeb()->TlsExpansionSlots[1023])fail(196);
+    NtCurrentTeb()->TlsExpansionSlots[1023]=(void *)0x3333;
+}
+static void tls_worker_checks(void)
+{
+    UINT64 id=(UINT64)NtCurrentTeb()->ClientId.UniqueThread;
+    if(!TlsSetValue(ordinary_index,(void *)(id+0x1000)) || !TlsSetValue(expanded_index,(void *)(id+0x2000)))fail(185);
+    NtCurrentTeb()->TlsExpansionSlots[1023]=(void *)(id+0x3000);
+    unsigned n=__atomic_add_fetch(&tls_arrivals,1,__ATOMIC_SEQ_CST);
+    if(n==2 && !SetEvent(tls_ready))fail(186);
+    if(n>2 || WaitForSingleObject(tls_release,10000)!=WAIT_OBJECT_0)fail(187);
+    if(TlsGetValue(ordinary_index) || TlsGetValue(expanded_index) || NtCurrentTeb()->TlsExpansionSlots[1023])fail(188);
+}
+static BOOL WINAPI tls_start_event(HANDLE event)
+{
+    if(WaitForSingleObject(tls_ready,10000)!=WAIT_OBJECT_0)fail(189);
+    if(!TlsFree(ordinary_index) || !TlsFree(expanded_index))fail(190);
+    ULONG last=1087;
+    if(NtSetInformationThread((HANDLE)-2,ThreadZeroTlsCell,&last,4))fail(191);
+    if(TlsGetValue(ordinary_index) || TlsGetValue(expanded_index) || NtCurrentTeb()->TlsExpansionSlots[1023])fail(192);
+    if(!SetEvent(tls_release))fail(193);
+    return SetEvent(event);
+}
+static void tls_cleanup(void)
+{
+    for(unsigned i=0;i<70;++i)if(tls_indices[i]!=ordinary_index && tls_indices[i]!=expanded_index && !TlsFree(tls_indices[i]))fail(194);
+    if(!CloseHandle(tls_ready) || !CloseHandle(tls_release))fail(195);
+}
+#endif
 static struct obj_locator create(const WCHAR *name,UINT64 instance,UINT *atom,UINT expected)
 {
     struct obj_locator locator={0};
@@ -154,10 +214,17 @@ static void class_checks(void)
     if(NtUnmapViewOfSection((HANDLE)-1,one) || NtUnmapViewOfSection((HANDLE)-1,two))fail(152);
 }
 static DWORD WINAPI class_wait(HANDLE event,DWORD timeout)
-{class_checks();reader_checks();return WaitForSingleObject(event,timeout);}
+{class_checks();
+#ifdef WGUI_TLS_PROOF
+ tls_worker_checks();
+#endif
+ reader_checks();return WaitForSingleObject(event,timeout);}
 static void WINAPI class_exit(UINT code)
 {
     if(!code) {
+#ifdef WGUI_TLS_PROOF
+        tls_cleanup();
+#endif
         if(readers!=2 || pthread_rwlock_wrlock(&rwlock))fail(170);
         if(pthread_rwlock_tryrdlock(&rwlock)!=16 || pthread_rwlock_destroy(&rwlock)!=16)fail(171);
         if(pthread_rwlock_unlock(&rwlock) || pthread_rwlock_destroy(&rwlock))fail(172);
@@ -187,6 +254,9 @@ void mainCRTStartup(void)
     if(!readers_ready || !readers_release)fail(175);
 #ifdef WGUI_DLL_PROOF
     module_checks();
+#endif
+#ifdef WGUI_TLS_PROOF
+    tls_init();
 #endif
     class_checks();wcon_mainCRTStartup();
 }

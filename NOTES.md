@@ -3,6 +3,23 @@
 
 # Journal
 
+## Process-wide TLS and complete Win32u lifecycle pass
+
+Patch0044 adds real loader-lock ownership, counted PARKED peer snapshots,
+acknowledged guest-side clearing and deferred native work/TEB retirement.
+Coherent two-CPU AROS/QEMU passes73 clears, ordinary/expansion values in three
+actual Windows threads, maximum index, malformed arguments, dirty scalar
+padding and SIMD/FP/NZCV preservation. Win32u load/export/RX-query/unload and
+W-CON finish with zero ownership/pages. HOST controls and44-patch replay pass.
+[Evidence](docs/desktop/tls-evidence.json).
+
+A fresh GUI diagnostic reaches the direct DLL's actual init_user call to
+SystemBasicInformation under independent GDB. The first inspector loop re-hit
+its breakpoint without stepping; the corrected inspector captures the caller,
+module, TEB/PEB, loader lock and64-byte query. [Capture](docs/desktop/direct-init-evidence.json).
+This is an intentional exploratory stop, not a window or GUI acceptance run.
+Native SystemBasicInformation is the next provider to implement.
+
 ## Win32u DLL linked; real PE services qualified
 
 All46 implementation objects compile and the genuine ARM64 DLL links with1540

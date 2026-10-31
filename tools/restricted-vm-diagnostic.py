@@ -83,7 +83,9 @@ def main():
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
+    p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
     wine_modules={}
     wine_data={}
     if a.wine_server_classes and (not a.wine_server_atoms or not a.wine_shared_session):p.error('--wine-server-classes requires --wine-server-atoms and --wine-shared-session')
@@ -106,7 +108,7 @@ def main():
     if a.wine_virtual and not a.wine_dispatcher: p.error('--wine-virtual requires --wine-dispatcher')
     if a.low_address_proof and not a.memory_proof: p.error('--low-address-proof requires --memory-proof')
     if a.wine_dispatcher and not a.wine_bootstrap_dll: p.error('--wine-dispatcher requires --wine-bootstrap-dll')
-    if a.wine_bootstrap_dll and (not a.coherent or a.probe_source or a.smp_restricted or any(value for key,value in vars(a).items() if key.endswith('_proof'))):
+    if a.wine_bootstrap_dll and (not a.coherent or a.probe_source or a.smp_restricted or any(value for key,value in vars(a).items() if key.endswith('_proof') and key!='wine_tls_proof')):
         p.error('--wine-bootstrap-dll requires coherent mode and is separate from restricted proof flags')
     if a.restore_context_proof and not a.native_context_proof:
         p.error('--restore-context-proof requires --native-context-proof')
@@ -290,7 +292,7 @@ def main():
     if a.wine_process:
         inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
-        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','wait.c','wait.h','tests/wait-layout.c','exit.c','exit.h','realtime.c','realtime.h']]
+        inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','tls.c','tls.h','tests/tls-layout.c','wait.c','wait.h','tests/wait-layout.c','exit.c','exit.h','realtime.c','realtime.h']]
         if a.wine_server_transport:inputs += [wine_virtual.parent/x for x in ['server_channel.c','server_channel.h']]
         if a.wine_server_atoms:inputs += [wine_virtual.parent/x for x in ['server_atoms.c','server_atoms.h','tests/server-atoms-layout.c']]
         if a.wine_server_classes:inputs += [wine_virtual.parent/x for x in ['server_classes.c','server_classes.h','tests/server-classes-layout.c']]
@@ -317,6 +319,11 @@ def main():
             result['wine_layout_check']={'command':layout_cmd,'exit':layout.returncode}
             if layout.returncode or layout.stderr: raise RuntimeError('Wine layout check failed')
         if a.wine_process:
+            tls_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/tls-layout.c')]
+            tls_layout=subprocess.run(tls_layout_cmd,capture_output=True,text=True,timeout=60)
+            (out/'tls-layout-check.log').write_text(tls_layout.stdout+tls_layout.stderr)
+            result['tls_layout_check']={'command':tls_layout_cmd,'exit':tls_layout.returncode}
+            if tls_layout.returncode or tls_layout.stderr:raise RuntimeError('TLS layout check failed')
             event_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/event-layout.c')]
             event_layout=subprocess.run(event_layout_cmd,capture_output=True,text=True,timeout=60)
             (out/'event-layout-check.log').write_text(event_layout.stdout+event_layout.stderr)
@@ -404,7 +411,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','wait.c','exit.c','realtime.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
                 if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),'-DWCON_SERVER_CLASSES=1']
@@ -509,6 +516,7 @@ def main():
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else []),
+            *(['--expect',r'\[WCONTLS\] clears=[1-9][0-9]* pending=0 deferred=0 PASS'] if a.wine_tls_proof else []),
             *(['--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS'] if a.wine_server_classes else []),
             *(['--expect',r'\[WCONSESSION\] backing=1327104 closed=1 PASS'] if a.wine_shared_session else []),
             *(['--expect',r'\[ISOVM\] low-address fixed=0x7ffe0000 domains=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 exclusions=4 kernel_exclusions=2 retained_pages=0 PASS'] if a.low_address_proof else []),

@@ -1,0 +1,46 @@
+{
+  "status": "EXPLORATORY_DIRECT_WIN32U_INIT_ENTERED",
+  "scope": "Independent GDB observes real init_user in the direct Win32u implementation calling SystemBasicInformation; this is not full GUI initialization or a window.",
+  "wine_backend_commit": "00e0b30f9691b1992dc78a6273000bc3e3d005f7",
+  "frontend_dll_sha256": "394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178",
+  "probe": {
+    "receipt": "artifacts/w-gui-direct-init-pe/result.json",
+    "sha256": "ecd07911abe05d5bb47b8b4953d752b56a10118eb0e8dba90722188969fa1284"
+  },
+  "capture": {
+    "receipt": "artifacts/w-gui-direct-init-final-debug/direct-init-capture.json",
+    "sha256": "424ae09fd1509bcb0464936143b5668d7968550e81047e930d30dd17fa865ec4"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-direct-init-final-debug/result.json",
+    "sha256": "8e53769a4b31f1c64fcda8a26ef71bf0865bb84628d12a298f3ab22cf1590e62"
+  },
+  "runtime_result_explanation": "Harness result is FAIL because an intentional exploratory debugger stop is not an acceptance run.",
+  "observed": {
+    "result": "REAL_WIN32U_INIT_USER_SYSTEM_BASIC_QUERY",
+    "stop": "T05thread:p01.01;",
+    "pc": 8590347680,
+    "lr": 9687619928,
+    "sp": 4295239888,
+    "teb": 8606711808,
+    "module": {
+      "name": "win32u.dll",
+      "base": 9687597056,
+      "size": 1794048
+    },
+    "args": [
+      0,
+      9688979360,
+      64,
+      0
+    ],
+    "prior_queries": 3,
+    "peb": 8606777344,
+    "loader_lock": 8590656136
+  },
+  "source_evidence": {
+    "caller": "pinned dlls/win32u/class.c init_user: only Win32u SystemBasicInformation call",
+    "provider": "dlls/ntdll/aros/system.h and system.c implement Wine class1000; class0 needs real native/profile metadata"
+  },
+  "next": "Implement native SystemBasicInformation, then preserve init_startup_info/shared_session/GDI/sysparams/winstation/desktop class initialization."
+}
