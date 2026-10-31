@@ -437,3 +437,11 @@ metadata before publication and retain it after join. Native EXIT returns its
 argument in result.status; result.value is shared domain data. The
 [basic-thread evidence](console/thread-basic-evidence.json) records the two
 integration failures that established these requirements and their correction.
+
+Process stdout is a typed inherited output stream, bound before process-parameter
+serialization. Native Write returns actual counts/errors without seeking. The
+Windows handle owns a borrowed lease, not the native Output() file. WineRun uses
+synchronous SYS_Output redirection and owns the capture file; after child return
+it closes/reopens and compares the complete bytes before emitting its verification
+marker. [Output evidence](console/output-evidence.json) separates successful NT
+write from independent reread and full shutdown acceptance.

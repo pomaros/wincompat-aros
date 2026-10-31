@@ -3,6 +3,18 @@
 
 # Journal
 
+## Native stdout write reaches NtTerminateProcess
+
+Patch29 binds a typed inherited output stream with explicit lease ownership.
+Three sanitized output suites, the two existing file-I/O suites, Windows/AROS
+compilation and complete29-patch replay pass. Native debugger evidence verifies
+stdout handle4, the exact68-byte PASS message, NT status0 and IOSB information68,
+then NtTerminateProcess(NULL,0). See docs/console/output-evidence.json.
+WineRun owns synchronous SYS_Output redirection and an independent reread after
+child return, which has not executed yet. Process/domain shutdown is incomplete.
+Runtime disk removed under lock after no-consumer check; replay worktree removed.
+Core and product pins unchanged; no full console acceptance claim.
+
 ## Both exit-code queries reach the exact PASS stdout request
 
 Patch28 adds retained basic thread information; eight sanitized HOST suites,

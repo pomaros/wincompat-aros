@@ -156,6 +156,24 @@ static uint32_t write_file(void *unused,uint64_t native,uint64_t offset,const vo
     if(actual<0)return dos_status(IoErr());
     *written=(size_t)actual;return 0;
 }
+struct native_output {BPTR handle;unsigned leases;uint64_t bytes;};
+static struct native_output stdout_binding;
+static uint32_t write_output(void *opaque,uint64_t native,const void *buffer,size_t length,size_t *written)
+{
+    struct native_output *o=opaque;
+    if(!o || !o->leases || native!=(uint64_t)o->handle)return 0xc0000008u;
+    if(length>INT32_MAX)return 0xc00000bbu;
+    LONG actual=length?Write(o->handle,(APTR)buffer,(LONG)length):0;
+    if(actual<0)return dos_status(IoErr());
+    if((size_t)actual>length)return 0xc0000001u;
+    o->bytes+=(uint64_t)actual;*written=(size_t)actual;return 0;
+}
+static void release_output(void *opaque,uint64_t native)
+{
+    struct native_output *o=opaque;CHECK(o && o->leases==1 && native==(uint64_t)o->handle);
+    /* Output() belongs to our native caller; release only the borrowed lease. */
+    o->leases=0;
+}
 static void close_file(void *unused,uint64_t native) {(void)unused;CHECK(Close((BPTR)native));}
 static uint32_t same_file(void *unused,uint64_t first,uint64_t second)
 {
@@ -458,7 +476,15 @@ int main(void)
     static const uint16_t directory[]={'C',':','\\'};
     static const uint16_t dlls[]={'C',':','\\','w','i','n','d','o','w','s','\\','s','y','s','t','e','m','3','2'};
     static const uint16_t env[]={0,0};
+    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file};
+    CHECK(wine_aros_files_init(&files,&file_ops,&handles));
+    stdout_binding.handle=Output();CHECK(stdout_binding.handle);
+    const struct wine_aros_output_ops output_ops={&stdout_binding,write_output,release_output};
+    uint64_t stdout_handle;
+    CHECK(!wine_aros_file_bind_output(&files,&output_ops,(uint64_t)stdout_binding.handle,&stdout_handle));
+    stdout_binding.leases=1;
     struct wine_aros_process_params params={0};
+    params.stdout_handle=stdout_handle;
     params.environment=env;params.environment_units=2;
     params.strings[WINE_AROS_IMAGE_PATH]=(struct wine_aros_string){image,sizeof(image)/2};
     params.strings[WINE_AROS_COMMAND_LINE]=params.strings[WINE_AROS_IMAGE_PATH];
@@ -470,8 +496,6 @@ int main(void)
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
-    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file};
-    CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     CHECK(wine_aros_events_init(&events,&handles));
     sections.files=&files;sections.validate=validate_section;
     views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data};
@@ -619,7 +643,7 @@ int main(void)
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     CHECK(wine_aros_views_destroy(&views));
     wine_aros_sections_destroy(&sections);
-    wine_aros_files_destroy(&files);wine_aros_registry_destroy(&registry);
+    wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);wine_aros_registry_destroy(&registry);
     wine_aros_events_destroy(&events);
     wine_aros_namespace_destroy(&object_namespace);
     wine_aros_handles_destroy(&handles);CHECK(!handles.objects);

@@ -11,8 +11,8 @@ Start with the [plan](docs/PLAN.md), then the [roadmap](docs/ROADMAP.md).
 The demanding end-to-end target is [Diablo IV through Battle.net](docs/DIABLO-IV.md).
 The Windows console writes and reads its file, synchronizes two native-backed
 Windows workers and completes WaitAll with checked worker values100/101.
-Both Windows exit codes are verified as0. Stdout delivery and process shutdown
-acceptance are incomplete.
+Both Windows exit codes are verified as0 and stdout writes68 bytes successfully.
+Independent output reread and process shutdown acceptance are incomplete.
 See the [actual thread-exit capture](docs/console/thread-exit-evidence.json).
 
 ## Repository ownership

@@ -390,3 +390,8 @@ shutdown remain separate, incomplete acceptance requirements.
 The [basic-thread capture](thread-basic-evidence.json) verifies both exit codes0
 and arrival at the exact68-byte PASS write request. Stdout is not yet bound;
 message delivery and process cleanup are not claimed.
+
+The [stdout capture](output-evidence.json) observes a real inherited output
+handle, successful68-byte write and arrival at process shutdown. The launcher
+independently rereads redirected stdout after return; that step and domain
+cleanup are not yet runtime-qualified.
