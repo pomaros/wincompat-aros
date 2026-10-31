@@ -1,0 +1,16 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "Two-CPU restricted full-width SIMD and TLS preservation through yields, callbacks and resumed faults; mixed SDK only",
+  "probe_source_commit": "833972704ccb0f6493083b066dab869eca8419b7",
+  "runtime_receipt": "artifacts/w-iso-smp-register-context/result.json",
+  "runtime_sha256": "4e527ad5f5afd88cac8260eb4ef7ed6f18cea1e543104cab236f270cf3764ca9",
+  "guest_result": "[ISOVM] PASS restricted=2 yields=3072 denied=32 faulted=1 survived=1 heartbeat=4187 after_fault=2436 joined=5 replies=402 rejected=16 callbacks=200 resumed=2 cancelled=3 worker_ack=3 close_pending=1 drained=4 removed_worker=1 removed_owners=8 reaped_owners=8 retained_pages=0",
+  "markers": [
+    "[ISOVM] migration cpus0=3 cpus1=3 moves0=34 moves1=22 PASS",
+    "[ISOVM] remote-lifetime caller=0 worker=1 owners=8 owner_cpu=1 reaper_cpu=1 polls=169 PASS"
+  ],
+  "limits": [
+    "Coherent SDK/distribution qualification pending",
+    "No Wine program executed"
+  ]
+}

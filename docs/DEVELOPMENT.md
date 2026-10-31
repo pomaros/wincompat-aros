@@ -104,3 +104,9 @@ Build the coherent SMP SDK from a detached source. Package it with
 `distribution.py package --smp-exec` profile: full runtime files, a bounded
 120-second two-CPU desktop and no network startup. Then use the same restricted
 workload with `--coherent`; no component overrides or mixed SDK are accepted.
+
+`--probe-source` can select a clean revision changing only the selected test
+directory. The driver compares both Git trees and refuses any production-input
+change. SDK/image identity stays bound to `--source`; probe revision and compiled
+input hashes are recorded independently. This allows stronger test assertions
+against a frozen coherent candidate without relabelling its system binaries.

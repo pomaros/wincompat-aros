@@ -12,8 +12,18 @@ validated references and physical hardware unchanged. Questions stay in this fil
 
 ## Authoritative source and active handles
 
+- Core main/review branch and owned integration worktree advanced to
+  **833972704cc**, a probe/documentation-only change. Production sources match
+  frozen 4ce0003ac32 exactly. The SMP diagnostic SDK metadata identifies 8339727
+  with the explicit probe-only delta; its system modules remain unchanged.
+  `artifacts/w-iso-smp-register-context` finished DIAGNOSTIC_PASS (session 32439
+  closed): full-width restricted SIMD/TLS through callbacks and faults, 34/22
+  migrations, 169 reaper polls. The driver snapshot is retained with its receipt.
+  For final coherent execution use `--source ../Build/w-iso-smp-qualified-source`
+  plus `--probe-source ../Build/w-iso-integration-source`; the driver rejects
+  production-tree differences and records both identities separately.
 - Canonical aros-core main and origin review/restricted-domain-services are at
-  4ce0003ac32. Owned worktree `../Build/w-iso-integration-source`, branch
+  the probe revision above. Owned worktree `../Build/w-iso-integration-source`, branch
   work/w-iso-integration, is clean at that commit. API v8 includes CPU masks and
   migration counts; SMP admission uses live per-CPU nesting.
 - Frozen detached source `../Build/w-iso-smp-qualified-source` is 4ce0003ac32.
@@ -79,6 +89,14 @@ Core build completed with exit zero; session 96422 continues distribution build.
    the harness retains independent debugger preflight and stopped captures.
 4. Audit the full objective against exact coherent inputs, negative tests and
    runtime markers before finishing W-ISO. Do not substitute the mixed-SDK pass.
+
+The P0–P8 experiment specification must also be reviewed explicitly: P5's
+restricted SIMD gap is now exercised, but do not silently equate the concise
+acceptance matrix with every proposed diagnostic deliverable. In particular,
+identify the authoritative production layout/table-walk evidence, fault-stack
+contract and per-stage observation evidence before declaring completion. General
+Windows exception support remains W-MEM; record any experimental ABI decision
+explicitly rather than implying the original interface proposal was implemented.
 
 ## Retained references and diagnosed failures
 

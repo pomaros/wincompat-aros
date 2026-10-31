@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-10-31 — Restricted SIMD callback and fault context checks pass
+
+The acceptance review found that native SIMD tests did not cover restricted
+callback restoration. Probe-only core commit 833972704cc adds distinct full-width
+v0/v8/v31 sentinels to task, callback and fault handler, with TLS checks at each
+transition. The [two-CPU diagnostic](docs/isolation/register-context-evidence.json)
+passes: 34/22 migrations, 169 competing reaper polls, all service/lifetime checks
+and return zero. Core main and its authorized review branch include this change.
+
+The coherent SDK continues building from frozen 4ce0003ac32; production sources
+are identical. The driver can take an independently recorded `--probe-source`,
+but rejects any difference outside the selected test directory. A deliberate
+production-mismatched source was refused before VM launch. The complete image
+and its coherent execution are pending, as is the final P0–P8 evidence audit.
+
 ## 2026-10-31 — Candidate negative controls bound to exact sources
 
 The [control audit](docs/isolation/CONTROLS.md) passes 33 semantic controls

@@ -29,6 +29,7 @@ def main():
     p.add_argument('--build', type=Path, default=BASE/'Build/pomaros-vm-common-reference')
     p.add_argument('--resources', type=Path, required=True)
     p.add_argument('--source', type=Path, required=True)
+    p.add_argument('--probe-source', type=Path, help='clean test-only revision; production tree must match --source exactly')
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--stage2', type=Path, required=True)
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
@@ -55,8 +56,9 @@ def main():
         p.error('native remote retirement is a separate workload')
     out = a.out.resolve(); build = a.build.resolve(); res = a.resources.resolve()
     if out.exists(): p.error('use a fresh output directory')
-    core = a.source.resolve(); source = core/'developer/debug/test/kernel/restricted_vm'
-    if a.remote_retire_proof: source = core/'developer/debug/test/kernel/remote_retire_vm'
+    core = a.source.resolve(); probe_core = (a.probe_source or a.source).resolve()
+    probe_relative = 'developer/debug/test/kernel/'+('remote_retire_vm' if a.remote_retire_proof else 'restricted_vm')
+    source = probe_core/probe_relative
     probe, runner = ('RemoteRetire','RemoteRun') if a.remote_retire_proof else ('RestrictedTasks','RestrictedRun')
     cpus = 2 if smp else 1
     mapping = core/'rom/kernel/mapping'; cross = BASE/'aros-crosstools'
@@ -69,6 +71,13 @@ def main():
         p.error('workload and configured Exec ABI differ')
     provenance = json.loads((res/'provenance.json').read_text())
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip()
+    probe_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=probe_core,text=True).strip()
+    if a.probe_source:
+        if subprocess.check_output(['git','status','--porcelain'],cwd=probe_core):
+            p.error('separate probe source must be clean')
+        changed=subprocess.check_output(['git','diff','--name-only',revision,probe_revision],cwd=probe_core,text=True).splitlines()
+        if any(not path.startswith(probe_relative+'/') for path in changed):
+            p.error('separate probe revision changes production inputs')
     if meta['source_revision'] != revision: p.error('SDK source identity mismatch')
     delta_path=build/'DEVELOPMENT-DELTA.json'
     if a.coherent:
@@ -113,7 +122,8 @@ def main():
     fcntl.flock(profile_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     result = {'result':'FAIL', 'scope':('single-CPU coherent AROS integration; not full W-ISO acceptance' if a.coherent else 'single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification'),
         'coherent':a.coherent,
-        'probe_source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=core,text=True).strip(),
+        'probe_source_commit':probe_revision,
+        'production_source_commit':revision,
         'base_image_commit':provenance['guest']['source_revision'], 'kernel_override':None if a.coherent else str(kernel), 'stage2_override':None if a.coherent else str(stage2),
         'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':delta, 'accel':'tcg', 'cpus':cpus}
     if a.remote_retire_proof:

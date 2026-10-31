@@ -7,6 +7,8 @@
 [two-CPU diagnostic](smp-restricted-evidence.json) passes the workload below.
 It uses a mixed SDK and cannot complete this gate. The
 [control audit](CONTROLS.md) qualifies its specified mechanisms separately.
+The [register-context diagnostic](register-context-evidence.json) additionally
+checks full-width SIMD sentinels through callbacks and fault resumption.
 
 | Requirement | Required runtime observation |
 |---|---|
@@ -14,6 +16,7 @@ It uses a mixed SDK and cannot complete this gate. The
 | Root/TLS identity and migration | Both kernel-observed CPU masks equal 3, positive migration counts, payload TLS/x18 checks succeed |
 | Restricted service admission | 32 forbidden calls refused; native worker receives bounded staging copies only |
 | Buffers, callbacks and reentry | 402 checked replies, 16 rejected operations and 200 callbacks |
+| Restricted SIMD | Distinct task/callback/fault-handler v0, v8 and v31 sentinels survive yields, nested services and context restoration |
 | Fault confinement and validated recovery | Two owned-page faults resume; kernel-memory fault terminates one domain while the survivor and native heartbeat continue |
 | Cancellation and close | Three cancellations acknowledged, held-worker close observed, cancelled output sentinels unchanged |
 | Remote lifetime | CPU 0 removes CPU-1 worker and eight CPU-1 owners; competing CPU-1 reaper polls; all owners reaped and no retained pages |
