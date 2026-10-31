@@ -198,8 +198,7 @@ Decommit transfers backing to the caller after acknowledged unmap, retaining
 the reservation. Detach closes admission and waits for pins; a failed partial
 unmap retains all metadata and backing until retry succeeds. Space close refuses
 attached regions. Native allocation and freeing belong outside the coordinator.
-Shared and executable pages require the separate alias/publication protocol;
-this adapter refuses them. The API v14 candidate exposes controller-only reserve/commit/decommit/protect/
+Executable pages require the separate publication protocol and are refused. The API v14 candidate exposes controller-only reserve/commit/decommit/protect/
 release operations; direct restricted-payload allocation syscalls remain pending.
 [Component evidence](private-region-evidence.json) covers eleven adapter controls,
 seventeen mapping regressions, five virtual-memory controls and target objects.
@@ -220,3 +219,23 @@ These are pending guest assertions, not runtime evidence.
 
 [Controller memory evidence](controller-memory-evidence.json) binds the clean
 source to lifecycle controls and target compilation.
+
+## Shared anonymous backing
+
+A registered backing object owns a zeroed native page array independently of
+any domain. Each attached region retains the complete object until its views
+are unmapped and buffer pins drain. Native private commits cannot steal these
+pages. Different domains can map the same backing with independent RW/RO/guard
+permissions. Decommitting a view transfers no physical ownership; recommit
+preserves shared data. Closing the object stops new attachments and commits,
+then returns physical ownership only after the last view detaches.
+
+The mapping engine's `shared` flag describes file writeback; anonymous shared
+views use its anonymous resident state with the separate backing ledger as
+owner. This does not add file writeback or permit executable aliases. The ledger
+and all views use the same native coordinator. Kernel allocation/free and the
+controller handle API remain outside this adapter. Shared controller entry points
+and coherent guest qualification are pending.
+
+[Shared backing evidence](shared-backing-evidence.json) records the seventeen
+HOST controls and target compilation separately from runtime qualification.

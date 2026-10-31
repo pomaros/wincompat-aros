@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-10-31 — Shared backing and view lifetime adapter
+
+Candidate 5f2617c5de7 adds a registered anonymous backing ledger and retained
+views across domains. Decommit of a view transfers no page ownership; recommit
+preserves shared contents. Closing blocks admission and waits for all views.
+Seventeen semantic adapter controls pass from clean sources; target objects
+compile. Native shared-object handle API and coherent guest execution remain
+pending. Frozen v13 build 54824 continues independently.
+
 ## 2026-10-31 — Controller memory API and guest assertions compiled
 
 Candidate d349fdd2be0 exposes API v14 private reservations, one-page commit/

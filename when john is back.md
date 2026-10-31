@@ -25,7 +25,15 @@ poll this handle before packaging. Build script and lock under
 adapter changes. Do not edit its source or start duplicate builds.
 
 **Implementation worktree:** `../Build/w-mem-commit-source`, branch
-work/w-mem-commit, clean **d349fdd2be0** (API v14), following ff99dc1e56d.
+work/w-mem-commit, clean **5f2617c5de7** (API v14), following d349fdd2be0.
+Shared anonymous backing adapter is committed: registered page ledger, retained
+views, private-alias refusal, independent permissions, close/drain and borrowed
+ownership rules. HOST suite session **5304** passed seventeen semantic controls;
+receipt `artifacts/w-mem-shared-adapter-host/result.json`. Clean target objects:
+`artifacts/w-mem-shared-adapter-compile/result.json`. No native shared-object
+handle API or guest execution yet. Next wire create/map/close shared objects to
+controller generation handles, account physical ownership separately from views,
+and add a two-domain shared-data guest phase. Executable publication remains pending.
 Private regions are wired into native controller reserve/commit/decommit/protect/
 release operations. Domain close detaches all regions and retains accounting
 until retirement. Allocation/free remain outside the coordinator. Direct payload

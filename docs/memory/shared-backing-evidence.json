@@ -1,0 +1,9 @@
+{
+  "source_commit": "5f2617c5de73547f199429112c353e29f530c691",
+  "adapter_result": "PASS",
+  "semantic_controls": 17,
+  "adapter_receipt": "artifacts/w-mem-shared-adapter-host/result.json",
+  "compile_result": "COMPILE_PASS_NOT_EXECUTED",
+  "compile_receipt": "artifacts/w-mem-shared-adapter-compile/result.json",
+  "limits": "Actual production adapter with synthetic PTE memory and target compilation only. Native shared-object API, SMP TLB/cache proof and guest shared views remain pending."
+}
