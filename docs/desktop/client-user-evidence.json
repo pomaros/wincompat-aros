@@ -42,5 +42,9 @@
   "gui_boundary": {
     "receipt": "artifacts/w-gui-after-client-user-debug/client-user-boundary.json",
     "sha256": "bd63d78eb424c57b1b2bac2edf243e33490d1cd3bccf8c4f12849ea341c5ae3f"
+  },
+  "gui_create_window_boundary": {
+    "receipt": "artifacts/w-gui-after-client-user-resume-debug/create-window-boundary.json",
+    "sha256": "431f9018e28d496b266f86235ed5b0414ec85944d56cf25928b7404c64877fd1"
   }
 }

@@ -13,6 +13,9 @@ Typed free preserves aliases/generation checks. Windows reads real RO entries,
 checks wrong/stale frees and deliberately leaves an icon for native stopped-
 process rundown. HOST sanitizers, layouts/AROS compile,67-patch replay, desktop
 regression, PE and coherent QEMU pass; W-CON/all previous gates drain.
+Independent GUI inspection allocates a real icon, resumes callbacks and
+requests create_window142 for class PomAROSWineDiagnostic, the application
+main window; native creation is the next unsupported service.
 The accepted core/SDK/image and product pins are unchanged. Icon pixels,
 native presentation, visible editor/two-instance and x64 remain unqualified.
 

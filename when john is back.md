@@ -13,16 +13,21 @@ rundown of an intentionally retained icon. W-CON and all prior gates drain.
 No generic OS change; same accepted SDK/image. Window/hook generic allocations
 remain refused to protect native owner integrity. No pixels/UI/x64 acceptance.
 
-Actual GUI successfully allocates an ICON through277 then reaches NtCallbackReturn5,
-already supported. First inspector deliberately stopped before executing5;
-this is not an unsupported service. Updated ignored inspector
-artifacts/inspect-direct-win32u-after-client-user.py resumes nonreturning callback
-transfers to the next watched entry. Active follow-up session12794, output
-artifacts/w-gui-after-client-user-callback-debug; poll this exact handle/result.
-Command artifacts/w-gui-client-user-pe/callback-debug-command.json. Original
-GUI35318 and strict runtime44815, HOST72955/desktop68831/replay21858 terminal.
-Temporary /tmp/wine-client-user and runtime/debug disposable disks await cleanup
-once the follow-up session is terminal; accepted SDK/image/binaries preserved.
+Actual GUI successfully allocates an ICON through277 and returns through real
+Windows callbacks. Initial inspector stopped before NtCallbackReturn5, already
+supported. Follow-up12794 re-hit the same hardware breakpoint (inspector defect,
+not a guest loop); corrected inspector follows saved LR at callback frame+88,
+with frame from TEB+0x368. Session25882 terminal, debugger exited0 and records
+actual server142 create_window for class PomAROSWineDiagnostic, parent0x10020,
+style0x00cf0000/exstyle0x100. This is the diagnostic application's main window
+request. It returns NOT_SUPPORTED: next implement native real window ownership,
+class/desktop refs, parent/owner relations, shared payload and destruction,
+then native presentation/message/input providers. Do not claim visible pixels.
+Evidence artifacts/w-gui-after-client-user-resume-debug/create-window-boundary.json.
+Command artifacts/w-gui-client-user-pe/resume-debug-command.json. Inspector
+artifacts/inspect-direct-win32u-after-client-user.py. All sessions terminal;
+disposable runtime/debug disks, replay worktree and temporary executable cleaned
+with locks/consumer checks. Accepted SDK/image/binaries/receipts preserved.
 
 ## Monitor topology accepted; next implement client-owned USER handles
 
