@@ -3,7 +3,12 @@
 
 # W-ISO production entry and dispatch audit
 
-**W-ISO remains in progress.** The root snapshot and production exception assembly have HOST and
+This document records the initial entry prerequisite cohort. Its disabled
+admission and context-size statements describe that cohort, not the integrated
+candidate. See the [SMP audit](SMP-AUDIT.md) for the integrated protocol and
+[roadmap](../ROADMAP.md) for qualification status.
+
+**Initial prerequisite scope.** The root snapshot and production exception assembly have HOST and
 real-MMU evidence; production restricted-task creation/admission is not enabled.
 The [receipt bundle](root-evidence.json) records exact source, test and audit
 input identities. The inspected sources are in canonical public aros-core, including its shared

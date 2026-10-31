@@ -68,7 +68,8 @@ entry/return flush local translations when switching roots. The existing shared
 mapping implementation provides a stopped-CPU rendezvous. Integrating the
 private-domain mutation contract must account for scheduler migration, final
 root retirement and lock ordering. Executable cache synchronization uses broadcast ic ialluis after cleaning the
-owned backing. Cross-CPU instruction visibility still needs the migration test.
+owned backing. The restricted migration diagnostic executes both payloads on
+both CPUs; coherent distribution qualification remains a separate gate.
 
 ## Required runtime proof
 
