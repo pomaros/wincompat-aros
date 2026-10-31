@@ -23,3 +23,13 @@ _Static_assert(offsetof(MEMORY_BASIC_INFORMATION,RegionSize)==24,"query size");
 _Static_assert(offsetof(MEMORY_BASIC_INFORMATION,State)==32,"query state");
 _Static_assert(offsetof(MEMORY_BASIC_INFORMATION,Protect)==36,"query protection");
 _Static_assert(offsetof(MEMORY_BASIC_INFORMATION,Type)==40,"query type");
+
+_Static_assert(sizeof(CONTEXT)==0x390,"ARM64 context size");
+_Static_assert(CONTEXT_FULL==0x400007,"ARM64 full context flags");
+_Static_assert(offsetof(CONTEXT,X0)==8,"context entry");
+_Static_assert(offsetof(CONTEXT,X1)==16,"context argument");
+_Static_assert(offsetof(CONTEXT,X18)==0x98,"context TEB");
+_Static_assert(offsetof(CONTEXT,Sp)==0x100,"context stack");
+_Static_assert(offsetof(CONTEXT,Pc)==0x108,"context PC");
+_Static_assert(offsetof(PEB,ImageBaseAddress)==0x10,"main image");
+_Static_assert(offsetof(PEB,ProcessParameters)==0x20,"parameters");

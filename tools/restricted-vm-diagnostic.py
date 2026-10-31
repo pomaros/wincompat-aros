@@ -72,7 +72,9 @@ def main():
     p.add_argument('--wine-virtual', type=Path, help='Wine AROS virtual.c backend; requires dispatcher and exercises real NT VM calls')
     p.add_argument('--wine-heap', action='store_true', help='execute real Wine heap create/zero allocation/free; requires virtual backend')
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
+    p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     a = p.parse_args()
+    if a.wine_process and (not a.wine_virtual or not a.wine_heap or a.wine_query): p.error('--wine-process requires virtual/heap layout checks and excludes query diagnostic')
     if a.wine_query and not a.wine_heap: p.error('--wine-query requires --wine-heap')
     if a.wine_heap and not a.wine_virtual: p.error('--wine-heap requires --wine-virtual')
     if a.wine_virtual and not a.wine_dispatcher: p.error('--wine-virtual requires --wine-dispatcher')
@@ -142,6 +144,7 @@ def main():
     if a.wine_bootstrap_dll:
         source=ROOT/'src/aros';probe,runner='WineBootstrap','WineRun'
         wine_dll=a.wine_bootstrap_dll.resolve(strict=True)
+        wine_process=a.wine_process.resolve(strict=True) if a.wine_process else None
         wine_dispatcher=a.wine_dispatcher.resolve(strict=True) if a.wine_dispatcher else None
         wine_virtual=a.wine_virtual.resolve(strict=True) if a.wine_virtual else None
     cpus = 2 if smp else 1
@@ -224,6 +227,8 @@ def main():
         if wine_virtual:
             result['scope']='coherent AROS Wine NT virtual-memory allocation/decommit/recommit/release with guest stack parameters; not full W-CON'
             result['wine_virtual_sha256']=sha(wine_virtual)
+    if a.wine_process:
+        result['scope']='EXPLORATORY real Wine LdrInitializeThunk with console image and tracked parameters; not full W-CON acceptance'
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
@@ -237,6 +242,8 @@ def main():
         wine_include=wine_virtual.parents[3]/'include'
         inputs += [ROOT/'tests/w-con/wine-layout.c']
         inputs += sorted(x for x in wine_include.rglob('*') if x.is_file())
+    if a.wine_process:
+        inputs += [wine_process,source/'WineProcess.c',source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
     if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
@@ -256,6 +263,12 @@ def main():
             (out/'wine-layout-check.log').write_text(layout.stdout+layout.stderr)
             result['wine_layout_check']={'command':layout_cmd,'exit':layout.returncode}
             if layout.returncode or layout.stderr: raise RuntimeError('Wine layout check failed')
+        if a.wine_process:
+            process_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/process-layout.c')]
+            layout=subprocess.run(process_layout_cmd,capture_output=True,text=True,timeout=60)
+            (out/'process-layout-check.log').write_text(layout.stdout+layout.stderr)
+            result['process_layout_check']={'command':process_layout_cmd,'exit':layout.returncode}
+            if layout.returncode or layout.stderr: raise RuntimeError('process layout check failed')
         for name in [probe,runner]:
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
@@ -264,6 +277,8 @@ def main():
             if name == 'WineBootstrap' and a.wine_heap: sources += ['-DWCON_WINE_HEAP=1']
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
+            if name == 'WineBootstrap' and a.wine_process:
+                sources=[str(source/'WineProcess.c'),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),'-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),
@@ -301,6 +316,7 @@ def main():
             if wine_dispatcher: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0'
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
             if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
+            if a.wine_process: expected=r'\[WCONPROCESS\] full-console-acceptance-not-yet-implemented'
             if a.wine_query: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
