@@ -6,6 +6,7 @@
 #include <string.h>
 #include <pthread.h>
 #include <proto/exec.h>
+#include <exec/memory.h>
 #include <proto/task.h>
 #include <resources/task.h>
 #include <proto/dos.h>
@@ -666,7 +667,12 @@ int main(void)
             CHECK(index==3 && !published && words[1]>=STACK_BYTES && !(words[1]&15));publish(&pe[0],&regions[0]);publish(&pe[1],&regions[1]);published=1;
             CHECK(wine_aros_thread_bind(&threads,main_object,work.channel,TEB));
             CHECK(wine_aros_thread_set_schedule(&threads,main_object,__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),8,8));
-            uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,1,1,0,PEB};
+            uint64_t memory=(uint64_t)AvailMem(MEMF_TOTAL);
+            CHECK(wine_aros_system_basic(&system_info,memory,__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),
+                0x10000,AROS_RESTRICTED_CODE_END-1,4096,65536));
+            bug("[WCONSYS] managed_bytes=%lu affinity=%lx processors=%u page=4096 granule=65536\n",
+                (unsigned long)memory,(unsigned long)__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),system_info.basic[56]);
+            uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,1,1,0,PEB,system_info.basic[56]};
             memcpy(work.bytes,reply,256);CHECK(api->complete(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
         } else if(words[0]==20) {

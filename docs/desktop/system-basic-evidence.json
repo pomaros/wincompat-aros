@@ -1,0 +1,49 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native SystemBasicInformation through genuine Wine ARM64; class/TLS/Win32u load-unload/W-CON regression.",
+  "wine_backend_commit": "88121b53380ef0f03dd1cc9ca35c6974301b2c6e",
+  "patch_count": 45,
+  "replay_tree": "5c6dce02e32ef7f0ac34aea8e3e6de4e8eef4d39",
+  "core_commit": "58162b67894096998745d8a1694a5deb06b104f8",
+  "host": {
+    "receipt": "artifacts/w-gui-system-basic-host/result.json",
+    "sha256": "0d52440e95945c5d43fc2da8f4f0ae5f0b669d11873109e189bb500134efdef0"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-system-basic-pe/result.json",
+    "sha256": "842094de67ad913a8c2197f513aa061f74bed15e4490e819d641ac0fedcbbad1"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-system-basic-pe/replay.json",
+    "sha256": "75911eb629a8b12dd960dc9f785b81f04d198b53c4355fa4f9fb503c0241ad3b"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-system-basic-runtime/result.json",
+    "sha256": "0368c0010345e197bba9598c096f6a43a470e08c57f22bd3578431f93067523d"
+  },
+  "native_snapshot": {
+    "managed_bytes": 880524448,
+    "affinity": 1,
+    "processors": 1,
+    "page": 4096,
+    "granularity": 65536
+  },
+  "assertions": [
+    "exact64-byte layout and required-length semantics",
+    "native CPU mask population equals returned processor count and PEB",
+    "native-managed memory uses pinned Wine logical-page convention",
+    "73 TLS clears and actual Win32u load/export/query/unload",
+    "class/session drain, two synchronized joined workers, stdout verified and exit0"
+  ],
+  "limits": [
+    "single process startup snapshot",
+    "no arbitrary invalid-mapping exception conversion",
+    "no GUI window or translated x64 execution"
+  ],
+  "direct_init": {
+    "receipt": "artifacts/w-gui-system-basic-direct-debug/direct-init-capture.json",
+    "sha256": "0831d37700176a5088f9f43ee62e6aadc68f074a119785189493fa855c2c81b6",
+    "result": "REAL_WIN32U_SYSTEM_BASIC_RETURN_SUCCESS",
+    "next_missing_service": "NtOpenKeyEx (0xb0); native controller holds it for debugger"
+  }
+}

@@ -178,8 +178,25 @@ static void utf8_checks(void)
     if(ntdll_wcstoumbs(text,0,NULL,0,TRUE) || ntdll_wcstoumbs(text,6,NULL,0,FALSE) ||
        ntdll_wcstoumbs(text,0xffffffffu,output,sizeof(output),FALSE)!=-1)fail(161);
 }
+static void system_basic_checks(void)
+{
+    SYSTEM_BASIC_INFORMATION info={0};ULONG required=0;
+    for(ULONG size=0;size<=65;++size) {
+        if(size==64)continue;
+        if(NtQuerySystemInformation(SystemBasicInformation,&info,size,&required)!=STATUS_INFO_LENGTH_MISMATCH || required!=64 || info.PageSize)fail(197);
+    }
+    if(NtQuerySystemInformation(SystemBasicInformation,&info,sizeof(info),&required) || required!=64)fail(198);
+    if(info.unknown || info.KeMaximumIncrement || info.PageSize!=4096 || info.AllocationGranularity!=65536 ||
+       (ULONG_PTR)info.LowestUserAddress!=0x10000 || (ULONG_PTR)info.HighestUserAddress!=0x4ffffffffULL ||
+       info.MmLowestPhysicalPage!=1 || info.MmHighestPhysicalPage<=1 ||
+       info.MmNumberOfPhysicalPages!=info.MmHighestPhysicalPage-1)fail(199);
+    unsigned count=0;for(ULONG_PTR mask=info.ActiveProcessorsAffinityMask;mask;mask>>=1)count+=(unsigned)(mask&1);
+    if(!count || count!=info.NumberOfProcessors || count!=NtCurrentTeb()->Peb->NumberOfProcessors)fail(200);
+    if(NtQuerySystemInformation(SystemBasicInformation,NULL,64,&required)!=STATUS_ACCESS_VIOLATION)fail(201);
+}
 static void class_checks(void)
 {
+    system_basic_checks();
     utf8_checks();
     WCHAR section_name[]=L"\\KernelObjects\\__wine_session";
     UNICODE_STRING path={sizeof(section_name)-2,sizeof(section_name),section_name};

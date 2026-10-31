@@ -3,6 +3,17 @@
 
 # Journal
 
+## Native basic system profile qualified
+
+Patch0045 supplies exact64-byte SystemBasicInformation from AROS-managed memory,
+admitted task affinity and the restricted guest aperture. PEB processor count
+uses the same profile instead of a constant. Sanitized HOST/layout/native object
+checks and full45-patch replay pass. Coherent AROS/QEMU verifies lengths, geometry,
+CPU/PEB coherence,73 TLS clears, Win32u load/unload, classes and W-CON with zero
+retained resources. See wincompat-aros/docs/desktop/system-basic-evidence.json.
+The direct GUI initialization is a separate debugger experiment; no window or
+translated x64 execution is claimed.
+
 ## Process-wide TLS and complete Win32u lifecycle pass
 
 Patch0044 adds real loader-lock ownership, counted PARKED peer snapshots,

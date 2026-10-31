@@ -3,6 +3,27 @@
 
 # When John is back
 
+## Basic system information qualified; GUI follow-through active
+
+John's explicit quota override remains in force. Wine candidate is clean at
+`88121b53380e` (45 patches); coherent API31 core/SDK/image stay unchanged.
+`docs/desktop/system-basic-evidence.json` binds HOST, PE, replay and actual
+AROS/QEMU PASS. The accepted runtime has73 TLS clears, actual Win32u lifecycle,
+classes, W-CON exit0 and zero retained resources. Main process is admitted on
+CPU mask1, so the genuine reported count and PEB both correctly contain1.
+No kernel or Apple code changed.
+
+The direct GUI follow-through uses
+`artifacts/w-gui-system-basic-pe/direct-debug-command.json` and inspector
+`artifacts/inspect-direct-win32u-next.py`. It captured class0 STATUS_SUCCESS and the actual64-byte output, then successful
+NtOpenSection/NtMapViewOfSection/NtClose/allocation/token queries. Next held
+service is NtOpenKeyEx (0xb0). Inspector waits at its return breakpoint because
+the native controller intentionally holds unsupported services. Capture its
+OBJECT_ATTRIBUTES/path/options before implementing the next service. This is exploratory, never GUI acceptance.
+Native inspection should drive the next service implementation; never replace
+init_user or report a window from DLL load. Goal remains interactive editor,
+secondary dialogue, two instances and actual translated x64 console execution.
+
 ## Process TLS/lifecycle qualified; native system metadata next
 
 John's quota override remains in force; do not request it again. Wine candidate

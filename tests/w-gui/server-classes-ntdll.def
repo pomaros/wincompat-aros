@@ -16,3 +16,4 @@ RtlTryAcquireSRWLockShared
 RtlTryAcquireSRWLockExclusive
 RtlReleaseSRWLockShared
 RtlReleaseSRWLockExclusive
+NtQuerySystemInformation
