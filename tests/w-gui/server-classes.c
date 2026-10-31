@@ -438,6 +438,53 @@ static void registry_value_checks(void)
     if(NtSetValueKey(key,&name,0,REG_SZ,NULL,0) || NtQueryValueKey(key,&name,KeyValuePartialInformation,result,sizeof(result),&required) ||
        required!=12 || *(ULONG *)(result+8) || NtClose(key) || NtClose(root))fail(229);
 }
+static void registry_link_checks(void)
+{
+    HANDLE root,parent,one,two,link,old,opened,child;ULONG disposition,required;
+    WCHAR parent_text[]=L"WguiLinks",one_text[]=L"One",two_text[]=L"Two",alias_text[]=L"Alias",child_text[]=L"Child",path_text[]=L"Alias\\Child";
+    WCHAR value_text[]=L"ID",symbol_text[]=L"SymbolicLinkValue";
+    UNICODE_STRING name={sizeof(parent_text)-2,sizeof(parent_text),parent_text};
+    UNICODE_STRING value={sizeof(value_text)-2,sizeof(value_text),value_text},symbol={sizeof(symbol_text)-2,sizeof(symbol_text),symbol_text};
+    OBJECT_ATTRIBUTES attr={sizeof(attr),0,&name,0,0,0};unsigned char target1[512],target2[512],self[512],result[32];
+    if(RtlOpenCurrentUser(MAXIMUM_ALLOWED,&root))fail(382);attr.RootDirectory=root;
+    if(NtCreateKey(&parent,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition))fail(383);attr.RootDirectory=parent;
+    name.Buffer=one_text;name.Length=sizeof(one_text)-2;name.MaximumLength=sizeof(one_text);
+    if(NtCreateKey(&one,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || NtQueryKey(one,KeyNameInformation,target1,sizeof(target1),&required))fail(384);
+    name.Buffer=two_text;name.Length=sizeof(two_text)-2;name.MaximumLength=sizeof(two_text);
+    if(NtCreateKey(&two,MAXIMUM_ALLOWED,&attr,0,NULL,0,&disposition) || NtQueryKey(two,KeyNameInformation,target2,sizeof(target2),&required))fail(385);
+    ULONG marker=123;if(NtSetValueKey(one,&value,0,REG_DWORD,&marker,4))fail(386);
+    marker=456;if(NtSetValueKey(two,&value,0,REG_DWORD,&marker,4))fail(387);
+    name.Buffer=alias_text;name.Length=sizeof(alias_text)-2;name.MaximumLength=sizeof(alias_text);
+    if(NtCreateKey(&link,MAXIMUM_ALLOWED,&attr,0,NULL,REG_OPTION_VOLATILE|REG_OPTION_CREATE_LINK,&disposition) || disposition!=REG_CREATED_NEW_KEY ||
+       NtQueryKey(link,KeyNameInformation,self,sizeof(self),&required))fail(388);
+    opened=(HANDLE)0xdead;
+    if(NtOpenKey(&opened,KEY_READ,&attr)!=STATUS_OBJECT_NAME_NOT_FOUND || opened)fail(389);
+    KEY_NAME_INFORMATION *first=(void *)target1,*second=(void *)target2,*self_name=(void *)self;
+    if(NtSetValueKey(link,&symbol,0,REG_LINK,first->Name,first->NameLength) || NtOpenKey(&old,KEY_READ,&attr) ||
+       NtQueryValueKey(old,&value,KeyValuePartialInformation,result,sizeof(result),&required) || *(ULONG *)(result+12)!=123)fail(390);
+    if(NtSetValueKey(link,&symbol,0,REG_SZ,second->Name,second->NameLength)!=STATUS_ACCESS_DENIED ||
+       NtSetValueKey(link,&value,0,REG_LINK,second->Name,second->NameLength)!=STATUS_ACCESS_DENIED)fail(391);
+    if(NtOpenKeyEx(&opened,KEY_READ,&attr,REG_OPTION_OPEN_LINK) || NtQueryValueKey(opened,&value,KeyValuePartialInformation,result,sizeof(result),&required) ||
+       *(ULONG *)(result+12)!=123 || NtClose(opened))fail(392);
+    attr.Attributes=OBJ_OPENLINK;
+    if(NtOpenKeyEx(&opened,MAXIMUM_ALLOWED,&attr,0) || NtSetValueKey(opened,&symbol,0,REG_LINK,second->Name,second->NameLength) || NtClose(opened))fail(393);
+    attr.Attributes=0;
+    if(NtOpenKey(&opened,KEY_READ,&attr) || NtQueryValueKey(opened,&value,KeyValuePartialInformation,result,sizeof(result),&required) ||
+       *(ULONG *)(result+12)!=456 || NtClose(opened) || NtQueryValueKey(old,&value,KeyValuePartialInformation,result,sizeof(result),&required) ||
+       *(ULONG *)(result+12)!=123)fail(394);
+    opened=(HANDLE)0xdead;
+    if(NtCreateKey(&opened,KEY_READ,&attr,0,NULL,REG_OPTION_CREATE_LINK,NULL)!=STATUS_OBJECT_NAME_COLLISION || opened)fail(395);
+    attr.RootDirectory=two;name.Buffer=child_text;name.Length=sizeof(child_text)-2;name.MaximumLength=sizeof(child_text);
+    if(NtCreateKey(&child,MAXIMUM_ALLOWED,&attr,0,NULL,0,NULL) || NtClose(child))fail(396);
+    attr.RootDirectory=parent;attr.Attributes=OBJ_OPENLINK;name.Buffer=path_text;name.Length=sizeof(path_text)-2;name.MaximumLength=sizeof(path_text);
+    if(NtOpenKey(&opened,KEY_READ,&attr) || NtClose(opened))fail(397);
+    name.Buffer=alias_text;name.Length=sizeof(alias_text)-2;name.MaximumLength=sizeof(alias_text);attr.Attributes=0;
+    if(NtSetValueKey(link,&symbol,0,REG_LINK,self_name->Name,self_name->NameLength))fail(398);
+    opened=(HANDLE)0xdead;
+    if(NtOpenKey(&opened,KEY_READ,&attr)!=STATUS_INVALID_PARAMETER || opened ||
+       NtSetValueKey(link,&symbol,0,REG_LINK,second->Name,second->NameLength))fail(399);
+    if(NtClose(old) || NtClose(link) || NtClose(one) || NtClose(two) || NtClose(parent) || NtClose(root))fail(400);
+}
 static void registry_enumeration_checks(void)
 {
     HANDLE root,key,denied;ULONG disposition,required;WCHAR parent[]=L"WguiEnumeration",alpha[]=L"Alpha",zulu[]=L"Zulu";
@@ -803,5 +850,5 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_link_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
 }

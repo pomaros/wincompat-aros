@@ -623,3 +623,12 @@ native_ids8192,joins2. Actual Windows main/workers additionally verify unique
 LUIDs and output boundaries. [Evidence](desktop/luid-evidence.json) binds the
 qualified source/SDK/image and distinguishes comment-only public integration
 from rebuilding the SDK. Keep old validated cohorts and product pins intact.
+
+
+The registry link profile supports CREATE_LINK/VOLATILE, final OBJ_OPENLINK and
+ordinary target traversal; OpenKeyEx OPEN_LINK alone is ignored as in Wine.
+Copied SymbolicLinkValue data is owned by the link node, and existing handles
+remain bound to their selected target after replacement. Keep cycle/malformed
+HOST checks and the genuine Windows link fixture alongside existing value/key
+metadata regressions. [Evidence](desktop/registry-links-evidence.json) records
+successful real video-link creation and the next value-deletion boundary.

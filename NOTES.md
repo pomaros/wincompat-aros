@@ -3,6 +3,20 @@
 
 # Journal
 
+## Owned registry links qualified; GUI reaches value deletion
+
+Patch0063 implements normal/volatile symbolic key creation and owned target
+resolution. OBJ_OPENLINK selects the final link; intermediate links follow.
+Only REG_LINK SymbolicLinkValue may be written on actual link nodes. Existing
+handles retain selected targets after retargeting; malformed/dangling/cyclic
+lookups refuse and creation through a final dangling link uses the real parent.
+HOST sanitizers, pinned layout/AROS compilation,63-patch replay, value/metadata
+regressions and real Windows QEMU pass. Native Windows verifies create/collision,
+OPENLINK versus ignored OPEN_LINK, retargeted/retained handles, intermediate
+lookup, output clearing and cycles. W-CON/prior gates drain on accepted utility51
+cohort; no core change. Actual GUI now creates its video links and reaches
+NtDeleteValueKey0x8f before execution. No visible window/editor/x64 acceptance.
+
 ## Shared64 LUIDs qualified on SMP; display initialization reaches registry links
 
 Generic core GetUniqueID64 uses utility51 vector67 and one resident counter,

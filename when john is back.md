@@ -3,6 +3,47 @@
 
 # When John is back
 
+## Registry links accepted; next real NT request is value deletion
+
+Candidate82ac684 clean,63 patches. HOST/link layouts/AROS compilation,63-patch
+replay, original value and key-metadata regressions, PE and coherent Windows
+QEMU pass: docs/desktop/registry-links-evidence.json. No generic core/SDK change;
+continue accepted d0110a1e1f/API31/utility51 SDK/source/image from prior section.
+
+registry.c owns symbolic nodes and counted REG_LINK SymbolicLinkValue targets.
+Component resolution follows intermediate links, respects final OBJ_OPENLINK,
+and bounds substitutions to32; loops return INVALID_PARAMETER. NtOpenKeyEx
+REG_OPTION_OPEN_LINK8 is accepted/ignored as in pinned Wine. Creation options0..3,
+volatile inheritance, target grants, link write restrictions/collision and final
+dangling-target creation use actual owned records. Retargeting affects new opens;
+old handles and query snapshots remain bound/immutable. NtOpenKey output now
+clears on errors. Old negative tests were updated only for newly supported
+options/attributes; backup-restore/unknown options remain refused.
+
+Actual Windows derives target paths using NtQueryKey, verifies link creation,
+OPENLINK/OPEN_LINK distinction, retained targets, intermediate child traversal,
+collision, output preservation and cycles. W-CON/native8192-ID SMP/TLS/classes/
+all previous GUI prerequisites pass and drain. Real GUI creates video GUID links,
+then requests NtDeleteValueKey0x8f, args [588,4295226192,9688679248,4295228160,
+4295223768,4,0,85], stopped before the unimplemented call returns. Exact link
+creations/arguments/status in artifacts/w-gui-after-registry-links-debug/
+registry-links-boundary.json; no fake adapter/GUID entries were introduced.
+
+Next implement genuine owned value deletion through existing counted-name
+protocol6; inspect pinned unix/registry.c/server/registry.c. Require KEY_SET_VALUE,
+correct absent/invalid-handle errors, actual timestamp/value_bytes update, and
+immutable snapshots surviving deletion. DeleteKey may follow, but is not part of
+this accepted patch. The actual value name was not decoded; implement general
+owned name deletion rather than a guessed one-name exception.
+
+Commands: artifacts/w-gui-registry-links-pe/runtime-command.json and debug-command.json.
+Same ignored after-luid inspector already supports CreateKey/SetValueKey; no
+new NT number was required for this bridge. All sessions terminal: HOST36757,
+values86202,metadata87592,Native39197,GUI24380,replay77862. Both runtime/debug
+disks and our temporary test objects are removed; accepted SDK/image and final
+PE/native binaries/receipts remain. Replay worktree is removed. Product pins and M1/
+GPU/Apple untouched. Full visible editor/two-instance/x64 objective remains open.
+
 ## Native shared LUIDs accepted; next implement real registry symbolic links
 
 Wine candidate3b26e14 clean,62 patches. Core SDK/source cohortd0110a1e1f is

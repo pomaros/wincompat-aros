@@ -1,0 +1,51 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Owned native registry symbolic links through genuine Wine ARM64/QEMU; no visible-window acceptance",
+  "wine_backend_commit": "82ac68408362b43f2784f85b7c1991c354d8ee3c",
+  "patch_count": 63,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-registry-links-host/result.json",
+    "sha256": "e72292307f95e1c6bb84d8250bfa0bb09753c5ef15fd6e5f49b4333ff63ed5f8"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-registry-links-pe/result.json",
+    "sha256": "6bdf9946cf49113f883d1844233cc771deb86fdc7f7ab898751be0758d70b6e7"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-registry-links-host/replay.json",
+    "sha256": "6d681718ae911bf997594740dfb99c39209173929972928036edcdd1e906b447"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-registry-links-runtime/result.json",
+    "sha256": "fcdeb08e7eef7ac61db9d5b72b93aad38141abc5aba746acf4c67e3a515526ba"
+  },
+  "value_regression": {
+    "receipt": "artifacts/w-gui-registry-links-values-regression/result.json",
+    "sha256": "bb1ed7854b0a6224dfc4c586d6bc5a44ea9b8e4a27b9176aceda658a17580870"
+  },
+  "metadata_regression": {
+    "receipt": "artifacts/w-gui-registry-links-metadata-regression/result.json",
+    "sha256": "23788b31fdb3f01a62f2875481a0a9f32efd0adfefa35a38c550d89ab5a12dda"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-registry-links-debug/registry-links-boundary.json",
+    "sha256": "4378f25bbed99d50d093fd9e7e7bda60507ebdaa84961ed258fab380a1434fd7"
+  },
+  "replay_tree": "49a38c0c3e6a6bbd9fe5d6976283926175fc1d09",
+  "checks": [
+    "HOST sanitizers exercise volatile link creation, collision, final/intermediate traversal, retargeted/retained handles, create-through dangling target, malformed/relative/cyclic targets, target grants and ordinary REG_LINK data",
+    "Pinned Windows layouts verify CREATE_LINK2, VOLATILE1, OPEN_LINK8, OBJ_OPENLINK0x100 and REG_LINK6; full63-patch replay and AROS object compilation pass",
+    "Actual Windows derives absolute targets from genuine NtQueryKey, creates a volatile link, verifies NtOpenKey clears failed outputs, changes target through OBJ_OPENLINK, retains old handles and follows intermediate links",
+    "Windows checks OPEN_LINK option alone follows the target, wrong link writes/collision refuse and cycles return INVALID_PARAMETER; original W-CON and all prior GUI gates drain",
+    "Independent actual GUI capture observes successful video link creation and advances to unimplemented NtDeleteValueKey0x8f before execution"
+  ],
+  "limits": [
+    "Process-owned ASCII registry profile; cross-process persistence, other NT object namespace targets and general ACL evaluation remain separate",
+    "Native mapping-fault to Windows exception conversion is outside this bridge",
+    "Value deletion is not implemented by this patch",
+    "No visible window/editor/two-instance or translated x64 acceptance"
+  ]
+}
