@@ -8,9 +8,9 @@
 #include <stdint.h>
 #include "session.h"
 #ifdef WGUI_PAIR_VERIFY
-#include <pthread.h>
-#include <proto/exec.h>
 #include <proto/kernel.h>
+#include <proto/exec.h>
+#include <pthread.h>
 #ifdef WCON_DOMAIN_HEADER
 #include WCON_DOMAIN_HEADER
 #else
