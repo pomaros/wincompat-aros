@@ -63,7 +63,7 @@
     }
   },
   "limits": [
-    "The supplied editor is an instrumented qualification workload; its free interactive demo mode is not yet delivered",
+    "The supplied editor is an instrumented qualification workload, not a general-purpose editor",
     "Actually blocked Windows receiver and broader input/capture/clipboard formats remain separate",
     "Full W-CPU and games are separate"
   ],

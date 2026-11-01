@@ -66,3 +66,18 @@ output directory. The automated scenario ends by closing the applications;
 retain its screenshots, debugger observations and result.json for inspection.
 The local build dependencies and command manifest are retained artifacts, not
 a standalone redistributable installation. The replay does not update product pins.
+
+## Completion audit
+
+The coherent runtime cohort proves the application, input, focus, dialogue,
+resize/redraw, documents, paired independence, clipboard, rundown, ARM64 console
+regression and first translated AMD64 console requirements. Receipt hashes and
+the accepted GUI PE hash have been rechecked after delivery integration.
+The translator alternatives and selection are recorded in [BOUNDARIES.md](BOUNDARIES.md).
+
+One evidence gap prevents closing the full engineering goal: the linked provider
+inventory is not an inventory of executed upstream Wine tests. The sent/queue
+HOST checks and custom Windows application are valuable separate evidence, but
+do not establish an upstream user32/ntdll test result. Record a source-bound
+selection, actual results and unsupported/skipped cases before full completion.
+This does not prevent delivery of the simple executable John requested.

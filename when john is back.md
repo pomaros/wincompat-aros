@@ -68,8 +68,11 @@ The complete image already contains the declared512MiB profile.
 
 Deliver the accepted simple Windows executable and bounded replay. No extra
 free-editor implementation or guest rerun is needed to justify existing results.
-Keep the instrumented workload limitation explicit; audit the original technical
-requirements against the coherent evidence before marking the goal complete.
+Keep the instrumented workload limitation explicit. Final audit found one
+engineering evidence gap: targeted upstream Wine tests have no executed-result
+inventory. The provider inventory and custom fixture are not that inventory.
+Select a bounded source-bound subset and record actual results/unsupported cases
+before full goal completion; no general-purpose editor extension is required.
 
 Broader W-CPU exceptions/atomics/SIMD/JIT/callbacks, actually blocked Windows
 receivers, capture edge cases, arbitrary application compatibility and games are
