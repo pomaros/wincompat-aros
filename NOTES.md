@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-11-01 — Responsive Windows abort-if-hung pair passes
+
+The real two-editor SMTO_ABORTIFHUNG gate passes strict DIAGNOSTIC_PASS with
+full64 reply, same-HWND refusal after alpha exits, survivor document operations,
+independent Native rereads and zero sent resources. The decision uses actual
+Native Wine queue activity rather than a fabricated ready callback. A blocked
+Windows receiver and foreign clipboard-owner notification are separate gates.
+[Evidence](docs/desktop/queue-activity-evidence.json).
+
 ## 2026-11-01 — Actual Wine queue snapshots reach the resident activity service
 
 Wine patch119/source392a92c publishes actual Native queue identity, access time

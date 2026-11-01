@@ -22,7 +22,7 @@
   "limits": [
     "No SMTO_ABORTIFHUNG or cross-instance clipboard acceptance",
     "Native probe uses controlled timestamps, not Wine real-time hung detection",
-    "Responsive abort-if-hung Windows pair qualification in progress; blocked receiver not qualified"
+    "An actually blocked Windows receiver and foreign clipboard notification remain unqualified"
   ],
   "native_service": {
     "w-queue-activity-freestanding-host": {
@@ -52,5 +52,21 @@
     "receipt": "artifacts/w-queue-activity-wine-host/result.json",
     "queue_replay": "artifacts/w-queue-activity-replay/result.json",
     "runtime_regression": "DIAGNOSTIC_PASS artifacts/w-queue-activity-wcon-rebuilt/result.json"
+  },
+  "responsive_windows_pair": {
+    "receipt": "artifacts/w-queue-activity-pair-accepted/result.json",
+    "sha256": "4302681d63b7a27abeb4be9a4158b72de798fe96ae64849c4e25f9f42ce7d3c6",
+    "result": "DIAGNOSTIC_PASS",
+    "supervisor_seconds": 219.3,
+    "sent_rundown": {
+      "processes": 2,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "flags": "SMTO_ABORTIFHUNG",
+    "full64_reply": "0x123456789abcdef0",
+    "stale_hwnd_refused": true,
+    "survivor_document": "cWine on AROS"
   }
 }

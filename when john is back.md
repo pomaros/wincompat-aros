@@ -1,3 +1,21 @@
+## Responsive abort-if-hung pair terminal PASS
+
+Session43919 terminal DIAGNOSTIC_PASS; artifacts/w-queue-activity-pair-accepted.
+Supervisor PASS, real SMTO_ABORTIFHUNG full64 response, same stale HWND refusal,
+beta survivor cWine on AROS saved/reloaded, both independent Native rereads and
+normal exits, sent rundown processes2 threads/sending/receiving0. No live VM.
+Next canonical foreign clipboard mapper plus actual WM_DESTROYCLIPBOARD proof;
+actual unresponsive Windows receiver remains a separate pending test.
+
+## Responsive SMTO_ABORTIFHUNG observer passes; supervisor finishing
+
+Session43919 remains live on last poll. pair-sent.json has both expected results:
+full64 success while alpha lives, zero/failure for same stale HWND. pair-proof.json
+ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR includes beta cWine on AROS saved/reloaded.
+Await strict runtime/result.json before claiming acceptance or editing frozen
+Native/Wine/library inputs. Root Native binding integrated/pushed6aaaa6f;
+Wine snapshot patch119 integrated/pushed9ed1b7e. Old live notices below historical.
+
 ## Snapshot console PASS; actual abort-if-hung pair live
 
 Session5611 terminal DIAGNOSTIC_PASS at w-queue-activity-wcon-rebuilt, actual
