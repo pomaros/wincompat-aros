@@ -14,7 +14,11 @@
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <aros/debug.h>
+#ifdef WCON_DOMAIN_HEADER
+#include WCON_DOMAIN_HEADER
+#else
 #include <aros/apple/restricted.h>
+#endif
 #include "../pe/image.h"
 #include "session.h"
 #ifdef WGUI_LIFECYCLE
@@ -922,7 +926,13 @@ int main(int argc,char **argv)
     luid_native_proof();
 #endif
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
-    api=(const void *)pointer;CHECK(api->version==31 && api->size==sizeof(*api));
+    api=(const void *)pointer;CHECK(api->version==
+#ifdef WCON_DOMAIN_HEADER
+        32
+#else
+        31
+#endif
+        && api->size==sizeof(*api));
     struct wcon_pe pe[2];
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);
@@ -1087,7 +1097,13 @@ int main(int argc,char **argv)
             struct deferred_work *held=deferred_head;deferred_head=held->next;
             if(!deferred_head)deferred_tail=&deferred_head;
             work=held->work;free(held);
-        } else if(!api->take(&work)) { KrnSwitch();continue; }
+        } else if(!
+#ifdef WCON_DOMAIN_HEADER
+            api->take_domain(domain,&work)
+#else
+            api->take(&work)
+#endif
+            ) { KrnSwitch();continue; }
         if(tls.exclusive && work.channel!=wine_aros_tls_owner(&tls)) {
             struct deferred_work *held=malloc(sizeof(*held));CHECK(held);
             held->next=NULL;held->work=work;*deferred_tail=held;deferred_tail=&held->next;

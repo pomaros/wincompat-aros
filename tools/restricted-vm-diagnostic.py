@@ -87,6 +87,7 @@ def main():
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
+    p.add_argument('--wine-domain-work',type=Path,help='receipted API32 kernel build; select owned-domain work with matching header')
     p.add_argument('--wine-pair',action='store_true',help='two simultaneous session-qualified Windows document instances')
     p.add_argument('--wine-session',help='bounded lowercase session identity passed through Native launcher to Windows parameters')
     p.add_argument('--wine-document',action='store_true',help='strict physical editor document roundtrip and independent Native verification')
@@ -373,6 +374,18 @@ def main():
         inputs += [clipboard_device,device_receipt,*[Path(x) for x in device_evidence['inputs']],*[ROOT/'src/clipboard'/x for x in ['worker.c','worker.h','text.c','text.h']]]
         result['clipboard_device']={'path':str(clipboard_device),'sha256':sha(clipboard_device),'receipt_sha256':sha(device_receipt),'core_candidate':device_evidence['core_candidate']}
         result['base_coherent']=bool(a.coherent);result['coherent']=False
+    domain_header=None
+    if a.wine_domain_work:
+        if not a.wine_process or not a.coherent:raise RuntimeError('domain work requires a process and verified base')
+        package=a.wine_domain_work.resolve(strict=True);receipt=package/'result.json';evidence=json.loads(receipt.read_text())
+        candidate=package/'kernel-candidate.resource';domain_header=package/'api-include/aros/apple/restricted.h'
+        if evidence['result']!='AROS_API32_KERNEL_LINKED_NOT_EXECUTED' or not evidence['baseline_equivalence'] or evidence['baseline_commit']!=meta['source_revision'] or evidence['reference_sha256']!=sha(kernel) or evidence['candidate_sha256']!=sha(candidate) or evidence['header_sha256']!=sha(domain_header):raise RuntimeError('domain kernel/header/cohort mismatch')
+        for name,digest in evidence['inputs'].items():
+            if sha(Path(name))!=digest:raise RuntimeError('domain kernel input changed: '+name)
+        if 'kernel.resource' in diagnostic_components:raise RuntimeError('duplicate domain kernel override')
+        diagnostic_components['kernel.resource']=candidate
+        inputs += [receipt,candidate,domain_header,*[Path(x) for x in evidence['inputs']]]
+        result['domain_work']={'version':32,'receipt_sha256':sha(receipt),'kernel_sha256':sha(candidate),'header_sha256':sha(domain_header),'core_commit':evidence['core_commit']}
     if a.wine_gui_lifecycle:inputs += [ROOT/'tests/w-gui/lifecycle-output.h']
     process = None; monitor = None; log = None
     if diagnostic_components:
@@ -545,6 +558,7 @@ def main():
             if a.wine_clipboard_native_proof and name=='WineRun':sources += [str(ROOT/'src/clipboard/text.c'),'-DWGUI_CLIPBOARD_NATIVE_VERIFY']
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
+            if domain_header and name=='WineBootstrap':sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_pair and name=='WineRun':sources += ['-DWGUI_PAIR_VERIFY','-isystem',str(sdk/'include/aros/posixc')]
             if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
