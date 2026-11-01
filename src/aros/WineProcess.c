@@ -833,6 +833,14 @@ struct native_thread {
     int finished,ran,configured,ready,published;
 };
 static struct native_thread *children;
+/* Utility's serialized boot sequence supplies one ID namespace for Windows
+ * processes and threads. Never truncate into a reused32-bit identity. */
+static uint32_t allocate_windows_identity(void)
+{
+    uint64_t value=GetUniqueID64();
+    if(value<=UINT32_MAX || value>=UINT64_C(0x1ffffffff))return 0;
+    return (uint32_t)(value-UINT64_C(0x100000000))+1;
+}
 static uint64_t next_teb=UINT64_C(0x201020000);
 static void *thread_client(void *opaque)
 {
@@ -852,7 +860,7 @@ static void create_thread(struct AROSRestrictedWork *work)
     if(status)goto refused;
     if(next_teb>=UINT64_C(0x202000000)) {status=0xc0000017u;goto refused;}
     t=calloc(1,sizeof(*t));if(!t) {status=0xc0000017u;goto refused;}
-    status=wine_aros_thread_prepare(&threads,request.access,1,&t->object,&t->handle);
+    status=wine_aros_thread_prepare(&threads,allocate_windows_identity(),request.access,1,&t->object,&t->handle);
     if(status) {free(t);goto refused;}
     t->id=wine_aros_thread_id(t->object);t->teb=next_teb;next_teb+=0x10000;
     reserve(t->teb,6*4096);
@@ -1178,15 +1186,11 @@ int main(int argc,char **argv)
     CHECK(wine_aros_system_init(&system_info,WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release));
     CHECK(wine_aros_system_random(&system_info,NULL,system_entropy));
     bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
-    /* Utility's globally serialized64-bit boot sequence starts above the
-     * legacy32-bit range. Use a bounded one-to-one Windows PID projection;
-     * refuse exhaustion instead of masking/reusing an identity. */
-    uint64_t process_identity=GetUniqueID64();
-    CHECK(process_identity>UINT32_MAX && process_identity<UINT64_C(0x1ffffffff));
-    uint32_t windows_pid=(uint32_t)(process_identity-UINT64_C(0x100000000))+1;
+    uint32_t windows_pid=allocate_windows_identity();
     CHECK(windows_pid && wine_aros_threads_init(&threads,&handles,windows_pid));
     CHECK(wine_aros_exit_init(&process_exit,&threads));
-    uint64_t main_handle;CHECK(!wine_aros_thread_prepare(&threads,0x1fffff,0,&main_object,&main_handle) && !main_handle && wine_aros_thread_id(main_object)==1);
+    uint64_t main_handle;uint32_t main_tid=allocate_windows_identity();
+    CHECK(main_tid && !wine_aros_thread_prepare(&threads,main_tid,0x1fffff,0,&main_object,&main_handle) && !main_handle && wine_aros_thread_id(main_object)==main_tid);
     const struct wine_aros_wait_ops wait_ops={NULL,wait_clock,wake_waiter};
     CHECK(wine_aros_waits_init(&waits,&events,&threads,&wait_ops));
 #ifdef WCON_SERVER_ATOMS
@@ -1285,7 +1289,7 @@ int main(int argc,char **argv)
 #ifdef WCON_ARM64EC
             ec_bitmap_create();
 #endif
-            uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,threads.process_id,1,0,PEB,system_info.basic[56]};
+            uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,threads.process_id,wine_aros_thread_id(main_object),0,PEB,system_info.basic[56]};
 #ifdef WCON_ARM64EC
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif

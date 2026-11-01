@@ -9,11 +9,11 @@ provider retains the owner client/window pair; an unresolved foreign pair fails
 before OpenClipboard changes lock ownership. Returning a local alias or clearing
 the owner to make a paste succeed violates this contract.
 
-## Process identity
+## Process and thread identity
 
-Native WineProcess obtains one utility.library GetUniqueID64 value per Windows
-process and projects the supported boot sequence interval one-to-one into a
-nonzero32-bit Windows PID. Values outside that interval fail admission rather
+Native WineProcess obtains a utility.library GetUniqueID64 value for each
+Windows process and thread and projects the supported boot sequence interval
+one-to-one into nonzero32-bit Windows PIDs/TIDs. Values outside that interval fail admission rather
 than wrapping. The full Native identity remains the allocation source; Windows
 PID is propagated to the thread registry, main/child TEB client IDs, window
 metadata and client-owned USER entries. A process does not obtain a new PID
@@ -22,8 +22,12 @@ when it creates another thread.
 Utility's boot sequence starts at0x100000000. The bounded PID projection accepts
 0x100000000 through0x1fffffffe and adds one after subtracting the sequence base.
 It exhausts explicitly after that interval; arbitrary truncation is forbidden.
-Windows thread IDs and USER indices require their own shared allocation/lifetime
-contract; distinct PIDs alone do not implement cross-process window messages.
+The Wine thread registry admits explicit Native TIDs and rejects reused/backward
+values; its minimum advances only after successful preparation. The global
+Native allocator never rolls back or reuses an allocation on failure. Main and
+child TEB client IDs, queries and USER metadata use those IDs. Native domain
+channels remain separate scoped execution keys. USER indices still require a
+shared allocation/lifetime contract; identities alone do not route messages.
 
 ## Shared USER and routing contract
 
@@ -52,7 +56,7 @@ changes, if required for a generic capability, belong only in aros-core.
 ## Acceptance
 
 The pair observer reads actual TEB client IDs and requires two distinct nonzero
-Windows PIDs together with independent physical mappings at equal virtual
+Windows PIDs and distinct nonzero Windows TIDs together with independent physical mappings at equal virtual
 addresses. Existing document/focus/survivor and zero-resource gates remain.
 
 The cross-instance clipboard gate must copy exact text from alpha's real EDIT,

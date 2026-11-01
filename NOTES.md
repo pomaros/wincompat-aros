@@ -3,6 +3,24 @@
 
 # Journal
 
+## Global Windows thread identities qualified
+
+Native process/thread admission shares utility's serialized identity source;
+Wine admits supplied nonzero32-bit TIDs without a process-local fallback.
+Main and child TEBs and USER metadata retain those IDs. The advanced fixture
+compares actual main TEB identity rather than assuming thread1. Queue114
+replays exactly to source7249cbf1; six HOST/layout/AROS-object gates pass.
+
+Actual two-editor regression passes with beta PID16389/TID16390 and alpha
+PID16391/TID16392, independent physical mappings/documents, survivor editing,
+Native file rereads and zero-resource shutdown. Actual pinned x64 regression
+and advanced ARM64 W-CON/TLS pass; the latter clears73 TLS entries and drains
+pending/deferred work. All are component diagnostics, not a coherent distro.
+[Evidence](docs/desktop/thread-identity-evidence.json) binds receipts and scope.
+Canonical HWND/generation allocation, foreign metadata and copied synchronous
+message routing are the next W-USER prerequisites for cross-instance clipboard.
+No clipboard ownership bypass, generic-core change, product pin or Apple change.
+
 ## Windows process identities and client USER metadata
 
 Removed hardcoded PID1 from Native process admission, main/child TEB client IDs

@@ -150,6 +150,8 @@ try:
  assert maps['alpha']['probe']==maps['beta']['probe'] and maps['alpha']['physical']!=maps['beta']['physical']
  assert 0<maps['alpha']['process_id']<=0xffffffff and 0<maps['beta']['process_id']<=0xffffffff
  assert maps['alpha']['process_id']!=maps['beta']['process_id'], 'Windows processes must not alias the same PID'
+ assert 0<maps['alpha']['thread_id']<=0xffffffff and 0<maps['beta']['thread_id']<=0xffffffff
+ assert maps['alpha']['thread_id']!=maps['beta']['thread_id'], 'Windows threads must not alias the same TID'
  # Activate both once before requiring loss of foreground in the peer domain.
  for name in ('alpha','beta','alpha'):
   if name=='alpha' and len(actions)==0:

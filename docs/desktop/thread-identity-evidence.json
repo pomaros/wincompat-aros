@@ -1,0 +1,150 @@
+{
+  "scope": "Global Windows thread identities prerequisite; foreign HWND/message routing and cross-instance clipboard not accepted",
+  "wine_source": "7249cbf15223ab5c6a83957cc250caf6ddb125b5",
+  "patch": 114,
+  "queue_replay": "artifacts/w-user-thread-queue-replay/result.json",
+  "host_checks": {
+    "thread": {
+      "receipt": "artifacts/w-user-thread-thread-qualified/result.json",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "wait": {
+      "receipt": "artifacts/w-user-thread-wait-qualified/result.json",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "exit": {
+      "receipt": "artifacts/w-user-thread-exit-qualified/result.json",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "tls": {
+      "receipt": "artifacts/w-user-thread-tls-qualified/result.json",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "desktop": {
+      "receipt": "artifacts/w-user-thread-desktop-qualified/result.json",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "queues": {
+      "receipt": "artifacts/w-user-thread-queues-qualified/result.json",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    }
+  },
+  "runtime": {
+    "pair": {
+      "receipt": "artifacts/w-user-thread-pair-accepted/result.json",
+      "result": "DIAGNOSTIC_PASS",
+      "coherent": false,
+      "supervisor": "artifacts/w-user-thread-pair-accepted/runtime/verdict.json"
+    },
+    "x64": {
+      "receipt": "artifacts/w-user-thread-x64-accepted/result.json",
+      "result": "DIAGNOSTIC_PASS",
+      "coherent": false,
+      "supervisor": "artifacts/w-user-thread-x64-accepted/runtime/verdict.json"
+    },
+    "arm64_tls": {
+      "receipt": "artifacts/w-user-thread-wcon-accepted/result.json",
+      "result": "DIAGNOSTIC_PASS",
+      "coherent": false,
+      "supervisor": "artifacts/w-user-thread-wcon-accepted/runtime/verdict.json",
+      "tls_clears": 73,
+      "pending": 0,
+      "deferred": 0,
+      "command": "artifacts/w-pair-observed-pe/thread-wcon-command.json"
+    }
+  },
+  "pair": {
+    "result": "ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR",
+    "domains": {
+      "beta": {
+        "command_line": "C:\\console.exe beta",
+        "process_id": 16389,
+        "thread_id": 16390,
+        "teb": 8606711808,
+        "peb": 8606777344,
+        "base": 8657043456,
+        "probe": 8657199104,
+        "physical": 1548271616,
+        "cpu": 0,
+        "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+      },
+      "alpha": {
+        "command_line": "C:\\console.exe alpha",
+        "process_id": 16391,
+        "thread_id": 16392,
+        "teb": 8606711808,
+        "peb": 8606777344,
+        "base": 8657043456,
+        "probe": 8657199104,
+        "physical": 1553375232,
+        "cpu": 0,
+        "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+      }
+    },
+    "alpha_saved": {
+      "text": "aWine on AROS",
+      "length": 13,
+      "document": [
+        1,
+        1,
+        1,
+        26
+      ],
+      "focus": [
+        1,
+        2,
+        65586,
+        65576,
+        65576,
+        3
+      ],
+      "clipboard": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "clipboard_text": "",
+      "selection": [
+        0,
+        0
+      ]
+    },
+    "beta_after_peer_exit": {
+      "text": "cWine on AROS",
+      "length": 13,
+      "document": [
+        1,
+        2,
+        2,
+        26
+      ],
+      "focus": [
+        2,
+        3,
+        65586,
+        65576,
+        65576,
+        5
+      ],
+      "clipboard": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "clipboard_text": "",
+      "selection": [
+        0,
+        0
+      ]
+    },
+    "physical_input": true,
+    "separate_documents": true,
+    "retired_mappings_not_read": true
+  }
+}

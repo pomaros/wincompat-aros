@@ -38,7 +38,7 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
-- [Shared Windows identities and clipboard-owner routing](docs/desktop/USER-IDENTITY.md): [distinct process PIDs and paired-editor regressions](docs/desktop/process-identity-evidence.json) pass; global HWND/lifetime and foreign-message routing have separate gates.
+- [Shared Windows identities and clipboard-owner routing](docs/desktop/USER-IDENTITY.md): [distinct process PIDs and paired-editor regressions](docs/desktop/process-identity-evidence.json) pass; [global thread identities](docs/desktop/thread-identity-evidence.json) also pass the paired-editor gate; global HWND/lifetime and foreign-message routing have separate gates.
 
 - [Actual Native/Windows focus transitions](docs/desktop/native-focus-evidence.json): physical loss clears Windows focus/active/foreground; return restores exact handles and text, including a dialogue/document/clipboard regression.
 

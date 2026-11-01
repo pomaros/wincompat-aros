@@ -1157,4 +1157,12 @@ imm32 at the recorded load base/RVA, verifies real instruction bytes and records
 TEB PID/TID plus the context pointer before dereference. Supply the exact pinned
 DLL in AROS_IDENTITY_IMM32. This is a diagnostic observation, not GUI acceptance.
 See [the shared identity contract](desktop/USER-IDENTITY.md) before implementing
-foreign clipboard-owner mappings; process-local thread IDs/HWNDs remain separate.
+foreign clipboard-owner mappings; canonical HWND allocation and foreign-message delivery have separate gates.
+
+Native thread admission supplies a globally allocated nonzero32-bit TID to the
+Wine registry. The registry rejects zero, reused/backward and oversized IDs;
+Native domain channels remain independently scoped. Pair inspection requires
+distinct real TEB PIDs and TIDs. Rebuild server-classes fixtures against this ABI:
+main-thread expectations come from the actual TEB rather than a literal1.
+See [thread identity evidence](desktop/thread-identity-evidence.json) for the
+backend checks and runtime regressions.

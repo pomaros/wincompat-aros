@@ -257,6 +257,7 @@ static HANDLE desktop_create(const WCHAR *name,unsigned bytes)
     if(!handle)fail(250);return handle;
 }
 static UINT root_main[2],root_default[2];
+static DWORD fixture_main_tid;
 static void get_roots(unsigned force,UINT out[2])
 {
     SERVER_START_REQ(get_desktop_window) {
@@ -335,13 +336,13 @@ static void desktop_root_checks(void *view,SIZE_T size)
 static void desktop_thread_checks(void)
 {
     DWORD tid=(DWORD)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
-    HANDLE expected=tid==1?desktop_main_handle:desktop_default_handle;
-    struct obj_locator locator=tid==1?desktop_main_locator:desktop_default_locator;
+    HANDLE expected=tid==fixture_main_tid?desktop_main_handle:desktop_default_handle;
+    struct obj_locator locator=tid==fixture_main_tid?desktop_main_locator:desktop_default_locator;
     SERVER_START_REQ(get_thread_desktop) {
         req->tid=tid;if(wine_server_call(req) || wine_server_ptr_handle(reply->handle)!=expected ||
            reply->locator.id!=locator.id || reply->locator.offset!=locator.offset)fail(251);
     } SERVER_END_REQ;
-    UINT roots[2];get_roots(0,roots);UINT *expected_roots=tid==1?root_main:root_default;
+    UINT roots[2];get_roots(0,roots);UINT *expected_roots=tid==fixture_main_tid?root_main:root_default;
     if(roots[0]!=expected_roots[0] || roots[1]!=expected_roots[1])fail(285);
 }
 static UINT64 publish_monitor(BOOL increment,struct monitor_info *info)
@@ -1030,7 +1031,7 @@ static void desktop_checks(void)
         req->handle=wine_server_obj_handle(station);req->flags=SET_USER_OBJECT_SET_FLAGS;req->obj_flags=WSF_VISIBLE;
         if(wine_server_call(req))fail(253);
     } SERVER_END_REQ;
-    SERVER_START_REQ(get_thread_desktop) {req->tid=1;if(wine_server_call(req) || reply->handle || reply->locator.id)fail(254);} SERVER_END_REQ;
+    SERVER_START_REQ(get_thread_desktop) {req->tid=fixture_main_tid;if(wine_server_call(req) || reply->handle || reply->locator.id)fail(254);} SERVER_END_REQ;
     WCHAR initial[]=L"Default",second[]=L"Bureau\u00c9",folded[]=L"bureau\u00e9",temporary[]=L"Temporary";
     desktop_default_handle=desktop_create(initial,sizeof(initial)-2);desktop_default_locator=desktop_set(desktop_default_handle);
     WCHAR section_text[]=L"\\KernelObjects\\__wine_session";UNICODE_STRING path={sizeof(section_text)-2,sizeof(section_text),section_text};
@@ -1675,6 +1676,7 @@ static void path_attribute_checks(void)
 }
 void mainCRTStartup(void)
 {
+    fixture_main_tid=(DWORD)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
     path_attribute_checks();
     pthread_rwlockattr_t bad=1;
     if(pthread_rwlock_init(&rwlock,&bad)!=22 || pthread_rwlock_init(&rwlock,NULL))fail(174);

@@ -1,3 +1,24 @@
+## Latest continuation — global TIDs integrated and runtime-qualified
+
+Full editor/x64 goal ACTIVE. Global Windows PIDs/TIDs pass actual paired editor,
+advanced ARM64 W-CON/TLS and unchanged pinned x64 console under AROS/QEMU.
+Wine source Build/w-gui-win32u-source7249cbf15223ab5c6a83957cc250caf6ddb125b5,
+queue114; six targeted HOST/AROS gates and full replay pass.
+See docs/desktop/thread-identity-evidence.json. Sessions72470 and61339 terminal;
+no active QEMU from this lot. Pair beta16389/16390 alpha16391/16392; independent
+documents and beta survivor pass. ARM64 clears73 TLS entries with pending0.
+
+Next implement canonical shared USER indices/generations and foreign window
+metadata plus owned copied-message completion/cancellation. Follow
+docs/desktop/USER-IDENTITY.md. Current foreign clipboard mapping deliberately
+refuses; do not alias equal local HWNDs or clear the owner. Cross-instance
+clipboard and complete coherent combined GUI acceptance are still required.
+No generic OS, product pin, M1/GPU or Apple changes made. No new worktrees.
+Disk space tight: only our terminal generated bundle copies may be retired
+with profile lock, lsof and hash manifest; preserve images/SDK/PE/debug evidence.
+
+### Earlier continuation context
+
 ## Latest continuation — implement the genuine clipboard provider
 
 Actual Windows EDIT copy boundary identified in
