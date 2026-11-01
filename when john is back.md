@@ -1,3 +1,34 @@
+## Bidirectional clipboard terminal PASS; coherent source preparation
+
+Session31046 terminal DIAGNOSTIC_PASS at w-pair-clipboard-reverse-accepted;
+strict supervisorPASS, actual former-owner alpha paste bWine on AROS, current
+owner beta EDIT, independent documents/survivor/sends/stale/rundown pass.
+Source preparation session73452 creates APFS-cloned fresh detached canonical
+worktree Build/w-gui-coherent-source at537e7f8f with fresh index, separately
+initialized submodules. Exact receipt and experimental lock in
+artifacts/w-gui-coherent-preparation. Poll session73452 before configure; no build
+started yet. Full matrix docs/desktop/FINAL-QUALIFICATION.md. Do not change any
+product CORE.lock or golden references. No final coherent qualification claim.
+
+## Bidirectional clipboard pair live; reverse paste observed
+
+LIVE session31046: artifacts/w-pair-clipboard-reverse-accepted.
+Command/env w-pair-clipboard-reverse-pe/runtime-command.json; fresh PE/locator.
+Observer reads actual former-owner alpha EDIT after physical Ctrl+V: text and
+clipboard_text bWine on AROS, owner beta EDIT65606, alpha notification1. Alpha
+text is restored by physical key edits before normal document/exit checks.
+Fixture itself requires both copies/pastes, current owner and notifications.
+Latest action beta-reload-2; wait strict terminal before claiming acceptance.
+
+Combined acceptance matrix docs/desktop/FINAL-QUALIFICATION.md and canonical
+source audit coherent-source-audit.json added. Canonical aros-core537e7f8f clean,
+contains all integrated FAT/clipboard/API32 fixes;19paths differ from old SDK.
+No coherent build started, no product pin changed. Retired108own obsolete terminal
+component/failed-run BND copies with per-run actual profile.lock/lsof/hash receipts;
+source/SDK/golden images/debugger evidence retained. Disk free~2GB with VM live;
+fresh full SDK2.4GB plus source784MB needs capacity planning/reuse only where
+source-coherence can be proved. Avoid ENOSPC; never relabel component gate coherent.
+
 ## Actual foreign clipboard pair terminal PASS
 
 Session34065 terminal DIAGNOSTIC_PASS; supervisorPASS and full pair clean.

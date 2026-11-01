@@ -1,0 +1,33 @@
+{
+  "result": "SOURCE_ANCESTRY_AUDIT_NOT_BUILT",
+  "core_candidate": "537e7f8f9465d8e67a12d2a7b428ada366a3404f",
+  "component_source_ancestors": [
+    "aa04e07229482a1809a4dd2af549e2d55e41e571",
+    "09555318b0825f74a301eb79aa72a7b0813fb54e",
+    "e0feaf8890a0859b04c66274a32b14b82d013813"
+  ],
+  "previous_sdk_source": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "changed_paths": [
+    "README.md",
+    "arch/aarch64-apple/include/aros/apple/restricted.h",
+    "arch/aarch64-apple/kernel/restricted.c",
+    "arch/aarch64-apple/kernel/restricted_service.c",
+    "arch/aarch64-apple/kernel/restricted_service.h",
+    "developer/debug/test/filesys/fat/cache-open-files.c",
+    "developer/debug/test/filesys/fat/cache_pins_host/README.md",
+    "developer/debug/test/filesys/fat/cache_pins_host/host.c",
+    "developer/debug/test/filesys/fat/cache_pins_host/run.py",
+    "developer/debug/test/filesys/fat/mmakefile.src",
+    "developer/debug/test/kernel/restricted_domain_work_host/run.py",
+    "developer/debug/test/kernel/restricted_space_host/run.py",
+    "developer/debug/test/kernel/restricted_space_host/test.c",
+    "developer/debug/test/kernel/restricted_vm/RestrictedTasks.c",
+    "rom/filesys/fat/ops.c",
+    "rom/utility/getuniqueid64.c",
+    "rom/utility/uniqueid64.h",
+    "workbench/devs/clipboard/clipboard.c",
+    "workbench/devs/clipboard/clipboard_intern.h"
+  ],
+  "product_pins_changed": false,
+  "limits": "No new SDK, complete distribution or coherent runtime claimed"
+}

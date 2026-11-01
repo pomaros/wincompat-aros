@@ -396,6 +396,9 @@ void mainCRTStartup(void)
                 if(!GetWindowTextW(editor,current,64))++GuiKeyProbeState.clip_clear;
             }
             if(msg.message==WM_CHAR && msg.wParam==22) {
+#ifdef WGUI_PAIR_CLIPBOARD_PROOF
+                GuiKeyProbeState.clipboard_owner=(DWORD)(ULONG_PTR)GetClipboardOwner();
+#endif
                 ++GuiKeyProbeState.clip_paste;
                 GuiKeyProbeState.clip_length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.clip_text,64);
             }
@@ -447,8 +450,9 @@ void mainCRTStartup(void)
     } else if(GuiKeyProbeState.sent_queries || GuiKeyProbeState.sent_received!=1)ExitProcess(36);
 #endif
 #ifdef WGUI_PAIR_CLIPBOARD_PROOF
-    if(GuiKeyProbeState.clip_copy!=1 || !GuiKeyProbeState.clipboard_owner ||
-       GuiKeyProbeState.clipboard_destroy!=(pair_beta?0u:1u))ExitProcess(39);
+    if(GuiKeyProbeState.clip_copy!=1 || GuiKeyProbeState.clip_paste!=1 || !GuiKeyProbeState.clipboard_owner ||
+       GuiKeyProbeState.clipboard_destroy!=(pair_beta?0u:1u) ||
+       (GuiKeyProbeState.clipboard_owner==(DWORD)(ULONG_PTR)editor)!=!!pair_beta)ExitProcess(39);
 #endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;

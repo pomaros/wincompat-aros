@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Bidirectional clipboard refresh passes
+
+After beta becomes the clipboard owner and alpha receives WM_DESTROYCLIPBOARD,
+alpha physically pastes beta's bWine on AROS and GetClipboardOwner still identifies
+beta EDIT. Physical edits restore alpha's document text; both normal document
+rereads, survivor, stale sends and zero-resource teardown pass strict
+DIAGNOSTIC_PASS. [Evidence](docs/desktop/clipboard-owner-evidence.json).
+The [combined qualification matrix](docs/desktop/FINAL-QUALIFICATION.md) preserves
+the complete goal and separates component receipts from a coherent SDK/image.
+Canonical core537e7f8f contains all three required generic source ancestors;
+product pins and reference images stay unchanged.
+
 ## 2026-11-01 — Real interprocess clipboard ownership and notification
 
 Physical alpha EDIT copy/beta paste transfers exact aWine on AROS. Beta copies

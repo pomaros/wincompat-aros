@@ -14,7 +14,7 @@
   ],
   "limits": [
     "Component diagnostic, not coherent final GUI qualification",
-    "Reverse-direction paste after owner transfer, actually blocked Windows receiver and broader clipboard formats remain separate"
+    "Actually blocked Windows receiver and broader clipboard formats remain separate"
   ],
   "observed": {
     "physical_paste": "aWine on AROS",
@@ -55,6 +55,36 @@
     "runtime/verdict.json": {
       "path": "artifacts/w-pair-clipboard-owner-accepted/runtime/verdict.json",
       "sha256": "783b89b3586bedefb6b66770a93806368f1d27a849bb63fbdb60c1f7beb7bcc6"
+    }
+  },
+  "bidirectional": {
+    "result": "DIAGNOSTIC_PASS",
+    "supervisor_seconds": 217.3,
+    "former_owner_pastes": "bWine on AROS",
+    "current_owner": "actual beta EDIT",
+    "sent_rundown": {
+      "processes": 2,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "receipts": {
+      "result.json": {
+        "path": "artifacts/w-pair-clipboard-reverse-accepted/result.json",
+        "sha256": "b1619eff61564de95d12df2e1479ac80a9f8edadb75dff1f901eb138697e9573"
+      },
+      "pair-clipboard-reverse.json": {
+        "path": "artifacts/w-pair-clipboard-reverse-accepted/pair-clipboard-reverse.json",
+        "sha256": "911fb25ce8b95f9a219398311fe8ec295a6bc85ed8eb79e4b36a33d5b20d804d"
+      },
+      "pair-proof.json": {
+        "path": "artifacts/w-pair-clipboard-reverse-accepted/pair-proof.json",
+        "sha256": "649192912ce71ac93ced4a362e4d3605ee3757f46502bcd2020a2609499c92ca"
+      },
+      "runtime/verdict.json": {
+        "path": "artifacts/w-pair-clipboard-reverse-accepted/runtime/verdict.json",
+        "sha256": "acf8857d2c4c1f9a0997e1783d337bee3f060c024c18750e547be0aa25f57d96"
+      }
     }
   }
 }

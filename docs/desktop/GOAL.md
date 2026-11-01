@@ -33,6 +33,9 @@ See the [source-boundary audit](BOUNDARIES.md) and [PE build evidence](build-evi
 The [Win32u port boundary](WIN32U-PORT.md) follows actual GUI initialization
 evidence and identifies the next implementation batch.
 
+See the [combined qualification audit](FINAL-QUALIFICATION.md) for the full
+requirement matrix and source/build acceptance boundary.
+
 ## Implementation order
 
 1. Audit the pinned Wine win32u/user32/GDI split, driver boundary, server calls

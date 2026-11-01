@@ -230,6 +230,14 @@ try:
   assert destination['clipboard_owner']==(0,destination['focus'][2]),destination
   assert destination['clipboard_text']=='bWine on AROS',destination
   (out/'pair-clipboard-owner.json').write_text(json.dumps({'old_owner':source,'new_owner':destination,'notification':'WM_DESTROYCLIPBOARD','physical_copy':True,'canonical_owner_is_edit':True},indent=2)+'\n')
+  click('alpha');key('home','alpha-reverse-start',('ctrl',));key('end','alpha-reverse-select',('ctrl','shift'));key('v','alpha-reverse-paste',('ctrl',))
+  reverse=read_probe('alpha')
+  assert reverse['text']=='bWine on AROS' and reverse['clipboard_text']=='bWine on AROS',reverse
+  assert reverse['clipboard'][4]==1 and reverse['clipboard_owner']==(1,destination['focus'][2]),reverse
+  (out/'pair-clipboard-reverse.json').write_text(json.dumps({'former_owner':reverse,'expected':'bWine on AROS','actual_owner':destination['focus'][2],'physical_paste':True,'cache_refreshed_after_owner_notification':True},indent=2)+'\n')
+  key('home','alpha-restore-home',('ctrl',));key('delete','alpha-restore-remove');key('a','alpha-restore-text')
+  assert read_probe('alpha')['text']=='aWine on AROS'
+  click('beta')
  beta=read_probe('beta')
  assert alpha['focus'][2] and alpha['focus'][3] and beta['focus'][2] and beta['focus'][3]
  assert alpha['focus'][2]!=beta['focus'][2] and alpha['focus'][3]!=beta['focus'][3], 'Windows USER handles must be canonical across processes'
