@@ -1,0 +1,29 @@
+{
+  "result": "HOST_PASS_AROS_OBJECT_AND_WCON_REGRESSION",
+  "scope": "Mouse hardware server mechanism HOST checks and genuine Windows ARM64 console regression under AROS/QEMU; no physical mouse delivery claim",
+  "candidate": "00d67d08de8494138a44239a43d485e289c7ff85",
+  "patches": 99,
+  "server_checks": [
+    "mouse source identity, extra-info, negative desktop pixel coordinates and timestamps",
+    "combined move/button requests allocated before publication",
+    "per-event button state, keyboard/input lock and cursor state",
+    "16 send-publication and8 acceptance-publication failures poison and drain",
+    "mouse target differs from keyboard focus",
+    "mouse/key filtering and common stable hardware acceptance IDs",
+    "target destruction discards owned mouse records",
+    "unsupported relative/wheel/data input refusal"
+  ],
+  "wcon": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0",
+  "receipts": {
+    "artifacts/w-gui-mouse-hardware-final/result.json": "600efbc1e3fafb0df6508c260ef05981e291aebd81ae1bc7de09a27d4defc976",
+    "artifacts/w-gui-mouse-hardware-replay/result.json": "671256b3b77fe3f2241b8b115285ce1dff337788ec6afee023ec42f15168e7dc",
+    "artifacts/w-gui-mouse-hardware-wcon/result.json": "be475d494cd640c8bba7ad4a4f28c20fbe13eb166206b4d7750e334d2117b223"
+  },
+  "limits": [
+    "Native driver still refuses mouse event kinds; keyboard profile subscriptions unchanged",
+    "Mouse runtime application proof unexecuted",
+    "Capture selection reads owned state but capture setter is not implemented",
+    "Untargeted injection, relative motion, wheel, raw input and hooks explicitly unsupported",
+    "No newly coherent SDK or product pin update; W-CON run uses explicit fixed FAT components over verified base"
+  ]
+}

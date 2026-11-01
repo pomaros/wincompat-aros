@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Mouse hardware ownership](docs/desktop/mouse-hardware-evidence.json): server movement/button state, acceptance and target-destruction checks; W-CON runtime regression passes, physical mouse proof pending.
+
 - [Owned cursor producer](docs/desktop/mouse-cursor-evidence.json): sanitized HOST/pinned layout/AROS object and replay checks; mouse execution pending.
 
 - [Mouse delivery source audit](docs/desktop/mouse-path-audit.json): Native source, missing Wine driver/server semantics and compiled real-message/focus workload; mouse execution pending.

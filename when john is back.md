@@ -1,3 +1,20 @@
+## Latest continuation — connect Native mouse to Wine driver
+
+Wine candidate00d67d0 /patch99 implements server typed mouse hardware records,
+button/cursor state, source identity, filtering/accept IDs and target destruction.
+24publication-failure HOST checks, Windows layouts/AROS objects/full99 replay pass.
+W-CON runtime artifacts/w-gui-mouse-hardware-wcon/result.json DIAGNOSTIC_PASS.
+All runs terminal, no live VM. Next translate Native mouse event kinds3/4 in
+win32u driver, safely convert window-local to desktop pixels, then enable an
+explicit mouse subscription profile. Do not silently consume deactivation.
+Use compiled pointer workload artifacts/w-gui-pointer-pe; physical delivery not
+yet executed. Capture setter likely needed by EDIT; inspect actual failure with
+debugger before implementing further services. Preserve prior cohorts/product pins.
+Full goal still includes dialogue/resize/overlap/clipboard/documents/two instances
+and genuine translated Windows x64 console.
+
+### Prior continuation context
+
 ## Current continuation — expand interactive GUI beyond clean close
 
 Typed Windows ARM64 editor lifecycle DIAGNOSTIC_PASS in

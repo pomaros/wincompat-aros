@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Mouse hardware ownership implemented; W-CON preserved
+
+Wine candidate00d67d0 /patch99 owns ordered mouse/key hardware records with
+stable IDs, distinct wake/filter bits, pixel coordinates, button state and actual
+mouse source/extra-info. HOST sanitizer/layout/AROS checks include24 publication
+failures, mixed key/mouse retrieval and target-destruction drain. Full99 replay
+tree equal; clone cleaned. Genuine W-CON with changed server passes its complete
+AROS/QEMU component diagnostic:2workers,68stdout bytes,independent reread,exit0,
+zero resources. No physical mouse or capture-setter acceptance yet. Next driver
+translation plus explicit native mouse profile and real EDIT pointer workload.
+[Evidence](docs/desktop/mouse-hardware-evidence.json).
+
 ## 2026-11-01 — Cursor publication substrate implemented and checked
 
 Wine patch98 adds owned desktop cursor publication, preserving clip/flags and
