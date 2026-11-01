@@ -3,6 +3,7 @@
  * First GUI diagnostic, not the complete editor acceptance workload.
  */
 #include <stdarg.h>
+#include <stddef.h>
 #include <windef.h>
 #include <winbase.h>
 #include <wingdi.h>
@@ -17,7 +18,11 @@ static HANDLE app_font;
 #ifdef WGUI_KEYBOARD_PROOF
 /* Read-only debugger observation of real message dispatch and EDIT WM_GETTEXT.
  * The application never injects a key or fabricates a character. */
-struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; DWORD resize_count; RECT resize_rect; DWORD main_client_width,main_client_height,edit_outer_width,edit_outer_height; };
+struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; DWORD resize_count; RECT resize_rect; DWORD main_client_width,main_client_height,edit_outer_width,edit_outer_height; DWORD clip_copy,clip_available,clip_sequence,clip_clear,clip_paste,clip_length; WCHAR clip_text[64]; DWORD clip_selection_start,clip_selection_end; };
+#ifdef WGUI_CLIPBOARD_PROOF
+_Static_assert(offsetof(struct gui_key_probe,clip_copy)==272 && offsetof(struct gui_key_probe,clip_text)==296,"clipboard observer fields");
+_Static_assert(offsetof(struct gui_key_probe,clip_selection_start)==424 && sizeof(struct gui_key_probe)==432,"clipboard observer selection extent");
+#endif
 __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
 #endif
 static HWND editor;
@@ -169,6 +174,26 @@ void mainCRTStartup(void)
                 if(GetFocus()==editor)++GuiKeyProbeState.mousefocus;
             }
 #endif
+#ifdef WGUI_CLIPBOARD_PROOF
+            if(msg.message==WM_KEYUP && msg.wParam==VK_END) {
+                DWORD first=0,last=0;
+                SendMessageW(editor,EM_GETSEL,(WPARAM)&first,(LPARAM)&last);
+                GuiKeyProbeState.clip_selection_start=first;GuiKeyProbeState.clip_selection_end=last;
+            }
+            if(msg.message==WM_CHAR && msg.wParam==3) {
+                ++GuiKeyProbeState.clip_copy;
+                GuiKeyProbeState.clip_sequence=GetClipboardSequenceNumber();
+                GuiKeyProbeState.clip_available=IsClipboardFormatAvailable(CF_UNICODETEXT);
+            }
+            if(msg.message==WM_KEYDOWN && msg.wParam==VK_DELETE && GuiKeyProbeState.clip_copy) {
+                WCHAR current[64];
+                if(!GetWindowTextW(editor,current,64))++GuiKeyProbeState.clip_clear;
+            }
+            if(msg.message==WM_CHAR && msg.wParam==22) {
+                ++GuiKeyProbeState.clip_paste;
+                GuiKeyProbeState.clip_length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.clip_text,64);
+            }
+#endif
             if(msg.message==WM_KEYDOWN)++GuiKeyProbeState.keydown;
             if(msg.message==WM_KEYUP)++GuiKeyProbeState.keyup;
             if(msg.message==WM_CHAR) {
@@ -187,9 +212,14 @@ void mainCRTStartup(void)
     static const WCHAR expected_text[]=L"aWine on AROS";
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;
+#ifdef WGUI_CLIPBOARD_PROOF
+    const unsigned bad_chars=GuiKeyProbeState.chars<3;
+#else
+    const unsigned bad_chars=GuiKeyProbeState.chars!=1;
+#endif
     if(result || msg.wParam || GuiKeyProbeState.length!=13 ||
        !GuiKeyProbeState.keydown || !GuiKeyProbeState.keyup ||
-       GuiKeyProbeState.chars!=1 || GuiKeyProbeState.syscommand!=1 ||
+       bad_chars || GuiKeyProbeState.syscommand!=1 ||
        GuiKeyProbeState.close!=1 || GuiKeyProbeState.destroy!=1)ExitProcess(7);
     for(unsigned i=0;i<sizeof(expected_text)/sizeof(expected_text[0]);++i)
         if(GuiKeyProbeState.text[i]!=expected_text[i])ExitProcess(8);
@@ -203,6 +233,12 @@ void mainCRTStartup(void)
 #endif
 #ifdef WGUI_RESIZE_PROOF
     if(GuiKeyProbeState.resize_count!=3)ExitProcess(17);
+#endif
+#ifdef WGUI_CLIPBOARD_PROOF
+    if(GuiKeyProbeState.clip_selection_start || GuiKeyProbeState.clip_selection_end!=13 || GuiKeyProbeState.clip_copy!=1 || !GuiKeyProbeState.clip_available || !GuiKeyProbeState.clip_sequence ||
+       GuiKeyProbeState.clip_clear!=1 || GuiKeyProbeState.clip_paste!=1 || GuiKeyProbeState.clip_length!=13)ExitProcess(18);
+    for(unsigned i=0;i<sizeof(expected_text)/sizeof(expected_text[0]);++i)
+        if(GuiKeyProbeState.clip_text[i]!=expected_text[i])ExitProcess(19);
 #endif
     HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);
     if(output==INVALID_HANDLE_VALUE || !output ||

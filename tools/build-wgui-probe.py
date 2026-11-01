@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    parser.add_argument('--clipboard-proof',action='store_true',help='require actual EDIT copy/clear/paste, format visibility and sequence; requires --pointer-proof')
     parser.add_argument('--resize-proof',action='store_true',help='require three real F3 resize cycles, control geometry and preserved EDIT text; requires --dialogue-proof')
     parser.add_argument('--dialogue-proof',action='store_true',help='open a genuine modeless Windows dialogue on F2; require Close button command and destruction; requires --pointer-proof')
     parser.add_argument('--pointer-proof',action='store_true',help='require actual EDIT move/button messages and focus before lifecycle stdout; requires --lifecycle-proof')
@@ -19,6 +20,7 @@ def main():
     parser.add_argument('--keyboard-proof',action='store_true',help='observe real EDIT message dispatch/text through an exported diagnostic state')
     parser.add_argument('--font-file',type=Path,help='embed a licensed font using standard Windows memory-font APIs')
     args = parser.parse_args()
+    if args.clipboard_proof and not args.pointer_proof:parser.error('--clipboard-proof requires --pointer-proof')
     if args.resize_proof and not args.dialogue_proof:parser.error('--resize-proof requires --dialogue-proof')
     if args.dialogue_proof and not args.pointer_proof:parser.error('--dialogue-proof requires --pointer-proof')
     if args.pointer_proof and not args.lifecycle_proof:parser.error('--pointer-proof requires --lifecycle-proof')
@@ -35,6 +37,7 @@ def main():
     code = ROOT/'tests/w-gui/window.c'
     definitions = [ROOT/'tests/w-gui'/name for name in ['kernel32.def','user32.def']]
     if args.font_file:definitions.append(ROOT/'tests/w-gui/font-gdi32.def')
+    if args.clipboard_proof:definitions.append(ROOT/'tests/w-gui/user32-clipboard.def')
     if args.resize_proof:definitions.append(ROOT/'tests/w-gui/user32-resize.def')
     if args.dialogue_proof:definitions.append(ROOT/'tests/w-gui/user32-dialogue.def')
     if args.pointer_proof:definitions.append(ROOT/'tests/w-gui/user32-pointer.def')
@@ -44,13 +47,15 @@ def main():
         [str(clang),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-I'+str(source/'dlls/win32u'),
          '-MD','-MF',str(out/'user-layout.d'),str(ROOT/'tests/w-gui/user-layout.c')],
-        [str(clang),'--target=aarch64-w64-windows-gnu',*(['-DWGUI_APP_FONT'] if args.font_file else []),*(['-DWGUI_KEYBOARD_PROOF'] if args.keyboard_proof else []),*(['-DWGUI_LIFECYCLE'] if args.lifecycle_proof else []),*(['-DWGUI_POINTER_PROOF'] if args.pointer_proof else []),*(['-DWGUI_DIALOGUE_PROOF'] if args.dialogue_proof else []),*(['-DWGUI_RESIZE_PROOF'] if args.resize_proof else []),'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu',*(['-DWGUI_APP_FONT'] if args.font_file else []),*(['-DWGUI_KEYBOARD_PROOF'] if args.keyboard_proof else []),*(['-DWGUI_LIFECYCLE'] if args.lifecycle_proof else []),*(['-DWGUI_POINTER_PROOF'] if args.pointer_proof else []),*(['-DWGUI_DIALOGUE_PROOF'] if args.dialogue_proof else []),*(['-DWGUI_RESIZE_PROOF'] if args.resize_proof else []),*(['-DWGUI_CLIPBOARD_PROOF'] if args.clipboard_proof else []),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'window.d'),
          '-c',str(code),'-o',str(out/'window.obj')],
         *[[str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/(exports.stem+'.lib'))] for exports in definitions],
         [str(args.linker),'/machine:arm64','/subsystem:windows','/entry:mainCRTStartup','/nodefaultlib',
          '/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'window.exe'),str(out/'window.obj'),str(out/'kernel32.lib'),str(out/'user32.lib')],
         [str(readobj),'--file-headers','--coff-imports',str(out/'window.exe')]]
+    if args.clipboard_proof:commands.insert(0,[str(clang),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror','-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'clipboard-layout.d'),str(ROOT/'tests/w-gui/clipboard-layout.c')])
+    if args.clipboard_proof:commands[-2].append(str(out/'user32-clipboard.lib'))
     if args.resize_proof:commands[-2].append(str(out/'user32-resize.lib'))
     if args.dialogue_proof:commands[-2].append(str(out/'user32-dialogue.lib'))
     if args.pointer_proof:commands[-2].append(str(out/'user32-pointer.lib'))
@@ -66,7 +71,7 @@ def main():
         commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(assembly),'-o',str(obj)])
         commands[-2]+=[str(obj),str(out/'font-gdi32.lib')]
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'font_embedded':bool(args.font_file),'keyboard_proof':args.keyboard_proof,'lifecycle_proof':args.lifecycle_proof,'pointer_proof':args.pointer_proof,'dialogue_proof':args.dialogue_proof,'resize_proof':args.resize_proof,'commands':[]}
+              'wine_headers_commit':actual,'font_embedded':bool(args.font_file),'keyboard_proof':args.keyboard_proof,'lifecycle_proof':args.lifecycle_proof,'pointer_proof':args.pointer_proof,'dialogue_proof':args.dialogue_proof,'resize_proof':args.resize_proof,'clipboard_proof':args.clipboard_proof,'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -84,6 +89,7 @@ def main():
         inputs += [Path(x) for x in dependencies]
         layout_dependencies = (out/'user-layout.d').read_text().replace('\\\n','').split(': ',1)[1].split()
         inputs += [Path(x) for x in layout_dependencies]
+        if args.clipboard_proof:inputs += [Path(x) for x in (out/'clipboard-layout.d').read_text().replace('\\\n','').split(': ',1)[1].split()]
         result['inputs'] = {str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
         result['binary_sha256'] = hashlib.sha256((out/'window.exe').read_bytes()).hexdigest()
         result['imports'] = required

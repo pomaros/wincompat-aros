@@ -881,3 +881,20 @@ record the qualified invocation. Four independently opened reader tasks check
 two publications in chunks and reach EOF, then join. Device/current-version
 queries must not be confused with the active read-session handle. This run
 does not exercise Wine clipboard requests, Unicode conversion or delayed I/O.
+
+## Windows clipboard failure/acceptance workload
+
+`build-wgui-probe.py --clipboard-proof` requires pointer/lifecycle/keyboard proof
+options and compiles the pinned clipboard wire/probe ABI checks. The observer's
+`AROS_NATIVE_CLIPBOARD_PROOF=1` sends real Ctrl+Home/Ctrl+Shift+End, confirms the
+selection, then sends Ctrl+C. It records clipboard format/sequence state before
+Delete and Ctrl+V. The application requires the corresponding clear/paste states
+and exact text before final stdout; no clipboard contents are injected directly.
+
+The independent packet trace awaits only clipboard execute responses; ordinary
+queue calls can defer and must not be held waiting for a diagnostic return
+breakpoint. It records the first actual unsupported clipboard opcode and resumes
+bounded observation for application state. Breakpoints are removed only while
+armed, including early-refusal paths. [Boundary evidence](desktop/clipboard-boundary-evidence.json)
+binds the failed execution, selection, response and PE. Failure remains failure
+until an implemented shared provider and the complete workflow pass.

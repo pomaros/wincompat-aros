@@ -294,9 +294,10 @@ try:
        trace_close=os.environ.get('AROS_TRACE_NATIVE_CLOSE') in ('1','parents') and label=='native-close-injection'
        trace_discard=discard_address is not None and 'dialogue' in label
        trace_resize=os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' and label.startswith('native-resize')
-       trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close or trace_discard or trace_resize
-       trace_file=out/(('resize-flush-'+label+'.json') if trace_resize else (('hardware-removal-'+label+'.json') if trace_discard else ('close-services.json' if trace_close else 'activation-services.json')))
-       trace=[];trace_stops=[]
+       trace_clipboard=os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1' and label in ('native-clipboard-copy','native-clipboard-paste')
+       trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close or trace_discard or trace_resize or trace_clipboard
+       trace_file=out/(('clipboard-services-'+label+'.json') if trace_clipboard else (('resize-flush-'+label+'.json') if trace_resize else (('hardware-removal-'+label+'.json') if trace_discard else ('close-services.json' if trace_close else 'activation-services.json'))))
+       trace=[];trace_stops=[];clipboard_request=None;trace_armed=False
        if trace_enabled:
         trace_stops=[raise_address,*exception_stops,*assert_addresses]
         if trace_mode=='1':trace_stops=[server_address,dispatcher,*trace_stops]
@@ -304,14 +305,16 @@ try:
         if trace_close and os.environ.get('AROS_TRACE_NATIVE_CLOSE')!='parents':trace_stops.insert(0,server_address)
         if trace_discard:trace_stops=[discard_address]
         if trace_resize:trace_stops=[flush_address,*exception_stops,*assert_addresses]
+        if trace_clipboard:trace_stops=[server_address,*exception_stops,*assert_addresses]
         for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
+        trace_armed=True
        actions=cmd('vCont?');assert 'c' in actions.split(';'),actions
        assert cmd('Hc-1')=='OK'
        resume=b'vCont;c';s.sendall(b'$'+resume+b'#'+f'{sum(resume)%256:02x}'.encode())
        running=qcall('query-status');assert running['running'],running
        reply=qcall(command,arguments)
        if trace_enabled:
-        deadline=time.monotonic()+(2 if trace_discard or trace_resize else 12);s.settimeout(0.5 if trace_discard or trace_resize else (10 if trace_mode=='exceptions' else 3))
+        deadline=time.monotonic()+(2 if trace_discard or trace_resize or trace_clipboard else 12);s.settimeout(0.5 if trace_discard or trace_resize or trace_clipboard else (10 if trace_mode=='exceptions' else 3))
         for index in range(512):
          try:stop=recv()
          except TimeoutError:
@@ -319,6 +322,7 @@ try:
          if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
          pc=reg('pc')
          for address in trace_stops:assert cmd(f'z1,{address:x},4')=='OK'
+         trace_armed=False
          if trace_resize and pc==flush_address:
           args=[reg('x'+str(i)) for i in range(5)];header=memory(args[0],208);info=memory(args[3],40)
           record={'hwnd':int.from_bytes(header[32:36],'little'),'base':args[0],'bits':args[4],'width':int.from_bytes(info[4:8],'little',signed=True),'height':-int.from_bytes(info[8:12],'little',signed=True),'rect':memory(args[1],16).hex(),'dirty':memory(args[2],16).hex()}
@@ -339,8 +343,16 @@ try:
           item.update({'kind':'hardware_remove','queue':reg('x0'),'message':pointer,'accepted':reg('x2'),'caller':reg('x30'),'raw':raw.hex(),'extra_info':int.from_bytes(raw[64:72],'little')})
           trace.append(item);assert cmd('s').startswith('T')
          elif pc==server_address:
-          pointer=reg('x0');request=memory(pointer,256);caller=reg('x30');run_to(caller);status=reg('x0')&0xffffffff;response=memory(pointer,256)
-          trace.append({'kind':'packet','caller':caller,'status':status,'request':request.hex(),'response':response.hex()})
+          pointer=reg('x0');request=memory(pointer,256);caller=reg('x30')
+          words=struct.unpack_from('<6Q',request)
+          if trace_clipboard and words[0]==30 and words[2]==1:clipboard_request=None
+          if trace_clipboard and words[0]==30 and words[2]==2 and not words[4]:clipboard_request=int.from_bytes(request[64:68],'little')
+          if not trace_clipboard or (words[0]==30 and words[2]==3 and clipboard_request is not None and 207<=clipboard_request<=218):
+           run_to(caller);status=reg('x0')&0xffffffff;response=memory(pointer,256)
+          else:
+           status=None;response=b'';assert cmd('s').startswith('T')
+          trace.append({'kind':'packet','caller':caller,'status':status,'request':request.hex(),'response':response.hex(),'request_opcode':clipboard_request if trace_clipboard else None})
+          if trace_clipboard and status in (0xc00000bb,0xc0000002):break
          elif pc in close_api_stops:
           call={'kind':close_api_stops[pc],'args':[reg('x'+str(i)) for i in range(4)],'caller':reg('x30')}
           if call['kind']=='NtUserGetAncestor' and os.environ.get('AROS_TRACE_NATIVE_CLOSE')=='parents':
@@ -374,9 +386,11 @@ try:
          trace_file.write_text(json.dumps(trace,indent=2)+'\n')
          if time.monotonic()>deadline or index==511:break
          for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
+         trace_armed=True
          resume=b'vCont;c';s.sendall(b'$'+resume+b'#'+f'{sum(resume)%256:02x}'.encode())
         trace_file.write_text(json.dumps(trace,indent=2)+'\n')
-        for address in trace_stops:assert cmd(f'z1,{address:x},4')=='OK'
+        if trace_armed:
+         for address in trace_stops:assert cmd(f'z1,{address:x},4')=='OK'
        observation_seconds=float(os.environ.get('AROS_NATIVE_ACTIVATION_SECONDS','0.5')) if label=='native-activation-down' else (5 if label=='native-close-injection' else 0.5)
        assert 0.5<=observation_seconds<=15
        s.settimeout(observation_seconds)
@@ -411,7 +425,7 @@ try:
 
 
        (out/(label+'.json')).write_text(json.dumps(observation,indent=2)+'\n')
-       if trace_enabled and not trace_discard and not trace_resize:
+       if trace_enabled and not trace_discard and not trace_resize and not trace_clipboard:
         qcall('screendump',{'filename':str((out/'activation-failure.png').resolve()),'format':'png'})
         raise RuntimeError(('activation inspected',trace[-1] if trace else None))
        return observation
@@ -441,6 +455,29 @@ try:
        pointer_proof['physical_observation']=True
        (out/'native-pointer-proof.json').write_text(json.dumps(pointer_proof,indent=2)+'\n')
        assert all(values),pointer_proof
+      if complete and os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1':
+       native_input('send-key',{'keys':[{'type':'qcode','data':'ctrl'},{'type':'qcode','data':'home'}],'hold-time':80},'native-clipboard-start')
+       native_input('send-key',{'keys':[{'type':'qcode','data':'ctrl'},{'type':'qcode','data':'shift'},{'type':'qcode','data':'end'}],'hold-time':80},'native-clipboard-select-all')
+       selected_text=read_physical(probe_physical,432);selection=struct.unpack_from('<2I',selected_text,424)
+       (out/'native-clipboard-selection-proof.json').write_text(json.dumps({'start':selection[0],'end':selection[1],'physical_observation':True},indent=2)+'\n')
+       assert selection==(0,13),selection
+       native_input('send-key',{'keys':[{'type':'qcode','data':'ctrl'},{'type':'qcode','data':'c'}],'hold-time':80},'native-clipboard-copy')
+       for attempt in range(12):
+        raw_clip=read_physical(probe_physical,424);assert int.from_bytes(raw_clip[:4],'little')==0x57475549
+        if int.from_bytes(raw_clip[272:276],'little')==1:break
+        native_input('query-status',{},'native-clipboard-copy-completion-'+str(attempt))
+       values=struct.unpack_from('<6I',raw_clip,272)
+       clipboard_proof=dict(zip(['copy','available','sequence','clear','paste','length'],values))
+       clipboard_proof['text']=raw_clip[296:424].decode('utf-16-le').split('\0')[0];clipboard_proof['physical_observation']=True
+       (out/'native-clipboard-copy-proof.json').write_text(json.dumps(clipboard_proof,indent=2)+'\n')
+       assert clipboard_proof['copy']==1 and clipboard_proof['available'] and clipboard_proof['sequence'],clipboard_proof
+       native_input('send-key',{'keys':[{'type':'qcode','data':'delete'}],'hold-time':80},'native-clipboard-clear')
+       raw_clip=read_physical(probe_physical,424);assert int.from_bytes(raw_clip[284:288],'little')==1
+       native_input('send-key',{'keys':[{'type':'qcode','data':'ctrl'},{'type':'qcode','data':'v'}],'hold-time':80},'native-clipboard-paste')
+       raw_clip=read_physical(probe_physical,424);values=struct.unpack_from('<6I',raw_clip,272)
+       clipboard_proof=dict(zip(['copy','available','sequence','clear','paste','length'],values));clipboard_proof['text']=raw_clip[296:424].decode('utf-16-le').split('\0')[0]
+       (out/'native-clipboard-paste-proof.json').write_text(json.dumps(clipboard_proof,indent=2)+'\n')
+       assert clipboard_proof['clear']==clipboard_proof['paste']==1 and clipboard_proof['length']==13 and clipboard_proof['text']=='aWine on AROS',clipboard_proof
       if complete and os.environ.get('AROS_NATIVE_DIALOGUE_PROOF')=='1':
        native_input('send-key',{'keys':[{'type':'qcode','data':'f2'}],'hold-time':80},'native-dialogue-open')
        for attempt in range(12):

@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-11-01 — Real EDIT copy reaches the missing Windows clipboard provider
+
+Windows ARM64 clipboard workload and pinned207–218 ABI checks compile. Real
+Ctrl+Home/Ctrl+Shift+End select all13characters, verified by EDIT EM_GETSEL and
+independent physical probe read. Ctrl+C dispatch reaches server open_clipboard207
+with actual Native response c00000bb; copy-dispatch1,format unavailable,sequence0.
+Observer stops before Delete/paste and runtime stays FAIL. Final source/probe
+layout assertions rebuild to the same executed PE bytes. Shared Native device
+qualification remains distinct from this missing Windows provider.
+
+Earlier attempts retained: broad packet-return tracing waited on queue services;
+classic EDIT Ctrl+A did not select text, so its later metadata query was not a
+valid full-copy test; early-refusal breakpoint cleanup double-remove was fixed
+by tracking armed state. No Wine/OS workaround or fake clipboard data added.
+All19148last W-CON input hashes revalidated unchanged; no new W-CON run claimed.
+Next implement shared Native service and genuine207–218 adapter, preserving
+owner/data lifetime across controller exit and worker-owned Native I/O.
+[Evidence](docs/desktop/clipboard-boundary-evidence.json).
+
 ## 2026-11-01 — Native shared clipboard substrate runs under QEMU
 
 Pinned Wine audit identifies EDIT's immediate CF_UNICODETEXT copy path and

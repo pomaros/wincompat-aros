@@ -1,0 +1,63 @@
+{
+  "result": "WINDOWS_CLIPBOARD_PROVIDER_MISSING",
+  "runtime_result": "FAIL",
+  "scope": "Actual Windows ARM64 EDIT selection/Ctrl+C reaches an unimplemented Wine server operation; no copy/paste acceptance",
+  "selection": {
+    "start": 0,
+    "end": 13,
+    "physical_observation": true
+  },
+  "copy_dispatch_observation": {
+    "copy": 1,
+    "available": 0,
+    "sequence": 0,
+    "clear": 0,
+    "paste": 0,
+    "length": 0,
+    "text": "",
+    "physical_observation": true
+  },
+  "first_refusal": {
+    "operation": 207,
+    "name": "open_clipboard",
+    "status": "0xc00000bb",
+    "meaning": "STATUS_NOT_SUPPORTED",
+    "request": "1e000000000000000100000000000000030000000000000096010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "response": "bb0000c0000000009601000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "caller": 9688633160
+  },
+  "workload_pe_sha256": "9daa09cb8e0159bc088fce994f53a9a58d705a3234fd098688b3af25af0fec49",
+  "abi": "Pinned Windows ARM64 compiler assertions cover207\u2013218 identifiers and request/reply fields; probe field offsets432bytes asserted. Rebuilt final source emits identical executed PE bytes.",
+  "limits": [
+    "copy counter records processed Ctrl+C, not successful data publication",
+    "No format/sequence available; observer stops before Delete/paste",
+    "Windows server/provider is not implemented; Native device proof remains separate",
+    "Initial Ctrl+A setup did not select classic EDIT text; corrected to real Ctrl+Home/Ctrl+Shift+End and EM_GETSEL observation",
+    "Initial broad packet-return trace timed out on queue waits; narrowed trace observes actual clipboard execute responses",
+    "All failed runs retain FAIL, including initial breakpoint cleanup error"
+  ],
+  "receipts": {
+    "artifacts/w-gui-clipboard-selected-boundary/result.json": "33ac9788d52840ec792941007907190fde17875194ee28de3bb5fafcb8a75438",
+    "artifacts/w-gui-clipboard-selected-boundary/native-clipboard-selection-proof.json": "12f764a1be211e82bc1ce0d37c9cada39ea4d247751515aaabecd97faf456abe",
+    "artifacts/w-gui-clipboard-selected-boundary/native-clipboard-copy-proof.json": "d410f24921ef10ec0fde80deb4ebcb363efb8607d371948c381254c26cbd1c5f",
+    "artifacts/w-gui-clipboard-selected-boundary/clipboard-services-native-clipboard-copy.json": "b50a16d3779615bb346696f562742109b64e08fe7cac6622389f002e0278d774",
+    "artifacts/w-gui-clipboard-selected-boundary/frontend-location-used.json": "6be7ffc4acb2eb4323b66a07331657f8d02f583891be28dd6eb3e02bdd6a752b",
+    "artifacts/w-gui-clipboard-provider-pe/result.json": "b2b7460d3a6fe5110299be786e02a8ab1003a4b73694ed57346f0600f31d27f8",
+    "artifacts/w-gui-clipboard-inspection/result.json": "d4d7e08a8603237d13a5f01f579ebefbd1373634fb74ac3ecb447efc347ea3f1",
+    "artifacts/w-gui-clipboard-boundary/result.json": "ff29622447db86b54f1fa93b081531e8a4ea9e596c451e19c026ded3d7c032fc",
+    "artifacts/w-gui-clipboard-provider-pe/wcon-reference.json": "5b781a95dd64782b91d8316f3d274cb3867c2c4e8a83fa2c8900744557ba65cd"
+  },
+  "wine_backend": {
+    "version": "11.0",
+    "build": "wine-11.0-aros-43192aac6322",
+    "backend_commit": "43192aac6322b0f869ef14a095e549d3a94b356a"
+  },
+  "wcon_reference": {
+    "result": "REFERENCE_INPUTS_UNCHANGED",
+    "receipt": "artifacts/w-gui-resize-wcon/result.json",
+    "receipt_sha256": "5520835d1a92e1f053c8ac3441c005101de892d3822d6820f8788d501037fcda",
+    "inputs_checked": 19148,
+    "changed": [],
+    "scope": "Prior W-CON runtime remains a reference; no new W-CON run claimed"
+  }
+}

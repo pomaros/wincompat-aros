@@ -42,3 +42,21 @@ The [Native substrate evidence](native-clipboard-evidence.json) and
 unimplemented Windows server/provider behavior. Full W-CLP acceptance includes
 real EDIT copy/paste, cross-instance contents, Native integration, invalidation
 and failure/retirement cleanup.
+
+The [real EDIT boundary probe](clipboard-boundary-evidence.json) selects through
+Ctrl+Home and Ctrl+Shift+End, verifies EM_GETSEL, then sends Ctrl+C. Classic EDIT
+does not supply Ctrl+A selection in this pinned implementation. The application
+observes format availability and sequence independently of its processed-copy
+counter. The observer refuses to clear or paste until actual clipboard data is
+available, so a received key cannot be mistaken for a successful copy.
+
+The final workload also checks the empty EDIT state after Delete and exact text
+after Ctrl+V before process stdout. Its ABI checks bind the pinned clipboard
+request identifiers and field offsets. A captured unsupported open_clipboard
+response is an implementation boundary, never an acceptance result.
+
+Shared-service data and code must outlive whichever Windows client initially
+creates them. A resident Native library/service can own this lifetime while Wine
+adapters retain their downstream licensing. A published pointer into one
+controller's CRT heap or code segment cannot supply shared process-independent
+ownership.

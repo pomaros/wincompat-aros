@@ -1,3 +1,30 @@
+## Latest continuation — implement the genuine clipboard provider
+
+Actual Windows EDIT copy boundary identified in
+artifacts/w-gui-clipboard-selected-boundary/result.json: FAIL (expected missing
+provider), full13character selection verified, Ctrl+C reaches open_clipboard207
+with c00000bb STATUS_NOT_SUPPORTED. copy-dispatch1,available0,sequence0; observer
+stops before Delete/paste. docs/desktop/clipboard-boundary-evidence.json.
+Final source and wire/probe ABI checks in artifacts/w-gui-clipboard-provider-pe
+build the same executed PE bytes9daa09cb8e0159bc088fce994f53a9a58d705a3234fd098688b3af25af0fec49.
+Session45807 terminal, no live VM. Last W-CON's19148inputs all unchanged; no
+new W-CON execution claimed. Wine/core sources and product pins untouched.
+
+Next implement shared clipboard service and Wine207–218 provider. Native
+clipboard.device unit1 substrate already qualified; production uses shared unit0.
+Use worker-owned I/O; never keep borrowed controller data/code in shared state.
+A resident library/service owns cross-client lifetime. Utility NamedObject
+removal requires careful source qualification: AttemptRemNamedObject can report
+true at use_count1 while RemNamedObject unlinks only at0. Do not assume this
+provides an atomic last-client retirement protocol. No utility/core fix made.
+Classic EDIT lacks Ctrl+A here: actual test uses Ctrl+Home/Ctrl+Shift+End and
+EM_GETSEL. Clipboard observer traces execute responses only, tracks armed
+breakpoints and observes real copied/pasted content before final stdout.
+Full focus/drag, documents/concurrent instances and genuine translated x64
+remain required; full goal ACTIVE.
+
+### Earlier continuation context
+
 ## Latest continuation — implement shared Wine clipboard service
 
 Native clipboard.device substrate PASS under QEMU in
