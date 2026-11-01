@@ -221,3 +221,19 @@ and redirection tables. A mapped-view descriptor permits export/import queries
 and refuses rematerialization from the original native-view file. Version1/2
 common-prefix metadata validation does not qualify every CHPE field or runtime
 transition.
+
+
+The [five-module graph gate](desktop/complete-ec-graph-evidence.json) covers the
+actual x64 console, hybrid system libraries and pinned translator before process
+admission. Independent inspection resolves direct and forwarded exports and
+compares every IAT slot, every other image byte and the complete EC bitmap.
+
+The [EC bitmap helper](desktop/ec-bitmap-evidence.json) constructs one bit per
+4KiB virtual page over an explicit caller-selected address range. Only CHPE
+code-map kind1 pages are marked; x64, native ARM64 and unused pages stay clear.
+A rebuild from the current module set clears stale entries. All module bounds,
+metadata and output aliasing are checked before writes. The caller must keep
+input descriptors/images immutable during construction. Publishing the table
+through PEB.EcCodeBitMap and choosing a production range consistent with the
+process address-space contract belong to process initialization. The test range
+is not a product ABI limit.

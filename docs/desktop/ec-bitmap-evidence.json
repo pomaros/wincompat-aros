@@ -1,0 +1,38 @@
+{
+  "status": "AROS_QEMU_HYBRID_LOADER_PASS_NOT_WINDOWS_EXECUTION",
+  "implementation_commit": "cce63fe",
+  "scope": "Actual Native AROS construction of an EC bitmap for the two-module Wine/Box64EC loader probe; not process publication or Windows execution",
+  "host_receipt": "artifacts/w-xlt-ec-bitmap-host/result.json",
+  "host_receipt_sha256": "7e2a8ecf32fb4f759e8d9cf09f950f09aaacdf35eb9d156624e2e7e7c6cfcbb1",
+  "native_build_receipt": "artifacts/w-xlt-ec-bitmap-native-probe/result.json",
+  "native_receipt": "artifacts/w-xlt-ec-bitmap-native-runtime/result.json",
+  "native_receipt_sha256": "55dc6c3473209a2ac027a0dfad53b587220d08e9ba16e3c844ea842515295421",
+  "native_seconds": 16.1,
+  "debugger_preflight": true,
+  "address_limit_exclusive": 21474836480,
+  "bitmap_bytes": 655360,
+  "native_modules": [
+    "ntdll.dll",
+    "box64ec.dll"
+  ],
+  "native_buffers_freed": 5,
+  "native_companion_checks": {
+    "relocations": 886,
+    "bases": 2,
+    "imports": 72,
+    "entry_lookups": 11,
+    "auxiliary_iat_preserved": true
+  },
+  "host_cases": [
+    "Exact LLVM EC ranges, all other bits zero",
+    "Rebuild with one then zero modules removes stale bits",
+    "Short capacity, overlap, invalid address limit and malformed metadata leave output untouched"
+  ],
+  "limits": [
+    "Table covers an explicit caller-selected test range, not an assertion of the production user address limit",
+    "Bitmap is an unpublished Native buffer; PEB.EcCodeBitMap has not been installed",
+    "Full five-module bitmap is separately HOST-qualified",
+    "CHPE thread CPU areas, emulator stacks and context/syscall initialization are pending",
+    "No Windows x64 instruction or game execution"
+  ]
+}

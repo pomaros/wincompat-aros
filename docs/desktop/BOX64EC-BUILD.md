@@ -127,3 +127,21 @@ identities and DLL hashes. Inspect both normalized architecture views and the
 import-library closure independently. [Console DLL build evidence](ec-console-dll-evidence.json)
 is compilation/inspection only; using plain ARM64 system DLLs does not establish
 the ARM64EC ABI required by the translated console.
+
+
+## Full console graph and EC bitmap
+
+Run `tests/pe/ec-console-graph-run.py` with explicit `--console`, hybrid
+`--ntdll`, `--kernel32`, `--kernelbase`, pinned `--translator`, `--readobj`
+and fresh `--out`. Its independent LLVM oracle handles both direct exports and
+ForwardedTo chains. It checks all import slots and unchanged image bytes, then
+compares the complete bitmap against CHPE ARM64EC ranges.
+[Full graph evidence](complete-ec-graph-evidence.json) is HOST-only.
+
+The two-module import gate also writes checked bitmap oracles with two, one and
+zero modules. The Native builder embeds the two-module oracle, and the Native
+probe constructs and compares the entire bitmap under AROS/QEMU, retaining its
+relocation/import/entry checks and freeing five buffers.
+[Native bitmap evidence](ec-bitmap-evidence.json) does not install the table in
+a Windows PEB or execute a translator. The table helper's explicit address
+limit must match the admitted process's eventual address-space contract.

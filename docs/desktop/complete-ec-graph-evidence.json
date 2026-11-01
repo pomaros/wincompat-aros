@@ -1,0 +1,64 @@
+{
+  "status": "HOST_X64_CONSOLE_GRAPH_PASS_NOT_EXECUTED",
+  "implementation_commit": "cce63fe",
+  "scope": "Actual x64 console/ntdll/kernel32/kernelbase/Box64EC images projected, relocated, eagerly bound and classified on HOST; no instructions from those images executed",
+  "receipt": "artifacts/w-xlt-complete-graph-qualified/result.json",
+  "receipt_sha256": "daac9b27bdd3548bf11e1fef00da9566fb3b141e3a3fb4b3ee4aeb289f4c88c6",
+  "graph": {
+    "names": [
+      "console.exe",
+      "ntdll.dll",
+      "kernel32.dll",
+      "kernelbase.dll",
+      "box64ec.dll"
+    ],
+    "bases": [
+      8657043456,
+      8589934592,
+      8724152320,
+      8791261184,
+      8858370048
+    ],
+    "imports_per_module": [
+      13,
+      0,
+      925,
+      431,
+      72
+    ],
+    "imports": 1441,
+    "application_imports": 13,
+    "whole_image_binding_comparison": true,
+    "independent_bitmap": true,
+    "ec_ranges": [
+      {
+        "module": "ntdll.dll",
+        "start": 8590454784,
+        "end": 8590884636
+      },
+      {
+        "module": "kernel32.dll",
+        "start": 8724406272,
+        "end": 8724550148
+      },
+      {
+        "module": "kernelbase.dll",
+        "start": 8791810048,
+        "end": 8792248512
+      },
+      {
+        "module": "box64ec.dll",
+        "start": 8858374144,
+        "end": 8858832652
+      }
+    ]
+  },
+  "bitmap_bytes": 655360,
+  "ec_pages": 361,
+  "oracle": "LLVM alternate-view exports, ForwardedTo chains, import slots and ARM64EC CodeMap ranges; whole-image write and whole-bitmap comparisons",
+  "calibration": "Initial complete-graph-host wrapper missed LLVM ForwardedTo exports although C binding passed; corrected independent oracle reran in a fresh output directory",
+  "limitations": [
+    "Five-module graph is HOST only; it does not launch Wine, the translator or the x64 program",
+    "Initializers, runtime globals, PEB/TEB state and dynamic module lifetime remain separate"
+  ]
+}

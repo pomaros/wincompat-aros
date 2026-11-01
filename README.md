@@ -169,6 +169,8 @@ same rule. This keeps each change in one authoritative home.
 - [Nested callback fixture builder](tools/build-wgui-callbacks.py): genuine ntdll callback dispatcher; [evidence](docs/desktop/callback-evidence.json).
 - [Guest lock fixture builder](tools/build-wgui-locks.py): actual NT primitives, followed by the console workload; [evidence](docs/desktop/guest-profile-evidence.json).
 - [GUI diagnostic PE builder](tools/build-wgui-probe.py): genuine Windows window/edit/message-loop fixture; optional checked lifecycle stdout after physical typing/system-close; [profile procedure](docs/DEVELOPMENT.md#editor-lifecycle-profile). Compilation is not runtime acceptance.
+- [Complete x64 console graph](docs/desktop/complete-ec-graph-evidence.json): five real images and 1441 imports bound on HOST; [EC bitmap construction runs under AROS/QEMU](docs/desktop/ec-bitmap-evidence.json). Process publication and x64 execution remain pending.
+
 - [Actual Box64EC/Wine import graph](docs/desktop/ec-import-evidence.json): 72 imports and 11 native entry lookups verified under AROS/QEMU with auxiliary IAT preserved; no Windows code entered.
 
 - [Hybrid PE image projection](docs/desktop/hybrid-projection-evidence.json): real ARM64X/ARM64EC files, bounded dynamic fixups and independently matched alternate exports on HOST; [886 base relocations verified under AROS/QEMU](docs/desktop/hybrid-relocation-evidence.json); [build/test procedure](docs/desktop/BOX64EC-BUILD.md). Windows x64 execution remains pending.

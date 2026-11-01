@@ -3032,3 +3032,40 @@ Evidence docs/desktop/ec-console-dll-evidence.json. Next verify the full
 x64-console/ntdll/kernel32/kernelbase/Box64EC graph, then integrate actual
 hybrid process admission, runtime state and translator initialization. Full
 goal remains active, no actual Windows x64 execution or game claim.
+
+
+## Complete console graph and EC bitmap qualification
+
+Implementation cce63fe adds wcon_pe_arm64ec_bitmap with explicit exclusive
+address_limit, caller-sized dense one-bit/4KiB table, validated module bounds/
+metadata/aliasing before writes, and rebuild clearing old bits. Only CodeMap
+kind1 is marked. This helper is not installed in PEB yet; the20GiB test range
+is not a production Windows address-space ABI decision.
+artifacts/w-xlt-complete-graph-qualified/result.json
+HOST_X64_CONSOLE_GRAPH_PASS_NOT_EXECUTED covers five real modules: x64 console,
+hybrid ntdll/kernel32/kernelbase and pinned Box64EC. Import counts13/0/925/431/72
+total1441. Every slot matches independent LLVM direct/ForwardedTo resolution,
+other bytes unchanged; full bitmap matches LLVM code ranges. Initial
+w-xlt-complete-graph-host FAIL caught oracle support missing for ForwardedTo,
+while C binding already passed. Corrected oracle reran fresh; no guest involved.
+artifacts/w-xlt-ec-bitmap-host checks two/one/zero module bitmap rebuilds, exact
+whole-table oracle and non-writing bounds/capacity/alias/malformed refusals.
+artifacts/w-xlt-bitmap-relocation-regression preserves prior relocation cases.
+
+Native builder embeds the independently checked bitmap-2.bin.
+artifacts/w-xlt-ec-bitmap-native-runtime/result.json
+AROS_QEMU_HYBRID_LOADER_PASS_NOT_WINDOWS_EXECUTION: fresh locked bounded TCG,
+independent stopped-debugger preflight, Native886relocations/two bases,72imports,
+11entry checks, auxiliary IAT preserved, exact bitmap comparison and five
+buffers freed. Full five-module graph/bitmap is HOST only; Native probe uses
+ntdll/Box64EC two-module graph. Neither executes Windows or translator code.
+No VM/build/controller remains live. Last W-CON regression is
+artifacts/w-xlt-ec-view-wcon-qualified/result.json DIAGNOSTIC_PASS; this change
+adds a separate helper not called by that unchanged W-CON execution path.
+
+Next integrate real hybrid process admission: mapped system DLLs, publish the
+EC bitmap through PEB with the actual process address-limit contract, provision
+per-thread CHPE CPU area/emulator stack, initialize EC globals, registry selection
+and native/EC NtContinue bridge, then invoke real loader/Box64EC initialization
+under the independent debugger. Full goal remains active; actual x64 console,
+coherent GUI batch and cross-instance clipboard retain their separate limits.
