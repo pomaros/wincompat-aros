@@ -1,0 +1,45 @@
+{
+  "result": "NATIVE_CLIPBOARD_WORKER_AROS_QEMU_PASS",
+  "scope": "Actual Native asynchronous clipboard workers with copied jobs and independent debug observations; not a Windows application gate",
+  "source_hashes": {
+    "src/clipboard/worker.c": "1c318706246b039468af140d2e892f5476f511d85771999a729a45040fea54a6",
+    "src/clipboard/worker.h": "16af61867072136a49194ec70985c44f2f7de142ad2dbc6180a0778266e2038a",
+    "src/clipboard/text.c": "9ee30f2e5d616e8711552af180dfb48374ec59995e53c127745323a5a09879a7",
+    "src/clipboard/text.h": "d9b624bae17471a2647fa9bb340acd3c6b928ea52cafa7abe8987c167ea99670",
+    "tests/native/clipboard-worker.c": "7937bca598b8ea26b73640720ca2eb387060d369ce0c80064619681a43c1fa7f",
+    "tools/build-native-clipboard-worker.py": "7a0c58c9b7fed2b068a33b12217873517c5e96f975d302928b83dc0a9012c22f",
+    "tools/run-native-clipboard-delay.py": "6f3021d577c28905b7dea6b39936381e6e1ca3165586caa685359ab541007f9d"
+  },
+  "receipts": {
+    "artifacts/w-clp-worker-runtime/result.json": "7dec964e0643257aeb413f99fd07d7eb593805ddce89da33fc51bebda5f6b31a",
+    "artifacts/w-clp-worker-runtime/debugger.json": "f221209ee41330f715ffb7562e0fe2690ea32a856b2e7e5c070baaec63efea60",
+    "artifacts/w-clp-worker-runtime/runtime/run-0.log": "4776f1ae058222d636094ea204b56b48dfa09937dbbf88c376dad15013430c19",
+    "artifacts/w-clp-worker-probe/result.json": "8f6b672981cf26adfa329bccecd83164a578eab3051362cfe61687f8aa328e7b"
+  },
+  "device_sha256": "9775778868807bb80380b3697c126be4e300f1fd0546f5899cd035880cf5170c",
+  "device_core_commit": "09555318b0825f74a301eb79aa72a7b0813fb54e",
+  "observations": {
+    "copied_export_input_immutable_after_submit": true,
+    "unicode_device_roundtrip": true,
+    "small_collect_keeps_result": true,
+    "stale_cancel_refused": true,
+    "early_posted_read_cancelled": true,
+    "two_independent_waiters_stopped_state": 4,
+    "waiters_signal_mask": 16,
+    "one_cancel_preserves_unrelated_reader": true,
+    "independent_native_legacy_reader_result": true,
+    "malformed_stream_refused_and_worker_reusable": true,
+    "stop_cancels_active_posted_read": true,
+    "workers_joined": 2,
+    "coordinator_delay_ticks": 20,
+    "ports_final": 0,
+    "requests_final": 0,
+    "device_opens_final": 0
+  },
+  "limits": [
+    "Requires the qualified cancellable Native device; not arbitrary stock devices",
+    "One bounded job retained per worker, plus optional caller-owned pending transfer",
+    "General filesystem I/O cancellation, failed-write atomicity, oversize drain and forced-task death remain separate cases",
+    "Does not qualify cross-Windows-instance clipboard owner mapping or Native-to-Windows cache import"
+  ]
+}

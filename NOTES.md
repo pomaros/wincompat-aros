@@ -3,6 +3,27 @@
 
 # Journal
 
+## Asynchronous Native worker and real Windows-to-Native publication
+
+Original MIT worker passes actual two-CPU QEMU gate22.2s: copied export input,
+Unicode device import, small result collection, early cancellation, two debugger-
+observed TS_WAIT/SIGF_SINGLE readers, one cancelled while its peer reads Native
+text, malformed stream recovery and stop during a posted read. Both tasks joined;
+ports/requests/device opens0; coordinator ticks20. Native worker has one retained
+job, and WineProcess adds only latest-pending transfer staging.
+
+Wine patch103 snapshots logical CF_UNICODETEXT before close and queues Native
+publication, suppressing unchanged sequences. Full103-patch replay matches. Real
+Windows EDIT physical copy/delete/paste plus unit0 publication and Native parent
+reread after producer exit pass147.7s, with one export and worker/domain rundown
+zeros. Fresh W-CON with worker/device passes62.6s, zero exports, file/two threads/
+68-byte independent stdout. Evidence: docs/desktop/clipboard-worker-evidence.json
+and clipboard-native-publication-evidence.json. One host disk-full failure before
+VM admission; retired533061632 bytes of failed disposable image/bundle copies
+after locks/lsof, retaining source/PE/ELF/logs/proofs and validated references.
+Next Native-to-Windows refresh/invalidation and cross-instance export arbitration,
+then document UI and remaining GUI/x64 goal requirements. No product pins changed.
+
 ## Generic posted clipboard reads can be cancelled
 
 Independent RSP interruption is qualified before the Native workload. Actual

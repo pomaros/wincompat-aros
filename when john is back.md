@@ -2505,3 +2505,29 @@ actual worker completion. Preserve request lifetime across AbortIO and close por
 in the owning worker, not the coordinator. Test two posted readers/cancel one to
 qualify unrelated-waiter independence and early cancellation. WineProcess does
 not yet consume the codec/device worker. W-CON19178 inputs remain unchanged.
+
+
+Latest: asynchronous worker implemented src/clipboard/worker.[ch]. Actual Native
+artifacts/w-clp-worker-runtime PASS22.2s, session91997 terminal. Two waiters
+independently observed; cancel one preserves the other, early cancel/stop-read/
+malformed recovery and Unicode device transfers pass. Two workers joined, all
+own ports/requests/device opens0, coordinator ticks20. Build w-clp-worker-probe.
+Wine candidate5f971f7/patch103 queues logical UTF16 publication before close.
+Actual GUI artifacts/w-gui-clipboard-native-publish DIAGNOSTIC_PASS147.7s,
+session89923 terminal: physical copy/delete/paste restores13chars and a Native
+parent reads unit0 after Windows producer exit. One export, worker joined, zero
+queued/active/resources. Fresh W-CON artifacts/w-gui-clipboard-worker-wcon PASS
+62.6s, session61513 terminal, worker startup/stop/export0, file/two threads/68bytes
+verified. Runtime disks auto-removed; no active VM. Host disk-full failure
+w-gui-clipboard-native-export occurred before boot; failed copies retired.
+Exact commands are in w-clp-worker-probe/windows-publish-command.json and
+wcon-device-command.json. Full103-patch replay matches candidate tree.
+
+Next Native-to-Windows automatic import/cache invalidation and shared global
+export arbitration: avoid feedback/reordering between separate controllers.
+Current pending payload is transient copied transfer staging; authoritative data
+is in the resident service. New Native sessions require initial refresh because
+device WriteID can restart after last close/reopen. Windows fixture is ASCII in
+CF_UNICODETEXT; full Unicode codec/worker is separately qualified. Foreign HWND
+mapping, notifications/synthesis, oversize read drain, failed-write atomicity and
+forced Native task death remain unqualified. No source/SDK/product pins changed.

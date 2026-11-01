@@ -1,0 +1,98 @@
+{
+  "result": "ACTUAL_WINDOWS_TO_NATIVE_CLIPBOARD_DIAGNOSTIC_PASS",
+  "scope": "Actual Windows ARM64 EDIT physical copy/delete/paste, asynchronous publication to unit0 and independent Native reread after producer exit; one outbound text profile",
+  "source_hashes": {
+    "src/aros/WineProcess.c": "e9964c75b380bfa0d37bcda5501413937997d3d19f1d33f88cc082b1a4820d40",
+    "src/aros/WineRun.c": "12113b60d7fc1d16e1838006266e48e7bfa68c5626154b8bdfbb0419d3063436",
+    "src/clipboard/worker.c": "1c318706246b039468af140d2e892f5476f511d85771999a729a45040fea54a6",
+    "src/clipboard/worker.h": "16af61867072136a49194ec70985c44f2f7de142ad2dbc6180a0778266e2038a",
+    "tools/restricted-vm-diagnostic.py": "2b3c427b1fdf8a81d2a3343584711076a5ca025b1f1a662639262b47e58b63f1"
+  },
+  "receipts": {
+    "artifacts/w-gui-clipboard-native-publish/result.json": "95fede3ed516363f727b434d4e12b659aa59a0e835687801d007cf96b4dafadd",
+    "artifacts/w-gui-clipboard-native-publish/runtime/verdict.json": "0b4b473b7ed549ab5b33c4924e34dc4b03e053e491be3bd54da6b99af22f7553",
+    "artifacts/w-gui-clipboard-native-publish/runtime/serial.log": "5f9ac3a561f7aaa7f8e5a9ca7501f3864efe7255218195e1fcdae8021b0ba8c7",
+    "artifacts/w-gui-clipboard-native-publish/native-clipboard-copy-proof.json": "aa08c8782ad118da752bab4e253ac930ce2034d611d3d2baaa9511f23c977407",
+    "artifacts/w-gui-clipboard-native-publish/native-clipboard-paste-proof.json": "327f982ce7b2b2c7e26edda843f25f8ddc395c3e26fd595b8b121a4cd8872868"
+  },
+  "wine_candidate": "5f971f779d27b7ed079f4dde6ccef2e6171a459a",
+  "wine_patch_count": 103,
+  "application": {
+    "pe_sha256": "9daa09cb8e0159bc088fce994f53a9a58d705a3234fd098688b3af25af0fec49",
+    "stdout_bytes": 54,
+    "stdout": "[W-GUI] ARM64 typed=1 system_close=1 destroyed=1 PASS\n",
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "native_checks": {
+    "unit": 0,
+    "text_bytes": 13,
+    "text": "aWine on AROS",
+    "independent_after_producer_exit": true,
+    "exports": 1,
+    "queued": 0,
+    "active": 0,
+    "joined": 1,
+    "ports": 0,
+    "requests": 0,
+    "devices": 0
+  },
+  "clipboard_device": {
+    "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-device-integrated/clipboard-fixed.device",
+    "sha256": "9775778868807bb80380b3697c126be4e300f1fd0546f5899cd035880cf5170c",
+    "receipt_sha256": "7d105dd53c362eb553fbe28e25ff8947c3510643facc2196c69221e29ae13438",
+    "core_candidate": "09555318b0825f74a301eb79aa72a7b0813fb54e"
+  },
+  "base_coherent": true,
+  "coherent": false,
+  "diagnostic_components": {
+    "SYS": {
+      "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-fat-cache-build/SYS-fixed.img",
+      "sha256": "805e051fb328263ef9d3e592608b02a31d5c1536a1c32c375d5da519984b4f64"
+    },
+    "fat-handler": {
+      "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-fat-cache-build/fat-handler-fixed",
+      "sha256": "81bea5c59fc615ced479137391494b8626b0368f9272db53c011aee136240cfe"
+    }
+  },
+  "limits": [
+    "Windows fixture text is ASCII carried by CF_UNICODETEXT; non-ASCII Native codec/worker has its separate actual device gate",
+    "Native-to-Windows automatic import and cache invalidation not wired",
+    "Foreign HWND mapping, cross-Windows-instance arbitration and notification/format synthesis remain unqualified",
+    "Transfer staging is not an authoritative per-controller clipboard store",
+    "Coherent full SDK/image rebuild and product integration remain separate; no pins changed",
+    "Other GUI/document/x64 goal requirements remain open"
+  ],
+  "wcon_regression": {
+    "receipt": "artifacts/w-gui-clipboard-worker-wcon/result.json",
+    "sha256": "4d8c076cb8759d4f3d1e1b3b7dfe74bb85635ea0cc3402ddac85014ab530ba00",
+    "checks": {
+      "pe_sha256": "b6f48b5803ce3f8d8347d65d8d2765d56cae0ff0c0f5fe6df09f913fc4c54206",
+      "stdout_bytes": 68,
+      "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 2,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0
+    },
+    "worker_opened_stopped_joined": true,
+    "exports": 0
+  },
+  "wine_replay": {
+    "receipt": "/Users/jkn/Source/aros-project/wine-aros/artifacts/w-clp-publication-replay/result.json",
+    "sha256": "7a5f55aa87a68cebe8e58018d053a8034f0ece7603aebb55a4d0c0fdb14e16d1",
+    "tree": "ef4037f4fb7fda24ab696098e8a25c76cd83fc52"
+  }
+}

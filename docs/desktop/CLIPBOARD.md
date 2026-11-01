@@ -81,8 +81,8 @@ The [Native runtime gate](clipboard-service-evidence.json) opens the same librar
 from independent Native tasks, checks contention, publication after the last
 library close and publisher detach, stale-client refusal and lock release on
 detach. The publisher process itself stays alive during this test; its client
-identity and library reference are retired. Forced task-death recovery and asynchronous device workers require separate
-qualification; Native text conversion and the Wine adapter have dedicated gates.
+identity and library reference are retired. Forced task-death recovery requires separate qualification. The asynchronous
+worker, Native text conversion and Wine adapter have dedicated gates.
 
 
 The provider exposes copied format listing/enumeration, per-format sequence
@@ -142,7 +142,7 @@ The [text gate](clipboard-text-evidence.json) separates sanitized HOST checks
 from actual Native clipboard.device execution. Three independent joined readers
 cover full Unicode, an independently constructed legacy Native stream and an
 invalid UTF8 stream. Unit1 is cleared and owned device resources close normally.
-The codec is not yet consumed by WineProcess or a device worker.
+The codec is consumed by the asynchronous worker and outbound Wine integration.
 
 A posted Native clipboard read may wait for its CBD_POST owner. The frozen
 baseline's AbortIO does not cancel it. The generic device correction registers
@@ -163,5 +163,39 @@ AbortIO never waits behind the unit semaphore. A worker coordinator must retry
 cancellation while necessary and observe actual completion, rather than treating
 the AbortIO return value as a completion acknowledgement. Request/port lifetime
 must cover the abort call; the worker owns and closes its task-affine ports.
-General filesystem I/O cancellation, competing waiters and forced worker retirement
-require separate cases before full worker acceptance.
+The worker gate covers competing readers, early cancellation and normal shutdown.
+General filesystem I/O cancellation and forced task-death recovery remain separate.
+
+
+## Asynchronous worker and outbound publication
+
+The original [worker](clipboard-worker-evidence.json) owns its reply port, request
+and device open in its own Native task. A bounded copied job remains owned until
+collection; short result buffers leave it available. Polling and cancellation
+hold only lifecycle metadata locks, with no synchronous device transfer in the
+coordinator. The request stays alive across AbortIO. Normal stop cancels a posted
+read, releases ports in the owning task and permits destructive join only after
+STOPPED. An export which commits before cancellation reports committed success;
+cancellation cannot undo a published clipboard value.
+
+The private Wine adapter snapshots logical CF_UNICODETEXT while the clipboard
+is open and queues publication before successful close. It trims spare allocation
+bytes after the first UTF16 NUL and suppresses unchanged-sequence re-publication.
+WineProcess keeps only an active transfer and a latest pending copied transfer;
+the resident library remains authoritative for Windows clipboard contents. The
+worker converts and writes the Native primary unit0 asynchronously. Normal
+Windows exit drains accepted publications and joins the Native worker before
+releasing its code and coordinator resources.
+
+The [actual outbound gate](clipboard-native-publication-evidence.json) runs the
+real EDIT copy/delete/paste fixture. After the Windows producer process exits,
+the Native parent opens an independent device request and verifies both Unicode
+and legacy bytes on unit0. The provider-enabled W-CON gate includes worker startup
+and shutdown with no publication and preserves its file/two-thread/output checks.
+
+Automatic Native-to-Windows import, cache invalidation and global arbitration
+between concurrent Windows exporters require further integration. Native device
+write IDs must not be treated as permanent generations across the last device
+close/reopen; a new synchronization session must perform an initial refresh.
+The outbound fixture does not qualify general clipboard formats, notifications,
+Native gadget Unicode rendering or failure-atomic Native file writes.

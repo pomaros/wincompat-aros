@@ -977,3 +977,26 @@ finish aborted without rescue; repeat the Native text gate with this receipt
 using the optional `--device-receipt` flag. These are component diagnostics.
 A rebuild after integration may replace an obsolete task worktree only after
 its full binary hash matches the component actually executed under QEMU.
+
+
+## Asynchronous clipboard worker and Windows publication
+
+Build `tools/build-native-clipboard-worker.py` with the Native SDK/source/cross/out
+arguments. Pass the result to `tools/run-native-clipboard-delay.py --worker` with
+the qualified device and `--device-receipt`. The independent debugger observes
+both posted waiters; the fixture checks copied input, Unicode import, early
+cancellation, cancellation of one waiter while the other receives Native text,
+malformed input recovery and stop during a posted read. Ports close in their
+owning Native tasks and both workers join.
+
+For WineProcess add `--wine-clipboard-device DEVICE --wine-clipboard-device-receipt
+RECEIPT` alongside the resident library option. This is an explicit component
+delta even if its base SDK/image is coherent. The Native publication hook only
+copies/queues; the coordinator polls completion and normal exit drains accepted
+exports, stops the worker and checks zero task-owned resources before joining.
+Use `--wine-clipboard-native-proof` only with the strict clipboard GUI fixture.
+WineRun then performs the independent Native primary-unit read after the Windows
+producer exits; its expected text is a test fixture, not a production clipboard
+implementation. Exact commands: `artifacts/w-clp-worker-probe/windows-publish-command.json`
+and `wcon-device-command.json`. The latter exercises zero-publication startup and
+shutdown without weakening W-CON's file/thread/stdout checks.
