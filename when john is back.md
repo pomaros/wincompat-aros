@@ -3166,3 +3166,41 @@ Supervisor stopped, workload image removed. No VM/controller remains live. Comma
 Wine queue111 integrated/pushed private main10c66d4. Full goal active.
 Also corrected preexisting x64 stdout acceptance assertion to66 bytes, keeping
 ARM6468; neither x64 success nor clean x64 rundown has occurred.
+
+
+## Streamed reads reach x64 fixture workers
+
+Wine source clean6644a427: protocol15 large-read subop1/2 retains file refs,
+trusted channel+monotonic token+exact cursor; guest copies128-byte fragments
+and accumulates IOSB bytes. Native current position advances only by real bytes;
+EOF after prefix returns prefix, errors/teardown retire leases. Writes remain
+limited128bytes. Native WineProcess passes actual work.channel and requires
+files.reads/read_count zero before successful teardown. Every source test caller
+updated for the channel argument. HOST sanitizer/layout/dispatcher/AROS-object
+checks file-io/read-file/section/create-file/output/file pass. Full112-patch replay
+exact treec6a9ed26c4cba62614a36bc9779298e1ba95964c.
+
+Independent baseline artifacts/w-xlt-large-read-boundary/ec-large-read.json:
+actual NtReadFile264bytes offset120. ec-startup-interrupted captures Wine
+debug output: could not load kernel32.dll statusc000007b.
+Actual artifacts/w-xlt-streamed-read-startup advances through kernel32/kernelbase
+to x64 fixture: NtCreateThreadEx entry2040012f0, child2/channel2 and child3/channel3,
+Native resumes and NtContinue admissions. Actual x64 instructions have begun;
+full x64 milestone has NOT passed (no checked stdout/file/joins/exit).
+Next pending NT service0x10=NtQueryObject, self-thread handle-2,class0,56-byte
+ObjectBasicInformation, from Box64EC ThreadTerm which checks THREAD_TERMINATE
+before freeing per-thread state. Independent RSP interrupted Native coordinator
+while request held. Observer extended to breakpoint NtQueryObject after first
+large-read capture; exact Windows call-site capture is next, not yet executed.
+Use thread registry's actual stored access and caller channel; do not return
+a canned full-access object for arbitrary handles.
+
+W-CON regression artifacts/w-xlt-streamed-wcon-qualified is terminal
+DIAGNOSTIC_PASS: actual stdout68/file/two joined workers/exit0, zero pending/pages
+and no retained read leases. Supervisor stopped, staged workload image removed.
+No VM/controller remains live. Command artifacts/w-xlt-ec-import-graph/streamed-wcon-command.json.
+Runtime copies/budgetBND of terminal baseline/startup retired with lock/lsof/hash
+receipts; pinned inputs and debugger evidence preserved. No new worktrees or
+translator changes. Full goal active, including coherent GUI and pair clipboard.
+
+Wine queue112 integrated/pushed private main1267a3d; source6644a427 clean.

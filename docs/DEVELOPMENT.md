@@ -1113,3 +1113,12 @@ beyond Wine's TEB32/debug_info storage and the syscall mailbox. The pinned
 layout gate checks those extents before the bootstrap is assembled.
 [Anonymous-section evidence](desktop/anonymous-section-evidence.json) separates
 creation/mapping/translator startup from completed Windows x64 execution.
+
+
+Large synchronous Windows reads use copied128-byte fragments with a retained
+Native file lease, trusted work channel, monotonic token and exact cursor.
+Native WineProcess requires the read list/count empty before normal teardown.
+A handle closed during an accepted read does not revoke the lease. Writes keep
+the separate explicit128-byte limit. The [streamed-read evidence](desktop/streamed-read-evidence.json)
+covers the debugger-confirmed loader boundary, HOST/assembly/AROS checks, actual
+hybrid startup progress and the plain ARM64 W-CON runtime regression separately.

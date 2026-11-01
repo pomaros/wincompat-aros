@@ -17,7 +17,7 @@ for i in range(u32(directory+24)):
 cfg=u32(optional+192);meta=struct.unpack_from('<Q',image,cfg+200)[0]-base
 redirects={u32(u32(meta+16)+i*8):u32(u32(meta+16)+i*8+4) for i in range(u32(meta+52))}
 address=lambda name:base+redirects.get(exports[name],exports[name])
-ldr=address('LdrInitializeThunk');terminate=address('NtTerminateProcess');allocate=address('NtAllocateVirtualMemory');section=address('NtCreateSection');thread_context=0x240001358;armed=set();entered=False
+ldr=address('LdrInitializeThunk');terminate=address('NtTerminateProcess');allocate=address('NtAllocateVirtualMemory');section=address('NtCreateSection');thread_context=0x240001358;read_file=address('NtReadFile');query_object=address('NtQueryObject');armed=set();entered=False
 try:
  cmd('qSupported:multiprocess+;qXfer:features:read+')
  roots=[ET.fromstring(xml('target.xml').replace('xi:include','include'))]
@@ -27,7 +27,7 @@ try:
  for root in roots:
   for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
  def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
- for site in (ldr,terminate,allocate,section,thread_context):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
+ for site in (ldr,terminate,allocate,section,thread_context,read_file):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
  deadline=time.monotonic()+100
  while time.monotonic()<deadline:
   s.settimeout(30)
@@ -74,6 +74,22 @@ try:
    state['initial_cpu_area_bytes']=memory(state['x18']+0x5000,128).hex()
    (out/'ec-thread-context.json').write_text(json.dumps(state,indent=2)+'\n')
    assert cmd(f'z1,{thread_context:x},4')=='OK';armed.remove(thread_context)
+   assert cmd('s').startswith('T');continue
+  if state['pc']==read_file:
+   if reg('x6')>128:
+    state.update(handle=reg('x0'),buffer=reg('x5'),length=reg('x6'),byte_offset_pointer=reg('x7'))
+    if state['byte_offset_pointer']:state['byte_offset']=u64(state['byte_offset_pointer'])
+    (out/'ec-large-read.json').write_text(json.dumps(state,indent=2)+'\n')
+    assert cmd(f'z1,{read_file:x},4')=='OK';armed.remove(read_file)
+    assert cmd(f'Z1,{query_object:x},4')=='OK';armed.add(query_object)
+   else:
+    assert cmd(f'z1,{read_file:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{read_file:x},4')=='OK';continue
+   assert cmd('s').startswith('T');continue
+  if state['pc']==query_object:
+   state.update(handle=reg('x0'),information_class=reg('x1'),buffer=reg('x2'),length=reg('x3'),return_length_pointer=reg('x4'))
+   state['entry_signature']=memory(query_object,16).hex()
+   (out/'ec-thread-object-query.json').write_text(json.dumps(state,indent=2)+'\n')
+   assert cmd(f'z1,{query_object:x},4')=='OK';armed.remove(query_object)
    assert cmd('s').startswith('T');continue
   if state['pc']==terminate:
    state['status']=hex(state['x1']&0xffffffff);state['stack']=memory(state['sp'],512).hex();state['entered_loader']=entered

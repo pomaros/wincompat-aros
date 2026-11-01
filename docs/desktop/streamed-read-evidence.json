@@ -1,0 +1,106 @@
+{
+  "scope": "Large synchronous Windows reads and actual hybrid startup progress; x64 console completion not yet qualified",
+  "wine_commit": "6644a4271785afc27d6759b82525410913c125e9",
+  "patches": 112,
+  "source_tree": "c6a9ed26c4cba62614a36bc9779298e1ba95964c",
+  "baseline": {
+    "large_read": {
+      "pc": 8590745240,
+      "sp": 4295237264,
+      "x0": 44,
+      "x1": 0,
+      "x2": 0,
+      "x3": 0,
+      "x16": 14064404923811824501,
+      "x18": 8606711808,
+      "x30": 8590604392,
+      "cpsr": 2147483712,
+      "handle": 44,
+      "buffer": 4295237296,
+      "length": 264,
+      "byte_offset_pointer": 4295237560,
+      "byte_offset": 120
+    },
+    "wine_error": "wine: could not load kernel32.dll, status c000007b\n",
+    "result": "FAIL"
+  },
+  "runtime": {
+    "directory": "artifacts/w-xlt-streamed-read-startup",
+    "result": "FAIL",
+    "interrupted_registers": {
+      "pc": 1527822784,
+      "sp": 1527757472,
+      "x0": 1537731712,
+      "x1": 1,
+      "x2": 3582845687,
+      "x3": 1802850304,
+      "x16": 0,
+      "x18": 1088896688,
+      "x30": 1527946952,
+      "cpsr": 1610613701
+    },
+    "observed_lines": [
+      "[WCONPROCESS] image view published base=240000000 bytes=581632",
+      "[WCONPROCESS] image view published base=240090000 bytes=3276800",
+      "[WCONPROCESS] image view published base=2403b0000 bytes=7340032",
+      "[WCONPROCESS] continue admission status=0",
+      "[WCONPROCESS] child suspended id=2 channel=2 teb=201020000 handle=4c",
+      "[WCONPROCESS] continue admission status=0",
+      "[WCONPROCESS] child suspended id=3 channel=3 teb=201030000 handle=50",
+      "[WCONPROCESS] continue admission status=0",
+      "[WCONPROCESS] NT id=10 protocol=1 args=fffffffffffffffe,0,100092f18,38,0,10",
+      "[WCONPROCESS] unsupported NT service held for debugger id=10"
+    ],
+    "serial_sha256": "00c02d0fc098abc34e0e4a01cd72bde5cc610a328ae64d1811c19dcb35bf6e41"
+  },
+  "checks": {
+    "file-io": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-stream-file-io-qualified/result.json",
+      "sha256": "40a496fe850b1b9b77165ff233582363932e4186ec8417db7b8037501da537fa"
+    },
+    "read-file": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-stream-read-file-qualified/result.json",
+      "sha256": "acefa5c1b3789dcc5b5edb904d23e6427951852fdcd06267d0429ac7de06e820"
+    },
+    "section": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-stream-section-qualified/result.json",
+      "sha256": "e64dd478485f7f61d6d1738b1ba816e3ca8a5ac55527430d70d11c706a1de71a"
+    },
+    "create-file": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-stream-create-file-qualified/result.json",
+      "sha256": "fa8a66381b53afd572aafb7a3df658a306b7152036e81834e30e1b0173a76534"
+    },
+    "output": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-stream-output-qualified/result.json",
+      "sha256": "9a0ed4ee5d56889774be36b1cf7eb98916d2f5a4e789f95940101d281e277b50"
+    },
+    "file": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-stream-file-qualified/result.json",
+      "sha256": "a34ca685a7503383c676cd6a50edaef87887946bc5a6cdc8d31755537cbfef29"
+    }
+  },
+  "findings": [
+    "Independent debugger confirms NtReadFile264 bytes at offset120; Wine reports kernel32 load c000007b.",
+    "Channel-bound streaming reads retain native file reference across handle closure, validate cursors/tokens and release on completion/error/teardown. Guest sums copied bytes into IOSB.",
+    "Actual Wine loader advances through hybrid DLLs to x64 fixture thread creation: two actual child channels suspended/resumed and NtContinue admitted.",
+    "Pending service NtQueryObject0x10 from Box64EC ThreadTerm (ObjectBasicInformation, current-thread pseudo handle,56 bytes). Independent RSP interruption captures Native coordinator; exact Windows call-site debugger capture remains next step.",
+    "No x64 stdout/file/worker joins/clean exit success claimed."
+  ],
+  "wcon_regression": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-xlt-streamed-wcon-qualified/result.json",
+    "sha256": "f9999653b1917aaf02cc1e73c4e34470fe78e03233278663ac6f30337232d0da",
+    "stdout_bytes": 68,
+    "threads_joined": 2,
+    "exit": 0,
+    "pending": 0,
+    "retained_pages": 0,
+    "reads_pending": 0
+  }
+}

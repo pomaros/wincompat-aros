@@ -1382,7 +1382,7 @@ int main(int argc,char **argv)
             } else if(((words[1]==6 || words[1]==8) && words[2]==15) ||
                       ((words[1]==0x11 || words[1]==0x27) && words[2]==16) ||
                       ((words[1]==0x33 || words[1]==0x55 || words[1]==0x3d) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
-                wine_aros_files_dispatch(&files,work.bytes);
+                wine_aros_files_dispatch(&files,work.channel,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
             } else if(words[1]==0x6c && words[2]==1) {
@@ -1566,7 +1566,7 @@ int main(int argc,char **argv)
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     CHECK(wine_aros_views_destroy(&views));
     wine_aros_sections_destroy(&sections);CHECK(!anonymous_shared_live);
-    wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&registry);
+    CHECK(!files.reads && !files.read_count);wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&registry);
     CHECK(!registry.nodes && !registry.queries && !registry.query_count && !registry.value_bytes);
     bug("[WCONREG] pending=0 bytes=0 PASS\n");
     wine_aros_events_destroy(&events);
