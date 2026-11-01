@@ -8,6 +8,11 @@ complete source-built AROS/QEMU cohort. The remaining delivery gap is a free
 interactive demo: the current editor is a scripted qualification workload.
 No question or approval blocks that work.
 
+Technical batch integrated/pushed in wincompat-arosd98bdb6; format-only PNG
+EOF normalization1326783 preserves identical AST. Exact runtime input versions
+remain reproducible atd98bdb6. Wine queue119 documentation synchronized/pushed
+atde02b0e. No live operations remain.
+
 ## Authoritative state
 
 - Canonical core: `537e7f8f9465d8e67a12d2a7b428ada366a3404f`.
