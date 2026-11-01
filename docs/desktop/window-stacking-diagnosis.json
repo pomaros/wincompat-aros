@@ -1,0 +1,33 @@
+{
+  "status": "SOURCE_AND_DEBUGGER_DIAGNOSIS_NOT_FIXED",
+  "failure_run": "artifacts/w-upstream-rect-coherent",
+  "reference_run": "artifacts/w-final-combined-pair-qualified",
+  "observations": [
+    "Both runs show beta foreground/active restored after dialog close and alpha foreground zero.",
+    "Failed beta-resize-1.png has alpha visibly in front; accepted reference has beta in front.",
+    "aros_WindowPosChanged receives after/owner/flags but sends only {31,3,hwnd}.",
+    "native_window_dispatch only fronts a newly shown window; all later ChangeWindowBox calls preserve native stacking.",
+    "Thus Windows foreground metadata and native visual stacking can disagree; geometry alone cannot recover intended ordering."
+  ],
+  "correction_contract": [
+    "Carry position flags and insert-after identity across a versioned copied protocol operation; preserve existing geometry-only operation semantics.",
+    "Honor SWP_NOZORDER; do not unconditionally raise every geometry update.",
+    "Validate caller ownership and canonical window identities.",
+    "Implement supported top/bottom/sibling ordering with explicit rejection of unsupported topmost/foreign cases rather than false success.",
+    "Qualify beta covering alpha after activation, overlap/uncover, and geometry-only updates retaining order; retain document/clipboard/rundown checks."
+  ],
+  "sources": [
+    {
+      "path": "../Build/w-gui-win32u-source/dlls/win32u/driver.c",
+      "sha256": "741439b01bf56ba8459a635463ed62217edb122fb68935f1b78df8977d45bc07"
+    },
+    {
+      "path": "src/aros/native-window.h",
+      "sha256": "824688df3a4153502ca5cf25f75b73b721c49db1cf69466c50dba8861ec7be05"
+    },
+    {
+      "path": "src/aros/native-input.h",
+      "sha256": "6f9cb7a9037b041e5cd8c2dea5b4a93aff79d45188f39775036e3db15a808616"
+    }
+  ]
+}

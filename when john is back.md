@@ -126,3 +126,17 @@ Next diagnose focus/activation/native z-order synchronization before a fresh run
 No OS/Wine fix has been made. Failed runtime disk retained; ~250MB free. Before
 another run retire only this terminal run's disk under its actual profile.lock,
 lsof and SHA receipt, preserving screenshots/debugger/binaries/source evidence.
+
+### Stacking cause localized in source
+
+Both failed/reference action traces restore beta foreground/active and clear
+alpha. But aros_WindowPosChanged discards after/owner/flags, sending only
+{31,3,hwnd}; native_window_dispatch only fronts a newly shown window. Later
+geometry changes intentionally preserve native order. Windows activation/position
+semantics therefore never synchronize that native order. See
+`docs/desktop/window-stacking-diagnosis.json` for hashes and correction contract.
+Implement a versioned copied position operation (avoid current4..12 operations),
+carry flags/insert-after, validate ownership/canonical identities, honor
+SWP_NOZORDER and implement explicit supported order cases. Do not fix by raising
+all windows on resize or changing OS core; this is Wine/native adapter ownership.
+Wine changes belong in wine-aros patch queue, MIT integration here. No fix yet.

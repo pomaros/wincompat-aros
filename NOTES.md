@@ -3741,3 +3741,12 @@ beta after beta enlarges; the accepted reference has the opposite order.
 Independent debugger maps/registers and both screenshot sets were inspected.
 No speculative patch or weakened gate. See desktop/wine-subset-evidence.json
 for paths and hashes; investigate activation/native z-order synchronization.
+
+## Native stacking loss localized
+
+Independent failure/reference traces agree on beta Windows foreground restoration;
+the screenshots disagree on native order. Source inspection identifies dropped
+after/flags in Wine aros_WindowPosChanged and show-only WindowToFront in the MIT
+backend. Geometry-only notifications cannot convey Wine stacking intent. Recorded
+versioned position-protocol correction contract and ownership boundary in
+desktop/window-stacking-diagnosis.json. No speculative core change made.
