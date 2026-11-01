@@ -2749,3 +2749,53 @@ with the new private launcher/harness still passes:
 artifacts/w-pair-launch-wcon/result.json DIAGNOSTIC_PASS. Full goal active;
 Native two-instance routing, cross-instance clipboard and actual x64 remain open.
 No VM/build remains running.
+
+
+## API32 runtime and paired loader diagnosis supersede the preceding handover
+
+Core branch work/restricted-domain-work HEAD537e7f8f94 includes protected
+API32 take_domain and the outer Native trap filter through 0xa56e. The
+protected source-extraction gate includes a negative control for the old filter.
+artifacts/w-pair-domain-owner-trap-host/result.json is HOST evidence only.
+artifacts/w-pair-api-kernel-trap/result.json records the isolated linked kernel,
+baseline allocated sections/relocations equivalent to the frozen SDK.
+artifacts/w-pair-api-wcon-trap/result.json is actual QEMU DIAGNOSTIC_PASS:
+real W-CON stdout/file, two joined workers and zero domain resources.
+No public core push or product pin change has occurred.
+
+artifacts/w-pair-loader-boundary/loader-trace.json diagnoses actual
+STATUS_NO_MEMORY loading win32u/gdi32: code arena used14753 capacity14753.
+The diagnostic-only --wine-loader-memory512 bundle delta preserves every
+payload and changes only reservation size plus verified bundle digest/boot ID.
+artifacts/w-pair-memory-runtime reached two Windows EDITs on distinct physical
+probe pages and completed alpha document operations. Its FAIL is an initially
+unpopulated beta text probe; no two-editor acceptance is claimed. Private
+commit37ec66b initializes and refreshes that probe via actual GetWindowTextW
+and checks peer text on activation before overwriting its document.
+
+Continuation run artifacts/w-pair-qualified uses that PE and the qualified
+API32 kernel; command is artifacts/w-pair-observed-pe/runtime-command.json.
+At this entry its live controller is PID4621, QEMU5001 and observer5002.
+Revalidate those processes/result.json before acting; never restart because
+an observation timed out. Read pair-actions/proof/failure and strict result.
+The previous failed run's disposable image/bundle copies were retired after
+terminal FAIL, exclusive lock and lsof checks; receipts and diagnostic evidence
+remain. Full W-GUI and actual translated x64 goal remains active.
+
+
+## Paired Windows editors strict verdict
+
+artifacts/w-pair-qualified/result.json DIAGNOSTIC_PASS; runtime/verdict.json
+PASS,218.7seconds, two CPUs, debugger exit0. pair-proof.json independently
+identifies separate domains/physical pages;52physical input observations cover
+alpha aWine save/reload, beta bWine save/reload, alpha clean exit, survivor beta
+cWine second save/reload, and beta clean exit. Both Native rereads verify their
+separate26byte documents. Parent joins both and requires all domain/global
+resources zero. Screenshots pair-both.png and pair-survivor.png inspected.
+The supervisor terminated its VM and retired its disposable runtime disk;
+no controller/VM/observer remains live. Previous PID entry is historical.
+Evidence is indexed in docs/desktop/pair-evidence.json. This is not a coherent
+SDK qualification and does not qualify shared clipboard arbitration or x64.
+Next: integrate/review generic API32 source, qualify cross-instance clipboard
+ownership/notifications, prepare coherent SDK batch, then genuine x64 loader/
+translator runtime. Keep W-CON regression and full goal active.

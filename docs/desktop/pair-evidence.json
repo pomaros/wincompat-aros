@@ -1,0 +1,91 @@
+{
+  "status": "DIAGNOSTIC_PASS",
+  "scope": "Two genuine Wine Windows ARM64 editors in AROS/QEMU, component-delta diagnostic; not coherent SDK qualification",
+  "core_candidate": "537e7f8f94",
+  "wine_backend": "a8f73ba4a4676ccd66cd8c4119d344c8acf2bad0",
+  "private_implementation": "37ec66b",
+  "runtime": "artifacts/w-pair-qualified/result.json",
+  "command": "artifacts/w-pair-observed-pe/runtime-command.json",
+  "independent_proof": "artifacts/w-pair-qualified/pair-proof.json",
+  "proof": {
+    "result": "ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR",
+    "domains": {
+      "beta": {
+        "command_line": "C:\\console.exe beta",
+        "teb": 8606711808,
+        "peb": 8606777344,
+        "base": 8657043456,
+        "probe": 8657199104,
+        "physical": 1548271616,
+        "cpu": 0,
+        "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+      },
+      "alpha": {
+        "command_line": "C:\\console.exe alpha",
+        "teb": 8606711808,
+        "peb": 8606777344,
+        "base": 8657043456,
+        "probe": 8657199104,
+        "physical": 1553371136,
+        "cpu": 0,
+        "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+      }
+    },
+    "alpha_saved": {
+      "text": "aWine on AROS",
+      "length": 13,
+      "document": [
+        1,
+        1,
+        1,
+        26
+      ],
+      "focus": [
+        1,
+        2,
+        65586,
+        65576,
+        65576,
+        3
+      ]
+    },
+    "beta_after_peer_exit": {
+      "text": "cWine on AROS",
+      "length": 13,
+      "document": [
+        1,
+        2,
+        2,
+        26
+      ],
+      "focus": [
+        2,
+        3,
+        65586,
+        65576,
+        65576,
+        5
+      ]
+    },
+    "physical_input": true,
+    "separate_documents": true,
+    "retired_mappings_not_read": true
+  },
+  "regression": "artifacts/w-pair-api-wcon-trap/result.json",
+  "kernel_build": "artifacts/w-pair-api-kernel-trap/result.json",
+  "limitations": [
+    "Diagnostic kernel/filesystem/clipboard component overrides and 512MiB stage2 reservation; product pins unchanged",
+    "No cross-instance clipboard ownership/arbitration qualification",
+    "No actual Windows x64 execution qualification",
+    "No GPU, game or M1 qualification"
+  ],
+  "artifacts": {
+    "artifacts/w-pair-qualified/pair-proof.json": "b63e8428914b452cfc93a9f800828f2df33b3f64d838e3f5d14551d3e5810ee3",
+    "artifacts/w-pair-qualified/pair-actions.json": "7ccc18c8f6e65eb321795b898ad8dfa3237e1eb8960e592f26b4af71ed8f2625",
+    "artifacts/w-pair-qualified/pair-domains.json": "9be63373ca00d8f67dfc990d2388d369944c86105406c4b6de6123b60c2387cf",
+    "artifacts/w-pair-qualified/pair-both.png": "2a0ec80169052cdb917b2fcb5ee06e6979ddb2eaeff92a3eb6c0345e9da1d8ba",
+    "artifacts/w-pair-qualified/pair-survivor.png": "764536ff06f218644f19cf4b2d51b3040886a959201ef1907cd41efbade37d0c"
+  },
+  "runtime_sha256": "9ec327bc928e89d1bb3b2ea6cebc30a3b373926321ba06269b260ffb86d66558",
+  "strict_runtime_seconds": 218.7
+}

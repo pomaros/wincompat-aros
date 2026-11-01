@@ -38,8 +38,9 @@ requests and attempts to clear another input are refused. Wine then runs its
 normal activation/focus callbacks. Stale deactivation for another window does
 not clear a newly active window. [Actual Native focus transitions](native-focus-evidence.json)
 qualify physical loss/return, exact handles/text and a composite dialogue/document/
-clipboard regression. Pair-specific transitions still need actual two-process
-observation. Mouse capture and held-modifier transfers are separate gates.
+clipboard regression. The [two-process observation](pair-evidence.json) records physical activation,
+peer deactivation, independent document cycles and continued survivor editing;
+its strict supervisor verdict controls acceptance. Mouse capture and held-modifier transfers are separate gates.
 
 Shared clipboard storage does not supply a global USER handle namespace.
 Foreign owner HWNDs remain refused by the mapper. Concurrent export arbitration,
@@ -58,12 +59,29 @@ production global-scan source are retained. This is not a pair acceptance pass.
 The generic core candidate adds API32 take_domain(domain,work), guarded by live
 managed-domain ownership in the protected dispatcher. The selected-space
 mechanism leaves other requests queued and retains original worker-bound
-completion. Its HOST gate passes; the protected dispatcher and rebuilt kernel
-need Native qualification before integration into the pair runtime. Legacy
-global take remains available for intentional global workers.
+completion. Its sanitized HOST mechanism gate and protected-dispatcher source gates pass.
+The isolated API32 kernel passes the actual QEMU W-CON regression, including
+file/stdout checks, joined workers and zero domain resources. Legacy global
+take remains available for intentional global workers. Pair acceptance requires
+the independent two-editor and survivor gate below.
 
 Build a separately receipted kernel component against the frozen SDK, prove
 baseline allocated-section/relocation equivalence, then qualify the candidate
 with matching API32 headers. Keep reference SDK/images and product pins intact.
 Native coordinator builds must opt into take_domain; compiling the helper or
 re-running the API31 pair baseline cannot prove the fix.
+
+## Diagnostic memory budget
+
+Two concurrent Wine GUI processes exhaust the frozen 128MiB stage2 reservation's
+code-page arena. Independent loader entry/return inspection records
+STATUS_NO_MEMORY for win32u/gdi32 before Wine reports a dependency failure.
+The diagnostic launcher can select a 512MiB reservation in its owned bundle
+inside the existing 1GiB guest. The bundle verifier checks unchanged component
+payloads and records the memory-size/digest delta; reference images, SDK and
+product pins are preserved. This is a component diagnostic, not coherent SDK
+qualification or a product memory recommendation.
+
+The pair observer reads actual EDIT text through GetWindowTextW at creation
+and focus snapshot boundaries. Initial text and peer state must be observed
+from the real controls before destructive open/reload actions.
