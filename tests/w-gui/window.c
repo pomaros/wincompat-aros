@@ -144,6 +144,9 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM
         GuiKeyProbeState.focus_snapshot=(DWORD)(ULONG_PTR)GetFocus();
         GuiKeyProbeState.active_snapshot=(DWORD)(ULONG_PTR)GetActiveWindow();
         GuiKeyProbeState.foreground_snapshot=(DWORD)(ULONG_PTR)GetForegroundWindow();
+#ifdef WGUI_PAIR_PROOF
+        GuiKeyProbeState.length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.text,64);
+#endif
         ++GuiKeyProbeState.focus_snapshots;return 0;
     }
 #endif
@@ -204,6 +207,9 @@ void mainCRTStartup(void)
                             WS_OVERLAPPEDWINDOW, window_x, window_y, 480, 320,
                             0, 0, wc.hInstance, 0);
     if (!window) ExitProcess(2);
+#ifdef WGUI_PAIR_PROOF
+    GuiKeyProbeState.length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.text,64);
+#endif
 #ifdef WGUI_DIALOGUE_PROOF
     main_window=window;
 #endif

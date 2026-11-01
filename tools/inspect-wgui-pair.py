@@ -157,9 +157,11 @@ try:
    for down in (True,False):input_event('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':down}}]},'initial-alpha-click')
   else:click(name)
  document('alpha','a');alpha=read_probe('alpha');assert read_probe('beta')['text']=='Wine on AROS'
- click('beta');document('beta','b');assert read_probe('alpha')['text']==alpha['text']
+ click('beta');assert read_probe('beta')['text']=='Wine on AROS'
+ document('beta','b');assert read_probe('alpha')['text']==alpha['text']
  qcall('screendump',{'filename':str((out/'pair-both.png').resolve()),'format':'png'})
- click('alpha');assert read_probe('beta')['text']=='bWine on AROS'
+ click('alpha');assert read_probe('alpha')['text']=='aWine on AROS'
+ assert read_probe('beta')['text']=='bWine on AROS'
  # Retire the mapping before close: do not read freed pages during observation.
  live.remove('alpha');key('f4','alpha-close',('alt',));wait_marker('[WGUISESSION] PASS name=alpha','alpha-exit')
  assert '[WGUISESSION] PASS name=beta' not in (out/'runtime/serial.log').read_text(errors='replace')
