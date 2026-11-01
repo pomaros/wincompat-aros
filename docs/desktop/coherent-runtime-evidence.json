@@ -1,6 +1,6 @@
 {
   "scope": "Complete source-built SDK and declared reservation profile qualification",
-  "status": "COHERENT_TECHNICAL_PROFILE_PASS_INTERACTIVE_DEMO_PENDING",
+  "status": "COHERENT_TECHNICAL_PROFILE_PASS",
   "core_source": "537e7f8f9465d8e67a12d2a7b428ada366a3404f",
   "sdk": "/Users/jkn/Source/aros-project/Build/wincompat-gui-coherent-candidate",
   "distribution": "artifacts/w-final-coherent-distribution/result.json",
@@ -246,5 +246,6 @@
       "sha256": "9d4309194212b2d9e0e4f152e2d465ccb7ecd53ce78ea4640335332d2094b5d5",
       "source_commit": "392a92c8f077abfe828e9c34fda5d81c2ebb1505"
     }
-  }
+  },
+  "delivery_scope": "Simple instrumented Windows executable; free-form general-purpose editor not required per John clarification."
 }

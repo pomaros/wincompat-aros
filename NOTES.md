@@ -3722,3 +3722,12 @@ or core-main/review publication was made. Next preserve the exception transition
 footprint while admitting low guest pages. Breakpoint stepping and native48-bit
 walk geometry were corrected in exploratory tooling. All runs are terminal;
 three disposable debugger disks cleaned after locks/consumer checks.
+
+## Executable delivery scope clarified
+
+John confirmed that a simple working Windows executable suffices. Removed the
+uncommitted free-editor extension, preserving the accepted GUI PE unchanged.
+Revalidated SHA256 of all five coherent runtime receipts and the GUI executable.
+Added `tools/replay-windows-demo.py` using the accepted command manifest with a
+fresh output path; `--check` passes without starting a guest. This is a supervised
+scripted application demonstration, not a general-purpose editor or game port.

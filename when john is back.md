@@ -3,10 +3,10 @@
 
 # Windows compatibility handover
 
-The full goal remains active. All technical qualification profiles pass on the
-complete source-built AROS/QEMU cohort. The remaining delivery gap is a free
-interactive demo: the current editor is a scripted qualification workload.
-No question or approval blocks that work.
+All five coherent technical qualification profiles pass. John clarified that a
+simple working Windows executable suffices; a free-form editor is not required.
+The uncommitted free-editor extension was removed; accepted binaries are intact.
+See docs/desktop/FINAL-QUALIFICATION.md for the executable and replay command.
 
 Technical batch integrated/pushed in wincompat-arosd98bdb6; format-only PNG
 EOF normalization1326783 preserves identical AST. Exact runtime input versions
@@ -64,19 +64,12 @@ Use fresh output paths and locks. Current driver selects `--wine-native-api 32`
 and `--wine-native-clipboard`; no kernel/FAT/device/post-package memory overrides.
 The complete image already contains the declared512MiB profile.
 
-## Next authorized work
+## Delivery scope
 
-Provide a normal demo mode using the qualified Wine/AROS services:
-
-1. Keep qualification assertions and accepted binaries intact; ordinary demo
-   close must not require a mandatory scripted sequence or fixed13-character text.
-2. Resize while preserving the actual current text, rather than expecting the
-   fixture string. Make the document capacity explicit and enforce it in EDIT.
-3. Save/reload arbitrary supported text, including empty documents; reject
-   oversized input without silently truncating. Show actionable IO errors.
-4. Use an honest demo-specific close/output marker, not the qualification marker.
-   Qualify free editing/save/reload/resize/close with physical input and an
-   independent file read, then audit the full goal before completion.
+Deliver the accepted simple Windows executable and bounded replay. No extra
+free-editor implementation or guest rerun is needed to justify existing results.
+Keep the instrumented workload limitation explicit; audit the original technical
+requirements against the coherent evidence before marking the goal complete.
 
 Broader W-CPU exceptions/atomics/SIMD/JIT/callbacks, actually blocked Windows
 receivers, capture edge cases, arbitrary application compatibility and games are

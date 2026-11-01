@@ -38,7 +38,7 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
-- [Complete source-built technical cohort](docs/desktop/coherent-runtime-evidence.json): genuine paired ARM64 editors, dialogues/resize/redraw, bidirectional and Native clipboard, Native focus, W-CON/TLS and pinned translated x64 console pass coherent QEMU qualification. [Free interactive delivery](docs/desktop/FINAL-QUALIFICATION.md#interactive-delivery-gap) remains separate from the scripted fixture.
+- [Complete source-built technical cohort](docs/desktop/coherent-runtime-evidence.json): genuine paired ARM64 editors, dialogues/resize/redraw, bidirectional and Native clipboard, Native focus, W-CON/TLS and pinned translated x64 console pass coherent QEMU qualification. [Executable and replay command](docs/desktop/FINAL-QUALIFICATION.md#executable-delivery) deliver the simple instrumented Windows demonstration requested by John.
 
 - [Actual clipboard transfer between Windows editors](docs/desktop/clipboard-owner-evidence.json): physical copy/paste, canonical new EDIT owner, real notification to the old owner and clean paired shutdown pass QEMU.
 

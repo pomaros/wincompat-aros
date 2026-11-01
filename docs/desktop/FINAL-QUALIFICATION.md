@@ -5,10 +5,9 @@
 
 The [coherent technical cohort](coherent-runtime-evidence.json) passes ARM64
 console, combined paired GUI, x64 console, Native clipboard and Native focus
-profiles. A free interactive demo remains a separate delivery requirement: the
-qualification editor enforces expected actions and text. The full goal requires
-one reproducible application/runtime cohort and usable operation outside those
-script assertions.
+profiles. The deliverable is a simple working Windows executable, as clarified
+by John. The qualification editor deliberately checks its demonstration sequence;
+a general-purpose editor is outside this milestone.
 No product CORE.lock or reference image changes follow from preparing it.
 
 | Requirement | Existing evidence | Final qualification needed |
@@ -44,13 +43,26 @@ terminal receipt. Preserve translator pin/license and distinguish the first
 x64 console from complete W-CPU exceptions, atomics, SIMD, JIT/callback and thread
 qualification. Games and Battle.net are outside this acceptance.
 
-## Interactive delivery gap
+## Executable delivery
 
-The qualification fixture deliberately rejects a different resize text, missing
-script counters or an unexpected closing sequence. Its64-WCHAR document buffer
-also needs an explicit visible limit before normal use. A demo mode must retain
-actual Wine APIs and AROS services while permitting ordinary editing, resize,
-save/reload (including empty documents) and clean close without mandatory test
-steps. Keep strict qualification mode and its accepted binary unchanged. Bound
-and show the supported document size; reject oversized input without silently
-truncating a file. This requirement follows the goal's usable-editor outcome.
+The accepted ARM64 executable is
+`artifacts/w-final-combined-pair-ready-pe/window.exe` (SHA256
+`605226d1de1ca3a55c3c8a0feaaf203a7f2a34da5f19f37ea21733e931a96cea`).
+It uses actual Wine DLLs and the native AROS backend. It is a small instrumented
+Windows application: the replay types expected text, opens/closes dialogues,
+resizes, copies/pastes and saves/reloads documents before closing both instances.
+It is not a general-purpose text editor; its document buffer and closing checks
+are bounded by that workload.
+
+From the repository root, replay in a fresh isolated profile:
+
+```sh
+python3 tools/replay-windows-demo.py --out artifacts/john-windows-demo
+```
+
+This uses the retained coherent SDK/image and pinned DLLs, with the existing
+bounded supervisor, independent debugger and profile lock. It refuses an existing
+output directory. The automated scenario ends by closing the applications;
+retain its screenshots, debugger observations and result.json for inspection.
+The local build dependencies and command manifest are retained artifacts, not
+a standalone redistributable installation. The replay does not update product pins.
