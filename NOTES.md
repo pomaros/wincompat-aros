@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-11-01 — Typed frame matches; Alt-F4 close remains unresolved
+
+Lot95 integrated privately: wine-aros3144f9b, wincompat-arosddd0b49. Strict
+newfrontend W-CON regression PASS_COHERENT_AROS. Fresh supervised typing proof
+repeats one A and text "aWine on AROS"; moving the pointer outside the window
+makes all153600 pixels match, zero differences. Physical Alt-F4 does not close
+the main window after5s. Independent Native snapshot:7events pushed/acked,
+FIFOlive0,driver_ready0,queue wake/changed/internal0,main window active/shown.
+Next inspection must follow WM_SYSKEYDOWN through posted WM_SYSCOMMAND/SC_CLOSE;
+no driver workaround justified by this observation. Initial close attempts hit
+the observer65s and runtime linger45 bounds; close-only bounds90s preserve partial
+output and allow the final independent stop. No GUI close/cleanup acceptance.
+Receipts: artifacts/w-gui-native-keyboard-close-supervised/ and
+artifacts/w-gui-native-keyboard-pointer-free-pixels/result.json.
+
 ## 2026-11-01 — First physical key reaches the Windows EDIT control
 
 Lot95 candidate88387a4,95-patch replay tree equal, compiled frontend and mapper

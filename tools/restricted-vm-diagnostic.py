@@ -570,7 +570,7 @@ def main():
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
-            *(['--linger','45'] if smp else []),
+            *(['--linger','90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else []),
@@ -636,8 +636,13 @@ def main():
         (out/'preflight.json').write_text(json.dumps(result['independent_preflight'],indent=2)+'\n')
         if a.debugger_script:
             monitor.close(); monitor = None
-            debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
-                capture_output=True, text=True, timeout=65)
+            try:
+                debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
+                    capture_output=True, text=True, timeout=90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)
+            except subprocess.TimeoutExpired as error:
+                partial=lambda value:value.decode(errors='replace') if isinstance(value,bytes) else value or ''
+                (out/'debugger.log').write_text(partial(error.stdout)+partial(error.stderr))
+                raise
             (out/'debugger.log').write_text(debug.stdout+debug.stderr)
             result['debugger_exit'] = debug.returncode
             raise RuntimeError('exploratory debugger session; inspect debugger capture')

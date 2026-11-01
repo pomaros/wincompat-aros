@@ -81,14 +81,11 @@
     }
   },
   "pixel_comparison": {
-    "mismatches": 78,
-    "bounding_box": [
-      100,
-      100,
-      111,
-      111
-    ],
-    "observation": "Unmasked comparison remains DIFFERENCE; no pixel equality claim."
+    "result": "MATCH",
+    "pixels": 153600,
+    "mismatched": 0,
+    "receipt": "artifacts/w-gui-native-keyboard-pointer-free-pixels/result.json",
+    "sha256": "98953c4f04d0c03c366fcca5b329db9cba1ecf961700831d09b4bcd74a98eeba"
   },
   "artifacts": {
     "artifacts/w-gui-native-keyboard-com-settled/result.json": "0ef28bce2950b056d911bacbc657014d7abf45c7cfedbcdaff989af80d75cb3b",
@@ -97,15 +94,18 @@
     "artifacts/w-gui-native-keyboard-proof/com-settled-command.json": "ffc2ff02e84ec600001e50b8d15d87cb61e77c82d10978916c20ce377b4f09cc"
   },
   "pending": [
-    "Post-input screenshot with pointer outside editor for full pixel equality",
     "Normal editor close and resource drain",
-    "Broader keyboard/mouse/focus/resize/clipboard/documents/two-instance acceptance",
-    "Lot95 private integration and publication"
+    "Broader keyboard/mouse/focus/resize/clipboard/documents/two-instance acceptance"
   ],
   "strict_regression": {
     "result": "PASS_COHERENT_AROS",
     "receipt": "artifacts/w-gui-native-keyboard-wcon-regression/result.json",
     "sha256": "99bd0e626365a7aba958421f68f2f747bb34db189ca0d59dde2c73479ce47960",
     "frontend_sha256": "78dbd7292a4be26b857e61c3cafe607a9af8a5897b07015b874db10bd3d0193b"
+  },
+  "private_integration": {
+    "wine_aros": "3144f9b",
+    "wincompat_aros": "ddd0b49",
+    "origins": "private pomaros main"
   }
 }

@@ -8,9 +8,8 @@ objects/link PASS1544exports, frontend SHA78dbd7292a4be26b857e61c3cafe607a9af8a5
 Source/SDK/core API31 remain frozen. Full95 patch git-am replay PASS tree equal
 using a separate shared clone with sparse union of all163 touched paths (entire
 Git tree compared), removed afterwards. This avoids huge temporary full checkout.
-Patch0095/series + test-native-keyboard.py uncommitted in wine-aros. Integration
-changes and new read-only debugger tools uncommitted in wincompat-aros. Last
-integrated remotes Wine7850989 /wincompat279d7d0. Do not claim lot95 accepted yet.
+Patch0095/series and mapper tool committed; integration tools committed. Private lot95 integrated/pushed: wine-aros3144f9b, wincompat-arosddd0b49.
+One physical A and W-CON regression pass; full GUI acceptance remains pending.
 
 Probe PE artifacts/w-gui-native-keyboard-editor-pe/window.exe SHAee5dfcb6f0121edd0890f3029040e7dcca388f68940008024bc07f3677c98d38 exports
 GuiKeyProbeState at RVA0x26000. Real WM_KEYDOWN/UP/CHAR counters and GetWindowTextW
@@ -58,7 +57,16 @@ move pointer outside editor in next proof instead of masking the comparison.
 Keep this debugger_exit0 profile intact. Strict newfrontend W-CON regression PASS_COHERENT_AROS (receipt
 artifacts/w-gui-native-keyboard-wcon-regression/result.json). No live run.
 Next: pointer-free pixel capture and normal editor Alt-F4/close/resource proof.
-Lot95 source/provenance/evidence ready for private integration.
+Lot95 privately integrated. First close diagnostic terminal observer timeout65; typing proof and pointer-away
+observations retained, no close conclusion. Failed disk copies cleaned under
+lock/lsof. Second close diagnostic terminal debugger1: RSP W00 during Alt-F4 observation;
+QEMU log signal15 and no runtime verdict, supervisor linger45 expired. No
+Windows shutdown conclusion. Copies cleaned under lock/lsof. Third diagnostic
+TERMINAL session71782, debugger_exit0, profile w-gui-native-keyboard-close-supervised, receipt
+artifacts/w-gui-native-keyboard-proof/close-supervised-command.json.
+Close-mode runtime linger90 now matches observer deadline90.
+Close-mode observer deadline90s instead of65, partial output retained on timeout.
+Observer changes uncommitted for this next experiment; no GUI verdict relaxation.
 Inspect its activation-services.json tail, then resolve the next actual failure
 or run full physical key proof. Delayed dependencies are not claimed operational.
 Separate motion/down/up matters: real mouse position100,100 is within visible
@@ -2113,3 +2121,14 @@ a generic ownership-checked shared-backing copy facility. Do not duplicate the
 kernel or change the current frozen reference. Per-process compatibility service
 and cross-process session ownership remain distinct work. Full desktop/x64 goal
 is active, no physical hardware work, no pending question for John.
+
+Latest continuation: close-supervised retained, debugger0, no live QEMU. Typed
+frame MATCH153600 pixels after pointer-away. Alt-F4 remains unresolved: main
+window still active/shown after5s,events7pushed/7acked/live0,queue flags0. Inspect
+real WM_SYSKEYDOWN -> WM_SYSCOMMAND/SC_CLOSE next. Genuine Wine defwnd.c posts
+SC_CLOSE for Alt-F4; nulldrv_SysCommand returns-1 (default permitted). Do not
+change this to hide failure. Suggested next probe: append read-only app counters
+for SYSKEY and main WM_SYSCOMMAND/WM_CLOSE, or independent breakpoints at these
+actual dispatches. Keep full GUI/x64 goal active. Generic GUI lifecycle harness
+still needs separate0workers/0stdout expectations, keeping all cleanup gates;
+never weaken W-CON2workers/68byte requirements to pass a GUI profile.

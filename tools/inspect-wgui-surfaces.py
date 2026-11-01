@@ -288,7 +288,7 @@ try:
          for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
          resume=b'vCont;c';s.sendall(b'$'+resume+b'#'+f'{sum(resume)%256:02x}'.encode())
         (out/'activation-services.json').write_text(json.dumps(trace,indent=2)+'\n')
-       observation_seconds=float(os.environ.get('AROS_NATIVE_ACTIVATION_SECONDS','0.5')) if label=='native-activation-down' else 0.5
+       observation_seconds=float(os.environ.get('AROS_NATIVE_ACTIVATION_SECONDS','0.5')) if label=='native-activation-down' else (5 if label=='native-close-injection' else 0.5)
        assert 0.5<=observation_seconds<=15
        s.settimeout(observation_seconds)
        try:
@@ -339,10 +339,15 @@ try:
       proof={'result':'REAL_NATIVE_KEY_REACHED_EDIT' if complete else 'INPUT_NOT_YET_QUALIFIED','app':app,'probe':probe,'keydown':down,'keyup':up,'chars':chars,'length':length,'text':text,'physical_observation':True}
       (out/'native-keyboard-proof.json').write_text(json.dumps(proof,indent=2)+'\n')
       if complete:
+       native_input('input-send-event',{'events':[
+        {'type':'abs','data':{'axis':'x','value':round(700*32767/1023)}},
+        {'type':'abs','data':{'axis':'y','value':round(500*32767/767)}}]},'native-pointer-away')
        assert text in ('aWine on AROS','Wine on AROSa') and length==13
        (out/'source-surface-0.bgra').write_bytes(b''.join(read_physical(m['physical'],m['size']) for m in bitmap_map))
       qcall('screendump',{'filename':str((out/'editor-screen.png').resolve()),'format':'png'})
       assert complete,proof
+      if os.environ.get('AROS_NATIVE_CLOSE')=='1':
+       native_input('send-key',{'keys':[{'type':'qcode','data':'alt'},{'type':'qcode','data':'f4'}],'hold-time':80},'native-close-injection')
      else:
       qcall('screendump',{'filename':str((out/'editor-screen.png').resolve()),'format':'png'})
      stream.close();q.close();print(json.dumps(item),flush=True);break
