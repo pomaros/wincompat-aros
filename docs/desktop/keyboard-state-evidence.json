@@ -1,0 +1,69 @@
+{
+  "status": "PASS_COHERENT_AROS_KEYBOARD_STATE_SERVICES",
+  "scope": "Actual Windows ARM64 key state190/191 and genuine Wine NtUserSetKeyboardState; separate from physical hardware message delivery.",
+  "wine_backend_commit": "3a3b2d5c03f211d17f0291aa990af42036c87eff",
+  "patch_count": 93,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957",
+  "integration_sources": {
+    "src/aros/WineProcess.c": "9129ca98b52ae876cca523db3b9f43d8a759afae74709ea0898d386804ab174d",
+    "tests/w-gui/server-classes.c": "6ef98c301e76239026b8d78025c560600eed2b3f537dbf35faedb1703ce3bb8f"
+  },
+  "receipts": {
+    "host": {
+      "path": "artifacts/w-gui-keyboard-host-checked/result.json",
+      "sha256": "419d9aa1dc5a71e72b3e89895804ac38b9b89e11ab206dfa988becf2285f412c"
+    },
+    "pe": {
+      "path": "artifacts/w-gui-keyboard-final-pe/result.json",
+      "sha256": "23b9aa3b604763734b34c411f1e45632b11399a90e092adc4b703110d5b30589"
+    },
+    "runtime": {
+      "path": "artifacts/w-gui-keyboard-runtime/result.json",
+      "sha256": "52b9a8c3044c8dd1eee805ae85290ff2ead9ab8ed98ae80a49c0b68de847452a"
+    },
+    "replay": {
+      "path": "artifacts/w-gui-keyboard-proof/replay.json",
+      "sha256": "51a793be6adbab5ce681b6340dbf22771faa709fddb8f313c8285a0f570a6931"
+    },
+    "editor_diagnostic": {
+      "path": "artifacts/w-gui-keyboard-editor-regression/result.json",
+      "sha256": "c4c84ff0590561024e0cc725558e8430c021214bb04aa06ef1dfda74ed9e0595"
+    },
+    "editor_pixels": {
+      "path": "artifacts/w-gui-keyboard-editor-comparison/result.json",
+      "sha256": "efa2922103bdf2423a3ddd7ff2e7c9749c3a07e1c452f67dcf3e068579a021d5"
+    },
+    "input_recheck": {
+      "path": "artifacts/w-gui-keyboard-proof/all-inputs-unchanged.json",
+      "sha256": "264d19ace3b3369b0e4795f73342f70acf661f5aad5629d14988c91cf8ea0e8f"
+    },
+    "builtin_layout_audit": {
+      "path": "artifacts/w-gui-keyboard-proof/builtin-layout-audit.json",
+      "sha256": "e2faa27586606e27695a0dca488338c4960a660c3e34a91447634f03502c55ec"
+    }
+  },
+  "checks": [
+    "HOST10 sanitizer groups, pinned Windows layout assertions, AROS compilation",
+    "Local per-input state survives unchanged desktop state; partial/oversized writes preserve/truncate correctly; desktop isolation and synchronization",
+    "Async read returns old key byte, clears last-pressed0x40 only, and advances desktop generation",
+    "Six input/desktop publication failures poison the provider before another valid request",
+    "Actual Windows wire roundtrip, masked key index, old/new async reads, synchronous refresh and genuine frontend NtUserSetKeyboardState with independently read result",
+    "W-CON file/stdout/two joined threads and font/TLS73/clocks/caret/foreground/surface/message/window resource gates PASS,exit0 pending0 retained_pages0",
+    "Full93 replay tree equal and runtime/editor input hashes unchanged",
+    "Editor diagnostic debugger_exit0 and MATCH all153600 pixels; not normal interactive lifecycle acceptance"
+  ],
+  "limits": [
+    "No producer121/get122 MSG_HARDWARE/accept124 ownership implemented by this lot",
+    "Hardware keystate-lock transitions, native scancode mapping and physical editor typing unqualified",
+    "Per-input attachment/cross-process sharing and other keyboard layouts unqualified",
+    "Builtin US tables are source-audited; event-driven character translation not executed",
+    "Full GUI/document/clipboard/two-instance/normal editor-close and actual translated x64 goal remains active"
+  ],
+  "compile_failures_preserved": [
+    "w-gui-keyboard-host: helper declaration order",
+    "w-gui-keyboard-host-final: pinned layout assertion caught incorrect provisional opcode",
+    "w-gui-keyboard-pe: fixture definition inserted before fail declaration; moved before actual class_exit definition"
+  ]
+}

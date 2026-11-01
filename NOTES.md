@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Keyboard state services qualified
+
+Wine3a3b2d5 /93 patches implements190/191 and separate desktop/input state.
+HOST10 groups/layout/AROS compile cover partial writes, synchronization, local/
+desktop isolation and six publication failures. Actual Windows wire and real
+Win32u NtUserSetKeyboardState pass with W-CON/resource regression. Full93 replay
+equal; editor debugger0 and MATCH153600 pixels; inputs rehashed. Source audit
+confirms builtin US tables, avoiding an unnecessary separate layout DLL for
+that first path. Physical scancode mapping and hardware121/124 remain pending.
+Own disks/replay cleaned, no core/hardware changes.
+[Evidence](docs/desktop/keyboard-state-evidence.json).
+
 ## 2026-11-01 — Desktop foreground provider qualified
 
 Wine1ba1865 /92 patches selects one live input per desktop with192, returns it

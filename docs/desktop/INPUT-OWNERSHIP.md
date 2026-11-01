@@ -75,3 +75,21 @@ pointer that could survive retirement.
 The admitted runtime has one Windows process. Cross-process foreground-lock and
 user-time policy are outside this capability profile; hardware translation and
 client cross-thread activation notification delivery require separate evidence.
+
+## Keyboard state
+
+Requests190/191 provide synchronous per-input and asynchronous per-desktop key
+state. [Evidence](keyboard-state-evidence.json) separates state services from
+physical keyboard message delivery. Each input retains the last observed desktop
+bytes. Synchronization updates only bytes that changed on the desktop, preserving
+thread-local SetKeyboardState values for unchanged keys; an outstanding input
+keystate lock inhibits synchronization. Creation and desktop migration initialize
+the comparison snapshot from the selected desktop.
+
+Asynchronous reads return the old byte and clear only bit0x40 on that desktop,
+advancing its generation. Synchronous reads use the input's synchronized byte.
+Set writes copy at most256 bytes and preserve the remaining bytes. Async writes
+also update desktop state and generation. Compound publication failure poisons
+the provider, preventing resumed clients from observing a partial update.
+The hardware queue must update these states at the producer/accept boundaries;
+the state service alone does not qualify translated keystrokes.

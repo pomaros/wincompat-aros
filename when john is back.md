@@ -1,3 +1,34 @@
+## Keyboard state lot93 qualified — hardware queue/consumer next
+
+Candidate3a3b2d5 /93 patches; wine-aros1d44271 pushed. Requests get_key_state190
+and set_key_state191 (189 is NOT get_key_state; pinned layout asserts numbers).
+Desktop copied256-byte state+generation, per-input desktop comparison snapshot
+and partial/long writes preserve Wine sync semantics. Async reads return old
+byte and clear0x40 only; sync reads preserve local changes for desktop bytes
+that did not change. Snapshot initialized from desktop on input create/migrate.
+Compound failure poisons; HOST10 groups/layout/AROS compile and six publication
+failures pass. Actual Windows wire and genuine Win32u NtUserSetKeyboardState
+pass under QEMU with full W-CON, font/TLS73/clocks/caret/foreground/surface/
+message/window resource gates: exit0 pending0 retained_pages0. Full93 replay
+tree equal, editor debugger0 and MATCH153600pixels; inputs rehashed unchanged.
+Evidence docs/desktop/keyboard-state-evidence.json. Same c14cc frontend/core/SDK.
+
+Important source finding: dlls/win32u/input.c has builtin kbdus_tables and
+map_scan_to_kbd_vkey falls back to them when driver has no layout tables.
+message.c send_hardware_message maps KEYEVENTF_SCANCODE through real Wine
+function before packing server121. No separate kbdus.dll is necessary solely
+for first US table path. Exact source hashes in builtin-layout-audit.json.
+Native Amiga raw->physical PC scan mapping is still needed; do not synthesize
+WM_CHAR. Next implement genuine keyboard121/get122 MSG_HARDWARE/accept124 with
+source flags, repeat/modifier state, queue masks, filters/IDs, dynamic focus,
+input state on acceptance and teardown. Mouse/capture remains separate.
+
+Early compile errors (helper order, wrong provisional opcode, fixture placed
+before fail definition) were corrected; no runtime failure. Failed receipts
+preserved. Strict disks auto-removed; debugger disks removed under lock/no
+consumers, replay removed, all sessions terminal. No hardware/key lock transition
+or interactive typing claim. Full editor/x64 goal stays active; no blocker.
+
 ## Foreground provider lot92 qualified — implement genuine hardware queue next
 
 Candidate1ba1865 /92 patches; wine-aros e60ac6a pushed. HOST9 queue sanitizer

@@ -1511,6 +1511,38 @@ static DWORD WINAPI class_wait(HANDLE event,DWORD timeout)
  tls_worker_checks();
 #endif
  reader_checks();return WaitForSingleObject(event,timeout);}
+static void keyboard_state_checks(void)
+{
+    BYTE keys[300]={0};keys[65]=0xc1;keys[255]=0x81;
+    SERVER_START_REQ(set_key_state) {req->async=0;wine_server_add_data(req,keys,sizeof(keys));
+        if(wine_server_call(req))fail(600);} SERVER_END_REQ;
+    SERVER_START_REQ(get_key_state) {req->async=0;req->key=65+256;
+        if(wine_server_call(req) || reply->state!=0xc1)fail(601);} SERVER_END_REQ;
+    SERVER_START_REQ(get_key_state) {req->async=1;req->key=65;
+        if(wine_server_call(req) || reply->state)fail(602);} SERVER_END_REQ;
+    SERVER_START_REQ(set_key_state) {req->async=1;wine_server_add_data(req,keys,sizeof(keys));
+        if(wine_server_call(req))fail(603);} SERVER_END_REQ;
+    SERVER_START_REQ(get_key_state) {req->async=1;req->key=65;
+        if(wine_server_call(req) || reply->state!=0xc1)fail(604);} SERVER_END_REQ;
+    SERVER_START_REQ(get_key_state) {req->async=1;req->key=65;
+        if(wine_server_call(req) || reply->state!=0x81)fail(605);} SERVER_END_REQ;
+    SERVER_START_REQ(get_key_state) {req->async=0;req->key=65;
+        if(wine_server_call(req) || reply->state!=0x81)fail(606);} SERVER_END_REQ;
+#ifdef WGUI_DLL_PROOF
+    HMODULE module=LoadLibraryW(L"win32u.dll");
+    BOOL (WINAPI *set_state)(BYTE *)=(void *)GetProcAddress(module,"NtUserSetKeyboardState");
+    if(!module || !set_state)fail(607);
+    keys[65]=0x33;if(!set_state(keys))fail(608);
+    SERVER_START_REQ(get_key_state) {req->async=0;req->key=65;
+        if(wine_server_call(req) || reply->state!=0x33)fail(609);} SERVER_END_REQ;
+    if(!FreeLibrary(module))fail(610);
+#endif
+    memset(keys,0,sizeof(keys));
+    SERVER_START_REQ(set_key_state) {req->async=1;wine_server_add_data(req,keys,256);
+        if(wine_server_call(req))fail(611);} SERVER_END_REQ;
+    SERVER_START_REQ(get_key_state) {req->async=0;req->key=255;
+        if(wine_server_call(req) || reply->state)fail(612);} SERVER_END_REQ;
+}
 static void WINAPI class_exit(UINT code)
 {
     if(!code) {
@@ -1525,6 +1557,7 @@ static void WINAPI class_exit(UINT code)
         if(pthread_rwlock_tryrdlock(&rwlock)!=16 || pthread_rwlock_destroy(&rwlock)!=16)fail(171);
         if(pthread_rwlock_unlock(&rwlock) || pthread_rwlock_destroy(&rwlock))fail(172);
         if(!CloseHandle(readers_ready) || !CloseHandle(readers_release))fail(173);
+        keyboard_state_checks();
     }
     ExitProcess(code);
 }
