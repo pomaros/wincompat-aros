@@ -575,6 +575,12 @@ static void native_redraw_checks(const shared_object_t *queue,UINT main,UINT chi
     if(queue->shm.queue.wake_bits&QS_PAINT)fail(478);
     native_redraw(0xdeadbeef,RDW_INVALIDATE,NULL,0xc0010578u);
 }
+extern UINT __wine_aros_server_packet(void *packet);
+static void native_driver_packet(UINT action,UINT window,NTSTATUS expected)
+{
+    UINT64 packet[32]={31,action,window};
+    if(__wine_aros_server_packet(packet)!=expected || (UINT)packet[0]!=(UINT)expected)fail(479);
+}
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -591,7 +597,18 @@ static void native_placement_checks(const void *view,UINT main,UINT child,UINT a
     native_hierarchy_checks(main,child,atom);
     native_text_checks(main,child);
     native_redraw_checks(queue,main,child);
+    native_driver_packet(1,0xdeadbeef,0xc0010578u);
+    native_driver_packet(99,main,STATUS_NOT_SUPPORTED);
+    native_driver_packet(3,main,0); /* pre-create placement */
+    native_driver_packet(1,main,0);
+    native_driver_packet(1,main,STATUS_INVALID_PARAMETER);
+    native_driver_packet(1,child,0);
+    native_driver_packet(3,main,0);
     native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
+    native_driver_packet(3,main,0);
+    native_driver_packet(2,child,0);
+    native_driver_packet(2,main,0);
+    native_driver_packet(2,main,0); /* idempotent retired presentation */
     if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(449);
 }
 static void native_window_checks(const void *view)

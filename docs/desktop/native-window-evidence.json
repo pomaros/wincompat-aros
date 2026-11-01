@@ -1,0 +1,116 @@
+{
+  "status": "PASS_COHERENT_AROS_NATIVE_WINDOW_BRIDGE",
+  "scope": "Direct Windows copied bridge opens/updates/hides/closes one real Intuition top-level window plus a child presentation record; actual editor callback creates an internal native window then reaches unsupported posted-message request119. No pixel or interactive GUI acceptance.",
+  "wine_backend_commit": "db51176cb2038c3a2d4b694d12f8bef41e2fd5bb",
+  "patch_count": 82,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "native_window": {
+    "geometry": [
+      80,
+      60,
+      480,
+      320
+    ],
+    "opened": 1,
+    "closed": 1,
+    "live": 0,
+    "forced": 0,
+    "pixel_presentation": false
+  },
+  "prior_driver_failure": {
+    "receipt": "artifacts/w-gui-window-driver-debug/window-driver-failure.json",
+    "sha256": "384211214be0b7545406e53976f4061030187cfa409fb12d14a139e27ae3a9d2"
+  },
+  "prior_driver_inspector": {
+    "receipt": "artifacts/inspect-window-driver.py",
+    "sha256": "016cfdcb76882436022aa962c5e8f5a9336456e6281df5169e3eea1b4b8a942f"
+  },
+  "prior_driver_location": {
+    "receipt": "artifacts/w-gui-freetype-link/nodrv-location.json",
+    "sha256": "9f30cea78de982f1c821c69ef83c3c7082d8dc42a6d631613a3b400ce19d8e1e"
+  },
+  "objects": {
+    "receipt": "artifacts/w-gui-native-window-module/result.json",
+    "sha256": "34440382eaa0f6f0f32348701b7f3bc9b4a8d377e4d5c43072b7146c56c68055"
+  },
+  "dll": {
+    "receipt": "artifacts/w-gui-native-window-link/result.json",
+    "sha256": "ac0553b4223b2982cdd6319a0f4e560bdf639e7a24499814ee205738b267626d"
+  },
+  "new_dll_location": {
+    "receipt": "artifacts/w-gui-native-window-link/server-packet-location.json",
+    "sha256": "58e4e1d2d7b143d49ac44c80747f845c17b6ba7fbc836e045c0f9277ad94b62a"
+  },
+  "pe_build": {
+    "receipt": "artifacts/w-gui-native-window-pe/result.json",
+    "sha256": "5c6891de34af5fc8cf29d2b37254676cfb3d66bef66fc989c25deebd0b890079"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-native-window-runtime/result.json",
+    "sha256": "b88ab1f4684ea539060475e834415afc75bbe7f0e472b4ea9dbd10b627603424"
+  },
+  "baseline_regression": {
+    "receipt": "artifacts/w-gui-native-window-regression/result.json",
+    "sha256": "67e7ca371ab45078e1bd94bd71f8912c6f5cb6e6c09b500cf7fe347c8eaeee68"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-native-window-debug-retry/result.json",
+    "sha256": "a834bb7ea9c7780448888942b10eb2f022eec0e0dae01dd4c0dd06287e826bbf"
+  },
+  "editor_server_trace": {
+    "receipt": "artifacts/w-gui-native-window-debug-retry/server-services.json",
+    "sha256": "ac209a54c2cb39e52a0885e03394ef653cb1427f2baaa5d72c75ca51ffe1011e"
+  },
+  "editor_inspector": {
+    "receipt": "artifacts/inspect-native-window.py",
+    "sha256": "bedc5d7164ea709b6944144eeb04dfdaa5609e2b01b25c0f2cecbf8f20077671"
+  },
+  "checks": [
+    "DLL1544 exports linked and loaded",
+    "Actual Windows native bridge: invalid HWND and unknown action refused, duplicate create refused, pre-create placement and idempotent retired destroy",
+    "Native top-level opens at80,60 with480x320; child has no separate Intuition window; updates/hide/destroy drain both records without forced cleanup",
+    "Equal native OpenWindow/CloseWindow counts, plus W-CON file/stdout/two joined workers, TLS73 clears, font metrics/glyph and all previous zero-resource gates"
+  ],
+  "editor_observation": {
+    "native_window_hwnd": "0x10030",
+    "native_window_rect": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "native_create_status": 0,
+    "next_server_request": 119,
+    "next_server_name": "send_message",
+    "target_thread": 1,
+    "type": 6,
+    "type_name": "MSG_POSTED",
+    "hwnd": "0x10020",
+    "msg": "0x210 WM_PARENTNOTIFY",
+    "wparam": 1,
+    "lparam": "0x10030",
+    "extra_size": 0,
+    "status": "0xc00000bb",
+    "debugger_exit": 0,
+    "outer_verdict": "FAIL exploratory, expected until full application services are implemented"
+  },
+  "limits": [
+    "Window lifetime qualification invokes the copied bridge directly from a Windows fixture; it is distinct from complete user32 application creation and shutdown",
+    "Editor observation proves only an internal1x1 native window; not the main editor, drawing, screenshots or interactive input",
+    "WM_PAINT, software surface flush, queued/posted/sent message delivery, input/focus, clipboard, overlap, Z-order and two editor instances remain unqualified",
+    "Unbound Intuition show/hide/placement are asynchronous; completed visibility and presentation ordering are not qualified",
+    "Only the96-DPI signed16-bit native geometry profile; quota/allocator/foreign-thread failure paths not fault-injected",
+    "No generic OS/product pin or Apple change; no translated x64 execution"
+  ],
+  "replay": {
+    "receipt": "artifacts/w-gui-native-window-proof/replay.json",
+    "sha256": "25e177a52d7d211a7cbfe4243470dad284d311603681dcae60410a29513b9fee"
+  },
+  "integration_sources": {
+    "src/aros/native-window.h": "812d1adeded35ecdad4f283da133eb03806a205609a35f4faf56e4d66142ee4f",
+    "src/aros/WineProcess.c": "68835ef51f05692bd07917e0300850d3c7268d9f7c1b6e56995043dd22c94277",
+    "tools/restricted-vm-diagnostic.py": "61f47caf2993b93de8a5be14093c78d2eec0956d1ca7c2d4e5639fd8a929e146",
+    "tests/w-gui/server-classes.c": "f5f8fc28511d74b9a3b24e82c7ae8a50776b0b04f2d7d071f344606b4ec5997b"
+  }
+}

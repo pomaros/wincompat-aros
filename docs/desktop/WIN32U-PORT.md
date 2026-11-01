@@ -259,3 +259,5 @@ INVALIDATE|ERASE with client rectangle[1,1,435,17] for the EDIT child.
 [Observation](editor-font-evidence.json). Native presentation remains pending.
 
 Native redraw request165 is qualified for owned regions/paint queue by [the redraw evidence](redraw-evidence.json). This does not provide WM_PAINT delivery or native presentation.
+
+The [native window bridge](NATIVE-WINDOWS.md) owns Intuition lifetime via copied messages from the AROS guest user driver. [Qualification and limits](native-window-evidence.json) distinguish direct Windows bridge tests from the editor and pixel/input delivery.

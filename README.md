@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Native window ownership](docs/desktop/NATIVE-WINDOWS.md) and [evidence](docs/desktop/native-window-evidence.json): real Intuition window lifetime through the copied Windows bridge; pixels/input pending.
+
 - [Native redraw regions and paint ownership](docs/desktop/redraw-evidence.json): actual Windows invalidate/validate and constant-count QS_PAINT reassertion.
 
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.

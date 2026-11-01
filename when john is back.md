@@ -3,6 +3,38 @@
 
 # When John is back
 
+## Native window bridge integrated; next real posted-message delivery
+
+Wine db51176,82 patches. Source/module/DLL/runtime evidence:
+docs/desktop/native-window-evidence.json; architecture desktop/NATIVE-WINDOWS.md.
+Prior independent debugger observed real nodrv_CreateWindow return0 for HWND
+0x10030 in the editor process; first failing window was internal, not proven to
+be the main editor. DLL EDF signature/PC/return bound in driver-failure receipt.
+New AROS guest user driver uses copied packet31 actions create1/destroy2/place3.
+Trusted native coordinator validates thread/HWND ownership and derives parent,
+style and geometry from Wine native owners. Real top-level Intuition windows,
+virtual child records, bounded quotas; only public owned title reaches Intuition.
+No guest pointer exposed; no generic OS/Apple/product modification.
+
+Strict artifacts/w-gui-native-window-runtime/result.json PASS_COHERENT_AROS:
+Windows direct bridge test opens one actual480x320 window at80,60, child record,
+updates/hides/destroys; rejects bad HWND/action/duplicate; opens1/closes1/live0/
+forced0. W-CON/font/TLS73/two joined workers/file/stdout and all resource gates
+pass. Prior baseline regression with new DLL also PASS. This bridge fixture is
+not complete user32 application/window presentation qualification.
+
+Actual editor debug-retry reaches native-open HWND0x10030 rect0,0,1,1 and create
+status0, then send_message119 STATUS_NOT_SUPPORTED. Captured request: target
+thread1, MSG_POSTED6, HWND0x10020, WM_PARENTNOTIFY0x210, wparam1 (WM_CREATE),
+lparam0x10030, no data, infinite timeout. Both debugger sessions terminal,
+exit0/outer exploratory FAIL expected. Initial native compile failed solely on
+AROS signed string type for OpenLibrary, fixed with CONST_STRPTR; failure retained.
+Next implement real bounded posted-message queue ownership and corresponding
+get/peek delivery/wake bits/rundown, followed by paint services and genuine Wine
+software surface flush to Intuition. Do not swallow119. No pixels/input/focus/
+clipboard/interactive editor/two instances/x64 qualification. Full goal active.
+Earlier sections below are historical; no question requires John for this lot.
+
 ## Redraw integrated; next inspect native window-driver creation
 
 Wine f64393b,81 patches. Evidence docs/desktop/redraw-evidence.json.

@@ -754,3 +754,5 @@ font deployment/directory enumeration. Debug actual editor initialization with
 the selected frontend DLL; [latest observation](desktop/editor-font-evidence.json).
 
 The redraw regression is recorded in [native paint ownership evidence](desktop/redraw-evidence.json); its Windows fixture checks invalidate/validate and shared QS_PAINT reassertion before the W-CON resource gates.
+
+The native-window bridge fixture uses the same ARM64 packet exchange as the Wine driver. Acceptance requires `[WGUIWINDOW] rundown live=0 forced=0` and matching open/close counts, in addition to the console resource gates. See [native ownership](desktop/NATIVE-WINDOWS.md).

@@ -333,6 +333,10 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
 }
 #endif
 
+#ifdef WCON_SERVER_CLASSES
+#include "native-window.h"
+#endif
+
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
 {
     struct wcon_pe pe;
@@ -869,6 +873,13 @@ int main(void)
             CHECK(api->suspend_thread(domain,t->channel)==0);
             memset(work.bytes,0,256);CHECK(complete_work(&work));t->ready=1;
 #ifdef WCON_SERVER_TRANSPORT
+#ifdef WCON_SERVER_CLASSES
+        } else if(words[0]==31) {
+            CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
+            uint32_t status=words[2]>UINT32_MAX?0xc000000du:native_window_dispatch(work.channel,words[1],(uint32_t)words[2]);
+            bug("[WGUIWINDOW] action=%lu hwnd=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)status);
+            memset(work.bytes,0,256);memcpy(work.bytes,&status,sizeof(status));CHECK(complete_work(&work));
+#endif
         } else if(words[0]==30) {
             CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
 #ifdef WCON_SERVER_ATOMS
@@ -998,8 +1009,15 @@ int main(void)
         }
     }
     CHECK(!pthread_join(thread,NULL));
+#ifdef WCON_SERVER_CLASSES
+    unsigned native_left=native_window_count;native_windows_close();
+    bug("[WGUIWINDOW] rundown live=%u forced=%u opened=%u closed=%u\n",native_window_count,native_left,native_opened,native_closed);
+#endif
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
+#ifdef WCON_SERVER_CLASSES
+    CHECK(!native_left && native_opened==native_closed);
+#endif
     CHECK(!result.status && !result.denied && !result.rejected);
     CHECK(process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status);
     CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==68);

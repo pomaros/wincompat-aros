@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Wine driver reaches real Intuition window ownership
+
+Independent debugger captures nodrv_CreateWindow returning0. Wine db51176,
+82 patches installs an AROS user driver with copied window lifetime/placement
+messages. Native coordinator validates HWND/thread identity and owns real
+Intuition top-levels/public titles plus child records. Windows bridge fixture
+opens480x320, updates/hides/closes; opened1/closed1/live0/forced0. Strict coherent
+QEMU plus W-CON/font/TLS73/file/thread/output/resource regression PASS. Actual
+editor creates an internal1x1 native window, then unsupported119 MSG_POSTED
+WM_PARENTNOTIFY is captured (debugger0, exploratory FAIL). No pixel, native input
+or usable editor claim. Evidence wincompat-aros/docs/desktop/native-window-evidence.json.
+
 ## 2026-11-01 — Native redraw transactions qualified
 
 Wine f64393b,81 patches: owned client/window regions, descendant clipping/DPI/RTL,
