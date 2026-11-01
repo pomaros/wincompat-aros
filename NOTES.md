@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Owned Windows posted messages qualified
+
+Wine8240665,83 patches: native FIFO with owned binary payloads, peek/remove,
+complete-size overflow, filters, quit/hotkey state, window purge and bounded
+rundown. HOST sanitizer/layout/AROS compile plus6 publication failures pass;
+strict coherent QEMU actual Windows1025-byte transport/parameters/filters/quit/
+recursive purge plus W-CON/font/TLS73/native-window/resource gates PASS.
+Full83-patch replay matches. Actual editor passes119, constructs main native
+480x320 HWND0x10028, then unsupported275 layered-info is captured (debugger0,
+exploratory FAIL). No pixels, complete user32 loop, input or editor acceptance.
+Evidence wincompat-aros/docs/desktop/posted-message-evidence.json.
+
 ## 2026-11-01 — Wine driver reaches real Intuition window ownership
 
 Independent debugger captures nodrv_CreateWindow returning0. Wine db51176,

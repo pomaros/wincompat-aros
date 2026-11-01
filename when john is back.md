@@ -3,6 +3,40 @@
 
 # When John is back
 
+## Posted-message delivery integrated; next full layered metadata275/276
+
+Wine8240665,83 patches; full hashes docs/desktop/posted-message-evidence.json.
+HOST sanitizer/layout/AROS compile4 markers, complete FIFO/binary/64-bit params,
+peek/remove/overflow, thread/window/child/range filters, hotkey/quit, window purge,
+4096-entry/4MiB quotas and6 publication failures PASS. First HOST compile failed
+on missing fixture put64 helper, then layout assertion caught quit opcode120
+(not121); both fixed before actual AROS runtime, failures retained.
+Strict artifacts/w-gui-posted-runtime/result.json PASS_COHERENT_AROS, unchanged
+patch82 frontend DLL2cbd80d8. Actual Windows1025-byte fragmented data retained,
+peek/remove/overflow/filters/quit and recursive child purge; WCONMSG pending0/
+bytes0 plus native opened1/closed1/forced0, font/TLS73/W-CON/file/threads/output
+and all owner gates PASS. All runtime input hashes unchanged. Full83-patch replay
+PASS/tree equal; temporary replay worktree removed. SDK/image/core D011 unchanged.
+
+Editor debugger artifacts/w-gui-posted-editor-debug: complete119 exchange0;
+native main HWND0x10028 constructed at80,60 size480x320, driver create0. Next
+275 get_window_layered_info for that main HWND returnsSTATUS_NOT_SUPPORTED.
+Debugger0/outer exploratory FAIL, no visible editor/pixel/input acceptance.
+Both runtime/debug sessions terminal; diagnostic images removed under lock/lsof.
+
+Next implement real layered metadata275/276, including setter and first-set
+redraw, rather than only returning a false/default getter. Pinned server/window.c
+handlers3229/3246: getter returns INVALID_WINDOW_HANDLE when !is_layered; setter
+requires WS_EX_LAYERED, alpha updates on LWA_ALPHA (first non-alpha initializes0),
+always retains color_key/flags and first setter invalidates full frame/all children.
+Native window record already has layered bit; extend owned alpha/key/flags and
+reuse staged redraw165 before committing metadata. Source currently point-hit
+layered-colorkey behavior needs auditing if that profile is admitted. No compositor
+or transparency acceptance from metadata. Then actual editor, paint/message and
+Wine software surface/native presentation; pending-paint get_message currently
+returns explicit unsupported. Original full editor/two-instance/x64 goal active.
+Earlier sections below are historical. No question requiring John for this lot.
+
 ## Native window bridge integrated; next real posted-message delivery
 
 Wine db51176,82 patches. Source/module/DLL/runtime evidence:

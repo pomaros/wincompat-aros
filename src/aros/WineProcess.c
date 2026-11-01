@@ -319,7 +319,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
         if(!tid || tid>UINT32_MAX)return 0xc000000du;
         status=wine_aros_user_client_execute(&server_users,1,(uint32_t)tid,request,size,reply,capacity,written);
     }
-    else if(op==113 || op==114 || op==116 || op==117 || op==188 || op==279)
+    else if(op==113 || op==114 || op==116 || op==117 || op==119 || op==120 || op==122 || op==188 || op==279)
         status=wine_aros_queues_execute(&server_queues,channel,request,size,reply,capacity,written);
     else if((op>=166 && op<=169) || (op>=142 && op<=144) || (op>=146 && op<=149) || (op>=150 && op<=154) || op==155 || (op>=156 && op<=158) || op==160 || op==161 || op==165 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
@@ -1028,8 +1028,9 @@ int main(void)
 #ifdef WCON_SERVER_ATOMS
 #ifdef WCON_SERVER_CLASSES
     CHECK(wine_aros_queues_destroy(&server_queues));
-    CHECK(!server_queues.head && !server_queues.live && !server_queues.active);
+    CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes);
     bug("[WCONQUEUE] live=0 active=0 PASS\n");
+    bug("[WCONMSG] pending=0 bytes=0 PASS\n");
     CHECK(wine_aros_desktops_destroy(&server_desktops));
     CHECK(!server_desktops.head && !server_desktops.live && !server_desktops.bindings && !server_desktops.binding_count && !server_desktops.default_handle);
     CHECK(server_atoms.live==23);

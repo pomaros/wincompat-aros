@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Posted-message evidence](docs/desktop/posted-message-evidence.json): actual Windows FIFO/peek/remove/filter/quit and purge under AROS/QEMU; complete user32 loop pending.
+
 - [Native window ownership](docs/desktop/NATIVE-WINDOWS.md) and [evidence](docs/desktop/native-window-evidence.json): real Intuition window lifetime through the copied Windows bridge; pixels/input pending.
 
 - [Native redraw regions and paint ownership](docs/desktop/redraw-evidence.json): actual Windows invalidate/validate and constant-count QS_PAINT reassertion.

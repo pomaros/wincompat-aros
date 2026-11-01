@@ -1,0 +1,74 @@
+{
+  "status": "PASS_COHERENT_AROS_POSTED_MESSAGES",
+  "scope": "Actual Windows Wine wire exchanges retain/peek/remove/filter posted messages and quit state through the native AROS queue; not full user32 GetMessage/DispatchMessage, hardware, sent messages or WM_PAINT delivery",
+  "wine_backend_commit": "82406659f2df1fa8c4a4f0d31e8d6a0a558334e8",
+  "patch_count": 83,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "2cbd80d8cc62ef3f7cdfd7991446c1cb40c1558f946a5f069437774de69a40ad",
+  "frontend_note": "Unchanged qualified patch82 DLL; this lot changes only native services, hooks and original Windows fixture/controller",
+  "host": {
+    "receipt": "artifacts/w-gui-posted-host-final/result.json",
+    "sha256": "5322dd64c0e7dc2402a652958e927591bb524e970d92cd0662de58875a43d744"
+  },
+  "pe_build": {
+    "receipt": "artifacts/w-gui-posted-final-pe/result.json",
+    "sha256": "248b0eb903ce0d77ff05c8438d18087c467f11332bbb5e8c1b6aa36cb9d06687"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-posted-runtime/result.json",
+    "sha256": "1e7570e608f1679b6eeee4b32a0b7bab647a3aef91039d238c4a64012ff46b4d"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-posted-proof/replay.json",
+    "sha256": "f90a051b470812eecee807730d6ca69c7602de1b4530a93590ec1b183b4c704e"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-posted-editor-debug/result.json",
+    "sha256": "9c54bdb3706bfb789c70fce049cbd4a1415678dd4a3ae343eb2b1b81b841d840"
+  },
+  "editor_trace": {
+    "receipt": "artifacts/w-gui-posted-editor-debug/server-services.json",
+    "sha256": "91b9e137e5dd0f35e2ca8578f1886ce34866eb9527f8b3c82d74ae446b037e19"
+  },
+  "integration_sources": {
+    "src/aros/WineProcess.c": "89b7d8b2dd1f48dbea5c898715625d9e1d8ca13fa7abebabe44d98b45e70642e",
+    "tests/w-gui/server-classes.c": "49eb628ef530bb816ec38cfc3cf81a3a9f6e0c8d816efe59c712fb51418e8795",
+    "tools/restricted-vm-diagnostic.py": "e57afaa28c83d9c987009402ba32f95906e665474b42a4bd2947712aa270afdf"
+  },
+  "checks": [
+    "HOST sanitizer/layout/AROS compile:4 markers,1025-byte binary data, full64-bit parameters, FIFO/peek/remove/overflow, thread/window/child/range filters, hotkey/quit, window purge",
+    "HOST4096-entry and4MiB variable-data quotas preserve existing ownership on refusal; thread rundown drains",
+    "HOST six injected shared publication failures:3 append and3 remove, fail-stop and stopped-client cleanup",
+    "Actual Windows1025-byte fragmented post, peek and remove; full64-bit wparam/lparam and exact bytes; short reply preserves entry",
+    "Actual Windows thread-only and ancestor/range filters; posted-before-quit ordering, quit peek/remove/sign extension and range exemption",
+    "Actual Windows recursive window destruction purges queued17-byte child message; final empty read returns STATUS_PENDING",
+    "W-CON/file/two joined workers/stdout/TLS73/font/native-window lifecycle and all zero-resource gates, including WCONMSG pending0/bytes0",
+    "Full83-patch replay matches candidate tree"
+  ],
+  "editor_observation": {
+    "send119_complete_exchange_status": 0,
+    "native_main_hwnd": "0x10028",
+    "native_main_constructor_rect": [
+      80,
+      60,
+      480,
+      320
+    ],
+    "native_main_create_status": 0,
+    "next_request": 275,
+    "next_name": "get_window_layered_info",
+    "next_hwnd": "0x10028",
+    "next_status": "0xc00000bb",
+    "debugger_exit": 0,
+    "outer_verdict": "FAIL exploratory; no editor acceptance"
+  },
+  "limits": [
+    "Only MSG_POSTED with no send flags; synchronous/notify/callback results, hardware and timers unsupported",
+    "Pending paint returns explicit unsupported until genuine WM_PAINT construction is implemented",
+    "Editor main native window construction observed; visibility, software pixels and interaction not qualified",
+    "Message clock uses native monotonic time; alignment with Windows KUSER tick origin not separately qualified",
+    "No full user32 message loop, focus/input/clipboard/two editor instances or translated x64 execution",
+    "Initial HOST compile failures (missing fixture helper and wrong quit opcode) retained; pinned layout assertions caught the opcode before AROS execution"
+  ]
+}

@@ -581,6 +581,49 @@ static void native_driver_packet(UINT action,UINT window,NTSTATUS expected)
     UINT64 packet[32]={31,action,window};
     if(__wine_aros_server_packet(packet)!=expected || (UINT)packet[0]!=(UINT)expected)fail(479);
 }
+static void native_post(UINT win,UINT msg,UINT64 wp,UINT64 lp,const void *data,UINT length)
+{
+    SERVER_START_REQ(send_message) {
+        req->id=HandleToULong(NtCurrentTeb()->ClientId.UniqueThread);req->type=MSG_POSTED;
+        req->win=win;req->msg=msg;req->wparam=wp;req->lparam=lp;req->timeout=TIMEOUT_INFINITE;
+        if(length)wine_server_add_data(req,data,length);if(wine_server_call(req))fail(480);
+    } SERVER_END_REQ;
+}
+static void native_get(UINT win,UINT flags,UINT first,UINT last,void *data,UINT capacity,NTSTATUS expected,
+    UINT msg,UINT64 wp,UINT total)
+{
+    SERVER_START_REQ(get_message) {
+        req->get_win=win;req->flags=flags;req->get_first=first;req->get_last=last;req->wake_mask=QS_POSTMESSAGE;req->changed_mask=QS_POSTMESSAGE;
+        if(capacity)wine_server_set_reply(req,data,capacity);
+        if(wine_server_call(req)!=expected)fail(481);
+        if(!expected && (reply->msg!=msg || reply->wparam!=wp || reply->type!=MSG_POSTED || reply->total!=total || wine_server_reply_size(reply)!=total))fail(482);
+        if(!expected && msg==WM_APP+1 && (reply->lparam!=0x1234567887654321 || !reply->win))fail(487);
+        if(expected==STATUS_BUFFER_OVERFLOW && (reply->total!=total || wine_server_reply_size(reply)))fail(483);
+    } SERVER_END_REQ;
+}
+static void native_posted_checks(UINT main,UINT child)
+{
+    BYTE source[1025],copy[1025];for(UINT i=0;i<sizeof(source);++i)source[i]=(BYTE)(i*37);
+    native_get(0,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,STATUS_PENDING,0,0,0);
+    native_post(child,WM_APP+1,0xfedcba9876543210,0x1234567887654321,source,sizeof(source));
+    native_get(1,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,STATUS_PENDING,0,0,0);
+    native_get(main,PM_REMOVE|PM_QS_POSTMESSAGE,WM_APP+2,WM_APP+10,NULL,0,STATUS_PENDING,0,0,0);
+    native_get(main,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,STATUS_BUFFER_OVERFLOW,0,0,sizeof(source));
+    native_get(main,PM_QS_POSTMESSAGE,0,~0u,copy,sizeof(copy),0,WM_APP+1,0xfedcba9876543210,sizeof(source));
+    if(memcmp(source,copy,sizeof(source)))fail(484);
+    memset(copy,0,sizeof(copy));
+    native_get(main,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,copy,sizeof(copy),0,WM_APP+1,0xfedcba9876543210,sizeof(source));
+    if(memcmp(source,copy,sizeof(source)))fail(485);
+    native_post(0,WM_APP+2,42,0,NULL,0);
+    native_get(~0u,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,0,WM_APP+2,42,0);
+    SERVER_START_REQ(post_quit_message) {req->exit_code=-7;if(wine_server_call(req))fail(486);} SERVER_END_REQ;
+    native_post(0,WM_APP+3,43,0,NULL,0);
+    native_get(0,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,0,WM_APP+3,43,0);
+    native_get(0,PM_QS_POSTMESSAGE,WM_APP,~0u,NULL,0,0,WM_QUIT,(UINT64)-7,0);
+    native_get(0,PM_REMOVE|PM_QS_POSTMESSAGE,WM_APP,~0u,NULL,0,0,WM_QUIT,(UINT64)-7,0);
+    native_get(0,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,STATUS_PENDING,0,0,0);
+    native_post(child,WM_APP+4,44,0,source,17); /* recursive destruction must purge this owner */
+}
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -632,8 +675,10 @@ static void native_window_checks(const void *view)
        shared->shm.window.dpi_context!=0x6010 || (shared->seq&1))fail(426);
     native_placement_checks(view,main,child,atom);
     native_parent_checks(main,child,owned);
+    native_posted_checks(main,child);
     destroy(name,0x2233440000,0xc0010000u|1412);
     native_window_destroy(main,0);
+    native_get(0,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,STATUS_PENDING,0,0,0);
     if(entry->uniq&0xffff)fail(427);
     native_window_rectangles(main,3,96,0xc0010578u);
     native_window_destroy(child,0xc0010578u);native_window_destroy(main,0xc0010578u);
