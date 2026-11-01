@@ -30,13 +30,16 @@ cannot establish independence or focus correctness.
 
 ## Focus and clipboard boundaries
 
-The Native keyboard/pointer subscription selects ACTIVEWINDOW and RAWKEY, with
-mouse events in the pointer profile. It omits INACTIVEWINDOW. The Wine event
-consumer handles activation and physical mouse/keyboard, while kind2 Native
-deactivation is unsupported. Source locations are src/aros/native-input.h and
-Wine dlls/win32u/driver.c, aros_ProcessEvents. Pair qualification must implement
-and exercise deactivation through Wine's activation/focus machinery; simply
-subscribing to the event would trigger an explicit unsupported-event failure.
+The Native keyboard/pointer subscription includes ACTIVEWINDOW and
+INACTIVEWINDOW. The Wine event consumer relinquishes its own domain foreground
+on kind2 only if the event HWND remains both active and foreground. The private
+internal NULL-HWND request clears only the caller's selected input; public NULL
+requests and attempts to clear another input are refused. Wine then runs its
+normal activation/focus callbacks. Stale deactivation for another window does
+not clear a newly active window. [Actual Native focus transitions](native-focus-evidence.json)
+qualify physical loss/return, exact handles/text and a composite dialogue/document/
+clipboard regression. Pair-specific transitions still need actual two-process
+observation. Mouse capture and held-modifier transfers are separate gates.
 
 Shared clipboard storage does not supply a global USER handle namespace.
 Foreign owner HWNDs remain refused by the mapper. Concurrent export arbitration,

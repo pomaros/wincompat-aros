@@ -1,0 +1,141 @@
+{
+  "result": "ACTUAL_NATIVE_WINDOWS_FOCUS_TRANSITIONS_AROS_QEMU_PASS",
+  "scope": "Physical clicks from genuine Wine EDIT to an independent Native window clear Windows focus/active/foreground; physical return restores identical handles and text; composite dialogue/document/clipboard regression also passes",
+  "source_commit": "6458d29",
+  "wine_source_commit": "a8f73ba4a4676ccd66cd8c4119d344c8acf2bad0",
+  "win32u_sha256": "9c7ee02ee9de3daf07ed75c3138469a47c485df96db5fffea20b9e8537310c52",
+  "receipts": {
+    "artifacts/w-gui-deactivation-runtime/result.json": {
+      "sha256": "6dc51b041b998be93cc56d1bd11cb39f480a3e38b166192998e7cae9c86a5988",
+      "result": "DIAGNOSTIC_PASS"
+    },
+    "artifacts/w-gui-deactivation-pixels/result.json": {
+      "sha256": "938f4d141baaee6c410bd431f9112f33b5d789a39e50ae814ca81d35a091f267",
+      "result": "MATCH"
+    },
+    "artifacts/w-gui-focus-dialogue-runtime/result.json": {
+      "sha256": "af346db0394e09ab728885013b36c1192c925cac3ddfa3403152f2a5bdb3e164",
+      "result": "DIAGNOSTIC_PASS"
+    },
+    "artifacts/w-gui-focus-dialogue-pixels/result.json": {
+      "sha256": "e31b78a7013919d0d65a449520181f795b909351ff29bb0e1189951c674ef8d6",
+      "result": "MATCH"
+    },
+    "artifacts/w-gui-deactivation-queues/result.json": {
+      "sha256": "049e76cd300366cc899de75c12f4738cc7b392fdf91eebadc7ebc189b6db6393",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "artifacts/w-gui-deactivation-queues/replay.json": {
+      "sha256": "605aab7434016022e927e6dc4e62973504968d701e09540efaaba9f97dc3068f",
+      "result": "FULL_PATCH_SERIES_TREE_MATCH"
+    },
+    "artifacts/w-gui-deactivation-module/result.json": {
+      "sha256": "60b9c5b8170b0ee7bc2cb9f5a5f29cd55a0bb9d834b82cc8e02772a153dbc022",
+      "result": "PE_OBJECTS_BUILT_NOT_LINKED_OR_EXECUTED"
+    },
+    "artifacts/w-gui-deactivation-link/result.json": {
+      "sha256": "2691b47faae28d9d43934854bfaaf3760846c67dd8ac1b389f4642f66eea0826",
+      "result": "PE_DLL_LINKED_NOT_EXECUTED"
+    },
+    "artifacts/w-gui-deactivation-link/map-result.json": {
+      "sha256": "144689433fae54a6a602313a28233f1bfa7660790a54b1719c892a27d21d1271",
+      "result": "IDENTICAL_DLL_WITH_LINK_MAP"
+    },
+    "artifacts/w-gui-deactivation-pe/runtime-command.json": {
+      "sha256": "a63dad3680d115e882c62248e8058b08567fe871e459182cacc8115a7b3a89a8",
+      "result": null
+    },
+    "artifacts/w-gui-focus-dialogue-pe/runtime-command.json": {
+      "sha256": "c42a588a1f0c8c0a5d73bd43fef7a2878116900674c40230a688400e95b189cf",
+      "result": null
+    },
+    "artifacts/w-gui-deactivation-wcon/result.json": {
+      "sha256": "8761f5c79e8ad5bd651bb98e1de4b997bc6d65ff70d9d4337e1f16ab79e1674c",
+      "result": "DIAGNOSTIC_PASS",
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+    }
+  },
+  "focus_field_order": [
+    "deactivated",
+    "activated",
+    "focus",
+    "active",
+    "foreground",
+    "snapshots"
+  ],
+  "first_focus": {
+    "before": [
+      0,
+      1,
+      65586,
+      65576,
+      65576,
+      1
+    ],
+    "lost": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      2
+    ],
+    "restored": [
+      1,
+      2,
+      65586,
+      65576,
+      65576,
+      3
+    ],
+    "physical_clicks": true,
+    "text_preserved": true
+  },
+  "composite_focus": {
+    "before": [
+      1,
+      2,
+      65586,
+      65576,
+      65576,
+      3
+    ],
+    "lost": [
+      2,
+      2,
+      0,
+      0,
+      0,
+      4
+    ],
+    "restored": [
+      2,
+      3,
+      65586,
+      65576,
+      65576,
+      5
+    ],
+    "physical_clicks": true,
+    "text_preserved": true
+  },
+  "composite_dialogue": {
+    "created": 1,
+    "command": 1,
+    "destroyed": 1
+  },
+  "composite_document": {
+    "open": 1,
+    "save": 1,
+    "reload": 1,
+    "bytes": 26,
+    "text": "aWine on AROS",
+    "physical_input": true,
+    "empty_before_reload": true
+  },
+  "limits": [
+    "These profiles contain one Windows process; two concurrent Windows instances remain unqualified.",
+    "No held-modifier focus transfer, mouse capture, IME, wheel or border drag qualification.",
+    "Global Windows clipboard arbitration/foreign HWND mapping and actual translated Windows x64 remain incomplete."
+  ]
+}

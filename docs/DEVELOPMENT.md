@@ -1071,3 +1071,17 @@ and use its suffixed document. Require WGUISESSION together with document and
 ordinary strict resource/exit verdicts. Source inputs include src/aros/session.h.
 The [session evidence](desktop/session-evidence.json) proves one launch; follow
 the [pair acceptance](desktop/PAIR.md) for concurrent-instance qualification.
+
+
+## Native deactivation and focus proof
+
+Build the document GUI with `--focus-proof` and enable observer
+`AROS_NATIVE_FOCUS_PROOF=1`. Rebuild/link the actual Win32u DLL from the selected
+Wine source and bind a fresh frontend locator to its map and the exact PE.
+The observer clicks the Native CPU-load window then EDIT. Post-activation
+messages sample genuine GetFocus/GetActiveWindow/GetForegroundWindow only after
+Wine callbacks run. Require zero on loss, identical restored handles and
+unchanged text. Use `--dialogue-proof` plus `AROS_NATIVE_DIALOGUE_PROOF=1` for
+the composite parent/dialogue/document/clipboard regression. Verify strict
+process/native event/resource rundown and surface/display pixels, with W-CON
+as a separate regression. [Evidence](desktop/native-focus-evidence.json).

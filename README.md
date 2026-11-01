@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Actual Native/Windows focus transitions](docs/desktop/native-focus-evidence.json): physical loss clears Windows focus/active/foreground; return restores exact handles and text, including a dialogue/document/clipboard regression.
+
 - [Actual Windows document open/edit/save/reload](docs/desktop/document-evidence.json): physical F4/F5/F6, real Wine file APIs, empty EDIT before reload and independent Native byte verification after exit.
 
 - [Actual Native-to-Windows EDIT paste](docs/desktop/clipboard-inbound-evidence.json): independent Native publication changes the real Windows editor through physical Ctrl+V, with cache invalidation, no export feedback and clean worker/process teardown.

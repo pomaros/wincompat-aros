@@ -2672,3 +2672,34 @@ Then launch alpha/beta in one locked VM, use distinct visible windows/documents,
 physically switch focus, close one cleanly and continue editing the survivor.
 Global clipboard export arbitration/foreign HWND mapping and actual Windows x64
 execution remain open parts of the active full goal.
+
+
+## W-FOC: actual Native deactivation/reactivation qualified
+
+Supersedes the preceding unsupported-deactivation note. Wine patch107/a8f73ba
+adds event kind2 processing with stale-HWND checks and a private internal
+NULL-HWND foreground relinquishment restricted to the caller's selected input.
+Public NULL and clearing another input remain refused. Wine callbacks update
+active/focus state; original Native subscription now includes INACTIVEWINDOW.
+Source6458d29, DLL9c7ee02ee9de3daf07ed75c3138469a47c485df96db5fffea20b9e8537310c52.
+
+artifacts/w-gui-deactivation-runtime/result.json DIAGNOSTIC_PASS: actual clicks
+to Native CPU-load window produce focus/active/foreground0; return restores
+identical HWNDs/text.69hardware events accepted, zero discarded.
+artifacts/w-gui-focus-dialogue-runtime/result.json DIAGNOSTIC_PASS combines
+physical dialogue open/button-close, real clipboard, alpha document open/edit/
+save/erase/reload and Native focus loss/return.78hardware entries,77accepted,
+1retired by actual dialogue-window destruction, no unexplained discard.
+Both pixel gates MATCH153600pixels, zero errors.
+artifacts/w-gui-deactivation-wcon/result.json DIAGNOSTIC_PASS with exact stdout,
+file roundtrip, two joined workers and zero domain resources. HOST queue/layout/
+AROS, full Win32u objects/link and107-patch replay pass. Commands/receipts are
+linked in docs/desktop/native-focus-evidence.json.
+
+No two-Windows-process qualification yet. Next implement pair launch/observation
+using alpha/beta identities, separate documents and visible positions. Bind each
+process/command line and physical probe mapping independently; identical virtual
+PE addresses are not process identity. Physically switch focus, close one and
+continue editing/saving the survivor. Global shared clipboard/foreign HWND
+mapping and actual translated x64 remain open. No VM/build remains running;
+successful disposable images were retired by the supervisor.

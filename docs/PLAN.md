@@ -179,3 +179,11 @@ observation](desktop/PAIR.md). The same Windows PE selects its document from
 GetCommandLineW; Native paths are isolated before launching concurrent processes.
 Pair acceptance includes deactivation, physical focus changes and editing the
 survivor after peer retirement, beyond a pair of visible windows.
+
+
+Native deactivation relinquishes only the caller's domain foreground through a
+private internal backend request, then uses Wine's activation/focus callbacks.
+A stale HWND event cannot clear a replacement active window. The
+[Native focus gate](desktop/native-focus-evidence.json) checks physical loss and
+return plus exact state/text in the composite editor. Two-process focus and
+shared USER/clipboard behavior remain W-PAIR acceptance requirements.
