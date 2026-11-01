@@ -3731,3 +3731,13 @@ Revalidated SHA256 of all five coherent runtime receipts and the GUI executable.
 Added `tools/replay-windows-demo.py` using the accepted command manifest with a
 fresh output path; `--check` passes without starting a guest. This is a supervised
 scripted application demonstration, not a general-purpose editor or game port.
+
+## Wine assertion subset execution and GUI ordering regression
+
+Four exact upstream uitools function bodies pass their fail-fast36-assertion
+entry sequence in each of two real Windows processes under coherent AROS/QEMU.
+The combined session nevertheless FAILS beta's exposure check: alpha is above
+beta after beta enlarges; the accepted reference has the opposite order.
+Independent debugger maps/registers and both screenshot sets were inspected.
+No speculative patch or weakened gate. See desktop/wine-subset-evidence.json
+for paths and hashes; investigate activation/native z-order synchronization.

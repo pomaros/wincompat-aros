@@ -1,0 +1,31 @@
+{
+  "result": "ASSERTION_SUBSET_REACHED_BOTH_WINDOWS_GUI_REGRESSION_FAILED",
+  "scope": "Four source-exact Wine uitools functions, fail-fast assertion adapter; not complete winetest",
+  "functions": [
+    "test_SubtractRect",
+    "test_EqualRect",
+    "test_IsRectEmpty",
+    "test_SetRect"
+  ],
+  "assertions_per_process": 36,
+  "processes": 2,
+  "execution_proof": "Both genuine Windows processes reached the post-assertion GUI loop; independent debugger entry bytes bind each to the new PE. Any false assertion exits240; wrong count exits241 before creating a window.",
+  "runtime_result": "FAIL",
+  "failure": "beta resize exposure region remains occluded by alpha; accepted reference has beta above alpha",
+  "debugger": "artifacts/w-upstream-rect-coherent/pair-failure.json",
+  "traceback": "artifacts/w-upstream-rect-coherent/debugger.log",
+  "runtime_receipt": "artifacts/w-upstream-rect-coherent/result.json",
+  "next": "Diagnose Native window stacking/activation ordering using retained debugger states and image comparison; no speculative OS fix applied.",
+  "pe": {
+    "path": "artifacts/w-upstream-rect-subset-clean-pe/window.exe",
+    "sha256": "3bc077b45a156dc2b6522e05a19275b8868ff3bebe0db962a0130152867bbe7f"
+  },
+  "build": {
+    "path": "artifacts/w-upstream-rect-subset-clean-pe/subset-result.json",
+    "sha256": "50983030d851a3c26681b106d2a78cb1aa60bc99c85fe92db7a50e91a25800d4"
+  },
+  "domains": {
+    "path": "artifacts/w-upstream-rect-coherent/pair-domains.json",
+    "sha256": "07c7ef6cab43edeef097d71a3452a926018bb4dca8e2ff03e8e32a3c9f62de9a"
+  }
+}

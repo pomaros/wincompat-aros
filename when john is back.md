@@ -111,3 +111,18 @@ runner. Generated source preserves LGPL notice, upstream source SHA is recorded.
 only. No guest run yet. Next: fresh frontend locator against new PE/current
 win32u map, then replay paired coherent command with new PE/locator/output.
 Never reuse the accepted PE locator, and do not infer execution from compilation.
+
+## Upstream subset executed; stacking regression found
+
+Session68494 is terminal exit1, not live. New PE3bc077b4…bbe7f reached both
+Windows GUI loops after36 assertions per process. This proves the source-exact
+rectangle assertions executed successfully, but the full run is FAIL, not PASS.
+At beta's largest resize, alpha remains above beta over(460,250)-(500,350), so
+expected exposure difference is absent. Actual and accepted reference screenshots
+were inspected: reference beta is above alpha. Debugger register/maps and trace
+are preserved in w-upstream-rect-coherent/pair-failure.json and debugger.log.
+See docs/desktop/wine-subset-evidence.json. Do not bypass the failed desktop gate.
+Next diagnose focus/activation/native z-order synchronization before a fresh run.
+No OS/Wine fix has been made. Failed runtime disk retained; ~250MB free. Before
+another run retire only this terminal run's disk under its actual profile.lock,
+lsof and SHA receipt, preserving screenshots/debugger/binaries/source evidence.
