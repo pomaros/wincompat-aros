@@ -2132,3 +2132,15 @@ for SYSKEY and main WM_SYSCOMMAND/WM_CLOSE, or independent breakpoints at these
 actual dispatches. Keep full GUI/x64 goal active. Generic GUI lifecycle harness
 still needs separate0workers/0stdout expectations, keeping all cleanup gates;
 never weaken W-CON2workers/68byte requirements to pass a GUI profile.
+
+Latest close-message lot: no live QEMU; session39386 terminal debugger0. Profile
+artifacts/w-gui-close-message-inspection retained. New app export extends original
+148-byte probe by7DWORDs (176total):sysdown/sysup/lastsysvk/lastsyslp/syscommand/
+close/destroy. Read-only; genuine DispatchMessage path unchanged. Result2,1,115,
+0x203e0001,0,0,0. Independent state means next trace should follow GA_ROOT and
+NtUserPostMessage/119 to find missing SC_CLOSE. No speculative runtime patch.
+New PE artifacts/w-gui-close-message-pe, location binds exact SHA; command receipt
+artifacts/w-gui-native-keyboard-proof/close-message-command.json, env
+AROS_CLOSE_PROBE=1. Existing first148bytes retain compatible observation layout.
+Source window.c/observer and diagnosis docs ready for integration. Earlier
+com-settled exploratory disk superseded/retired; accepted captures preserved.

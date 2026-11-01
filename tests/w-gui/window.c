@@ -14,13 +14,18 @@ static HANDLE app_font;
 #ifdef WGUI_KEYBOARD_PROOF
 /* Read-only debugger observation of real message dispatch and EDIT WM_GETTEXT.
  * The application never injects a key or fabricates a character. */
-struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; };
+struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; };
 __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
 #endif
 static HWND editor;
 static unsigned paints;
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
 {
+#ifdef WGUI_KEYBOARD_PROOF
+    if(message==WM_SYSCOMMAND)++GuiKeyProbeState.syscommand;
+    if(message==WM_CLOSE)++GuiKeyProbeState.close;
+    if(message==WM_DESTROY)++GuiKeyProbeState.destroy;
+#endif
     switch (message)
     {
     case WM_CREATE:
@@ -74,6 +79,14 @@ void mainCRTStartup(void)
     UpdateWindow(window);
     while ((result = GetMessageW(&msg, 0, 0, 0)) > 0)
     {
+#ifdef WGUI_KEYBOARD_PROOF
+        if(msg.message==WM_SYSKEYDOWN) {
+            ++GuiKeyProbeState.sysdown;
+            GuiKeyProbeState.lastsysvk=(DWORD)msg.wParam;
+            GuiKeyProbeState.lastsyslp=(DWORD)msg.lParam;
+        }
+        if(msg.message==WM_SYSKEYUP)++GuiKeyProbeState.sysup;
+#endif
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
 #ifdef WGUI_KEYBOARD_PROOF

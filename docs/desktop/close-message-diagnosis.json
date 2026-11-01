@@ -1,0 +1,21 @@
+{
+  "scope": "Exploratory physical Alt-F4 dispatch diagnosis, not GUI close acceptance",
+  "observation": {
+    "sysdown": 2,
+    "sysup": 1,
+    "lastsysvk": 115,
+    "lastsyslp": 540934145,
+    "syscommand": 0,
+    "close": 0,
+    "destroy": 0
+  },
+  "meaning": "Real GetMessage received WM_SYSKEYDOWN VK_F4 with Alt context; main WndProc saw no WM_SYSCOMMAND/WM_CLOSE/WM_DESTROY. Publication/root-resolution needs independent tracing.",
+  "inputs": {
+    "artifacts/w-gui-close-message-inspection/result.json": "a4ebbc09f049fede393b7f354d55a9d885be0b35fc9da41991816d8038472627",
+    "artifacts/w-gui-close-message-inspection/close-message-probe.json": "9261f017f9b829e5bb6ed55a08311d5d9d24f3491ef7aba6037bcfbe2d62f3b5",
+    "artifacts/w-gui-close-message-inspection/native-close-injection.json": "5f7d059191c109a8de5e1b698c2a259a9737eedda15b33199cc014235a3e8829",
+    "artifacts/w-gui-close-message-pe/window.exe": "9c50b465d6b610da6b1fb7768ddfed7b871f6441e48e6cc141a20824c75ac9d1",
+    "artifacts/w-gui-native-keyboard-proof/close-message-command.json": "950d40c47fc32ce3329f7309ff3447d591133e8729897a9a71c6d560feaa59ad"
+  },
+  "next": "Trace actual NtUserGetAncestor result, class style and NtUserPostMessage/119 request/response under independent debugger."
+}

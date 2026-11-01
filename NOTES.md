@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — Alt-F4 reaches GetMessage; system close not dispatched
+
+Read-only app counters extend the keyboard probe without injecting messages.
+Fresh close-message-inspection debugger0 records SYSKEYDOWN2,SYSKEYUP1,lastVK115
+(F4),lastLP0x203e0001 (Alt context). Main WndProc counts SYSCOMMAND0,CLOSE0,
+DESTROY0. Thus physical keyboard translation reaches the Windows loop, but the
+system close command is not observed by the main window. Next independent trace
+must inspect GA_ROOT/class style and NtUserPostMessage request119, not bypass
+DefWindowProc. Probe PE SHA9c50b465d6b610da6b1fb7768ddfed7b871f6441e48e6cc141a20824c75ac9d1.
+No GUI-close claim. Superseded com-settled disk/boot copies retired under lock
+and lsof; logs, screenshots, probe binaries and hashes retained.
+[Diagnosis](docs/desktop/close-message-diagnosis.json).
+
 ## 2026-11-01 — Typed frame matches; Alt-F4 close remains unresolved
 
 Lot95 integrated privately: wine-aros3144f9b, wincompat-arosddd0b49. Strict

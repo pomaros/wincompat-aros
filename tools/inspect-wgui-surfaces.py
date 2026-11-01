@@ -348,6 +348,10 @@ try:
       assert complete,proof
       if os.environ.get('AROS_NATIVE_CLOSE')=='1':
        native_input('send-key',{'keys':[{'type':'qcode','data':'alt'},{'type':'qcode','data':'f4'}],'hold-time':80},'native-close-injection')
+       if os.environ.get('AROS_CLOSE_PROBE')=='1':
+        raw=read_physical(probe_physical,176);assert struct.unpack_from('<I',raw)[0]==0x57475549
+        values=struct.unpack_from('<7I',raw,148)
+        (out/'close-message-probe.json').write_text(json.dumps(dict(zip(['sysdown','sysup','lastsysvk','lastsyslp','syscommand','close','destroy'],values)),indent=2)+'\n')
      else:
       qcall('screendump',{'filename':str((out/'editor-screen.png').resolve()),'format':'png'})
      stream.close();q.close();print(json.dumps(item),flush=True);break
