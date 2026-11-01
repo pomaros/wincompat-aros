@@ -119,6 +119,8 @@ Context:
   * bootstrap's exception entry, which dispatches to the real ntdll. */
  ldr x9,[x28,#136]
  str x9,[x18,#0x4100]
+ ldr x9,[x28,#144]
+ str x9,[x18,#0x4108]
  adr x0,__wine_aros_exception_entry
  svc #0xa551
  cmp x0,#1
