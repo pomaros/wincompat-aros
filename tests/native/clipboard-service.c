@@ -15,6 +15,7 @@ struct child { int mode, ok; struct Task *task; UQUAD id; };
 static ULONG request(struct Library *base, struct PomClipRequest *r, ULONG op)
 {
     r->size = sizeof(*r); r->operation = op;
+    if (!r->thread) r->thread = 1;
     return AROS_LC1(ULONG, PomClipboardRequest,
         AROS_LCA(struct PomClipRequest *, r, A0), struct Library *, base, 5, PomClipboard);
 }
@@ -34,6 +35,13 @@ static void *child(void *arg)
     } else {
         if (request(base, &r, PC_OPEN) != PC_OK) goto done;
         opened = 1;
+        r.format = 13;
+        if (request(base, &r, PC_FORMATS) != PC_OK || r.length != 1) goto done;
+        r.format = 0; r.bytes = bytes; r.capacity = sizeof(bytes);
+        if (request(base, &r, PC_FORMATS) != PC_OK || r.length != 1 || bytes[0] != 13 || bytes[1] || bytes[2] || bytes[3]) goto done;
+        r.format = 0;
+        if (request(base, &r, PC_ENUM) != PC_OK || r.format != 13) goto done;
+        if (request(base, &r, PC_ENUM) != PC_OK || r.format) goto done;
         r.format = 13; r.capacity = 1; r.bytes = bytes; memset(bytes, 0x55, sizeof(bytes));
         if (request(base, &r, PC_GET) != PC_BUFFER_SMALL || r.length != sizeof(payload) || bytes[0] != 0x55) goto done;
         r.capacity = sizeof(bytes);
@@ -77,6 +85,13 @@ int main(int argc, char **argv)
     r.format = 13; r.bytes = (APTR)payload; r.length = sizeof(payload);
     if (request(base, &r, PC_PUT) != PC_OK) goto done;
     published_sequence = r.sequence;
+    /* Opening the same window from a second thread transfers the open lock.
+     * Closing from the previous thread must then be refused. */
+    r.thread = 2;
+    if (request(base, &r, PC_OPEN) != PC_OK) goto done;
+    r.thread = 1;
+    if (request(base, &r, PC_CLOSE) != PC_NOT_OPEN) goto done;
+    r.thread = 2;
     phase = "contend";
     if (pthread_create(&thread, NULL, child, &proof[0])) goto done;
     if (pthread_join(thread, NULL) || !proof[0].ok) goto done;

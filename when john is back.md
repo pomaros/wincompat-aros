@@ -2431,3 +2431,14 @@ Next implement device worker and Wine adapter; no Windows clipboard success yet.
 Canonical reusable runner also passes without changed binaries:
 artifacts/w-clp-service-qualified/result.json, session10284 terminal, strict
 verdict PASS16.1s. Tracked service evidence references this run. No live QEMU.
+
+
+Latest clipboard: Native thread-aware provider and actual Wine protocol adapter
+pass QEMU. Wine candidate 59afac10fe506e2ca875387bbd4935fe313954b2, patch102 exported and full series replayed.
+Native runtime artifacts/w-clp-thread-runtime; protocol runtime
+artifacts/w-clp-protocol-qualified, session63322 terminal. W-CON19148 hashes
+unchanged. WineProcess does not consume adapter yet: next wire optional clipboard
+provider initialization, dispatch207–218, detach cleanup and install library in
+GUI runtime, rerun actual selected EDIT copy/paste plus W-CON. Locale synthesis,
+foreign HWND mapping, delayed render/listeners and device worker remain explicit
+limitations. Native publisher task exit is not qualified, only explicit detach.

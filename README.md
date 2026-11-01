@@ -34,7 +34,7 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
-- [Resident clipboard service runtime](docs/desktop/clipboard-service-evidence.json): Native client contention, persistent copied contents and explicit retirement pass QEMU; Windows integration remains pending.
+- [Resident clipboard service runtime](docs/desktop/clipboard-service-evidence.json): Native client contention, persistent copied contents and explicit retirement pass QEMU; [Wine protocol adapter runs against the Native service](docs/desktop/clipboard-protocol-evidence.json); Windows application integration remains pending.
 
 - [Real EDIT clipboard boundary](docs/desktop/clipboard-boundary-evidence.json): actual selected-text Ctrl+C reaches unsupported Wine open_clipboard207; copy/paste remains unqualified.
 

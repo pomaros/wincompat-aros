@@ -914,3 +914,11 @@ It revalidates dependency and binary hashes, holds a fresh profile lock and uses
 a bounded two-CPU TCG run. The installed component hashes, stdout and strict
 harness verdict are retained. The test empties its shared formats and detaches
 all clients; the resident library's code/base intentionally survive last close.
+
+Build the Wine wire-adapter Native gate with
+`tools/build-native-clipboard-protocol.py`, the four Native build arguments and
+`--wine CLEAN_WINE_CANDIDATE`. It links the actual downstream clipboard adapter
+against the original provider contract. Run the same bounded supervisor with
+`--protocol --probe PROTOCOL_BUILD`; this proves a Native protocol workload,
+not a Windows application. Preserve unsupported replies for unimplemented
+notifications/rendering instead of accepting them silently.

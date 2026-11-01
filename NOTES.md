@@ -3,6 +3,19 @@
 
 # Journal
 
+## Shared clipboard protocol and opening-thread ownership
+
+Native library now tracks opening threads, transfers same-client/same-window
+opens and rejects close from the previous thread. Actual format listing and
+per-format sequence metadata support the Wine adapter. Extended Native runtime
+passes: artifacts/w-clp-thread-runtime/result.json. Downstream Wine patch102
+adds copied protocol207–213/215 adapter; native execution against the real
+resident library passes: artifacts/w-clp-protocol-qualified/result.json.
+Full102-patch replay tree matches; W-CON19148 input hashes unchanged (no fresh
+W-CON execution). No Windows application or Native device synchronization claim.
+Next wire WineProcess and rerun actual EDIT, then asynchronous Native device
+synchronization and full copy/paste acceptance.
+
 ## Native resident clipboard shared-state runtime
 
 QEMU TCG two-CPU gate passes (16.1s): three distinct Native client identities,

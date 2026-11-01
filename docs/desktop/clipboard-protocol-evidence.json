@@ -1,0 +1,49 @@
+{
+  "result": "WINE_CLIPBOARD_PROTOCOL_NATIVE_AROS_QEMU_PASS",
+  "scope": "Actual Wine downstream request adapter called by Native program against resident AROS library; no Windows application execution",
+  "wine_commit": "59afac10fe506e2ca875387bbd4935fe313954b2",
+  "runtime_receipt": "artifacts/w-clp-protocol-qualified/result.json",
+  "runtime_receipt_sha256": "da5a82b85c28b3d92331daec0052f6413371bf5cc2de42314c32c2821adab217",
+  "stdout_sha256": "d0ddf74067ed6aa763890a200e5da9b8cd44394e36afab5fe8c9bef6a8137e49",
+  "source_files": {
+    "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/server_clipboard.c": "ac82c302f2ca89129a5220937dbae7081d429b918c1488a1bf8595783ca44b48",
+    "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/server_clipboard.h": "08ad2b6bee1ffd4b12c603d84feda1e23464049d17d0f16ccecc3d6e2942d951",
+    "/Users/jkn/Source/aros-project/wincompat-aros/src/clipboard/service.h": "ca95b9c28ad67338dc06d1878241ab6d335ce18d11e2e50c809138a83882c9fa",
+    "/Users/jkn/Source/aros-project/wincompat-aros/tests/native/clipboard-protocol.c": "a54f0accaedcf7acc3d775dbccf77c85bf90b88ad66d2c6e3d890fb16d36ad7f",
+    "/Users/jkn/Source/aros-project/wincompat-aros/tools/build-native-clipboard-protocol.py": "bfda5a28e655da524b12ba7e64a3cb95161212b57e65555b6ee86d2b397af6f6",
+    "/Users/jkn/Source/aros-project/wincompat-aros/tools/run-native-clipboard-service.py": "e473bdfab11c05c3a98fef16df964f80061dbdc0f736248486ab439cc9c35789"
+  },
+  "installed": {
+    "System/C/clipboard-protocol-probe": {
+      "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-protocol-final/clipboard-protocol-probe",
+      "sha256": "90f586b06590dd63f3500bf46ebeebca66ce119f3f336a279f39399628bae6be",
+      "bytes": 41600
+    },
+    "System/Libs/pomclipboard.library": {
+      "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-thread-library/pomclipboard.library",
+      "sha256": "8553e4753a1f9cb6589cd52cf33d868b5d394d585986bcf8d3d43e61da7ec73f",
+      "bytes": 16360
+    }
+  },
+  "observed": [
+    "Not-open refusal uses Wine Win32 error status",
+    "Open/empty/set/close use actual resident library",
+    "Format query and list represent actual data",
+    "UTF16 payload with Euro is copied exactly",
+    "Short reads report total size and overflow",
+    "Unknown listener operation returns STATUS_NOT_SUPPORTED",
+    "Adapter detaches its Native client"
+  ],
+  "limitations": [
+    "Not wired into WineProcess; actual EDIT still fails at previous boundary",
+    "No Native clipboard.device synchronization or worker",
+    "No close-time locale/format synthesis",
+    "No delayed rendering or viewer/listener notifications",
+    "No foreign HWND mapping qualification",
+    "Set from a different thread/process remains narrower than Wine server semantics",
+    "No forced task-death retirement"
+  ],
+  "wcon_reference": "artifacts/w-clp-thread-library/wcon-reference.json",
+  "wcon_reference_sha256": "d24a3bd2cf6ae904693633b4343e27b68433b4742e7e99e0e9f0497cfc786731",
+  "wine_patch_repository_commit": "c570dbf"
+}

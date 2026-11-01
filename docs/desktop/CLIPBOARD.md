@@ -66,7 +66,7 @@ ownership.
 `src/clipboard/pomclipboard.conf` defines `pomclipboard.library`, with one
 Wine-independent copied-byte request vector. Its resident no-expunge lifetime
 keeps published bytes available between client sessions. The library base owns
-its semaphore, client identities, qualified open/owner windows and format
+its semaphore, client identities, qualified open/owner windows, opening thread and format
 allocations; no stored callbacks or client CRT allocations cross this boundary.
 Detach releases that client's open lock and owner identity while preserving
 immediate contents. Request data is copied before returning. Allocation failure
@@ -83,3 +83,18 @@ library close and publisher detach, stale-client refusal and lock release on
 detach. The publisher process itself stays alive during this test; its client
 identity and library reference are retired. Forced task-death recovery, asynchronous device workers,
 Native encoding conversion and the Wine protocol adapter require further work.
+
+
+The provider exposes copied format listing/enumeration, per-format sequence
+numbers and an opening-thread identity. Reopening the same window within a
+client transfers the open lock to the calling thread; the previous thread cannot
+close or read it. Client and HWND qualification prevent equal handles in
+independent domains from being treated as the same window.
+
+The [Wine protocol gate](clipboard-protocol-evidence.json) calls the downstream
+LGPL adapter from a Native program against the resident library. Its provider
+contract uses standard fixed-width types and no AROS headers, so the Wine code
+holds neither native library internals nor its own clipboard contents. Windows
+wire layouts remain private to Wine. Owner HWND mapping is an explicit callback;
+unmapped foreign identities must fail rather than alias another domain's HWND.
+This gate does not replace the real Windows EDIT clipboard workload.

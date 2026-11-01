@@ -51,28 +51,55 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
         FreeVec(removed);
         base->client_count--;
         if (base->open_client == r->client)
-            base->open_client = base->open_window = 0;
+            base->open_client = base->open_window = base->open_thread = 0;
         if (base->owner_client == r->client)
             base->owner_client = base->owner_window = 0;
         /* Immediate published bytes survive the originating client. */
         return PC_OK;
     }
     case PC_OPEN:
+        if (!r->thread) return PC_INVALID;
         if (base->open_client && (base->open_client != r->client ||
                                   base->open_window != r->window)) return PC_BUSY;
         base->open_client = r->client;
         base->open_window = r->window;
+        base->open_thread = r->thread;
         return PC_OK;
     case PC_CLOSE:
-        if (base->open_client != r->client) return PC_NOT_OPEN;
-        base->open_client = base->open_window = 0;
+        if (base->open_client != r->client || base->open_thread != r->thread) return PC_NOT_OPEN;
+        base->open_client = base->open_window = base->open_thread = 0;
         return PC_OK;
     case PC_QUERY:
+        return PC_OK;
+    case PC_FORMATS: {
+        ULONG count = 0;
+        for (entry = base->formats; entry; entry = entry->next)
+            if (!r->format || r->format == entry->format) count++;
+        r->length = count;
+        if (r->format) return PC_OK;
+        if (r->capacity < count * sizeof(uint32_t)) return PC_BUFFER_SMALL;
+        if (count && !r->bytes) return PC_INVALID;
+        count = 0;
+        for (entry = base->formats; entry; entry = entry->next) {
+            ULONG value = entry->format;
+            for (i = 0; i < 4; i++) ((UBYTE *)r->bytes)[count * 4 + i] = value >> (8 * i);
+            count++;
+        }
+        return PC_OK;
+    }
+    case PC_ENUM:
+        if (base->open_client != r->client || base->open_thread != r->thread) return PC_NOT_OPEN;
+        entry = base->formats;
+        if (r->format) {
+            while (entry && entry->format != r->format) entry = entry->next;
+            if (entry) entry = entry->next;
+        }
+        r->format = entry ? entry->format : 0;
         return PC_OK;
     case PC_EMPTY:
     case PC_PUT:
     case PC_GET:
-        if (base->open_client != r->client) return PC_NOT_OPEN;
+        if (base->open_client != r->client || base->open_thread != r->thread) return PC_NOT_OPEN;
         break;
     default:
         return PC_INVALID;
@@ -90,6 +117,7 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
     if (r->operation == PC_GET) {
         if (!(entry = *slot)) return PC_NOT_FOUND;
         r->length = entry->length;
+        r->format_sequence = entry->sequence;
         if (r->capacity < entry->length) return PC_BUFFER_SMALL;
         if (entry->length && !r->bytes) return PC_INVALID;
         for (i = 0; i < entry->length; i++) ((UBYTE *)r->bytes)[i] = entry->bytes[i];
@@ -104,6 +132,8 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
     if (!entry) return PC_NO_MEMORY;
     entry->format = r->format;
     entry->length = r->length;
+    entry->sequence = base->sequence;
+    r->format_sequence = entry->sequence;
     for (i = 0; i < r->length; i++) entry->bytes[i] = ((const UBYTE *)r->bytes)[i];
     if (*slot) {
         struct PCFormat *old = *slot;
@@ -130,6 +160,9 @@ AROS_LH1(ULONG, PomClipboardRequest,
     request->client_count = base->client_count;
     request->owner_client = base->owner_client;
     request->owner_window = base->owner_window;
+    request->open_client = base->open_client;
+    request->open_window = base->open_window;
+    request->open_thread = base->open_thread;
     ReleaseSemaphore(&base->lock);
     return status;
     AROS_LIBFUNC_EXIT

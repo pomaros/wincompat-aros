@@ -2,26 +2,25 @@
   "result": "NATIVE_SERVICE_AROS_QEMU_PASS",
   "scope": "Actual resident library with independent native tasks; not Windows clipboard acceptance",
   "source_files": {
-    "tests/native/clipboard-service.c": "729e0bab9df4b5b35198bec70935cb5363c83c496c0542e3f7a35832a66d738d",
-    "src/clipboard/service.c": "f5b90a4abd21eeea3316cfed7f01fbed45c4669fddb4844091d0378300cf0258",
-    "src/clipboard/internal.h": "561c0522731e9a30b6d4b21e6bdd1fc123db1bf498074d355f645df0f94d9df0",
-    "src/clipboard/service.h": "9509118dd4a242afb3d28255c9f6cbf04ae3c8135e99e7da97d9495891e44972",
-    "src/clipboard/pomclipboard.conf": "ec7c074f921c6cf0467241550286f01e3c0f716f7f562ae1ff4d31225634d505",
-    "tools/run-native-clipboard-service.py": "10cafe57a98581739dad6407139efdae6be04fda7b2667d72fd9422bcf9d25e6"
+    "tests/native/clipboard-service.c": "407551069f3a0fdd9bd81d31e3e5916172073a32236e899463b830882b9099a3",
+    "src/clipboard/service.c": "e568f95e1d0c3d45a2f131e45c8a2698fd82a2ae06dd34c08904c20b3bae1b96",
+    "src/clipboard/internal.h": "4bf6b95109a840686fa64bfb35a9dc0298269314591419b11b6dfd3aeff3150a",
+    "src/clipboard/service.h": "ca95b9c28ad67338dc06d1878241ab6d335ce18d11e2e50c809138a83882c9fa",
+    "src/clipboard/pomclipboard.conf": "ec7c074f921c6cf0467241550286f01e3c0f716f7f562ae1ff4d31225634d505"
   },
-  "runtime_receipt": "artifacts/w-clp-service-qualified/result.json",
-  "runtime_receipt_sha256": "477a59522daaafd591fc9895203480eb91dfe736dc98562b866854e8525d9d71",
-  "runtime_verdict_sha256": "b2763c1aa4aa44f29642e87301eb28f7b0fd7a67f6c81b345068a0b39912be5e",
+  "runtime_receipt": "artifacts/w-clp-thread-runtime/result.json",
+  "runtime_receipt_sha256": "558902867c8f326300355c0eb974f8df9303fe0132516e31d9d6938277b7c9ba",
+  "runtime_verdict_sha256": "018cf9c6f3268a2551fa5c86f563c3e9d854893981754800b7e95a43709f60ae",
   "stdout_sha256": "3f8a4d10bf18611ff95b64407c5d6444ef08ce03cb5d142260fa89889866ec2b",
   "library": {
-    "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-library-linked/pomclipboard.library",
-    "sha256": "c385d1b10c5bbe0c647a86b9ac86e4a3b985678b57644a233f935dd6452fa137",
-    "bytes": 15944
+    "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-thread-library/pomclipboard.library",
+    "sha256": "8553e4753a1f9cb6589cd52cf33d868b5d394d585986bcf8d3d43e61da7ec73f",
+    "bytes": 16360
   },
   "probe": {
-    "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-service-probe/clipboard-service-probe",
-    "sha256": "0c5e0f298d9e54a44fb408846a25d211dbafddff626558aa90e3af03bf897c70",
-    "bytes": 83088
+    "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-thread-probe/clipboard-service-probe",
+    "sha256": "3cd5d865818b2340cb41327ec532cc344615ebea40add0eb7ab1112dc5281dd1",
+    "bytes": 84064
   },
   "observed": {
     "distinct_client_ids": 3,
@@ -32,7 +31,10 @@
     "retired_client_refused": true,
     "required_capacity_without_partial_copy": true,
     "detach_releases_open_lock": true,
-    "client_count_final": 0
+    "client_count_final": 0,
+    "open_thread_transfer_same_client": true,
+    "prior_thread_close_refused": true,
+    "format_listing_and_enumeration": true
   },
   "limits": [
     "Native copied bytes only; no Unicode conversion qualification",
