@@ -762,3 +762,5 @@ Posted-message runs require `[WCONMSG] pending=0 bytes=0 PASS`; payload, overflo
 The [layered metadata fixture](desktop/layered-evidence.json) checks get/set, initialization/reset, first-set paint and hidden/subsequent updates before the posted-message and W-CON resource gates.
 
 The [update-region fixture](desktop/update-region-evidence.json) verifies short/no-region preservation, validation and generated WM_PAINT before W-CON. [The tick-data diagnosis](desktop/tick-data-diagnosis.json) records the separate next editor failure and an independent live page-table inspection.
+
+Shared-clock qualification uses wine-aros/tools/test-kuser.py plus the Windows class fixture. Require WCONKUSER readonly/closed and positive updates alongside all W-CON gates. [Evidence](desktop/kuser-evidence.json) separates polling publication from independent realtime continuity.

@@ -1,0 +1,57 @@
+{
+  "status": "PASS_COHERENT_AROS_KUSER_SHARED_DATA",
+  "scope": "Real Windows ARM64 direct shared-page clock reads under AROS/QEMU; not GUI presentation or independent realtime publishing during blocking native calls",
+  "wine_backend_commit": "71d34b31a035eda54c109055ef4544598ca515ff",
+  "patch_count": 86,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "host": {
+    "receipt": "artifacts/w-gui-kuser-host-final/result.json",
+    "sha256": "5e25b2d5f884f841e5ba159345cb3a71d670a1c0d8d3c093342691629681fa86"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-kuser-pe/result.json",
+    "sha256": "a4fa5cf1879973922a61fc03a5af6dcc888dd5835d12424e6c661047b069f55a"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-kuser-runtime/result.json",
+    "sha256": "766a9c569fc154cb569f41fba80052aeb598f72e6d23d7c07c4e8d8b9a63d814"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-kuser-proof/replay.json",
+    "sha256": "3693c35542d60e45415465c103f0cfd42fd57414a206ac74f74cfdd89f2638a8"
+  },
+  "page_inspection": {
+    "receipt": "artifacts/w-gui-kuser-page-debug/tick-data-inspection.json",
+    "sha256": "eab07662f99d63acf6d1718b0f826accffd9aeb936a286f71de688311cb2f847"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-kuser-editor-debug/result.json",
+    "sha256": "c6bc18cad794b3b26c6bbb778c8464839cbf45904c4d2be99611e070b733c5a2"
+  },
+  "editor_trace": {
+    "receipt": "artifacts/w-gui-kuser-editor-debug/server-services.json",
+    "sha256": "f1ef0cfe32d95f8a0bfdf382828b1ee19788fc9a5713ee8022e32a4573098d89"
+  },
+  "integration_sources": {
+    "src/aros/WineProcess.c": "03dcbcb516754ab03433137ce72f86ba223b33e470eda9056343acca5fa8f282",
+    "tests/w-gui/kuser-proof.h": "bd16ad11eb5b5c3392cb172260e5ed8c7337ebf467e1864c56748ba9d1b76551",
+    "tests/w-gui/server-classes.c": "5a3220ed9b28d00844430a5f3fef6ee9f85bc2196ccfcb2411e5582c544e335c",
+    "tools/restricted-vm-diagnostic.py": "d1df981968b1c9e7f9365744d659c3516244266c2d61fc420642ece7783f38d0"
+  },
+  "checks": [
+    "HOST sanitizer tests validate coherent accepted clock tuples at every aligned atomic publication, rollover, rollback and fail-stop on write failure",
+    "Pinned Wine Windows layout and Native AROS object compile pass",
+    "Windows verifies fixed MEM_MAPPED PAGE_READONLY mapping, profile/CPU/PEB coherence and denied write/execute/unmap",
+    "Windows direct NtGetTickCount busy loop advances at least20ms without mailbox calls; interrupt/ticks and UTC checked",
+    "WCONKUSER updates16617 readonly1 closed1; W-CON, font, TLS73, native window, posted message and zero-resource regressions pass",
+    "Independent live NtGetTickCount inspection verifies code, pointer and AP3 EL0-readable readonly leaf",
+    "Full86-patch replay tree matches; all runtime input hashes rechecked unchanged"
+  ],
+  "limits": [
+    "Coordinator publishes once per millisecond while polling; clock continuity across blocking native service calls requires separate qualification",
+    "No native GDI pixel presentation, complete user32 message-loop or interactive editor acceptance",
+    "Actual editor passes clock read and reaches unsupported request197 set_caret_info",
+    "Two independent instances and translated Windows x64 remain unqualified"
+  ]
+}

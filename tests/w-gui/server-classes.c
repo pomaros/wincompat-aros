@@ -1422,6 +1422,9 @@ static void raw_file_checks(void)
     if(NtUnmapViewOfSection((HANDLE)-1,(BYTE *)view+7) || NtUnmapViewOfSection((HANDLE)-1,view)!=STATUS_NOT_MAPPED_VIEW)fail(478);
 }
 #endif
+#ifdef WGUI_DLL_PROOF
+#include "kuser-proof.h"
+#endif
 #ifdef WGUI_FONT_PROOF
 #include "font-memory.h"
 #endif
@@ -1432,6 +1435,7 @@ void mainCRTStartup(void)
     readers_ready=CreateEventW(NULL,TRUE,FALSE,NULL);readers_release=CreateEventW(NULL,TRUE,FALSE,NULL);
     if(!readers_ready || !readers_release)fail(175);
 #ifdef WGUI_DLL_PROOF
+    kuser_checks();
     module_checks();
 #endif
 #ifdef WGUI_TLS_PROOF

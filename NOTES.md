@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Live readonly Windows shared clocks qualified
+
+Wine71d34b3,86 patches publishes owned KUSER_SHARED_DATA at7ffe0000 through
+API31 aligned atomic writes. HOST rollover/rollback/intermediate tuple and
+failure tests, pinned layout and AROS compile pass. Strict coherent Windows
+busy-loop ticks, UTC/interrupt/profile/RO protections and W-CON/font/TLS73/
+window/message/resource regressions PASS; updates16617, backing closed.
+Independent debugger confirms AP3 readonly EL0 leaf; editor passes its old clock
+fault and reaches197 set_caret_info. Full86-patch replay matches. Coordinator
+publishing during blocking services is unqualified. No GUI pixels/input/editor
+or x64 acceptance. Evidence: wincompat-aros/docs/desktop/kuser-evidence.json.
+
 ## 2026-11-01 — Update regions and generated WM_PAINT qualified
 
 Wine94ce36d,85 patches: iterative update selection, screen/clip replies, deferred

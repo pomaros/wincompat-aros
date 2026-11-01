@@ -34,6 +34,7 @@
 #include "exit.h"
 #include "realtime.h"
 #include "luid.h"
+#include "kuser.h"
 #ifdef WCON_SERVER_TRANSPORT
 #include "server_channel.h"
 static struct wine_aros_server_channels server_channels;
@@ -80,6 +81,8 @@ static const struct AROSRestrictedAPI *api;
 static uint64_t domain;
 static struct AROSRestrictedResult result;
 static struct wine_aros_vm vm;
+static struct wine_aros_kuser kuser;
+static uint64_t kuser_backing;
 static struct wine_aros_files files;
 static struct wine_aros_events events;
 static struct wine_aros_threads threads;
@@ -572,6 +575,31 @@ static int registry_timestamp(void *unused,uint64_t *ticks)
     (void)unused;const struct wine_aros_realtime_ops ops={NULL,realtime_snapshot};
     return wine_aros_realtime_ticks(&ops,ticks);
 }
+static int write_kuser(void *object,size_t offset,const void *bytes,size_t length)
+{
+    return object==&kuser_backing && kuser_backing && api->write_shared(kuser_backing,offset,bytes,length);
+}
+static int update_kuser(void)
+{
+    if(!kuser.initialized)return 1;
+    uint64_t us=wait_clock(NULL),utc;
+    if(kuser.failed || us==UINT64_MAX || us<kuser.last_us)return 0;
+    if(us/1000==kuser.last_us/1000)return 1;
+    return registry_timestamp(NULL,&utc) && wine_aros_kuser_update(&kuser,us,utc);
+}
+static void create_kuser(void)
+{
+    CHECK(!kuser_backing && !kuser.initialized && system_info.basic_valid);
+    uint64_t us=wait_clock(NULL),utc;CHECK(us!=UINT64_MAX && registry_timestamp(NULL,&utc));
+    kuser_backing=api->create_shared(WINE_AROS_KUSER_SIZE);CHECK(kuser_backing);
+    const struct wine_aros_kuser_ops ops={&kuser_backing,write_kuser};
+    CHECK(wine_aros_kuser_init(&kuser,&ops,system_info.basic[56],__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),le32(system_info.basic+12),us,utc));
+    CHECK(api->reserve_memory(domain,WINE_AROS_KUSER_BASE,WINE_AROS_KUSER_SIZE));
+    CHECK(api->attach_shared(domain,WINE_AROS_KUSER_BASE,kuser_backing));
+    CHECK(api->commit_shared(domain,WINE_AROS_KUSER_BASE,1));
+    CHECK(wine_aros_vm_register_readonly(&vm,WINE_AROS_KUSER_BASE,WINE_AROS_KUSER_SIZE));
+}
+
 static int wake_waiter(void *unused,uint64_t channel)
 {(void)unused;return api->wake_thread(domain,channel);}
 static int64_t resume_thread(void *unused,uint64_t channel)
@@ -691,7 +719,7 @@ int main(void)
     luid_native_proof();
 #endif
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
-    api=(const void *)pointer;CHECK((api->version==30 || api->version==31) && api->size==sizeof(*api));
+    api=(const void *)pointer;CHECK(api->version==31 && api->size==sizeof(*api));
     struct wcon_pe pe[2];
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);
@@ -820,6 +848,7 @@ int main(void)
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE) || children) {
+        CHECK(update_kuser());
         CHECK(wine_aros_tls_poll(&tls));
         if(!tls.exclusive)service_children();
         if(waits.count)CHECK(wine_aros_waits_poll(&waits));
@@ -855,6 +884,7 @@ int main(void)
                 0x10000,AROS_RESTRICTED_CODE_END-1,4096,65536));
             bug("[WCONSYS] managed_bytes=%lu affinity=%lx processors=%u page=4096 granule=65536\n",
                 (unsigned long)memory,(unsigned long)__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),system_info.basic[56]);
+            create_kuser();
             uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,1,1,0,PEB,system_info.basic[56]};
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
@@ -1083,6 +1113,10 @@ int main(void)
     bug("[WCONSESSION] backing=%u closed=1 PASS\n",WINE_AROS_SESSION_INITIAL_SIZE);
 #endif
     wine_aros_handles_destroy(&handles);CHECK(!handles.objects);
+    CHECK(kuser_backing && kuser.initialized && !kuser.failed && kuser.updates);
+    CHECK(wine_aros_vm_forget_image(&vm,WINE_AROS_KUSER_BASE));
+    CHECK(api->release_memory(domain,WINE_AROS_KUSER_BASE));CHECK(api->close_shared(kuser_backing));kuser_backing=0;
+    bug("[WCONKUSER] updates=%lu readonly=1 closed=1 PASS\n",(unsigned long)kuser.updates);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);
     struct AROSRestrictedLifetime life;api->lifetime(&life);

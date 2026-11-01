@@ -1,3 +1,19 @@
+## Live shared clocks integrated — next: visible software surfaces
+
+Wine71d34b3 /86 patches; kuser-evidence.json binds HOST/layout/AROS compile,
+strict PASS_COHERENT_AROS Windows clock + full W-CON regression, AP3 live page
+inspection and matching replay. Runtime input hashes unchanged. Both debugger
+sessions are terminal; their disks were removed under profile locks after lsof
+confirmed no consumers. Replay worktree removed. No physical target changes.
+
+Editor advances to request197 set_caret_info (flags6, main0x10028, hide1/state0).
+Read pinned queue.c semantics before implementation. Prioritize actual Wine
+window_surface pixel flush to an owned Native public buffer; offscreen fallback
+currently discards content. Surface allocation may precede native pCreateWindow:
+keep their lifetimes separate. Input/focus/clipboard/edit/save/two instances and
+actual translated x64 remain pending. No question blocks work. Preserve original
+full goal; coordinator clock continuity across blocking calls is unqualified.
+
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 John Knipper -->
 

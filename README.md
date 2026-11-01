@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Live Windows shared clocks](docs/desktop/kuser-evidence.json): direct Windows reads, owned readonly mapping and clean teardown; native pixels/input pending.
+
 - [Update regions and paint messages](docs/desktop/update-region-evidence.json): real Windows region/validation/WM_PAINT ownership.
 - [Shared tick-data diagnosis](docs/desktop/tick-data-diagnosis.json): independently inspected next editor fault in NtGetTickCount.
 

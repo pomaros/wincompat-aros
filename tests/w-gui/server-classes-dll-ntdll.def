@@ -43,3 +43,4 @@ NtOpenFile
 NtCreateSection
 NtQuerySection
 NtProtectVirtualMemory
+NtGetTickCount
