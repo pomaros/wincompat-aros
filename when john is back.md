@@ -2480,3 +2480,28 @@ worker plumbing can proceed without a user decision; delayed cancellation stays
 an explicit acceptance requirement. CHRS-only gadgets see counted substitutions
 for Euro/emoji; full Unicode remains in UTF8. No claim about Native gadget
 Unicode support or full primary-unit clipboard interoperability.
+
+
+Posted-read cancellation prerequisite is now implemented in generic aros-core
+09555318b0825f74a301eb79aa72a7b0813fb54e, merged/pushed to authorized origin/main.
+No external upstream or product pins changed. Baseline SDK device: Native
+AbortIO no-op reproduced with a real rescue publication. Independent debugger
+preflight before workload; actual reader TS_WAIT4/SIGF_SINGLE16 and reply-port
+owner verified. Fixed isolated device aborts without rescue, reader joined and
+ports/requests/device opens0. Artifacts/w-clp-delay-inspected and
+w-clp-delay-cancelled (session71982 terminal); text regression
+w-clp-device-text-regression (session40624 terminal) passes too.
+Canonical component build artifacts/w-clp-device-integrated/result.json validates
+unchanged ELF sections/334relocations, and clipboard-fixed.device has exactly the
+Native-executed candidate hash. Use this canonical build/receipt for future worker
+tests; former task worktree can be retired. SDK still d011, component delta only.
+Native probe artifacts/w-clp-delay-linked. First admission attempt was terminal
+FAIL (needed explicit paused start and initial RSP ?); disk retired, no workload
+claim. All successful runtime disks auto-removed; no active VM.
+
+Next implement the actual asynchronous worker queue using this cancellable device.
+AbortIO uses AttemptSemaphore and is best effort while busy: poll/retry and check
+actual worker completion. Preserve request lifetime across AbortIO and close ports
+in the owning worker, not the coordinator. Test two posted readers/cancel one to
+qualify unrelated-waiter independence and early cancellation. WineProcess does
+not yet consume the codec/device worker. W-CON19178 inputs remain unchanged.

@@ -954,3 +954,26 @@ source/package cohort and binary hashes, holds its profile lock throughout the
 bounded two-CPU TCG gate and records the strict harness verdict. Unit1 fixtures
 are cleared; production unit0 and delayed CBD_POST behavior are separate work.
 A Native text gate does not replace the real Windows EDIT clipboard gate.
+
+
+## Posted clipboard cancellation component
+
+Build the controlled Native probe with `tools/build-native-clipboard-delay.py`
+and the Native build/source/cross/out arguments. Run the SDK device with
+`tools/run-native-clipboard-delay.py --probe PROBE --resources RESOURCES
+--device SDK_DEVICE --out FRESH_BASELINE`. It starts paused, qualifies independent
+RSP interruption, then observes the actual posted waiter before calling AbortIO.
+The baseline must remain blocked and require a real clipboard publication to
+finish; all task-owned ports close in the owning reader before join completes.
+
+`tools/build-clipboard-abort-candidate.py --sdk-build SDK --core CLEAN_CANDIDATE
+--baseline-source SDK_SOURCE --cross CLANG --out FRESH_COMPONENT` rebuilds both
+variants using unchanged generated entry/end objects and the resident entry.
+It refuses a mismatch against the SDK's allocated ELF sections/relocations.
+Retain the SDK and images unchanged. The component receipt binds sources,
+headers, compiler, archives and reference binary. Pass its fixed device and
+`--device-receipt RECEIPT --expect-abort` to the delay runner. The same reader must
+finish aborted without rescue; repeat the Native text gate with this receipt
+using the optional `--device-receipt` flag. These are component diagnostics.
+A rebuild after integration may replace an obsolete task worktree only after
+its full binary hash matches the component actually executed under QEMU.

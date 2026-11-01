@@ -52,5 +52,12 @@
     "Caller must keep input immutable during a conversion",
     "Delayed Native CBD_POST cancellation and forced worker retirement unqualified",
     "No new W-CON execution; existing provider-enabled W-CON inputs unchanged"
-  ]
+  ],
+  "source_file_revision": "7689287",
+  "cancellation_device_regression": {
+    "receipt": "artifacts/w-clp-device-text-regression/result.json",
+    "sha256": "0f85536ba0e7714bb953b1e8cc7e28e2993523cddc4e521c308ce16d6c54266d",
+    "core_commit": "09555318b0825f74a301eb79aa72a7b0813fb54e",
+    "binary_sha256": "9775778868807bb80380b3697c126be4e300f1fd0546f5899cd035880cf5170c"
+  }
 }

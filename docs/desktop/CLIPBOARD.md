@@ -144,8 +144,24 @@ cover full Unicode, an independently constructed legacy Native stream and an
 invalid UTF8 stream. Unit1 is cleared and owned device resources close normally.
 The codec is not yet consumed by WineProcess or a device worker.
 
-The canonical clipboard.device CMD_READ may wait for a CBD_POST owner while its
-AbortIO implementation performs no cancellation. Worker shutdown must account
-for that behavior; a successful immediate-data fixture does not prove bounded
-cancellation of delayed rendering. Any required generic device change belongs in
-aros-core, after a controlled Native reproduction and debugger observation.
+A posted Native clipboard read may wait for its CBD_POST owner. The frozen
+baseline's AbortIO does not cancel it. The generic device correction registers
+that waiting request and wakes its exact reader on cancellation. It clears the
+wake signal before releasing the unit lock, so an abort on another CPU cannot
+be erased before Wait. The reader unlinks its wait record, releases the unit
+semaphore and completes with IOERR_ABORTED, zero bytes and an invalidated read ID.
+
+The [cancellation gate](clipboard-cancellation-evidence.json) first observes the
+actual Native task in TS_WAIT/SIGF_SINGLE through an independently prepared
+stopped debugger. The unchanged device requires a real publication to rescue the
+reader; the changed component cancels without rescue and also passes the ordinary
+Unicode/legacy/malformed text gate. Its rebuild proves the unchanged component's
+allocated sections and relocations match the SDK reference. This is an isolated
+device qualification, not a new SDK/image or a Wine worker qualification.
+
+AbortIO never waits behind the unit semaphore. A worker coordinator must retry
+cancellation while necessary and observe actual completion, rather than treating
+the AbortIO return value as a completion acknowledgement. Request/port lifetime
+must cover the abort call; the worker owns and closes its task-affine ports.
+General filesystem I/O cancellation, competing waiters and forced worker retirement
+require separate cases before full worker acceptance.

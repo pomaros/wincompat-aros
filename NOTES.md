@@ -3,6 +3,23 @@
 
 # Journal
 
+## Generic posted clipboard reads can be cancelled
+
+Independent RSP interruption is qualified before the Native workload. Actual
+reader task is observed TS_WAIT4, SIGF_SINGLE16 with its own reply port and saved
+context. Baseline AbortIO leaves it blocked; a real publication rescues it.
+Generic aros-core09555318b0 records the waiting request, targets cancellation
+without waiting for the unit lock, avoids a clear-after-signal race and returns
+IOERR_ABORTED/zero bytes/readID-1 after unlink/release. Changed component passes
+without rescue and ordinary Unicode/legacy/malformed text regression also passes.
+Evidence: docs/desktop/clipboard-cancellation-evidence.json. Baseline rebuild
+matches allocated sections and334relocations; canonical integrated rebuild has
+the exact hash of the Native executed device. No SDK/image/product pin update.
+W-CON19178 input hashes unchanged; no fresh Windows or full-core runtime claim.
+Next worker queue/lifetime and unrelated-waiter stress, followed by automatic
+Wine/device synchronization. Native task termination and arbitrary filesystem
+I/O cancellation remain unqualified.
+
 ## Unicode text codec on the Native clipboard device
 
 Added original MIT allocation-free UTF16LE/FTXT codec with standard UTF8 chunk

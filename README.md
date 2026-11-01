@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Native clipboard posted-read cancellation](docs/desktop/clipboard-cancellation-evidence.json): debugger-observed baseline cannot abort; corrected generic device cancels and passes text regression; Wine worker remains pending.
+
 - [Native clipboard Unicode conversion](docs/desktop/clipboard-text-evidence.json): UTF8/legacy framing, exact Unicode and independent native text import pass on clipboard.device; asynchronous Wine synchronization remains pending.
 
 - [Actual Windows EDIT copy/paste](docs/desktop/clipboard-copy-paste-evidence.json): physical Ctrl+C/Delete/Ctrl+V restores exact text with clean rundown; cross-instance and Native device exchange remain separate.

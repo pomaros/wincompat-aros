@@ -1,0 +1,48 @@
+{
+  "result": "NATIVE_POSTED_READ_ABORT_AROS_QEMU_PASS",
+  "scope": "Generic clipboard.device posted read cancellation with independent stopped-task observations; no Wine worker claim",
+  "core_commit": "09555318b0825f74a301eb79aa72a7b0813fb54e",
+  "core_repository": "https://github.com/pomaros/aros-core",
+  "sdk_source_revision": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "component_delta": true,
+  "binary_sha256": "9775778868807bb80380b3697c126be4e300f1fd0546f5899cd035880cf5170c",
+  "baseline_elf_equivalence": true,
+  "baseline_relocations": 334,
+  "receipts": {
+    "artifacts/w-clp-delay-inspected/result.json": "1524383b140add718dd390d04f6c6a6546ac49cd968f84a9928170ef44db5ab5",
+    "artifacts/w-clp-delay-inspected/debugger.json": "f27fbc87bacfc2c48bd28066a8881e36548f19ac106b492adc54dc83b875504a",
+    "artifacts/w-clp-delay-inspected/runtime/run-0.log": "4944e1832284a00859deb4a294617242cfb32847a8019cbb4873f5950f196558",
+    "artifacts/w-clp-delay-cancelled/result.json": "3f6e859451ad8bfba5426bdf927ef9b95d686f99c35b06619f5a055ed7091b66",
+    "artifacts/w-clp-delay-cancelled/debugger.json": "24012b91bf0d0a8cad0937abc0cff3b618f01f17d74486059fd1859bf9071484",
+    "artifacts/w-clp-delay-cancelled/runtime/run-0.log": "398cc1166ab42086c98f01dfa4bb55d41a5fa5ba414beeedd67f988d3d612b79",
+    "artifacts/w-clp-device-text-regression/result.json": "0f85536ba0e7714bb953b1e8cc7e28e2993523cddc4e521c308ce16d6c54266d",
+    "artifacts/w-clp-device-integrated/result.json": "7d105dd53c362eb553fbe28e25ff8947c3510643facc2196c69221e29ae13438",
+    "artifacts/w-clp-device-integrated/runtime-binary-equivalence.json": "6a75fb3e68b19ee80c311831b1829e4bac703cd48d514858e604a96b3682e54e",
+    "artifacts/w-clp-device-integrated/wcon-reference.json": "6ecd6e9660e58df194e980ba863609059b1ebc13f7709b0ba296b7635cfd9745"
+  },
+  "observations": {
+    "independent_debugger_preflight_before_workload": true,
+    "actual_wait_state": 4,
+    "actual_wait_signal_mask": 16,
+    "reply_port_owned_by_reader_task": true,
+    "baseline_abort_has_no_effect": true,
+    "baseline_reader_rescued_by_real_publish": true,
+    "fixed_reader_returns_IOERR_ABORTED": true,
+    "fixed_reader_requires_rescue": false,
+    "fixed_actual_bytes": 0,
+    "fixed_read_id": -1,
+    "reader_joined": true,
+    "ports_final": 0,
+    "requests_final": 0,
+    "device_opens_final": 0,
+    "unicode_legacy_malformed_text_regression": true
+  },
+  "limits": [
+    "AbortIO only cancels registered posted readers; busy unit returns without blocking and caller must retry as required",
+    "Not general DOS file I/O cancellation or forced-task-death recovery",
+    "One targeted waiter; concurrent unrelated-waiter stress remains a separate worker criterion",
+    "No asynchronous Wine clipboard worker/queue or primary-unit synchronization yet",
+    "SDK/images/product pins unchanged; explicit isolated device component over frozen SDK",
+    "W-CON input revalidation only; no fresh W-CON run or full-core qualification"
+  ]
+}
