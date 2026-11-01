@@ -904,11 +904,11 @@ static void luid_native_proof(void)
 #endif
 int main(int argc,char **argv)
 {
-    const char *session=pom_session(argc,argv);if(!session)return 20;
+    const char *session_name=pom_session(argc,argv);if(!session_name)return 20;
     UtilityBase=(struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library",51);CHECK(UtilityBase);
     CHECK(DOSBase->dl_lib.lib_Version>50 ||
           (DOSBase->dl_lib.lib_Version==50 && DOSBase->dl_lib.lib_Revision>=88));
-    check_open_info(session);
+    check_open_info(session_name);
     struct wine_aros_file_basic native_attributes;
     CHECK(!query_attributes(NULL,"",&native_attributes) && (native_attributes.attributes&0x10));
     CHECK(!query_attributes(NULL,"windows/system32/locale.nls",&native_attributes) &&
@@ -967,9 +967,9 @@ int main(int argc,char **argv)
     params.strings[WINE_AROS_IMAGE_PATH]=(struct wine_aros_string){image,sizeof(image)/2};
     uint16_t command_line[64];size_t command_units=sizeof(image)/2;
     memcpy(command_line,image,sizeof(image));
-    if(*session) {
+    if(*session_name) {
         command_line[command_units++]=' ';
-        for(const char *p=session;*p;++p)command_line[command_units++]=(unsigned char)*p;
+        for(const char *p=session_name;*p;++p)command_line[command_units++]=(unsigned char)*p;
     }
     params.strings[WINE_AROS_COMMAND_LINE]=(struct wine_aros_string){command_line,command_units};
     params.strings[WINE_AROS_CURRENT_DIRECTORY]=(struct wine_aros_string){directory,sizeof(directory)/2};
