@@ -586,7 +586,13 @@ static int ec_bitmap_refresh(void)
     modules[0]=ec_initial;size_t i=1;
     for(struct image_view *v=ec_views;v;v=v->ec_next)modules[i++]=(struct wcon_pe_module){"mapped-ec.dll",&v->ec_pe,v->ec_snapshot,v->size,v->base};
     size_t needed=0;int status=wcon_pe_arm64ec_bitmap(modules,count,AROS_RESTRICTED_CODE_END,ec_bitmap_data,ec_bitmap_bytes,&needed);free(modules);
-    return !status && needed==ec_bitmap_bytes && api->write_shared(ec_bitmap_backing,0,ec_bitmap_data,ec_bitmap_bytes);
+    if(status || needed!=ec_bitmap_bytes)return 0;
+    for(size_t offset=0;offset<ec_bitmap_bytes;) {
+        size_t length=ec_bitmap_bytes-offset;if(length>65536)length=65536;
+        if(!api->write_shared(ec_bitmap_backing,offset,ec_bitmap_data+offset,length))return 0;
+        offset+=length;
+    }
+    return 1;
 }
 static int ec_snapshot(struct image_view *v,const struct wcon_pe *source)
 {
