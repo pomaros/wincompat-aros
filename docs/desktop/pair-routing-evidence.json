@@ -1,0 +1,53 @@
+{
+  "result": "PAIR_BASELINE_FAILED_DOMAIN_ROUTING_HOST_CANDIDATE_PASS",
+  "scope": "Actual two Native coordinators fail initial Windows image transfer under global take(); independent debugger capture plus production source audit identify missing domain selection; candidate selection mechanism is HOST-only",
+  "private_source_commit": "daabada",
+  "baseline_restricted_api": 31,
+  "core_candidate_commit": "d4c6016d67d4e8f0e9a68d7cbf6e02843e5094b4",
+  "core_candidate_branch": "work/restricted-domain-work",
+  "candidate_restricted_api": 32,
+  "receipts": {
+    "artifacts/w-gui-pair-runtime/result.json": {
+      "sha256": "c84ada9b4d180896c890f2f3a30e5f4e07c2f665cafeb544ba3a4c2428bda996",
+      "result": "FAIL"
+    },
+    "artifacts/w-gui-pair-runtime/pair-failure.json": {
+      "sha256": "d75f47e01b3dfb12527c11dc41b95956ca7524afdd86062a8d1c7058232ea32a",
+      "result": null
+    },
+    "artifacts/w-gui-pair-pe/runtime-command.json": {
+      "sha256": "9c4c0a1ab8a03137c587205fa2d5573bccbd85b8b5736a29dd4534c9c4e74c9c",
+      "result": null
+    },
+    "artifacts/w-pair-domain-routing-host-accepted/result.json": {
+      "sha256": "f59fd7322767f4b54edb8e689d93af324e7579a10fdfdc410d87c873a7e03317",
+      "result": "PASS"
+    },
+    "artifacts/w-pair-launch-wcon/result.json": {
+      "sha256": "c0ab0752db78f3ea927d9baed235f6e575dc9c02616e15b77a4305977deb0c53",
+      "result": "DIAGNOSTIC_PASS"
+    }
+  },
+  "native_failures": [
+    "WineProcess.c line1100: describe phase index/described assertion",
+    "WineProcess.c line1104: copy phase index/offset assertion"
+  ],
+  "source_audit": {
+    "function": "AROSRestrictedServiceTake",
+    "file": "arch/aarch64-apple/kernel/restricted_service.c",
+    "finding": "The global active-list scan selects any queued service without a domain filter; no domain identity is supplied by API31 take().",
+    "inference": "Two independent coordinators can lease each other's initial transfer packets, contradicting each local image-transfer state."
+  },
+  "host_checks": [
+    "Two live spaces with queued requests at identical virtual addresses",
+    "Selected-space take skips the earlier foreign request",
+    "NULL/foreign selection and empty own queue preserve output and foreign queued work",
+    "Completion remains bound to original worker and correct backing",
+    "41 sanitized baseline/negative-control cases pass, including disabled selection filter"
+  ],
+  "limits": [
+    "Two Windows editors have not reached their GUI waits; W-PAIR remains unqualified.",
+    "API32 protected owner admission and production kernel compilation/execution remain unqualified.",
+    "No public core merge/push, product pin or validated SDK/image was changed."
+  ]
+}

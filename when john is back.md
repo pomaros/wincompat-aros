@@ -2703,3 +2703,49 @@ PE addresses are not process identity. Physically switch focus, close one and
 continue editing/saving the survivor. Global shared clipboard/foreign HWND
 mapping and actual translated x64 remain open. No VM/build remains running;
 successful disposable images were retired by the supervisor.
+
+
+## Actual pair attempt finds global work-routing prerequisite
+
+Private source daabada adds --wine-pair, Native parent launching alpha/beta
+through two joined Native threads and the same Windows PE with distinct paths,
+positions and final documents (alpha aWine, beta cWine after survivor edit).
+The independent tools/inspect-wgui-pair.py identifies each PEB command line,
+verifies code bytes and retains distinct physical probe mappings; never reuse
+a retired process mapping. That GUI observation has NOT yet been reached.
+
+artifacts/w-gui-pair-runtime/result.json FAIL: both Native coordinators prepare
+images but abort at WineProcess.c1100/1104 transfer-state assertions. Independent
+debugger pair-failure.json/registers are retained. Production
+AROSRestrictedServiceTake scans global active services without domain selection;
+API31 take() can lease another controller's packet. Do not rerun this baseline
+as though it were a qualified two-instance experience.
+
+Generic code is in canonical aros-core on branch work/restricted-domain-work,
+HEADd4c6016d67d4e8f0e9a68d7cbf6e02843e5094b4, clean/unpublished. It adds API32
+take_domain with protected live/managed/owner admission and selected-space
+service take. Legacy global take is unchanged.
+artifacts/w-pair-domain-routing-host-accepted/result.json PASS41sanitized cases
+including disabled-filter negative control. Two earlier HOST outputs record
+negative-control compilation/oracle calibration failures; final output is the
+accepted one. This does NOT compile/execute restricted.c or qualify protected
+owner checks under AROS yet. No public merge/push or product pin changes.
+
+Next build an isolated kernel.resource component: frozen SDK is
+Build/wincompat-gui-unique-id-candidate, source Build/w-gui-unique-id-source
+(d011...), baseline objects under bin/apple-aarch64/gen/rom/kernel/kernel/arch/
+restricted{,_service}.o. Rebuild only those objects + exact original resident
+link closure, first proving baseline allocated ELF sections/relocations equal
+the SDK binary. Candidate sources belong to aros-core, never edit the frozen
+source/SDK. Candidate header is arch/aarch64-apple/include/aros/apple/restricted.h
+(API32). Wire Native WineProcess to take_domain using that matching header and
+component override; it currently still calls global take and requires API31.
+Qualify a scoped single-process/W-CON run, then the pair.
+
+Pair harness limits are260s supervisor/220s debugger, fresh profile locked;
+its acceptance requires both actual Windows exits and Native alpha/beta file
+checks plus the independent two-domain/survivor proof. W-CON default regression
+with the new private launcher/harness still passes:
+artifacts/w-pair-launch-wcon/result.json DIAGNOSTIC_PASS. Full goal active;
+Native two-instance routing, cross-instance clipboard and actual x64 remain open.
+No VM/build remains running.

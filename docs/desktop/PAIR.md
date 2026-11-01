@@ -45,3 +45,25 @@ Shared clipboard storage does not supply a global USER handle namespace.
 Foreign owner HWNDs remain refused by the mapper. Concurrent export arbitration,
 foreign ownership and notifications need their own provider/runtime evidence;
 independent window/document execution must not imply clipboard completion.
+
+
+## Service-work routing prerequisite
+
+API31 take() is a global trusted-worker scan. Two independent Native domain
+controllers cannot assume its next packet belongs to their own image-transfer
+state. The [actual pair baseline](pair-routing-evidence.json) fails before GUI
+waits at the transfer phase assertions; independent debugger registers and the
+production global-scan source are retained. This is not a pair acceptance pass.
+
+The generic core candidate adds API32 take_domain(domain,work), guarded by live
+managed-domain ownership in the protected dispatcher. The selected-space
+mechanism leaves other requests queued and retains original worker-bound
+completion. Its HOST gate passes; the protected dispatcher and rebuilt kernel
+need Native qualification before integration into the pair runtime. Legacy
+global take remains available for intentional global workers.
+
+Build a separately receipted kernel component against the frozen SDK, prove
+baseline allocated-section/relocation equivalence, then qualify the candidate
+with matching API32 headers. Keep reference SDK/images and product pins intact.
+Native coordinator builds must opt into take_domain; compiling the helper or
+re-running the API31 pair baseline cannot prove the fix.
