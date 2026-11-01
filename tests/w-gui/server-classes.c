@@ -546,6 +546,35 @@ static void native_parent_checks(UINT main,UINT child,UINT owned)
     native_parent(owned,root_main[0],STATUS_INVALID_PARAMETER,0);
     native_parent(child,owned,STATUS_INVALID_PARAMETER,0);
 }
+static void native_redraw(UINT window,UINT flags,const struct rectangle *rect,NTSTATUS expected)
+{
+    SERVER_START_REQ(redraw_window) {
+        req->window=window;req->flags=flags;if(rect)wine_server_add_data(req,rect,sizeof(*rect));
+        if(wine_server_call(req)!=expected)fail(470);
+    } SERVER_END_REQ;
+}
+static void native_redraw_checks(const shared_object_t *queue,UINT main,UINT child)
+{
+    native_redraw(main,RDW_VALIDATE|RDW_NOFRAME|RDW_NOCHILDREN,NULL,0);
+    native_redraw(child,RDW_VALIDATE|RDW_NOFRAME,NULL,0);
+    if(queue->shm.queue.wake_bits&QS_PAINT)fail(471);
+    native_redraw(main,RDW_INTERNALPAINT|RDW_NOCHILDREN,NULL,0);
+    if(!(queue->shm.queue.wake_bits&QS_PAINT))fail(472);
+    SERVER_START_REQ(get_queue_status) {req->clear_bits=QS_PAINT;if(wine_server_call(req))fail(473);} SERVER_END_REQ;
+    if(queue->shm.queue.changed_bits&QS_PAINT)fail(474);
+    struct rectangle rect={1,1,40,30};
+    /* Exchange one internal-paint owner for one region owner: total count
+     * stays one, but Wine must observe a fresh changed bit. */
+    native_redraw(main,RDW_INVALIDATE|RDW_ERASE|RDW_NOINTERNALPAINT|RDW_NOCHILDREN,&rect,0);
+    if(!(queue->shm.queue.changed_bits&QS_PAINT) || !(queue->shm.queue.wake_bits&QS_PAINT) || (queue->seq&1))fail(475);
+    native_redraw(main,RDW_VALIDATE|RDW_NOFRAME|RDW_NOCHILDREN,NULL,0);
+    if(queue->shm.queue.wake_bits&QS_PAINT)fail(476);
+    native_redraw(main,RDW_INVALIDATE|RDW_ERASE,&rect,0);
+    if(!(queue->shm.queue.wake_bits&QS_PAINT))fail(477);
+    native_redraw(main,RDW_VALIDATE|RDW_NOFRAME|RDW_ALLCHILDREN,NULL,0);
+    if(queue->shm.queue.wake_bits&QS_PAINT)fail(478);
+    native_redraw(0xdeadbeef,RDW_INVALIDATE,NULL,0xc0010578u);
+}
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -561,6 +590,7 @@ static void native_placement_checks(const void *view,UINT main,UINT child,UINT a
     } SERVER_END_REQ;
     native_hierarchy_checks(main,child,atom);
     native_text_checks(main,child);
+    native_redraw_checks(queue,main,child);
     native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
     if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(449);
 }

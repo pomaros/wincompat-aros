@@ -752,3 +752,5 @@ It embeds the unmodified font and records the corresponding SFD notice when
 available. This is an application-supplied Windows font, separate from system
 font deployment/directory enumeration. Debug actual editor initialization with
 the selected frontend DLL; [latest observation](desktop/editor-font-evidence.json).
+
+The redraw regression is recorded in [native paint ownership evidence](desktop/redraw-evidence.json); its Windows fixture checks invalidate/validate and shared QS_PAINT reassertion before the W-CON resource gates.

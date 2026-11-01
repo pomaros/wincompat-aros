@@ -1,0 +1,62 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native server redraw regions, flags and shared queue ownership through actual Windows Wine calls; no WM_PAINT delivery or native presentation",
+  "wine_backend_commit": "f64393bec9383141580202612381cd4af4c8ff8b",
+  "patch_count": 81,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "host": {
+    "receipt": "artifacts/w-gui-redraw-host-final/result.json",
+    "sha256": "204879ada614ca55299a67ede6f7783e54ad3535266e8e1a67f7e462efc2af16"
+  },
+  "queues": {
+    "receipt": "artifacts/w-gui-redraw-queues/result.json",
+    "sha256": "92bce629545497c1a8b0ee6e36ae376c80bbbaabbf1047ea3d7d069e7cdefcc6"
+  },
+  "pe_build": {
+    "receipt": "artifacts/w-gui-redraw-pe/result.json",
+    "sha256": "8429cc670c8d40c304a96da6afc591beb51c950d40b8e6c7848509b9b99fdd24"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-redraw-runtime/result.json",
+    "sha256": "bec617036fe0cd961dd828f26a5e6f58ddcd139a418562f1b88e1d94aa856b23"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-redraw-proof/replay.json",
+    "sha256": "ace8a90a39f3e3fef43c5f775563692da3935e560e17e23d8719b8705603329e"
+  },
+  "editor_trace": {
+    "receipt": "artifacts/w-gui-redraw-editor-debug/server-services.json",
+    "sha256": "4799e47023973526a774f917b6404fc04c6ecfaee480bc4176be87b4d504b33b"
+  },
+  "editor_nt_trace": {
+    "receipt": "artifacts/w-gui-redraw-editor-debug/next-services.json",
+    "sha256": "01561c89b0e6a6aaf1a0b3a84045bc61264b7e75410bac5cd26679fda48cea66"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-redraw-editor-debug/result.json",
+    "sha256": "4ca969d6269aef38ed3116f9e164d4246eeed59aa9634350c9802bd7e2b46946"
+  },
+  "checks": [
+    "HOST sanitizer: client/window coordinates, child clipping, frame/erase/internal flags and whole validation",
+    "Actual Windows: clears main/child regions, observes QS_PAINT, replaces internal owner with region at constant count and observes fresh changed bit",
+    "Actual Windows: whole validation clears pending paint, descendant invalidation/validation, invalid HWND refusal",
+    "W-CON file roundtrip, two joined threads, independently verified stdout, TLS73 clears and zero residual ownership",
+    "Full81-patch replay matches candidate tree"
+  ],
+  "editor_observation": {
+    "redraw165": "exchange actions2/3/4/5 all status0",
+    "later_window_destroy143": true,
+    "process_exit": 2,
+    "debugger_exit": 1,
+    "diagnostic_verdict": "FAIL exploratory; debugger waited for nonreturning process termination",
+    "next_action": "Inspect driver create-window failure independently, then implement native software window surface/presentation"
+  },
+  "limits": [
+    "Editor exit2 means CreateWindowExW returned NULL; exact driver failure site not yet captured",
+    "No native Intuition window, WM_PAINT dispatch, input/focus, clipboard or usable editor",
+    "Nonzero region geometry and DPI/RTL implementation are not fully qualified by the Windows fixture; focused HOST coverage is narrower",
+    "Allocation-failure rollback and every flag combination are not individually fault-injected",
+    "No translated Windows x64 execution"
+  ]
+}

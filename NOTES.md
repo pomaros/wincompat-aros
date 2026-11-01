@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-11-01 — Native redraw transactions qualified
+
+Wine f64393b,81 patches: owned client/window regions, descendant clipping/DPI/RTL,
+invalidate/validate/erase/frame/internal flags and transactional publication.
+HOST desktop/queues and AROS compilation pass; full81-patch replay matches.
+Strict QEMU actual Windows redraw/constant-count QS_PAINT reassertion plus font,
+W-CON/TLS/file/thread/output/zero-resource gates PASS. Editor passes165, later
+exits2 during window creation; debugger1 waiting on nonreturning termination is
+exploratory FAIL, no native GUI claim. Next inspect native driver callback before
+presentation implementation. Evidence wincompat-aros/docs/desktop/redraw-evidence.json.
+
 ## 2026-11-01 — Editor supplies a real font and reaches redraw
 
 The standard Windows GUI diagnostic optionally embeds Wine Tahoma with

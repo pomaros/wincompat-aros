@@ -3,28 +3,27 @@
 
 # When John is back
 
-## Editor now carries its font; next full redraw165
+## Redraw integrated; next inspect native window-driver creation
 
-Original Windows editor tests/w-gui/window.c uses optional standard memory-font
-APIs. tools/build-wgui-probe.py --font-file embeds pinned Tahoma with source
-notice hashes and retains the baseline-header pin. No backend/kernel change.
-PE artifacts/w-gui-editor-font-pe/window.exe. Actual QEMU observation reaches
-redraw_window165 HWND0x20030 flags5=INVALIDATE|ERASE, client rect[1,1,435,17].
-No earlier ScriptString_pSize fault observed; no GUI acceptance. Scope/receipts:
-docs/desktop/editor-font-evidence.json. Debug session99784 terminal, inspector
-exit0/outer exploratory FAIL expected. Editor still lacks native presentation.
+Wine f64393b,81 patches. Evidence docs/desktop/redraw-evidence.json.
+HOST desktop12 markers/sanitizers/layout/AROS compile and queue3 markers pass.
+Strict QEMU artifacts/w-gui-redraw-runtime/result.json PASS_COHERENT_AROS:
+real Windows invalidate/validate, descendant propagation and QS_PAINT changed-bit
+reassertion at constant aggregate count, then font/W-CON/TLS73/zero-resource gates.
+Full81-patch replay matches source tree; temporary replay worktree removed.
+D011/API31/utility51, SDK/image and Win32u EDF DLL unchanged.
 
-Next implement165 in native desktop backend with owned pending regions/paint
-queue accounting; don't fake visible invalidation. Pinned server/window.c
-redraw_window handler3056, recursive helper1653, crop helper1455 and visible
-rectangle1430. Hidden ancestor: successful no-op before parsing region, matching
-Wine; observed request occurs during initial child creation. Visible requests
-need real invalidate/validate, erase/nonclient/internal flags, descendant rules,
-client/window/RTL/DPI transforms and publication/rundown. Existing region algebra,
-paint_bounds, placement staging and QS_PAINT producer are reusable. Complete
-visible semantics/meaningful tests rather than only swallowing hidden requests.
-After that continue actual editor and software-surface/native presenter work.
-GUI title/text/geometry are authoritative Wine data; no mock UI.
+Actual editor debugger profile w-gui-redraw-editor-debug passed165 exchange
+all actions status0, continued to destroy143, then Windows exit2 (CreateWindowExW
+returned NULL). Inspector waited on nonreturning termination: debugger1 and
+exploratory FAIL, not GUI acceptance. Both VM sessions terminal. Own diagnostic
+disks removed under profile lock and lsof, cleanup.json retained. No image from
+this run qualifies native GUI. Next inspect pCreateWindow independently; pinned
+win32u/driver.c nodrv_CreateWindow rejects ordinary windows when no driver loads.
+This is a source-supported hypothesis, not a captured driver callback return.
+Then implement true Wine software surfaces/native AROS Intuition presentation,
+paint delivery and input. Preserve original full editor/two-instance/x64 goal.
+No questions requiring John for this lot. Earlier next-step notes below are history.
 
 ## Real GDI font metrics and first bitmap accepted
 

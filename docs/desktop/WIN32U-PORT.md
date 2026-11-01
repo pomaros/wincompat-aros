@@ -257,3 +257,5 @@ The editor diagnostic can embed a licensed font through standard Windows
 memory-font APIs. With pinned Wine Tahoma it advances to redraw_window165,
 INVALIDATE|ERASE with client rectangle[1,1,435,17] for the EDIT child.
 [Observation](editor-font-evidence.json). Native presentation remains pending.
+
+Native redraw request165 is qualified for owned regions/paint queue by [the redraw evidence](redraw-evidence.json). This does not provide WM_PAINT delivery or native presentation.
