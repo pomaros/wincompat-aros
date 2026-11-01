@@ -1,0 +1,26 @@
+{
+  "result": "NATIVE_COPIED_MESSAGE_BROKER_AROS_QEMU_PASS",
+  "scope": "Resident Native scalar message ownership/completion protocol; no Wine send/receive adapter or Windows message-procedure delivery",
+  "receipts": {
+    "artifacts/w-user-message-native-accepted/result.json": "267f7ba65f0b923e95bda8dd7fb77f1f933e50114370c30d1340c1686109567c",
+    "artifacts/w-user-message-native-accepted/runtime/verdict.json": "fd8eea9f5c7413fc65bd778341dee5dcf9a11ef969f69ef94d4d1309b2822116",
+    "artifacts/w-user-message-native-accepted/runtime/run-0.log": "ef442f233cc9c8d2dbe668d0a33e012c3698c53dac16405355b9e9b174151b7d",
+    "artifacts/w-user-message-library/result.json": "c36cb9aa7e60d71994bd49b1c95a774ec20f514d38123e347be1655c582f550e",
+    "artifacts/w-user-message-probe/result.json": "505a7efaec8578a0eb55b9d3470789f26336884dbd966adbebe71022a18b1c90",
+    "artifacts/w-user-messages-core-qualified/result.json": "daed691232492568e8a83a3bc1d761a18542685f71ee23e2d291acbc7b346229",
+    "artifacts/w-user-message-wcon-qualified/result.json": "b73238e25061be23f20ea633279f3d5a286aef1b12f6e45232f2720c7a56d8b8",
+    "artifacts/w-user-message-wcon-qualified/runtime/verdict.json": "9d061d9ec79d7ff0a82581faa6e0d30a3558b02508a3c888b03d969157a7fbf8"
+  },
+  "clock_scope": "Controlled Native clock samples for mechanism tests, not a real-time Wine timeout",
+  "stdout": "[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1 messages=1 messages_left=0",
+  "wcon": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-user-message-wcon-qualified/result.json",
+    "supervisor": "artifacts/w-user-message-wcon-qualified/runtime/verdict.json",
+    "coherent": false,
+    "command": "artifacts/w-user-message-probe/wcon-qualified-command.json",
+    "tls_clears": 73,
+    "scope": "Regression with new resident library; Wine does not yet call message vector7",
+    "prior_host_failure": "artifacts/w-user-message-wcon-accepted/host-failure.json"
+  }
+}

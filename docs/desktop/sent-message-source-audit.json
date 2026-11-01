@@ -1,0 +1,30 @@
+{
+  "wine_source": "918debb72d76bf804a8a65f7be3716b16c42146d",
+  "scope": "Pinned synchronous send/receive/reply source audit; not implemented Wine bridge",
+  "inputs": {
+    "dlls/win32u/message.c": "0d1255b0649fae26a72c4d10fe6c3589d15148a49e87c3970ccf420843818316",
+    "server/queue.c": "b62110b4ce5fe09ac68d05b0954de7c92dc643d02724dec5794ce93a1495d88d",
+    "server/protocol.def": "0ec80db36800ef2f867b7c1befc55d1ff3881b643967126bf821b0b2a5553f33",
+    "include/wine/server_protocol.h": "bbfa93d32c02cb4edd87f715fdc25aa92e316a280229dcbf19729fd5c2100409",
+    "include/winuser.h": "66092f73e419de4fd32f727cbe409297994f1ade1100de50322c70f2266b81ac",
+    "dlls/ntdll/aros/server_queue.c": "25584011573f6c88971ff2654f63904430511241e9a86c864a6a8ef37097110d"
+  },
+  "opcodes": {
+    "send_message": 119,
+    "get_message": 122,
+    "reply_message": 123,
+    "get_message_reply": 125
+  },
+  "queue_masks": {
+    "sent": 64,
+    "result": 32768
+  },
+  "native_gaps": [
+    "Current AROS send_message accepts MSG_POSTED6 only",
+    "get_message refuses internal-only polling and QS_SENDMESSAGE before any sent provider",
+    "No send-result or receiver LIFO stack exists in AROS queue backend",
+    "Native broker has consuming take; readiness peek must be added before get_message integration",
+    "Finite negative100ns timeout conversion and ABORT_IF_HUNG queue activity require actual Native clock/queue plumbing"
+  ],
+  "design": "docs/desktop/SENT-MESSAGES.md"
+}

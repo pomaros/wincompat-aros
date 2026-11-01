@@ -1240,3 +1240,22 @@ same complete HWND after alpha exits. The application itself requires both query
 states before beta's lifecycle stdout; document/survivor and zero-resource checks
 are retained. [Query evidence](desktop/foreign-user-query-evidence.json) distinguishes
 this from clipboard-owner message delivery, which has its own pending gate.
+
+
+## Copied Native message broker gates
+
+Run tools/test-user-messages.py with fresh out/SDK/cross arguments. It exercises
+sanitized source/recipient ownership, copied64-bit values, early/final replies,
+timeout and cancellation, stale tokens/generations, window/client/thread retirement,
+FIFO across slot reuse and bounded token/capacity exhaustion. AROS object output
+is compilation only.
+
+Rebuild the resident library and native service probe, then run the locked
+run-native-clipboard-service.py gate. Its marker requires messages1/messages_left0
+alongside clipboard persistence/contention, USER ownership, resolve and client
+rundown. Parent and child really exchange a copied envelope/result through vector7;
+controlled Native clock samples qualify expiry mechanics, not Wine timeout timing.
+Keep W-CON/TLS as the library regression. [Evidence](desktop/sent-message-evidence.json)
+records exact receipts, including the rejected host-ENOSPC run and fresh successful
+rerun. [Source audit](desktop/sent-message-source-audit.json) and
+[transport contract](desktop/SENT-MESSAGES.md) define the pending Wine adapter.

@@ -38,6 +38,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Native copied-message broker](docs/desktop/SENT-MESSAGES.md): [resident AROS task exchange and cleanup](docs/desktop/sent-message-evidence.json) pass QEMU; Windows message dispatch remains a separate integration gate.
+
 - [Actual foreign Windows identity lookup](docs/desktop/foreign-user-query-evidence.json): beta reads alpha’s real PID/TID and rejects the same HWND after alpha exits; clipboard messages remain separate.
 
 - [Resident canonical USER service](docs/desktop/resident-user-evidence.json): Native QEMU ownership, generation, client-detach and zero-live gates; [Wine allocation/publication](docs/desktop/shared-user-allocation-evidence.json) has its own runtime gates; foreign-window routing remains separate.

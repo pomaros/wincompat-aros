@@ -22,7 +22,7 @@ library, probe, resources, out = (getattr(a, n).resolve() for n in ('library', '
 sha = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
 if a.import_proof:assert not a.protocol and a.device and a.device_receipt
 binary = 'clipboard-import-probe' if a.import_proof else ('clipboard-protocol-probe' if a.protocol else 'clipboard-service-probe')
-marker = (r'\[WCLIPPROTO\] PASS native_provider=1 ownership=1 formats=1 bytes=1 bounds=1 detached=1 origin=1 no_feedback=1' if a.protocol else r'\[WCLIPSERVICE\] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1')
+marker = (r'\[WCLIPPROTO\] PASS native_provider=1 ownership=1 formats=1 bytes=1 bounds=1 detached=1 origin=1 no_feedback=1' if a.protocol else r'\[WCLIPSERVICE\] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1 messages=1 messages_left=0')
 if a.import_proof:marker = r'\[WCLIPIMPORT\] PASS native_read=1 stale_refused=1 lock_refused=1 atomic_replace=1 origin=1 cleared=1 joined=1 clients=0 resources=0'
 inputs = {}
 for directory, expected, binary in (

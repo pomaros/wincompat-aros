@@ -3,6 +3,35 @@
 
 # Journal
 
+## Native copied-message broker and result lifetime
+
+Original MIT bounded scalar broker lives in src/user/messages.[ch]. Unique
+non-reused tokens, canonical recipient validation, FIFO, independent source/
+receiver leases, immutable early reply, deadlines, cancellation and window/client/
+thread retirement pass HOST ASan/UBSan and AROS compilation. Resident vector7
+binds admission/source provenance under the common semaphore; PU_RELEASE and
+PC_DETACH retire associated work. Library owns all storage; no client callback
+or borrowed buffer is retained.
+
+Actual Native parent/child exchange passes QEMU, including full64-bit result,
+source detach cancellation, expiry/late rejection, explicit cancellation and
+window retirement. Three admitted clients/two workers finish with zero message
+and identity records. Controlled clock samples are a Native mechanism test,
+not a Wine timeout claim. Advanced ARM64 W-CON/TLS also passes against this
+library (file/two workers/68 stdout/73 clears/zero resources).
+
+First W-CON run ended in host ENOSPC before supervisor/result receipts were
+written despite guest PASS text: it is explicitly not qualified. Retired only
+owned obsolete component-run bundle copies after lock/lsof/hash checks; reference
+images/SDK, executable/debug captures and coherent reference runs were preserved.
+Fresh profile rerun passes strict supervision. [Evidence](docs/desktop/sent-message-evidence.json).
+
+[Wine source audit](docs/desktop/sent-message-source-audit.json) identifies pending
+send119/get122/reply123/result125 wiring, per-thread stacks, sent/result queue
+bits and timeout/hung semantics. Add non-consuming readiness peek and take only
+at actual get_message delivery. No Wine message procedure or cross-instance
+clipboard notification is claimed from this Native service gate.
+
 ## Actual foreign Windows identity and stale refusal
 
 Wine queue116/source918debb7 adds generated get_user_handle_info306, a matching

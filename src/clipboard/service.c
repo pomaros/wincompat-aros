@@ -48,6 +48,7 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
     case PC_DETACH: {
         struct PCClient *removed = *client;
         *client = removed->next;
+        pum_detach(&base->messages, r->client);
         pu_detach(&base->users, r->client);
         FreeVec(removed);
         base->client_count--;
@@ -235,9 +236,66 @@ AROS_LH1(ULONG, PomUserRequest,
         break;
     case PU_RELEASE:
         status = pu_release(&base->users, client->id, request->handle);
+        if (status == PU_OK) pum_retire_window(&base->messages, request->handle);
         break;
     }
     if (status == PU_OK) request->live = base->users.live;
+done:
+    ReleaseSemaphore(&base->lock);
+    return status;
+    AROS_LIBFUNC_EXIT
+}
+
+AROS_LH1(ULONG, PomUserMessageRequest,
+    AROS_LHA(struct PomUserMessageRequest *, request, A0),
+    struct PomClipboardBase *, base, 7, PomClipboard)
+{
+    AROS_LIBFUNC_INIT
+    ULONG status = PUM_INVALID;
+    struct PCClient *client;
+    if (!request || request->size != sizeof(*request) || !request->tid ||
+        request->operation < PUM_OP_SEND || request->operation > PUM_OP_RETIRE_THREAD)
+        return PUM_INVALID;
+    ObtainSemaphore(&base->lock);
+    for (client = base->clients; client; client = client->next)
+        if (client->id == request->client) break;
+    if (!client) goto done;
+    if (!base->messages.records) {
+        struct PUMRecord *records = AllocVec(PUM_MAX * sizeof(*records), MEMF_PUBLIC | MEMF_CLEAR);
+        if (!records) { status = PUM_LIMIT; goto done; }
+        if (!pum_init(&base->messages, records, PUM_MAX)) { FreeVec(records); goto done; }
+    }
+    switch (request->operation) {
+    case PUM_OP_SEND: {
+        struct PUMessage message = request->message;
+        message.source_client = client->id; message.source_tid = request->tid;
+        status = pum_submit(&base->messages, &base->users, &message, request->now_us, &request->token);
+        break;
+    }
+    case PUM_OP_TAKE:
+        status = pum_take(&base->messages, &base->users, client->id, request->tid,
+                          request->now_us, &request->token, &request->message);
+        break;
+    case PUM_OP_REPLY:
+        status = pum_reply(&base->messages, &base->users, client->id, request->tid,
+                           request->token, request->value, request->argument, request->now_us);
+        break;
+    case PUM_OP_RESULT:
+        status = pum_result(&base->messages, &base->users, client->id, request->tid,
+                            request->token, request->argument, request->now_us, &request->result);
+        break;
+    case PUM_OP_CANCEL:
+        pum_tick(&base->messages, &base->users, request->now_us);
+        status = pum_cancel(&base->messages, client->id, request->tid, request->token);
+        break;
+    case PUM_OP_TICK:
+        pum_tick(&base->messages, &base->users, request->now_us); status = PUM_OK;
+        break;
+    case PUM_OP_RETIRE_THREAD:
+        pum_retire_thread(&base->messages, client->id, request->tid); status = PUM_OK;
+        break;
+    }
+    if (status == PUM_OK) request->live = base->messages.live;
 done:
     ReleaseSemaphore(&base->lock);
     return status;

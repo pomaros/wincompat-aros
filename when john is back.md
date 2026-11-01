@@ -1,3 +1,43 @@
+## Latest continuation — Native message broker qualified, Wine glue next
+
+Original MIT broker src/user/messages.[ch] and message-request.h integrated into
+resident library vector7. Canonical recipient validation, non-reused64-bit tokens,
+FIFO, copied scalar fields/results, early reply, deadlines/cancel and window/
+client/thread retirement. HOST ASan/UBSan + AROS object gate:
+artifacts/w-user-messages-core-qualified. Native library/probe:
+w-user-message-library, w-user-message-probe. Native three-client/two-worker
+QEMU w-user-message-native-accepted PASS, messages_left0/users_left0. It really
+exchanges full64-bit result between AROS tasks; expiry uses controlled clock
+samples and is not a real Wine timer qualification.
+
+Fresh advanced ARM64 W-CON/TLS regression w-user-message-wcon-qualified PASS:
+68 stdout, file/two workers,73 clears and zero resources. Prior run
+w-user-message-wcon-accepted had host ENOSPC before any supervisor verdict/result;
+host-failure.json explicitly marks it NOT QUALIFIED. No guest hang/fix invented.
+Owned old component BND copies retired after actual profile.lock/lsof/hash checks,
+coherent refs/SDK/images/executables/debug captures preserved. More free space
+available; do not delete selected Resources/System.img. Sessions52988/38343/2883
+terminal; no live VM. No new worktrees or Wine/core/Apple/product-pin changes.
+
+Next bridge Wine send_message119, get_message122, reply_message123,
+get_message_reply125. Read docs/desktop/SENT-MESSAGES.md and source audit. Add a
+non-consuming broker peek for QS_SENDMESSAGE readiness; take at actual Wine
+get_message delivery. Preserve posted6 path, dispatch other-process5 first,
+per-thread LIFO send-result/receive frames, early ReplyMessage remove0 then1,
+QS_SMRESULT0x8000 only for current source stack head, QS_SENDMESSAGE0x40 and real
+queue/event wake, checked negative100ns timeout conversion and hung activity.
+Sender cancellation with pending result retains Wine STATUS_PENDING semantics;
+timeout STATUS_TIMEOUT, owner destruction Wine ACCESS_DENIED. Late recipient
+completion retires its local frame without writing to a retired source.
+
+Wine still does not call vector7; clipboard_window foreign mapper remains refused.
+Do not clear owner, alias HWND or skip WM_DESTROYCLIPBOARD. Actual Windows
+message-procedure delivery/clipboard ownership transfer and coherent combined
+GUI acceptance remain required. Full goal ACTIVE. Wine source clean918debb7;
+x64 query/message cohort regression still separate from earlier accepted console.
+
+### Earlier continuation context
+
 ## Latest continuation — actual foreign Windows identities qualified
 
 Wine queue116/source918debb72d76bf804a8a65f7be3716b16c42146d integrated on private
