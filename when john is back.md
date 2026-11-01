@@ -3,29 +3,38 @@
 
 # When John is back
 
-## Parent/orphan lifecycle accepted; next actual cursor request279
+## Cursor query/count accepted; actual GUI exits restricted execution abnormally
 
-Candidate646fc87 (full identity in docs/desktop/window-parent-evidence.json),
-76 patches, clean. HOST sanitizers/layout/AROS compile, full76-patch replay, PE
-and strict coherent QEMU PASS. Native149 real reparent/top relink, inherited
-DPI preserving class locator, cycle/root/orphan validation, irreversible NULL
-orphan retaining parent lifetime. Ancestor orphan forbids reparent/new children.
-Cross-thread input attach explicitly unsupported. Genuine Windows tests actual
-reparent/tree/restore/detach and refusals; W-CON/all resource gates drain.
+Candidate1a63ad0 (full identity docs/desktop/cursor-evidence.json),77 patches,
+clean. Queue HOST sanitizers/layout/AROS compile, desktop regression, full77-patch
+replay, PE and strict coherent QEMU PASS. Native279 supports query/real ICON
+USER identity/display-count in input-owned payload; desktop cursor snapshot is
+real owned data. Position/clip require hardware-message ownership and remain
+explicitly unsupported. Native images/foreground cursor notification pending.
+Windows verifies handle/type/count and RO shared input; W-CON/resource gates drain.
 
-Actual GUI advances beyond149 IME teardown to279 set_cursor, returns
-STATUS_NOT_SUPPORTED. Trace artifacts/w-gui-after-window-parent-debug/server-services.json.
-Name independently checked against pinned protocol enum. Inspect real279 fixed
-packet and pinned server/queue.c cursor ownership/visibility semantics before
-implementing; cursor client USER identity alone does not provide cursor images.
-Diagnostic4096-step inspector artifacts/inspect-window-text-long.py succeeded
-(debugger exit0; exploratory top-level FAIL expected). Prior1024 trace exhaustion
-and boot timeouts preserved.20-second interruption captures boot state and then
-resumes same guest; no speculative firmware/Wine fix. All sessions terminal:
-94723 boot trace,80666 long trace,18420 raw HOST,45193 HOST,72285 native,
-89916 replay,36564 actual GUI. No native window/pixels/input/editor/x64 acceptance.
-Validated SDK/image references intact. Close integration and dispose only own
-runtime disk under profile lock/no consumers; then continue cursor/presentation.
+HOST publication failure exposed existing poisoned-session queue cleanup loop.
+LLDB attached pid67524: queues_forget105 -> queues_destroy122 -> tests/main96.
+Fix continues retirement after failed windows_forget, retains failure/poison and
+drains ownership. Three injected shared publication failures now terminate.
+Diagnosis artifacts/w-gui-cursor-rundown-host/debugger-diagnosis.json. Failed
+initial host receipt retained; final accepted host is cursor-rundown-host.
+
+Actual GUI artifacts/w-gui-after-cursor-debug accepts279 query (all phases0),
+then frees USER object278 and performs NtDelayExecution0x15. Native serial
+[WCONPROCESS] FAIL line989 = result.status/denied/rejected admission, before
+process-exit/output gates. Inspector catches supervisor SIGINT on CPU idle
+PC7311b7f4, not an unsupported service. Independently stopped-guest capture is
+retained. Next inspect actual AROSRestrictedResult before those checks to locate
+fault/denial/exit reason; existing result/pc/esr/far prints are AFTER checks at
+1038 and should be moved before989 for this diagnostic, rather than speculating
+about another missing service. Native general fault-to-Windows exception support
+is still separate/unqualified. No physical window/pixels/input/editor/x64 claim.
+
+All jobs terminal:42542 preliminary HOST,96525 failed HOST+PE,45473 LLDB,
+78209 final HOST,32074 desktop regression,79525 runtime,11151 replay,41433 GUI.
+Temporary replay removed. Owning repos pending integration; close lot and clean
+only own disposable runtime disk under lock/no consumers. References preserved.
 
 ## Hierarchy accepted; next owned Unicode window text
 

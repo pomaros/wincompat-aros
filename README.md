@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Input cursor state](docs/desktop/cursor-evidence.json): actual Windows handle/count and RO input publication; position/clip unsupported.
 - [Window reparent and orphan lifecycle](docs/desktop/window-parent-evidence.json): actual Windows hierarchy mutation and irreversible detach.
 - [Owned Unicode window text](docs/desktop/window-text-evidence.json): actual Windows fragmented UTF16 storage, reads and rundown.
 - [Hierarchy and point queries](docs/desktop/hierarchy-evidence.json): actual Windows parents/tree/list/class queries and DPI hit candidates.

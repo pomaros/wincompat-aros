@@ -720,3 +720,8 @@ Window149 checks real reparent, hierarchy, cycle/root/orphan refusal and
 irreversible detach through the Windows fixture; HOST checks inherited orphan
 creation refusal and recursive rundown. Cross-thread input attachment is explicitly
 unsupported. [Evidence](desktop/window-parent-evidence.json).
+
+Cursor279 supports query/handle/count with real ICON identity and native input
+publication; position/clip flags remain unsupported until hardware messages exist.
+Use HOST publication failures to verify failed-but-drained queue cleanup and
+Windows RO shared input checks. [Evidence](desktop/cursor-evidence.json).

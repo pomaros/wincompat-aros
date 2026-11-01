@@ -608,6 +608,33 @@ static void client_free(USHORT type,UINT handle,NTSTATUS expected)
         if(wine_server_call(req)!=expected)fail(418);
     } SERVER_END_REQ;
 }
+static void cursor_call(UINT flags,UINT handle,int delta,NTSTATUS expected,UINT previous,int count)
+{
+    SERVER_START_REQ(set_cursor) {
+        req->flags=flags;req->handle=handle;req->show_count=delta;
+        if(wine_server_call(req)!=expected)fail(465);
+        if(!expected && (reply->prev_handle!=previous || reply->prev_count!=count || reply->prev_x || reply->prev_y ||
+           reply->new_x || reply->new_y || reply->last_change || reply->new_clip.left || reply->new_clip.top || reply->new_clip.right || reply->new_clip.bottom))fail(466);
+    } SERVER_END_REQ;
+}
+static void cursor_checks(const void *view,UINT icon,UINT menu)
+{
+    cursor_call(0,0,0,0,0,0);
+    cursor_call(SET_CURSOR_HANDLE|SET_CURSOR_COUNT,icon,-1,0,0,0);
+    cursor_call(0,0,0,0,icon,-1);
+    cursor_call(SET_CURSOR_HANDLE,menu,0,0xc001057au,0,0);
+    cursor_call(SET_CURSOR_HANDLE,0xdead,0,0xc001057au,0,0);
+    cursor_call(SET_CURSOR_COUNT,0,2,0,icon,-1);
+    struct obj_locator locator={0};
+    SERVER_START_REQ(get_thread_input) {
+        req->tid=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
+        if(wine_server_call(req))fail(467);locator=reply->locator;
+    } SERVER_END_REQ;
+    const shared_object_t *input=(const void *)((const char *)view+locator.offset);
+    if(!locator.id || input->id!=locator.id || input->shm.input.cursor!=icon || input->shm.input.cursor_count!=1 || (input->seq&1))fail(468);
+    cursor_call(SET_CURSOR_HANDLE|SET_CURSOR_COUNT,0,-1,0,icon,1);
+    cursor_call(0,0,0,0,0,0);
+}
 static void client_user_checks(const void *view)
 {
     const USHORT types[]={NTUSER_OBJ_MENU,NTUSER_OBJ_ICON,NTUSER_OBJ_WINPOS,NTUSER_OBJ_ACCEL,NTUSER_OBJ_IMC};
@@ -621,6 +648,7 @@ static void client_user_checks(const void *view)
            entry->uniq!=(types[i]|((UINT64)(handles[i]>>16)<<16)))fail(419);
         for(unsigned j=0;j<i;++j)if(handles[i]==handles[j])fail(420);
     }
+    cursor_checks(view,handles[1],handles[0]);
     client_free(NTUSER_OBJ_MENU,handles[1],STATUS_INVALID_HANDLE);
     client_free(NTUSER_OBJ_ICON,handles[1]|1,0);
     client_free(NTUSER_OBJ_ICON,handles[1],STATUS_INVALID_HANDLE);

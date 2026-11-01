@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Native cursor query/count qualified
+
+Backend1a63ad0,77 patches: native279 reads retained desktop cursor and owned
+input handle/count, validates actual ICON USER identity and publishes staged
+shared input updates. Position/clip remain explicitly unsupported. Windows
+handle/type/count/RO sequence checks and strict coherent QEMU W-CON/resource
+gates pass; HOST independent owners/overflow/three publication failures, layouts,
+AROS objects, desktop regression and full77-patch replay pass. LLDB revealed
+an existing queue destroy retry loop after poisoned desktop cleanup; retirement
+now drains ownership while retaining failure. No physical pointer/native image
+or graphical presentation claim. Evidence: wincompat-aros/docs/desktop/cursor-evidence.json.
+
 ## 2026-11-01 — Window parent and orphan ownership qualified
 
 Backend646fc87,76 patches: native149 real reparent/top relink, shared DPI

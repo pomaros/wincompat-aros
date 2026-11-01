@@ -227,3 +227,7 @@ data ownership, not text rendering or native presentation.
 Native149 reparents real windows or irreversibly orphans on NULL, preserving
 parent lifetime and descendant cleanup. Cycles/root/orphan use are rejected;
 cross-thread input attachment is unsupported. [Evidence](window-parent-evidence.json).
+
+Cursor279 query/ICON identity/display-count pass from Windows under AROS.
+Position/clip production, cursor images and foreground notification are pending.
+[Evidence](cursor-evidence.json).

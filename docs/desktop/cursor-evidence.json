@@ -1,0 +1,54 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Actual Windows cursor query/ICON identity/display-count and RO input publication; no physical pointer/image/mouse messages",
+  "patch_count": 77,
+  "wine_backend_commit": "1a63ad009184af8e4b606dcf1ca858eb046cb6fd",
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-cursor-rundown-host/result.json",
+    "sha256": "2cf14f3c35be2b161e0073e4dc5b6f89377e3b33169b4906bfe2cc61cf6a4132"
+  },
+  "desktop_regression": {
+    "receipt": "artifacts/w-gui-cursor-desktop-regression/result.json",
+    "sha256": "533958dc25c1b47fbd36ca82a23dae4884853d0c5c92eef2a0b9030b4b4d44b1"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-cursor-rundown-host/replay.json",
+    "sha256": "ae54289d06e731db0a253f76ad954d4b17a511445628689e3a4a44428e10ae70"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-cursor-rundown-pe/result.json",
+    "sha256": "8bbdf269555d45fa4a5fce71d9c5c82dbd9b3b30eb82b00dbb19eeebcd6d3e73"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-cursor-runtime/result.json",
+    "sha256": "83ac889f0f5f2f9615e4149e1087abcd2c4dc42ff91913c36297b85a23a3d247"
+  },
+  "failure_diagnosis": {
+    "receipt": "artifacts/w-gui-cursor-rundown-host/debugger-diagnosis.json",
+    "sha256": "d184f612e79eeac3cd8d2fe9e26b58a2f511e07171aa06d93fc9dfadf2ab9d9b"
+  },
+  "checks": [
+    "Native279 reads actual retained desktop cursor snapshot and input-owned handle/count; no invented physical movement",
+    "Actual Windows uses a real ICON USER handle, verifies old handle/count, rejects MENU/unknown handles, reads real RO shared input id/handle/count/seq and restores initial state",
+    "HOST checks independent input owners, signed counts and overflow preserving state, unsupported position flag and three failed publication stages",
+    "LLDB identifies poisoned-session queue teardown retry loop; stopped cleanup now retires ownership while preserving failed verdict",
+    "Pinned layouts/AROS objects, desktop regression,77-patch replay and strict coherent QEMU pass; W-CON/file/two joined workers/stdout and all prior resource gates drain"
+  ],
+  "limits": [
+    "Only query/handle/count flags supported; position/clip need genuine hardware-message production",
+    "No physical pointer, cursor image/foreground notification or native window/pixels yet",
+    "No complete interactive editor/two instances or translated Windows x64 acceptance"
+  ],
+  "gui_observation": {
+    "receipt": "artifacts/w-gui-after-cursor-debug/server-services.json",
+    "sha256": "42979b8f7796f05745e5a1ee70ca37d90fecde7e99f24435f1920da312ef346b",
+    "scope": "Actual GUI request279 completes all transport phases with status0; later native controller fails result admission at WineProcess.c:989. No new unsupported service or GUI acceptance claim."
+  },
+  "gui_stopped_capture": {
+    "receipt": "artifacts/w-gui-after-cursor-debug/runtime/stopped-guest.json",
+    "sha256": "c8d4d5bb734753143d2423f7ab7eb972e7221b33255eca5a86da0d3ad4ca4e11"
+  }
+}
