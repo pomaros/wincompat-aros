@@ -14,6 +14,7 @@ one coordinated change when changing that base.
 | Input | Use | License boundary |
 |---|---|---|
 | Wine 11.0 | ntdll host boundary, loader, server, ARM64 and ARM64EC audit | Wine file licenses and COPYING.LIB; derivatives retain their terms |
+| FreeType 2.14.3 | Font engine for the ARM64 PE graphics profile; static archive compiled only | FTL; retain upstream notices and binary documentation attribution |
 | FEX | Candidate translator/ARM64EC feasibility audit | Inspect root and FEXCore licenses plus dependency notices before reuse |
 | jonx/D4Mac | Launcher/game dependencies and macOS comparison | MIT launcher; bundled third-party components have separate terms |
 
@@ -52,3 +53,11 @@ Inspect its dedicated wine/box64ec target separately from the Linux executable;
 the README/CMake option labels lag the source implementation. The
 [boundary audit](desktop/BOUNDARIES.md) records this discrepancy and remaining
 ABI/runtime requirements. No translator is selected by a successful clone.
+
+## FreeType attribution
+
+The font-engine work is based in part on the work of the FreeType Team.
+[FreeType Project](https://freetype.org/). The unmodified pinned source retains
+LICENSE.TXT, docs/FTL.TXT and per-file notices; distribution packaging must
+carry those notices and this attribution with any binary that uses the engine.
+The compiled static archive is a prerequisite, not Wine font/runtime acceptance.

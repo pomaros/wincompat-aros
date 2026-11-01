@@ -1,0 +1,56 @@
+{
+  "status": "DIAGNOSED_NOT_FIXED",
+  "scope": "Actual Windows EDIT text measurement faults with no usable font metrics; independent debugger call capture and native restricted-result identity",
+  "wine_backend_commit": "1a63ad009184af8e4b606dcf1ca858eb046cb6fd",
+  "patch_count": 77,
+  "fault": {
+    "status": -2,
+    "pc": "0x240c16aa4",
+    "esr": "0x92000006",
+    "far": "0x70",
+    "module": "gdi32.dll",
+    "load_base": "0x240bc0000",
+    "rva": "0x56aa4",
+    "function": "ScriptString_pSize",
+    "source": "dlls/gdi32/uniscribe/usp10.c:3799",
+    "instruction": "ldr w11,[x11,#0x70]",
+    "reason": "analysis->glyphs[0].sc is NULL"
+  },
+  "observations": [
+    "Debugger init_script_cache: valid HDC; GetCurrentObject returns a font handle; GetObjectW returns92 bytes; GetTextMetricsW returns0; HRESULT E_INVALIDARG and cache remainsNULL",
+    "Pinned Wine ScriptStringAnalyse does not propagate ScriptShape/ScriptPlace failures before returning S_OK; later ScriptString_pSize dereferences missing cache",
+    "Current PE profile builds freetype.c without SONAME_LIBFREETYPE; init_freetype_lib returnsNULL; actual font backend integration is required",
+    "Existing controller result diagnostics moved before admission checks; strict W-CON regression passes with same gates",
+    "Service0x15 is NtQueryDefaultLocale in this pinned dispatcher, not NtDelayExecution; earlier handoff interpretation corrected"
+  ],
+  "limits": [
+    "Root cause not repaired; no usable text rendering or native window",
+    "FreeType static ARM64 Windows archive compiled only; no link/runtime/glyph claim"
+  ],
+  "native_fault": {
+    "receipt": "artifacts/w-gui-cursor-exit-debug/runtime/serial.log",
+    "sha256": "df890a8f4dcbb6677818f3909da4905545e58efb8dd9d7b385a2f3d95459ac3c"
+  },
+  "modules": {
+    "receipt": "artifacts/w-gui-cursor-module-debug/loaded-modules.json",
+    "sha256": "2995acb0e5c2d6a5805c2866da4dd7cd1765651e053fe4ab1f2107b8869a8282"
+  },
+  "font_cache": {
+    "receipt": "artifacts/w-gui-font-cache-debug/font-cache-probe.json",
+    "sha256": "e831c590542059052c6b951ff3b80551b2fee781dd69b602e6067009cc8d5f22"
+  },
+  "inspector": {
+    "receipt": "artifacts/inspect-font-cache.py",
+    "sha256": "0676e04b3e545aa25f94e94691d17020e3de89165c69e42dac5f90baafd08681"
+  },
+  "regression": {
+    "receipt": "artifacts/w-gui-cursor-exit-regression/result.json",
+    "sha256": "8e0ef35ed140e5da768c681e1028dd2eeff191defdc85457d780012e6a727049"
+  },
+  "freetype_build": {
+    "receipt": "artifacts/w-gui-freetype-build/result.json",
+    "sha256": "c1f4e9afb2a0ea3aacd1f212b3a03d73243e3c56dfe61a9621a1a8e9c67d6779"
+  },
+  "gdi32_sha256": "668d340cffbe77524adb3edce07fa493341bd091db82a823361a076cce263442",
+  "frontend_sha256": "394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178"
+}

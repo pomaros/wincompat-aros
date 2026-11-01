@@ -37,6 +37,16 @@
       "local_path": "../references/box64-wincompat",
       "purpose": "First ARM64EC integration prototype; unmodified C-interpreter PE DLL built, no runtime execution qualification",
       "clone": "shallow partial; inspection only"
+    },
+    {
+      "name": "freetype",
+      "url": "https://github.com/freetype/freetype.git",
+      "ref": "VER-2-14-3",
+      "commit": "0a0221a1347e2f1e07c395263540026e9a0aa7c7",
+      "local_path": "../references/freetype-wincompat",
+      "purpose": "Pinned unmodified font engine; Windows ARM64 static library compiled, not linked or executed",
+      "clone": "shallow detached tag; upstream fetch-only",
+      "license": "FTL, retain notices/attribution"
     }
   ],
   "runtime_core_sdk": {

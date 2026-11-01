@@ -231,3 +231,8 @@ cross-thread input attachment is unsupported. [Evidence](window-parent-evidence.
 Cursor279 query/ICON identity/display-count pass from Windows under AROS.
 Position/clip production, cursor images and foreground notification are pending.
 [Evidence](cursor-evidence.json).
+
+Actual EDIT measurement faults in ScriptString_pSize after GetTextMetricsW
+fails and leaves the script cacheNULL. The PE profile lacks an enabled FreeType
+backend. [Diagnosis and static dependency build](font-diagnosis.json); no font
+rendering acceptance. Service0x15 is NtQueryDefaultLocale in the pinned dispatcher.

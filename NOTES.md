@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — EDIT font metrics fault diagnosed and FreeType built
+
+Moved retained restricted-result prints before admission checks; unchanged strict
+W-CON regression passes. Actual GUI status-2/ESR92000006/FAR70 maps to gdi32
+ScriptString_pSize RVA56aa4. Independent loader inventory and function probe
+show valid font object but GetTextMetricsW0, E_INVALIDARG and NULL script cache.
+Pinned ScriptStringAnalyse ignores shape/place errors; PE FreeType backend is
+disabled. No speculative Wine null guard or fabricated metrics added. Official
+unmodified FreeType2.14.3 pin0a0221a1 fetched with push disabled; Windows ARM64
+static archive builds (42 COFF objects). FTL notices/attribution recorded; archive
+is not linked or executed. Font integration and real glyph qualification pending.
+Evidence: [font diagnosis](docs/desktop/font-diagnosis.json).
+
 ## 2026-11-01 — Native cursor query/count qualified
 
 Backend1a63ad0,77 patches: native279 reads retained desktop cursor and owned

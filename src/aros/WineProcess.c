@@ -986,6 +986,8 @@ int main(void)
         }
     }
     CHECK(!pthread_join(thread,NULL));
+    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);
+    bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
     CHECK(!result.status && !result.denied && !result.rejected);
     CHECK(process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status);
     CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==68);
@@ -1035,8 +1037,6 @@ int main(void)
     CHECK(wine_aros_thread_finish(&threads,main_object,(uint32_t)result.status));
     wine_aros_waits_destroy(&waits);CHECK(!waits.count && !waits.head);
     CHECK(wine_aros_threads_destroy(&threads));
-    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);
-    bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     CHECK(wine_aros_views_destroy(&views));
     wine_aros_sections_destroy(&sections);
