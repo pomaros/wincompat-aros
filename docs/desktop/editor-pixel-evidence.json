@@ -1,0 +1,69 @@
+{
+  "status": "OBSERVED_REAL_EDITOR_TEXT_AND_EXACT_PIXEL_MATCH",
+  "scope": "Real Windows ARM64 EDIT and nonclient GDI rendering, source/display snapshot equality after actual wait executes; not interactive GUI or normal editor teardown acceptance",
+  "wine_backend_commit": "83e5955b5f16b7cdb1f183e33fa19ce37a997e01",
+  "patch_count": 89,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957",
+  "native_integration_commit": "39c8d8171cc44fd8f366b39098ea7167cc290a1a",
+  "native_code_changed": false,
+  "cohort_link_map": {
+    "receipt": "artifacts/w-gui-surface-map/result.json",
+    "sha256": "cc80858ba0a7ed41cb4b2bfbced62a73314c0b99246802d35d6709cf28559d8c"
+  },
+  "paint_trace": {
+    "receipt": "artifacts/w-gui-edit-paint-debug/server-services.json",
+    "sha256": "e66cc1211c2f59cfca84261d56f204b8a589295e54d78a466c851f8d5e85c069"
+  },
+  "source_flushes": {
+    "receipt": "artifacts/w-gui-edit-paint-debug/surface-flushes.json",
+    "sha256": "751feffcd779b24ca0feabbdf8736cf35bf972e085de1714322ee6374bc0f425"
+  },
+  "early_display_counterexample": {
+    "receipt": "artifacts/w-gui-pixel-negative-control/result.json",
+    "sha256": "777b9f714758ae7732e7457cda0680a0bdf27a480a271a378d65afcd0e05d73c"
+  },
+  "canonical_diagnostic": {
+    "receipt": "artifacts/w-gui-edit-pixel-proof/result.json",
+    "sha256": "9eb9939b73967cfe9856de0d9a25b171b218e86fe552adbf6e362ba7cc94c285"
+  },
+  "captured_surface": {
+    "receipt": "artifacts/w-gui-edit-pixel-proof/surface-flushes.json",
+    "sha256": "5975f253a01d39e3a13d4318218a440725eed5772ada38a8eece465751632867"
+  },
+  "wait_entry": {
+    "receipt": "artifacts/w-gui-edit-pixel-proof/message-wait-entry.json",
+    "sha256": "1b601f3d567f4a19c6b698daf5ed7697056a4a2593d736629213d46e7ec93c1a"
+  },
+  "post_wait_interrupt": {
+    "receipt": "artifacts/w-gui-edit-pixel-proof/parked-observation.json",
+    "sha256": "67f468fa97e407645bf2bea88c4672e3f664a17613badb8712f1c7bcb71289e9"
+  },
+  "pixel_comparison": {
+    "receipt": "artifacts/w-gui-edit-pixel-comparison/result.json",
+    "sha256": "f53342b9d3f325153352b0e131fabed99697ef7df116806e037d3021200204f6"
+  },
+  "screenshot": {
+    "receipt": "artifacts/w-gui-edit-pixel-proof/editor-screen.png",
+    "sha256": "72149a46b6c708cf54ad293a225cf51cd07a074e19e1109284f142a49e09acfd"
+  },
+  "unchanged_strict_regression": {
+    "receipt": "artifacts/w-gui-surface-runtime/result.json",
+    "sha256": "17fb0bc510fa6c0bffce7fe860fbd1b6b48d48da512be43a273dc3116531f0e6"
+  },
+  "checks": [
+    "Independent trace observes real get_update_region163 selection of child EDIT0x10032 and three color DIB flushes; no missing child paint provider inferred",
+    "Fast pre-wait capture has source text and empty dirty bounds, but2596 display pixels differ; comparison tool correctly returns1 for this negative control",
+    "Canonical observer resumes NT0x5b wait on queue0x330 for bounded0.5-second host interval, then independently interrupts; debugger0 and all runtime inputs unchanged",
+    "Comparison returns MATCH on all153600 RGB pixels of480x320 window at80,60, including real Wine on AROS EDIT text and border; no product renderer/clock/application change",
+    "Qualified strict surface/W-CON/resource receipt remains current: its input hashes rechecked unchanged; source/SDK/frontend frozen"
+  ],
+  "limits": [
+    "Snapshot equality does not prove queue wake, keyboard/mouse/focus or caret interaction",
+    "No second dialogue, resize/overlap/exposure/clipboard/document operations or independent concurrent instances accepted",
+    "Editor is stopped by exploratory harness; its normal close/rundown remains unqualified",
+    "No translated Windows x64 execution; original full goal remains active",
+    "Observer is tied to this frozen DLL/layout and0.5-second bounded observation, not a general frame-fence guarantee"
+  ]
+}

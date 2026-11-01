@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-11-01 — Actual EDIT text and153600 matching display pixels
+
+Independent debugger captures actual child0x10032 painting and three Wine DIB
+flushes. Fast pre-wait screen capture differs by2596 pixels despite source text
+and retired dirty bounds; slowing per-packet inspection hides the discrepancy.
+Resuming the real NT0x5b wait for bounded0.5s then interrupting produces complete
+153600-pixel equality, including Wine on AROS EDIT text. No Wine/Native/application
+patch was needed: the earlier screenshot preceded display publication. Canonical
+MIT RSP/QMP observer and PNG/BGRX comparison tool retain hashes and a real negative
+control. Fresh canonical observer debugger0, comparison MATCH, and unchanged
+strict surface/W-CON/resource inputs verified. No interactive GUI/wake/normal
+editor close or x64 acceptance. All diagnostics terminal; own disks and duplicate
+map DLL/lib cleaned. Evidence docs/desktop/editor-pixel-evidence.json.
+
 ## 2026-11-01 — First visible Wine GDI editor frame under AROS/QEMU
 
 Wine83e5955,89 patches implements actual color DIB surfaces with copied dirty

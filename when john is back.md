@@ -1,3 +1,34 @@
+## EDIT text/pixels observed — implement real input next
+
+No Wine/Native/application source change after lot89. Candidate83e5955, frontend
+c14cc238...9bf957 and API31/SDK/core unchanged. Canonical debugger in tools/
+inspect-wgui-surfaces.py captures Wine DIB/dirty state, resumes actual NT0x5b
+wait for bounded0.5host seconds, independently interrupts then QMP screendumps.
+Fresh artifacts/w-gui-edit-pixel-proof debugger0 (outer exploratory FAIL).
+tools/compare-wgui-pixels.py yields MATCH all153600 pixels, including real EDIT
+Wine on AROS text. See editor-pixel-evidence.json and PIXEL-INSPECTION.md.
+
+The blank EDIT was a premature display snapshot, not a missing paint provider.
+Detailed paint trace in w-gui-edit-paint-debug observes163 child0x10032 and3
+flushes. Fast pre-wait capture has empty dirty bounds/source text but2596 display
+pixel mismatches; retained negative control returns1. Do not add speculative
+flushes, clock changes or widget drawing. Wine already flushes before waiting.
+No product sleep/input fabrication introduced. New observer is pinned to frozen
+DLL/layout and instruction checks; update them when frontend changes.
+
+Next concrete implementation: native owned IDCMP ports/reply ordering and real
+mouse/keyboard/focus into Wine's genuine hardware-message path. Audit provider
+requests/queue ownership first; do not substitute posted fake characters. Native
+exposure refresh, complete z-order, resize and zero-extent/reparent shown-state
+reset remain to qualify. Clipboard/documents/dialogue/two instances, normal editor
+close and actual translated x64 remain pending. Original full goal stays active.
+
+Strict w-gui-surface-runtime PASS + all resource gates unchanged and its input
+hashes rechecked. All4 diagnostics terminal and disks cleaned under profile locks/
+no consumers. Link-map duplicate DLL/lib removed after SHA identity check; actual
+qualified DLL/map/receipts/bitmaps/screenshots retained. No live QEMU/build, no
+physical target/product pin change; no question blocks work.
+
 ## Surface lot89 — first visible GDI frame; finish control painting next
 
 Wine83e5955 /89 patches. New frontend artifacts/w-gui-surface-link/win32u.dll

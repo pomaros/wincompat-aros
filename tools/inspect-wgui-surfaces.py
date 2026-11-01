@@ -1,0 +1,248 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+# Cohort-specific independent RSP/QMP observer; see docs/desktop/PIXEL-INSPECTION.md.
+import socket,sys,json,os,time,hashlib,xml.etree.ElementTree as ET
+from pathlib import Path
+if not __debug__: raise SystemExit('Python assertions are required')
+code_address=int(os.environ.get('AROS_RESTRICTED_CODE_ADDRESS','0x100000000'),0)
+assert 0<code_address<(1<<48) and not code_address&4095
+code_key=hex(code_address)
+# Preserve the original W-ISO inspector for its earlier fixed layout.
+extended_layout=code_address==0x400000000
+private_pages=[0x100001000,0x100003000]+([0x100005000,0x100007000] if extended_layout else [])
+guard_pages=[0x100002000,0x100004000]+([0x100006000,0x100008000] if extended_layout else [])
+s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
+out=Path(sys.argv[2]);records=[]
+def byte():
+ value=s.recv(1)
+ if not value: raise EOFError('debugger connection closed')
+ return value
+def recv():
+ while byte()!=b'$': pass
+ b=b''
+ while True:
+  c=byte()
+  if c==b'#':break
+  b+=c
+ checksum=s.recv(2);assert int(checksum,16)==sum(b)%256
+ s.sendall(b'+');return b.decode()
+def cmd(v):
+ b=v.encode();s.sendall(b'$'+b+b'#'+f'{sum(b)%256:02x}'.encode());answer=recv()
+ if v=='c' and 'thread:' in answer:
+  thread=answer.split('thread:',1)[1].split(';',1)[0]
+  assert cmd('Hg'+thread)=='OK'
+ return answer
+def xml(name):
+ result='';offset=0
+ while True:
+  data=cmd(f'qXfer:features:read:{name}:{offset:x},1000')
+  assert data[:1] in ('m','l'),data
+  result+=data[1:];offset+=len(data)-1
+  if data[0]=='l':return result
+try:
+ print(cmd('qSupported:multiprocess+;qXfer:features:read+'),flush=True)
+ target=xml('target.xml')
+ roots=[ET.fromstring(target.replace('xi:include','include'))]
+ for child in roots[0]:
+  if child.tag.endswith('include'): roots.append(ET.fromstring(xml(child.attrib['href'])))
+ regs={};index=0
+ for root in roots:
+  for r in root.iter('reg'):
+   index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
+ def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
+ def memory(p,n):return bytes.fromhex(cmd(f'm{p:x},{n:x}'))
+ def run_to(address):
+  assert cmd(f'Z1,{address:x},4')=='OK'
+  s.settimeout(20)
+  try:stop=cmd('c')
+  except TimeoutError:
+   s.sendall(b'\x03');stop=recv()
+   sample={k:reg(k) for k in ['pc','sp','x29','x30','x0','x1','x19','x20']}
+   sample['code']=memory(sample['pc'],64).hex();sample['stack']=memory(sample['sp'],128).hex()
+   (out/'boot-interruption.json').write_text(json.dumps(sample,indent=2)+'\n')
+   s.settimeout(35);stop=cmd('c')
+  s.settimeout(60)
+  assert reg('pc')==address,(stop,hex(reg('pc')),hex(address))
+  assert cmd(f'z1,{address:x},4')=='OK'
+  return stop
+ def u64(p):return int.from_bytes(memory(p,8),'little')
+ def find_module(teb):
+  peb=u64(teb+0x60);ldr=u64(peb+0x18)
+  if not ldr:return None
+  head=ldr+0x10;entry=u64(head);visited=set();modules=[];selected=None
+  while entry and entry!=head and entry not in visited and len(visited)<128:
+   visited.add(entry)
+   length=int.from_bytes(memory(entry+0x58,2),'little');buffer=u64(entry+0x60)
+   if buffer and length and length<=512:
+    name=memory(buffer,length).decode('utf-16-le').lower()
+    module={'name':name,'base':u64(entry+0x30),'size':int.from_bytes(memory(entry+0x40,4),'little')};modules.append(module)
+    if name=='win32u.dll':selected=module
+   entry=u64(entry)
+  (out/'loaded-modules.json').write_text(json.dumps(modules,indent=2)+'\n')
+  return selected
+ queries=[]
+ for call in range(64):
+  stop=run_to(0x200064da0)
+  args=[reg('x'+str(i)) for i in range(4)]
+  module=find_module(reg('x18'));lr=reg('x30')
+  queries.append({'args':args,'lr':lr,'module':module})
+  (out/'direct-init-queries.json').write_text(json.dumps(queries,indent=2)+'\n')
+  if args[0]==0 and module and module['base']<=lr<module['base']+module['size']:
+   capture={'result':'REAL_WIN32U_INIT_USER_SYSTEM_BASIC_QUERY','stop':stop,'pc':reg('pc'),'lr':lr,'sp':reg('sp'),'teb':reg('x18'),'module':module,'args':args,'prior_queries':call}
+   capture['peb']=u64(capture['teb']+0x60);capture['loader_lock']=u64(capture['peb']+0x110)
+   run_to(lr)
+   capture['status']=reg('x0')&0xffffffff
+   capture['basic_bytes']=memory(args[1],64).hex()
+   assert capture['status']==0,capture
+   capture['result']='REAL_WIN32U_SYSTEM_BASIC_RETURN_SUCCESS'
+   (out/'direct-init-capture.json').write_text(json.dumps(capture,indent=2)+'\n');print(json.dumps(capture),flush=True)
+   dispatcher=u64(0x2000b0b98);trace=[]
+   server_address=module['base']+1036144
+   assert memory(server_address,32)==bytes.fromhex('f353bda9f57b01a9f25b02a9f50300aa54be41f9540300b4350300b4090080d2')
+   peb=u64(reg('x18')+0x60);ldr=u64(peb+0x18);head=ldr+0x10;entry=u64(head);crtbase=0
+   for depth in range(64):
+    if entry==head or not entry:break
+    raw=memory(entry,0x68);length=int.from_bytes(raw[0x58:0x5a],'little');ptr=int.from_bytes(raw[0x60:0x68],'little')
+    name=memory(ptr,length).decode('utf-16-le') if ptr and length and length<=512 else ''
+    if name.lower()=='ucrtbase.dll':crtbase=int.from_bytes(raw[0x30:0x38],'little');break
+    entry=int.from_bytes(raw[:8],'little')
+   assert crtbase
+   crtpath=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ucrtbase/aarch64-windows/ucrtbase.dll');crt=crtpath.read_bytes()
+   import struct,hashlib
+   pe=int.from_bytes(crt[60:64],'little');sections=int.from_bytes(crt[pe+6:pe+8],'little');opt=int.from_bytes(crt[pe+20:pe+22],'little');table=pe+24+opt
+   entries=[('_assert',0x43580),('_wassert',0x431a8),('abort',0x430d8)];assert_addresses={}
+   for name,rva in entries:
+    expected=None
+    for i in range(sections):
+     sec=crt[table+i*40:table+(i+1)*40];va=int.from_bytes(sec[12:16],'little');size=int.from_bytes(sec[16:20],'little');fo=int.from_bytes(sec[20:24],'little')
+     if va<=rva<va+size:expected=crt[fo+rva-va:fo+rva-va+32];break
+    assert expected and memory(crtbase+rva,32)==expected
+    assert_addresses[crtbase+rva]=name
+   (out/'assert-breakpoints.json').write_text(json.dumps({'base':crtbase,'dll_sha256':hashlib.sha256(crt).hexdigest(),'entries':entries,'live_text_bytes_match':True},indent=2)+'\n')
+   server_trace=[];server_op=None;surface_trace=[]
+   flush_address=module['base']+0x5e5a8
+   assert memory(flush_address,24)==bytes.fromhex('ff0302d1f35302a9f55b03a9f76304a9f96b05a9fb7306a9')
+   frontend=Path('/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-surface-link/win32u.dll')
+   assert hashlib.sha256(frontend.read_bytes()).hexdigest()=='c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957'
+   def run_to_either():
+    for address in (dispatcher,flush_address,*assert_addresses):assert cmd(f'Z1,{address:x},4')=='OK'
+    stop=cmd('c');pc=reg('pc')
+    for address in (dispatcher,flush_address,*assert_addresses):assert cmd(f'z1,{address:x},4')=='OK'
+    assert pc in (dispatcher,flush_address,*assert_addresses),(stop,hex(pc))
+    return pc
+   for step in range(65536):
+    pc=run_to_either()
+    if pc in assert_addresses:
+     kind=assert_addresses[pc];capture={'result':'REAL_WINE_CRT_ASSERT_OR_ABORT','function':kind,'pc':pc,'caller':reg('x30'),'args':[reg('x'+str(i)) for i in range(4)]}
+     if kind in ('_assert','_wassert'):
+      for label,pointer in [('expression',reg('x0')),('file',reg('x1'))]:
+       data=memory(pointer,512)
+       if kind=='_wassert':value=data.decode('utf-16-le').split('\0')[0]
+       else:value=data.split(b'\0')[0].decode('utf-8',errors='replace')
+       capture[label]=value
+      capture['line']=reg('x2')&0xffffffff
+     (out/'crt-assert.json').write_text(json.dumps(capture,indent=2)+'\n');break
+    if pc==flush_address:
+     args=[reg('x'+str(i)) for i in range(8)];header=memory(args[0],208);info=memory(args[3],40)
+     event={'hwnd':int.from_bytes(header[32:36],'little'),'base':args[0],'bits':args[4],'width':int.from_bytes(info[4:8],'little',signed=True),'height':-int.from_bytes(info[8:12],'little',signed=True),'rect':memory(args[1],16).hex(),'dirty':memory(args[2],16).hex()}
+     surface_trace.append(event);assert cmd('s').startswith('T');continue
+    if pc==server_address:
+     packet=reg('x0');raw=memory(packet,256);words=[int.from_bytes(raw[i:i+8],'little') for i in range(0,48,8)]
+     if words[2]==2 and words[4]==0:server_op=int.from_bytes(raw[64:68],'little')
+     event={'words':words,'request_opcode':server_op,'packet':raw.hex(),'caller':reg('x30')}
+     run_to(event['caller']);event['status']=reg('x0')&0xffffffff;event['reply']=memory(packet,256).hex()
+     server_trace.append(event);(out/'server-services.json').write_text(json.dumps(server_trace,indent=2)+'\n')
+     if event['status'] in (0xc00000bb,0xc0000002):print(json.dumps(event),flush=True);break
+     continue
+    item={'service':reg('x8'),'caller':reg('x9'),'args':[reg('x'+str(i)) for i in range(8)]}
+    trace.append(item);(out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n')
+    if item['service']==0x5b:
+     count=item['args'][0];assert 0<count<=64
+     item['handles']=[u64(item['args'][1]+8*i) for i in range(count)]
+     item['timeout']=u64(item['args'][4]) if item['args'][4] else None
+     item['result']='REAL_EDITOR_WAIT_ENTRY_NOT_WAKE_ACCEPTANCE'
+     (out/'message-wait-entry.json').write_text(json.dumps(item,indent=2)+'\n')
+     assert surface_trace
+     event=surface_trace[-1];width=event['width'];height=event['height'];assert 0<width<=4096 and 0<height<=4096 and width*height*4<=2097152
+     length=width*height*4;pixels=b''.join(memory(event['bits']+i,min(2048,length-i)) for i in range(0,length,2048))
+     name='source-surface-0.bgra';(out/name).write_bytes(pixels);event['pixels']=name
+     event['header_at_wait']=memory(event['base'],208).hex()
+     event['bounds_at_wait']=memory(event['base']+112,16).hex()
+     (out/'surface-flushes.json').write_text(json.dumps([event],indent=2)+'\n')
+     (out/'flush-timing.json').write_text(json.dumps({'entries':surface_trace},indent=2)+'\n')
+     # Let the queued NT wait and Native display publication execute. This is
+     # bounded observation, not a product-side delay or fabricated input.
+     s.settimeout(0.5)
+     try:
+      unexpected=cmd('c');raise RuntimeError(('unexpected spontaneous stop',unexpected))
+     except TimeoutError:
+      s.sendall(b'\x03');s.settimeout(10);stopped=recv()
+     s.settimeout(60)
+     observed={'result':'INDEPENDENT_INTERRUPT_AFTER_NATIVE_WAIT_EXECUTION','stop':stopped,'pc':reg('pc'),'sp':reg('sp'),'x29':reg('x29'),'x30':reg('x30'),'host_observation_seconds':0.5}
+     (out/'parked-observation.json').write_text(json.dumps(observed,indent=2)+'\n')
+     qcmd=json.loads((out/'runtime/command.json').read_text())
+     endpoint=qcmd[qcmd.index('-qmp')+1].split(',')[0][5:]
+     q=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);q.settimeout(10);q.connect(endpoint)
+     stream=q.makefile('rwb',buffering=0);json.loads(stream.readline())
+     def qcall(name,args=None):
+      stream.write((json.dumps({'execute':name,'arguments':args or {}})+'\n').encode())
+      while True:
+       reply=json.loads(stream.readline())
+       if 'return' in reply:return reply['return']
+       if 'error' in reply:raise RuntimeError(reply)
+     qcall('qmp_capabilities');qcall('screendump',{'filename':str((out/'editor-screen.png').resolve()),'format':'png'})
+     stream.close();q.close();print(json.dumps(item),flush=True);break
+    if item['service'] in (0xb0,0x1d):
+     oa=item['args'][2];raw=memory(oa,48);ustr=int.from_bytes(raw[16:24],'little');us=memory(ustr,16)
+     item['object_attributes']={'raw':raw.hex(),'length':int.from_bytes(raw[:4],'little'),'root':int.from_bytes(raw[8:16],'little'),'attributes':int.from_bytes(raw[24:28],'little'),'name':memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le'),'options':item['args'][3 if item['service']==0xb0 else 5]}
+     (out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n');print(json.dumps(item),flush=True)
+    if item['service'] in (0x33,0x55):
+     raw=memory(item['args'][2],48);us=memory(int.from_bytes(raw[16:24],'little'),16)
+     item['file_name']=memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le')
+    if item['service']==0x60:
+     us=memory(item['args'][1],16);length=int.from_bytes(us[:2],'little');buffer=int.from_bytes(us[8:16],'little')
+     item['value']={'name':memory(buffer,length).decode('utf-16-le'),'type':item['args'][3],'length':item['args'][5],'data':memory(item['args'][4],item['args'][5]).hex()}
+    if item['service']==0x7e:
+     raw=memory(item['args'][2],48);us=memory(int.from_bytes(raw[16:24],'little'),16)
+     item['mutant_attributes']={'root':int.from_bytes(raw[8:16],'little'),'flags':int.from_bytes(raw[24:28],'little'),'length':int.from_bytes(raw[:4],'little'),'name':memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le'),'initial_owner':item['args'][3]&255,'access':item['args'][1]&0xffffffff}
+     (out/'mutant-request.json').write_text(json.dumps(item,indent=2)+'\n')
+    if item['service']==0x89:
+     stack=reg('sp');parameters=u64(stack)
+     item['stack_args']=[u64(stack+8*i) for i in range(3)];item['parameters']=parameters
+     if parameters:
+      item['parameters_flags']=int.from_bytes(memory(parameters+8,4),'little')
+      for label,offset in [('image_path',0x60),('command_line',0x70)]:
+       us=memory(parameters+offset,16);length=int.from_bytes(us[:2],'little');pointer=int.from_bytes(us[8:16],'little')
+       if not item['parameters_flags']&1:pointer+=parameters
+       if length and length<=4096:item[label]=memory(pointer,length).decode('utf-16-le')
+     (out/'create-user-process.json').write_text(json.dumps(item,indent=2)+'\n')
+    if item['service']==5:
+     # NtCallbackReturn transfers to the saved callback frame; its caller is
+     # not a return breakpoint. Resume to the next independently watched entry.
+     frame=u64(reg('x18')+0x368)
+     item['callback_frame']=frame
+     target=u64(frame+88) if frame else item['caller']
+     run_to(target)
+     item['callback_resume_pc']=reg('pc');item['callback_return_status']=reg('x0')&0xffffffff
+     (out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n');continue
+    if item['service'] not in (0x31,0xd,0x18,0x1e,0x23,0x50,4,0x5b,0x2c,0x53,0x25,0x85,0x52,0x48,0xe,0x43,6,8,0x11,0x27,0x33,0x55,0x49,0xf,0x39,0x6c,0x28,0x2a,0x9e,0x9b,0x15,0x4a,0x51,0x19,0x21,0x5a,0x36,0x17,0x60,0xb0,0x12,0x1d,0x58,0x37,0x89,0xbf,0x7e,0xb4,0x20,0xc5,0x16,0x32,0x13,0x68,0x8f):
+     if item['service']==0x1d:
+      oa=item['args'][2];raw=memory(oa,48);us=memory(int.from_bytes(raw[16:24],'little'),16)
+      item['object_attributes']={'root':int.from_bytes(raw[8:16],'little'),'attributes':int.from_bytes(raw[24:28],'little'),'name':memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le'),'options':item['args'][5]}
+     (out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n');print(json.dumps(item),flush=True);break
+    if item['service']==0x43:
+     context=item['args'][0];target=u64(context+264);entry=u64(context+8)
+     run_to(target)
+     if reg('pc')!=entry:run_to(entry)
+     item['context_restored']=True;item['target_pc']=target;item['entry_pc']=reg('pc')
+     (out/'application-entry.json').write_text(json.dumps({'result':'REAL_WINDOWS_APPLICATION_ENTRY','pc':reg('pc'),'context_target':target,'teb':reg('x18')},indent=2)+'\n')
+     (out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n');continue
+    run_to(item['caller']);item['status']=reg('x0')&0xffffffff
+    if item['service']==0x68 and not item['status']:item['luid']=u64(item['args'][0])
+    (out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n')
+    if item['status'] in (0xc00000bb,0xc0000002) and not ((item['service']==0x89 and item.get('image_path')=='C:\\windows\\system32\\explorer.exe') or (item['service']==0x39 and item['args'][5]==0x9009c) or (item['service']==0x19 and item['args'][1]==7 and item['caller']==0x200043fc0)):break
+   else:(out/'trace-limit.json').write_text(json.dumps({'result':'DEBUGGER_TRACE_LIMIT','iterations':4096})+'\n')
+   break
+  assert cmd('s').startswith('T')
+ else:raise RuntimeError('did not reach direct Win32u initialization query')
+finally:s.close()

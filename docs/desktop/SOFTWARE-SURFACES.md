@@ -7,7 +7,9 @@ The Wine AROS driver implements pCreateWindowSurface with real Wine color DIBs.
 GDI paints ordinary top-level surfaces; children use their parent's surface.
 Layered/shape composition, native input and complete editor acceptance have
 separate gates. [Evidence](surface-evidence.json) distinguishes HOST storage,
-actual Windows transport, and real editor observation.
+actual Windows transport, and real editor observation. [Editor pixel evidence](editor-pixel-evidence.json)
+records actual EDIT text and complete initial viewport equality; [inspection](PIXEL-INSPECTION.md)
+separates early display snapshots from settled observations.
 
 ## Wine lifetime
 

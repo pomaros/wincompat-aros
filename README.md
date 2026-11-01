@@ -34,6 +34,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Real EDIT text and exact pixel comparison](docs/desktop/editor-pixel-evidence.json):153600 matching source/display pixels; [independent inspection procedure](docs/desktop/PIXEL-INSPECTION.md).
+- [Pixel observer](tools/inspect-wgui-surfaces.py) and [comparison tool](tools/compare-wgui-pixels.py): bounded RSP/QMP capture and read-only source/display checks.
+
 - [First visible editor GDI frame](docs/desktop/surface-evidence.json) and [owned software surfaces](docs/desktop/SOFTWARE-SURFACES.md): actual Windows pixel transport/cleanup qualified; EDIT content and interaction pending.
 - [Surface storage test tool](tools/test-surface-store.py): HOST transactional pixel/failure/rundown checks and AROS compilation.
 
