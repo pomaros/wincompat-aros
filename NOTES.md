@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-11-01 — x64 exceptions continue through Box64EC
+
+The x64 exception console now passes: av=1 brk=1 through Box64EC on the API33
+kernel. After its vectored handler returned, the x64 process used to resume
+at the ARM64 fault PC inside box64ec.dll: our NtContinue restored a context
+whose PC was x64 code straight into ARM64 execution. Wine's Unix
+signal_set_full_context instead places the context below the target SP and
+enters KiUserEmulationDispatcher when the PC is outside the EC code bitmap;
+patch 0122 does the same in the AROS transport, with the dispatcher address
+published per thread at TEB+0x4108. The breakpoint then reached
+NtRaiseException, which the transport did not serve; patch 0123 handles it in
+the guest as Wine's Unix side does without a debugger (first chance into
+KiUserExceptionDispatcher, second chance terminates). The x64 handler sees the
+real write flag and address 0 because the violation is a host data abort
+rethrown by Box64EC, not one of its synthetic signals. Box64EC resumes a
+breakpoint at the int3 itself, so the fixture skips it. The ARM64 exception
+console, the accepted W-CON console (73 TLS clears) and the accepted W-XLT
+console all pass on the same kernel and transport, and the 123-patch queue
+replays from Wine 11.0 to the development tree.
+[Evidence](docs/desktop/exception-evidence.json).
+
 ## 2026-11-01 — Windows exceptions reach the real ntdll dispatcher on AROS
 
 Until tonight a synchronous exception in a restricted Windows thread ended

@@ -1,6 +1,6 @@
 {
- "result": "EXCEPTION_DELIVERY_ARM64_AROS_QEMU_DIAGNOSTIC_PASS",
- "scope": "Synchronous exception delivery from the restricted kernel to the genuine Wine ntdll dispatcher; ARM64 Windows access violation and breakpoint continued by a vectored handler. x64 through Box64EC: first record correct, continuation after the handler resumes at the host PC; diagnosed, not accepted.",
+ "result": "EXCEPTION_DELIVERY_ARM64_AND_X64_AROS_QEMU_DIAGNOSTIC_PASS",
+ "scope": "Synchronous exception delivery from the restricted kernel to the genuine Wine ntdll dispatcher. ARM64 and x64 (pinned Box64EC) Windows consoles continue a hardware access violation and a breakpoint through a vectored handler; accepted W-CON and W-XLT consoles pass unchanged on the same kernel and transport.",
  "core_commit": "12316fc48c29561ec37253d592c5e7492676501e",
  "core_commits": [
   "kernel: deliver synchronous exceptions to a registered restricted handler",
@@ -14,8 +14,7 @@
   "baseline_commit": "537e7f8f9465d8e67a12d2a7b428ada366a3404f",
   "api": 33
  },
- "wine_backend_commit": "41efc3f7ecfeaaf61ee3ac74b232feb95b3a0f44",
- "wine_patch": "0121-ntdll-aros-exception-dispatch.patch",
+ "wine_backend_commit": "61457a4781e8dca49c2c5113b946729fa39a63e6",
  "host_fixtures": [
   "developer/debug/test/kernel/restricted_exception_host (8 mutations)",
   "developer/debug/test/kernel/restricted_restore_host (owned-stack and exception-active cases)",
@@ -29,7 +28,7 @@
  },
  "arm64_exception_console": {
   "receipt": "artifacts/w-exc-wcon/result.json",
-  "receipt_sha256": "b3bec7d39d0e4cc594d5b62134f6d400a7e0649200e5bfd64cd8205fcdbb6a1a",
+  "receipt_sha256": "501bdd18b9250232354dd3ea38cb4b097b6403d7e85d2b46cc36e5c2140be314",
   "result": "DIAGNOSTIC_PASS",
   "error": null,
   "pe": "artifacts/w-exc-arm64-pe/console.exe",
@@ -42,30 +41,55 @@
    "handler retargets X0 and continues through NtContinue; the store lands",
    "brk #0xf000 reaches the handler as STATUS_BREAKPOINT and continues past the trap",
    "file roundtrip, two joined workers, zero resources, independent stdout reread"
-  ]
+  ],
+  "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=79 pending=0 retained_pages=0"
  },
  "accepted_console_regression": {
   "receipt": "artifacts/w-exc-wcon-regression/result.json",
-  "receipt_sha256": "da3c1df65033dd1207a65100519ed30d4560a93cadcda0f60552961c71188b26",
+  "receipt_sha256": "86044af6eb4134a42a4cb532e1f3af9edc910d07c898e0660c068be851b2bfdc",
   "result": "DIAGNOSTIC_PASS",
   "error": null,
   "pe": "artifacts/w-user-query-wcon-pe/console.exe",
   "pe_sha256": "ebe8c6bf1a2da6d6793ee6cee469ec7dc05ed80c958fadf4e93664f111b9a9fe",
-  "tls_clears": 73
+  "tls_clears": 73,
+  "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
  },
  "x64_exception_console": {
   "receipt": "artifacts/w-exc-x64/result.json",
-  "receipt_sha256": "5d819542e2f9367a832435807030f0a3e441d3cca3c4b8235cb8d79d5ffd481a",
-  "result": "FAIL",
-  "error": "GUI input observer failed",
+  "receipt_sha256": "41083fd60d4e3cd9bd4aee4cd8a76b710bdd7b0e552fabc5b5682b6874f287ef",
+  "result": "DIAGNOSTIC_PASS",
+  "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=77 pending=0 retained_pages=0",
   "pe": "artifacts/w-exc-x64-pe/console.exe",
   "pe_sha256": "288e46003b6013baa39a62d647ec035dae655d521ba7ac49f27ce3b3b452aa1f",
-  "observed": "The first vectored invocation receives STATUS_ACCESS_VIOLATION, two parameters, write flag, address 0 and RAX 0 through the host fault, the ARM64EC dispatcher and Box64EC ResetToConsistentState rethrow. After EXCEPTION_CONTINUE_EXECUTION the emulator resumes at the ARM64 fault PC inside box64ec.dll and raises a second access violation there (exit 56).",
-  "next": "Inspect the ARM64EC NtContinue path after a rethrown interpreter fault (Box64EC NtContinue hook against the AROS protocol 14 restore) with the independent debugger; Box64EC also reports every synthetic access violation as a read and resumes a breakpoint at the int3 itself."
+  "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
+  "path": [
+   "host data abort in the interpreter -> kernel exception delivery -> exception entry -> ARM64EC KiUserExceptionDispatcher -> Box64EC ResetToConsistentState rethrow on the guest stack -> x64 vectored handler (write, address 0, RIP, RAX 0) -> NtContinue to non-EC code -> KiUserEmulationDispatcher (patch 0122) -> interpreter resumes with the retargeted RAX",
+   "int3 in the interpreter -> Box64EC NtRaiseException -> guest first-chance dispatch (patch 0123) -> x64 vectored handler -> NtContinue -> emulator re-entry"
+  ],
+  "fixture_note": "Box64EC resumes a breakpoint at the int3 itself (src/os/emit_signal_wine.c); the x64 handler skips it before continuing. Windows resumes after int3."
  },
  "limits": [
   "Guard pages, write watches, nested exceptions and KeUserModeCallback contexts are not modelled",
-  "Faults inside the bootstrap transport or the exception entry end the domain",
-  "Box64EC continuation after a rethrown host fault is not qualified"
- ]
+  "Faults inside the bootstrap transport, the exception entry or the raise path end the domain",
+  "No debugger events: second-chance raises terminate the process directly",
+  "Box64EC synthetic access violations (EmitSignal) report a read and address -1; breakpoints resume at the int3"
+ ],
+ "wine_patches": [
+  "0121-ntdll-aros-exception-dispatch.patch",
+  "0122-ntdll-aros-arm64ec-emulation-reentry.patch",
+  "0123-ntdll-aros-raise-exception.patch"
+ ],
+ "queue_replay": {
+  "receipt": "docs/desktop/exception-queue-replay.json",
+  "patch_count": 123,
+  "tree": "7f4de87862cba7fc5a1d9e3172856f160d9f77fb"
+ },
+ "accepted_x64_console_regression": {
+  "receipt": "artifacts/w-exc-xlt-regression/result.json",
+  "receipt_sha256": "708bab4836e0725ca29270744679e38b1312f9586b020e6a04b1e01e76bf9616",
+  "result": "DIAGNOSTIC_PASS",
+  "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+  "pe": "artifacts/w-xlt-console-pe/console.exe",
+  "pe_sha256": "6456de9472cc639fce07d5e671eb684f7ad6306e3ee493d0cdf3dadb32c6ae04"
+ }
 }
