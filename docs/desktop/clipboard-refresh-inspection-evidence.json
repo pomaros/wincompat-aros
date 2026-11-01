@@ -1,0 +1,71 @@
+{
+  "scope": "Copied Wine server request inspection; preparation for asynchronous Native clipboard refresh",
+  "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "source_commit": "12e34765eb3ae6b94b35ca03c16ae32995127e18",
+  "inputs": {
+    "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/server_channel.c": "4fc2e0eb22b894e692ce6dafc1a17db88df8b9570edb3e7b7d2213ab9f51d3f9",
+    "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/server_channel.h": "310e79e8d13f14ba4a8b344ebc6e56d542485dd1e2c66eb8dd4b4e04aaa74ea5",
+    "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/tests/server_channel.c": "f689114d3a26d4580999bbb091d9493236f5dab35c501ba4580db818e2e3e994"
+  },
+  "host_commands": [
+    {
+      "argv": [
+        "clang",
+        "-std=c11",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-g",
+        "-fsanitize=address,undefined",
+        "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/server_channel.c",
+        "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/tests/server_channel.c",
+        "-o",
+        "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-refresh-channel/test"
+      ],
+      "exit": 0
+    },
+    {
+      "argv": [
+        "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-refresh-channel/test"
+      ],
+      "exit": 0
+    },
+    {
+      "argv": [
+        "/Users/jkn/Source/aros-project/aros-crosstools/bin/clang-20",
+        "--target=aarch64-unknown-aros",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-mcmodel=large",
+        "-ffreestanding",
+        "-isystem",
+        "/Users/jkn/Source/aros-project/Build/wincompat-gui-unique-id-candidate/bin/apple-aarch64/AROS/Developer/include/aros/stdc",
+        "-isystem",
+        "/Users/jkn/Source/aros-project/Build/wincompat-gui-unique-id-candidate/bin/apple-aarch64/AROS/Developer/include",
+        "-c",
+        "/Users/jkn/Source/aros-project/Build/w-gui-win32u-source/dlls/ntdll/aros/server_channel.c",
+        "-o",
+        "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-refresh-channel/server_channel-aros.o"
+      ],
+      "exit": 0
+    }
+  ],
+  "replay": {
+    "result": "FULL_PATCH_SERIES_TREE_MATCH",
+    "patches": 105,
+    "tree": "f63f7e871731e5765d7165a5e0d977e408a646ec",
+    "source_commit": "12e34765eb3ae6b94b35ca03c16ae32995127e18"
+  },
+  "wine_patch_repository_commit": "2e3b0e4",
+  "runtime_executed": false,
+  "limits": [
+    "WineProcess does not yet defer clipboard calls or automatically import Native contents.",
+    "No actual Native-to-Windows EDIT paste is proved by these checks."
+  ],
+  "local_receipts": [
+    "artifacts/w-clp-refresh-channel/result.json",
+    "artifacts/w-clp-refresh-channel/replay.json"
+  ]
+}

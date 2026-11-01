@@ -2556,3 +2556,15 @@ No VM remains. Failed bundle preparation before admission retained; cleaned
 only failed same-cohort disposable copies, reference images and program proofs
 preserved. Next current commands w-clp-import-probe/windows-qualified-command.json
 and wcon-command.json. No kernel, product pin, M1 or GPU change this lot.
+
+
+## Copied request inspection integrated
+
+Wine patch105 is integrated and pushed privately in wine-aros2e3b0e4.
+Active Wine candidate12e34765 is clean; HOST sanitizers, AROS object compilation
+and full105-patch tree replay pass. See docs/desktop/clipboard-refresh-inspection-evidence.json.
+WineProcess.c remains unchanged: automatic inbound refresh is not wired.
+Next implement held copied work records, asynchronous worker import with
+service-sequence validation and export priority, then prove a real independent
+Native publication changes actual Windows EDIT paste. Preserve the existing
+outbound GUI and W-CON regressions. No VM or build remains running.
