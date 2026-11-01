@@ -1,0 +1,137 @@
+{
+  "scope": "Actual hybrid Wine loader/translator initialization under AROS/QEMU; not Windows x64 console execution",
+  "wine_backend_commit": "4b563131be0a3b85a74e2234c43db63504aa6d1f",
+  "translator": "Box64EC e86a766cbe1e147fd90ff8248e2bf9beb007ff8e, unmodified",
+  "runs": [
+    {
+      "directory": "artifacts/w-xlt-hybrid-startup-chunked",
+      "result": "FAIL",
+      "captures": {
+        "ec-loader-termination.json": {
+          "sha256": "47a9907ad7558107ecd0872aaa70ae20dd85d658c52b8b2a3c66d9fcebf9949e",
+          "observation": {
+            "pc": 8590746100,
+            "x30": 8590589532,
+            "status": "0xc00000bb"
+          }
+        },
+        "ec-loader-entry.json": {
+          "sha256": "3c246e95bdb0ee43b807df829ca9a5903a00cfd3873f50711ab75bc48749a2f7",
+          "observation": {
+            "pc": 8590754584,
+            "x30": 17179869620,
+            "result": "ACTUAL_HYBRID_LDR_ENTRY"
+          }
+        }
+      }
+    },
+    {
+      "directory": "artifacts/w-xlt-hybrid-rwx-boundary",
+      "result": "FAIL",
+      "captures": {
+        "ec-rwx-allocation.json": {
+          "sha256": "6c9e1daae37f4fd47ac560b27960154d63d76a26e30acf1ca46361ac923a10e7",
+          "observation": {
+            "pc": 8590739576,
+            "x30": 9663689652,
+            "protection": 64,
+            "requested_size": 4096
+          }
+        },
+        "ec-loader-termination.json": {
+          "sha256": "47a9907ad7558107ecd0872aaa70ae20dd85d658c52b8b2a3c66d9fcebf9949e",
+          "observation": {
+            "pc": 8590746100,
+            "x30": 8590589532,
+            "status": "0xc00000bb"
+          }
+        },
+        "ec-loader-entry.json": {
+          "sha256": "3c246e95bdb0ee43b807df829ca9a5903a00cfd3873f50711ab75bc48749a2f7",
+          "observation": {
+            "pc": 8590754584,
+            "x30": 17179869620,
+            "result": "ACTUAL_HYBRID_LDR_ENTRY"
+          }
+        }
+      }
+    },
+    {
+      "directory": "artifacts/w-xlt-interpreted-startup",
+      "result": "FAIL",
+      "captures": {
+        "ec-rwx-allocation.json": {
+          "sha256": "6c9e1daae37f4fd47ac560b27960154d63d76a26e30acf1ca46361ac923a10e7",
+          "observation": {
+            "pc": 8590739576,
+            "x30": 9663689652,
+            "protection": 64,
+            "requested_size": 4096
+          }
+        },
+        "ec-loader-termination.json": {
+          "sha256": "47a9907ad7558107ecd0872aaa70ae20dd85d658c52b8b2a3c66d9fcebf9949e",
+          "observation": {
+            "pc": 8590746100,
+            "x30": 8590589532,
+            "status": "0xc00000bb"
+          }
+        },
+        "ec-loader-entry.json": {
+          "sha256": "3c246e95bdb0ee43b807df829ca9a5903a00cfd3873f50711ab75bc48749a2f7",
+          "observation": {
+            "pc": 8590754584,
+            "x30": 17179869620,
+            "result": "ACTUAL_HYBRID_LDR_ENTRY"
+          }
+        }
+      }
+    }
+  ],
+  "findings": [
+    "Actual ARM64EC LdrInitializeThunk, CHPE CPU area, interpreter stack and EC bitmap observed by independent debugger.",
+    "Real pinned Box64EC DLL mapped at 0x240000000.",
+    "Box64EC requests private RWX for an interpreted x64 RET; explicit x64 ledger maps this RW/NX natively.",
+    "After ledger change, allocation proceeds and actual NtCreateSection PAGE_READWRITE SEC_COMMIT file=0 is refused; process terminates STATUS_NOT_SUPPORTED. Anonymous committed sections are the next missing service.",
+    "No x64 console stdout/file/thread/exit success claimed."
+  ],
+  "host_checks": {
+    "protect": {
+      "receipt": "artifacts/w-xlt-interpreted-protect-qualified/result.json",
+      "sha256": "4d03da65452b15c1b5b3f0ff2d546a8ec931320f7ac496e25f71f4dad1778ba5",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "virtual": {
+      "receipt": "artifacts/w-xlt-interpreted-virtual-qualified/result.json",
+      "sha256": "d8da182df276edd414df339519ad510c7c46637bd45cbe5616e4ce9ff5f1d2c5",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "view": {
+      "receipt": "artifacts/w-xlt-interpreted-view-qualified/result.json",
+      "sha256": "e02db0d57c07ea359ea4d3d66b6b6a019e7d53633453599a025f25285da291f6",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    }
+  },
+  "command_receipts": [
+    "artifacts/w-xlt-ec-import-graph/startup-chunked-command.json",
+    "artifacts/w-xlt-ec-import-graph/rwx-boundary-command.json",
+    "artifacts/w-xlt-ec-import-graph/interpreted-command.json"
+  ],
+  "supervision": {
+    "observer_seconds": 100,
+    "runtime_seconds": 180,
+    "acceleration": "tcg",
+    "cpus": 2,
+    "scope": "component delta over frozen SDK; no coherent GUI qualification"
+  },
+  "wcon_regression": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-xlt-interpreted-wcon-qualified/result.json",
+    "sha256": "2d5b1dc5ecd7de94d11cad3e85487c33326f6781dc44716be29880f75d2697d4",
+    "stdout_bytes": 68,
+    "workers_joined": 2,
+    "exit": 0,
+    "pending": 0,
+    "retained_pages": 0
+  }
+}

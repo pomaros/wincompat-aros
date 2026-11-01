@@ -20,6 +20,8 @@ not the initial implementation scope or a promise of compatibility.
 The next application objective combines [desktop integration and first x64
 execution](desktop/GOAL.md): an interactive ARM64 document application with
 multiple windows and concurrent instances, followed by a translated x64 console.
+The [hybrid startup evidence](desktop/hybrid-startup-evidence.json) separates real
+loader/translator initialization from completed execution of that console.
 
 ## Constraints and prior decisions
 

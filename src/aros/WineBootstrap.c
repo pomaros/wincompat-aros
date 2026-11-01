@@ -84,7 +84,7 @@ int main(void)
     CHECK(wcon_pe_find_export(&pe,image,pe.image_size,"NtFreeVirtualMemory",&ntfree)==WCON_PE_OK);
     CHECK(!ntalloc.forwarder && !ntfree.forwarder && permissions(&pe,ntalloc.rva)==5 && permissions(&pe,ntfree.rva)==5);
     const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm,NULL};
-    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000)));
+    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_NATIVE_ARM64));
 #endif
 #ifdef WCON_WINE_HEAP
     struct wcon_pe_export heap_exports[3];

@@ -17,7 +17,7 @@ for i in range(u32(directory+24)):
 cfg=u32(optional+192);meta=struct.unpack_from('<Q',image,cfg+200)[0]-base
 redirects={u32(u32(meta+16)+i*8):u32(u32(meta+16)+i*8+4) for i in range(u32(meta+52))}
 address=lambda name:base+redirects.get(exports[name],exports[name])
-ldr=address('LdrInitializeThunk');terminate=address('NtTerminateProcess');armed=set();entered=False
+ldr=address('LdrInitializeThunk');terminate=address('NtTerminateProcess');allocate=address('NtAllocateVirtualMemory');section=address('NtCreateSection');armed=set();entered=False
 try:
  cmd('qSupported:multiprocess+;qXfer:features:read+')
  roots=[ET.fromstring(xml('target.xml').replace('xi:include','include'))]
@@ -27,7 +27,7 @@ try:
  for root in roots:
   for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
  def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
- for site in (ldr,terminate):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
+ for site in (ldr,terminate,allocate,section):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
  deadline=time.monotonic()+100
  while time.monotonic()<deadline:
   s.settimeout(30)
@@ -48,6 +48,25 @@ try:
    state.update(result='ACTUAL_HYBRID_LDR_ENTRY',teb=teb,peb=peb,cpu_area=cpu,bitmap=bitmap,emulator_stack=[stack_limit,stack_base],context_amd64=u64(cpu+0x18),entry_signature=code.hex(),reference_sha256=hashlib.sha256(image).hexdigest(),wire_sha256=hashlib.sha256(wire.read_bytes()).hexdigest())
    (out/'ec-loader-entry.json').write_text(json.dumps(state,indent=2)+'\n');entered=True
    assert cmd(f'z1,{ldr:x},4')=='OK';armed.remove(ldr);assert cmd('s').startswith('T');continue
+  if state['pc']==allocate:
+   state.update(allocation_type=reg('x4'),protection=reg('x5'),base_pointer=reg('x1'),size_pointer=reg('x3'))
+   if state['protection']==0x40:
+    state['requested_base']=u64(state['base_pointer']);state['requested_size']=u64(state['size_pointer'])
+    state['stack']=memory(state['sp'],512).hex()
+    (out/'ec-rwx-allocation.json').write_text(json.dumps(state,indent=2)+'\n')
+    assert cmd(f'z1,{allocate:x},4')=='OK';armed.remove(allocate)
+   else:
+    assert cmd(f'z1,{allocate:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{allocate:x},4')=='OK';continue
+   assert cmd('s').startswith('T');continue
+  if state['pc']==section:
+   state.update(access=reg('x1'),attributes=reg('x2'),size_pointer=reg('x3'),protection=reg('x4'),section_flags=reg('x5'),file=reg('x6'))
+   if not state['file'] and state['section_flags']==0x8000000:
+    state['requested_size']=u64(state['size_pointer']);state['stack']=memory(state['sp'],512).hex()
+    (out/'ec-anonymous-section.json').write_text(json.dumps(state,indent=2)+'\n')
+    assert cmd(f'z1,{section:x},4')=='OK';armed.remove(section)
+   else:
+    assert cmd(f'z1,{section:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{section:x},4')=='OK';continue
+   assert cmd('s').startswith('T');continue
   if state['pc']==terminate:
    state['status']=hex(state['x1']&0xffffffff);state['stack']=memory(state['sp'],512).hex();state['entered_loader']=entered
    (out/'ec-loader-termination.json').write_text(json.dumps(state,indent=2)+'\n')

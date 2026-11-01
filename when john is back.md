@@ -3069,3 +3069,44 @@ per-thread CHPE CPU area/emulator stack, initialize EC globals, registry selecti
 and native/EC NtContinue bridge, then invoke real loader/Box64EC initialization
 under the independent debugger. Full goal remains active; actual x64 console,
 coherent GUI batch and cross-instance clipboard retain their separate limits.
+
+
+## Hybrid startup / interpreted private code
+
+Wine source clean4b563131, queue110 replay exact tree5c8c47787a0c7f386f324249146c3a374b572ed1.
+Patches108/109 admit hybrid metadata, interpreter REG_SZ and Native64 registry
+selector. Patch110 adds explicit vm_init execution mode, logical Windows private
+RWX with Native RW/NX; ARM64 and image W+X remain refused. Both MIT callers
+updated. HOST ASan/UBSan virtual/protect/view PASS, AROS objects compile; no
+Native W+X permission introduced. Box64 remains pinned and unmodified.
+
+Actual locked QEMU run artifacts/w-xlt-interpreted-startup FAIL is useful
+progress: debugger proves hybrid Ldr entry and real Box64EC private4096-byte
+RWX request (caller2400033b4), then allocation proceeds to NtCreateSection
+(PAGE_READWRITE, SEC_COMMIT, file0), rejected NOT_SUPPORTED. Actual process
+terminatesc00000bb, not console success. Captures and provenance in
+docs/desktop/hybrid-startup-evidence.json. Terminal owned disk/bundle copies
+retired after lock/lsof/hash checks; references untouched.
+
+Next inspect anonymous section caller/size under independent debugger and
+implement actual shared backing/view lifetime, not a canned success. Wine
+signal_arm64ec.c:create_cross_process_work_list is the matching source caller.
+Do not weaken kernel W^X or change Box64 just to bypass missing NT facilities.
+First W-CON attempt artifacts/w-xlt-interpreted-wcon-regression failed before
+QEMU admission: ENOSPC copying image, not a guest failure. Its partial copies
+were retired after lock/lsof/hash checks. Darwin workload staging now uses the
+existing distinct-inode/hash-verified APFS clone for all profiles.
+W-CON retry artifacts/w-xlt-interpreted-wcon-qualified is terminal
+DIAGNOSTIC_PASS: actual ARM64 stdout68/file roundtrip/two joined workers/exit0,
+zero pending/retained pages. Supervisor stopped and runtime disk copies retired.
+No VM/controller remains live. Command receipt:
+artifacts/w-xlt-ec-import-graph/interpreted-wcon-qualified-command.json.
+Anonymous sections require more than create: existing shared handles grant RO
+only; view.c refuses allocation flags and RW maps; begin_shared_view commits RO
+and registers immutable memory. Extend the real access/lifetime contract across
+these layers with tests. Observer now captures anonymous NtCreateSection
+caller/size on the next EC run (not executed with that added breakpoint yet).
+Full goal active;
+actual AMD64 console, coherent GUI batch and cross-instance clipboard pending.
+
+Wine queue integrated/pushed private main0700b2f; source4b563131 clean.

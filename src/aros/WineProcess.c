@@ -1075,7 +1075,11 @@ int main(int argc,char **argv)
         suspend_thread,resume_thread,thread_state,wait_clock};
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
     const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm,protect_vm};
-    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000)));
+#ifdef WCON_ARM64EC
+    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_INTERPRETED_X64));
+#else
+    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_NATIVE_ARM64));
+#endif
     for(unsigned i=0;i<2;++i) reserve(regions[i].base,regions[i].size);
     reserve(TEB,5*4096);reserve(PEB,3*4096);
     static const uint16_t image[]={'C',':','\\','c','o','n','s','o','l','e','.','e','x','e'};

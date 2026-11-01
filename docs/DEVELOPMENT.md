@@ -1085,3 +1085,20 @@ unchanged text. Use `--dialogue-proof` plus `AROS_NATIVE_DIALOGUE_PROOF=1` for
 the composite parent/dialogue/document/clipboard regression. Verify strict
 process/native event/resource rundown and surface/display pixels, with W-CON
 as a separate regression. [Evidence](desktop/native-focus-evidence.json).
+
+
+## Hybrid startup observation
+
+Use --wine-arm64ec only with the pinned Box64EC DLL and matching hybrid system
+DLLs. tools/inspect-ec-startup.py checks actual Ldr entry code against
+AROS_EC_REFERENCE_IMAGE, PEB bitmap and TEB CPU-area/stack state, captures
+private RWX allocation and anonymous SEC_COMMIT requests, and records actual
+termination. A zero termination still requires the ordinary strict console
+stdout/file/thread/resource gates. A captured loader entry is not x64 program
+execution. Exact diagnostic commands and limits are linked from
+[hybrid startup evidence](desktop/hybrid-startup-evidence.json).
+
+Darwin workload staging uses an APFS copy-on-write clone with a distinct inode
+and identical initial hash. The supervisor creates its separate runtime disk
+and holds the profile lock; references are never modified. Terminal failed disk
+copies may be retired only after lock, open-file and hash/receipt checks.

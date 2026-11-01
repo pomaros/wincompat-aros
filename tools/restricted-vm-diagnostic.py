@@ -664,7 +664,7 @@ def main():
             # This is workload preparation, never a mutation of the qualified OS image.
             # The pinned qemu-product-check disk contract places WORK at 64 MiB.
             work_offset = 64 * 1024 * 1024
-            if a.wine_arm64ec and sys.platform=='darwin':
+            if sys.platform=='darwin':
                 subprocess.run(['/bin/cp','-c',str(run_image),str(staged_image)],check=True,timeout=30)
                 if run_image.stat().st_ino==staged_image.stat().st_ino or sha(run_image)!=sha(staged_image):raise RuntimeError('isolated clone identity mismatch')
                 result['workload_copy']='APFS copy-on-write clone; distinct inode and equal initial bytes'
