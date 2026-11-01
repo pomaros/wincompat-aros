@@ -1,0 +1,51 @@
+{
+  "status": "HYBRID_CONSOLE_DLLS_LINKED_NOT_EXECUTED",
+  "scope": "Matching Wine ARM64X kernel32/kernelbase compile/link and independent format/import inspection; no AROS or Windows execution of these DLLs",
+  "source_commit": "a8f73ba4a4676ccd66cd8c4119d344c8acf2bad0",
+  "receipt": "artifacts/w-xlt-wine-ec-console-dlls-qualified/inspection-result.json",
+  "receipt_sha256": "0d829fbb17f015f4f1eee4163067b2c6b5f31d67f314cf542571956e6a086bcc",
+  "binaries": {
+    "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernel32/aarch64-windows/kernel32.dll": "67e7541659516349678ff7f2a801c6ab5070a2cb8bd1bc24cf6d47769370b1b8",
+    "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernelbase/aarch64-windows/kernelbase.dll": "a0c29743cf4a3a65a8191356911dee75766c9528cb17653c9c7d7180fe4f6d93"
+  },
+  "inspection": {
+    "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernel32/aarch64-windows/kernel32.dll": {
+      "argv": [
+        "/Users/jkn/Source/aros-project/Build/w-xlt-toolchain/llvm-mingw-20261020-ucrt-macos-universal/bin/llvm-readobj",
+        "--file-headers",
+        "--coff-imports",
+        "--coff-load-config",
+        "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernel32/aarch64-windows/kernel32.dll"
+      ],
+      "log": "artifacts/w-xlt-wine-ec-console-dlls-qualified/kernel32-inspection.txt",
+      "log_sha256": "75e28c425f0decd406b2adb761fb535ae4d837f32b90c58a326a9898802ec41a",
+      "bytes": 3538944,
+      "import_libraries": [
+        "kernelbase.dll",
+        "ntdll.dll"
+      ]
+    },
+    "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernelbase/aarch64-windows/kernelbase.dll": {
+      "argv": [
+        "/Users/jkn/Source/aros-project/Build/w-xlt-toolchain/llvm-mingw-20261020-ucrt-macos-universal/bin/llvm-readobj",
+        "--file-headers",
+        "--coff-imports",
+        "--coff-load-config",
+        "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernelbase/aarch64-windows/kernelbase.dll"
+      ],
+      "log": "artifacts/w-xlt-wine-ec-console-dlls-qualified/kernelbase-inspection.txt",
+      "log_sha256": "23c2af6e9e29b7de1de626c6c575e7dcf6dfcc95504bfda1b5a790bb5d529a67",
+      "bytes": 7929856,
+      "import_libraries": [
+        "ntdll.dll"
+      ]
+    }
+  },
+  "ntdll_evidence": "docs/desktop/hybrid-ntdll-build-evidence.json",
+  "limits": [
+    "Raw COFF tags and normalized ARM64X/ARM64EC views differ; classify CHPE metadata",
+    "First make attempt failed finding dlltool; scoped pinned toolchain PATH resolves the host tool lookup",
+    "These hybrid DLLs do not replace qualified plain ARM64 reference binaries",
+    "Full x64 executable/system-DLL/translator graph and process startup still require qualification"
+  ]
+}

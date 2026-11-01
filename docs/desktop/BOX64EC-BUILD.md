@@ -84,8 +84,8 @@ separate caller-sized scratch before applying DIR64 writes. Unsupported records
 and overlapping scratch/file/image buffers are refused.
 
 Build a Native probe with `tools/build-native-hybrid-probe.py`, passing explicit
-`--build`, matching frozen `--source`, `--cross`, `--hybrid`, successful
-`--host-proof` directory and fresh `--out`. The builder verifies HOST inputs
+`--build`, matching frozen `--source`, `--cross`, `--hybrid`, `--translator`,
+successful `--host-proof` and `--imports-proof` directories and fresh `--out`. The builder verifies HOST inputs
 and outputs, derives an oracle from LLVM's target list and preferred image,
 and records the exact AROS compile/link closure. It does not execute Wine.
 
@@ -96,3 +96,34 @@ checked stopped-debugger preflight, then checks the exact captured Native comman
 output and strict supervisor verdict. [Native evidence](hybrid-relocation-evidence.json)
 proves the helper's execution only. No projected Windows code or translator
 instruction is entered by this probe.
+
+
+## Import graph and native entry lookup
+
+Run `tests/pe/ec-imports-run.py --hybrid /ABS/HYBRID/ntdll.dll --translator
+/ABS/box64ec.dll --readobj /ABS/TOOLCHAIN/bin/llvm-readobj --out /FRESH/RESULT`.
+The HOST gate independently inspects both binaries, projects/relocates the Wine
+image, creates a query-only mapped view and binds actual translator imports.
+Every ordinary IAT slot is compared with LLVM's alternate Wine export RVA.
+The auxiliary IAT and its copy must remain identical; missing dependencies and
+undersized plans must not write partial imports. Native export/DLL entry
+redirections are compared with LLVM's CHPE redirection table.
+
+Pass the successful directory through `--imports-proof` when building the
+Native probe. Its generated oracle binds all ordinary IAT values and native
+entry source/destination RVAs to those independently inspected files. The
+Native runner checks the exact imports, entry count, auxiliary preservation and
+buffer retirement markers in addition to the relocation workload.
+[Import evidence](ec-import-evidence.json) describes the qualified scope.
+Resolving an address is not executing the DLL initializer or translator.
+
+
+Build the matching hybrid `dlls/kernel32/aarch64-windows/kernel32.dll` and
+`dlls/kernelbase/aarch64-windows/kernelbase.dll` targets in the same configured
+Wine build. Keep the pinned toolchain bin directory in the scoped build PATH
+so winebuild can find dlltool; an absolute --with-mingw compiler alone does not
+supply that tool-search path. Record source epoch, commands, tool/configuration
+identities and DLL hashes. Inspect both normalized architecture views and the
+import-library closure independently. [Console DLL build evidence](ec-console-dll-evidence.json)
+is compilation/inspection only; using plain ARM64 system DLLs does not establish
+the ARM64EC ABI required by the translated console.

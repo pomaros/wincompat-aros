@@ -1,0 +1,38 @@
+{
+  "status": "AROS_QEMU_HYBRID_LOADER_PASS_NOT_WINDOWS_EXECUTION",
+  "implementation_commit": "bdf0c93",
+  "scope": "Actual Native AROS binding of the genuine Box64EC/hybrid Wine ntdll graph and lookup of native startup entries; no translator/Windows instruction executed",
+  "host_receipt": "artifacts/w-xlt-ec-import-graph/result.json",
+  "host_receipt_sha256": "34bda69e9240b0c5bc4652125cdc3fc9deff699b7ab6478e341d1f91aca7002a",
+  "native_build_receipt": "artifacts/w-xlt-ec-native-graph-probe/result.json",
+  "native_runtime_receipt": "artifacts/w-xlt-ec-native-graph-runtime/result.json",
+  "native_runtime_sha256": "2ca7eb029677498cf02a88ce229035c5760de5c1cbc04a512ead51f664be534d",
+  "native_preflight": true,
+  "runtime_seconds": 16.1,
+  "imports": 72,
+  "entry_checks": 11,
+  "standard_iat": "Independent LLVM x64-compatible Wine export RVAs retained",
+  "auxiliary_iat": "Both compiler-generated auxiliary IAT and its copy are byte-for-byte preserved",
+  "native_entries": "LLVM redirection table used only for explicit native EC startup/callback entry lookup",
+  "coverage": [
+    "Actual two-module graph; missing dependency and undersized plan preserve both images and used count",
+    "Mapped view descriptor refuses copy/rematerialization of its original raw file",
+    "Version1 Box64EC and version2 Wine CHPE common-prefix metadata validated",
+    "Malformed version/count/range/sort metadata refused; query output unchanged on failure",
+    "Native loader retains 886-relocation/two-base/unchanged-byte checks and frees four buffers"
+  ],
+  "regression": "artifacts/w-xlt-ec-view-wcon-qualified/result.json",
+  "regression_status": "DIAGNOSTIC_PASS",
+  "limitations": [
+    "Neither image is entered or published into a Windows execution domain; ProcessInit, ThreadInit and DLL entry are resolved but not called",
+    "ARM64EC dispatch globals, PEB code bitmap, TEB CPU area/emulator stack and context/syscall bridge require integration",
+    "No actual translated Windows x64 console acceptance",
+    "GUI pair clipboard ownership/arbitration and coherent GUI batch remain separate",
+    "No kernel/product pin or upstream change"
+  ],
+  "regression_history": [
+    "Initial w-xlt-ec-view-wcon failed before QMP admission: host disk-copy ENOSPC; guest never started",
+    "Terminal failed profile copies retired after lock/lsof/result checks; retry uses a fresh isolated profile"
+  ],
+  "regression_sha256": "018040ebbe16d5c11111fa08bb4a9ce4bb7eb8d6ff0e8634c04d500e38a23263"
+}

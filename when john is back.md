@@ -2946,3 +2946,89 @@ regression remains separate; its code path does not call the new helper.
 Next integrate hybrid image mapping/import redirection, PEB EcCodeBitMap, TEB
 CPU area/emulator stack and full context/syscall boundary, then pinned Box64EC
 startup and actual x64 console. Full goal active; no Windows x64 code executed.
+
+
+## Genuine Box64EC import graph under AROS/QEMU
+
+Implementation bdf0c93 adds mapped-view descriptors, common-prefix CHPE v1/v2
+validation and explicit native EC entry redirection. Query-only view descriptors
+cannot be copied/materialized from their raw source file. Ordinary IAT binding
+retains x64-compatible Wine export addresses; the Box64EC compiler's auxiliary
+IAT and copy remain unchanged. Do not redirect every standard IAT slot directly
+to an EC routine. Box64EC DllMain's actual ARM64 code calls its auxiliary slot;
+Wine initializes dispatch globals separately through its hybrid metadata path.
+
+artifacts/w-xlt-ec-import-graph/result.json
+HOST_BOX64EC_IMPORT_GRAPH_PASS_NOT_EXECUTED: real72 imports and11 native entry
+lookups (ten exports plus DLL entry) match independent LLVM export/redirection
+tables. Missing dependency, small-plan no-partial-write, malformed metadata and
+mapped-view misuse cases pass. artifacts/w-xlt-ec-view-relocation/result.json
+passes complete886-target/higher-lower relocation regression; original native
+four-module Wine graph passes w-xlt-ec-view-native-regression.
+Native builder takes --translator and --imports-proof in addition to the
+relocation proof. artifacts/w-xlt-ec-native-graph-probe/result.json compiles
+the embedded actual Wine/Box64EC files and generated independent oracle.
+artifacts/w-xlt-ec-native-graph-runtime/result.json
+AROS_QEMU_HYBRID_LOADER_PASS_NOT_WINDOWS_EXECUTION: real Native helper verifies
+886relocations/two bases/unchanged bytes,72 imports,11 native entry checks,
+auxiliary IAT preservation and four freed buffers. Debugger preflight passes;
+strict QEMU verdict PASS. No translator/Windows instruction entered.
+
+W-CON with the changed PE descriptor/parser is running in fresh locked
+artifacts/w-xlt-ec-view-wcon; exact command is
+artifacts/w-xlt-ec-import-graph/wcon-command.json. Revalidate process/result
+before restarting. Sources/hashes must stay fixed until that verdict.
+Next integrate actual hybrid process admission and dispatch globals, EcCodeBitMap,
+CHPE CPU area/emulator stack, registry selection and EC/native NtContinue bridge
+before invoking Box64EC initialization and actual Windows x64 console. Full
+GUI/translated-console goal remains active; cross-instance clipboard and
+coherent GUI batch retain separate pending criteria.
+
+
+## W-CON retry after host disk exhaustion
+
+artifacts/w-xlt-ec-view-wcon/result.json FAIL is pre-guest host ENOSPC while
+qemu-product-check copied workload-System.img to runtime/System.img. No QMP
+or guest existed to inspect. Terminal profile lock/lsof/result checks allowed
+retiring its253755392byte partial copy and382734336bytes of the prior failed
+clipboard-source profile. Logs, binaries, debugger evidence and hash manifests
+remain; validated references untouched.
+Fresh retry artifacts/w-xlt-ec-view-wcon-qualified is live on controller51167,
+QEMU51509 at entry; exact argv/env
+artifacts/w-xlt-ec-import-graph/wcon-qualified-command.json. Revalidate before
+restarting. Avoid new large host builds until this run retires its two image
+copies; free disk during run is about346MiB.
+
+
+## EC view W-CON terminal PASS; matching console DLL build
+
+artifacts/w-xlt-ec-view-wcon-qualified/result.json DIAGNOSTIC_PASS with new
+mapped-view PE descriptor and parser: real ARM64 output68bytes independently
+reread, file roundtrip, two workers100/101 joined with exits0/0, process exit0,
+no pending services or retained pages. VM/controller stopped and successful
+image copies retired by supervisor. Earlier PID/disk-pressure entries historical.
+
+Matching hybrid kernel32/kernelbase build is underway in Build/w-xlt-wine-ec
+from clean Wine a8f73ba4 with --enable-archs=arm64ec,aarch64. Bounded make -j2
+commands/logs/receipt artifacts/w-xlt-wine-ec-console-dlls/, source commit
+epoch/TZ recorded explicitly for the two DLLs. Revalidate build result/process
+before restarting. These DLLs are needed for actual x64 console API calls;
+the qualified plain ARM64 DLLs must not be substituted for EC ABI libraries.
+No Windows x64 or translator initialization has executed.
+
+
+## Matching hybrid kernel32/kernelbase terminal link success
+
+artifacts/w-xlt-wine-ec-console-dlls-qualified/inspection-result.json records
+HYBRID_CONSOLE_DLLS_LINKED_NOT_EXECUTED. Kernel32 is3538944bytes, imports only
+ntdll/kernelbase; kernelbase is7929856bytes, imports onlyntdll. Independent
+LLVM inspection confirms ARM64X primary and ARM64EC alternate views for both.
+Source tree/commit, configuration receipt, compiler/linker/dlltool/winebuild/
+winegcc/Makefile hashes, source epoch/TZ/PATH and output hashes retained.
+First w-xlt-wine-ec-console-dlls make failed locating dlltool; the fresh receipt
+records the scoped pinned toolchain PATH correction. No source patches or
+reference binaries overwritten; no make/VM/controller remains live.
+Evidence docs/desktop/ec-console-dll-evidence.json. Next verify the full
+x64-console/ntdll/kernel32/kernelbase/Box64EC graph, then integrate actual
+hybrid process admission, runtime state and translator initialization. Full
+goal remains active, no actual Windows x64 execution or game claim.

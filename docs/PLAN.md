@@ -209,3 +209,15 @@ DIR64 writes, so writes to image metadata cannot alter later records. The
 [Native loader gate](desktop/hybrid-relocation-evidence.json) checks all target
 values and unchanged bytes under AROS/QEMU at two load addresses. Hybrid process
 initialization and actual translator execution have separate acceptance.
+
+
+The hybrid import graph retains ordinary IAT pointers to x64-compatible export
+entries. The compiler-generated auxiliary IAT and its copy retain native EC
+call trampolines; rewriting every ordinary import to its native redirection
+would confuse these ABI boundaries. Explicit native startup/callback entry
+lookup uses the CHPE redirection table separately. [Import graph evidence](desktop/ec-import-evidence.json)
+checks the actual translator and Wine images against independent LLVM export
+and redirection tables. A mapped-view descriptor permits export/import queries
+and refuses rematerialization from the original native-view file. Version1/2
+common-prefix metadata validation does not qualify every CHPE field or runtime
+transition.
