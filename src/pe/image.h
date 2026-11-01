@@ -10,13 +10,21 @@ struct wcon_pe {
     size_t file_size;
     uint64_t preferred_base;
     uint32_t image_size, headers_size, entry, section_offset;
-    uint16_t sections;
+    uint16_t sections, machine; /* machine is CHPE-classified, not the raw COFF tag */
     uint32_t directories[16][2];
 };
 enum wcon_pe_error { WCON_PE_OK, WCON_PE_FORMAT, WCON_PE_RANGE,
     WCON_PE_ARCH, WCON_PE_RELOCATION, WCON_PE_OVERLAP, WCON_PE_NOT_FOUND, WCON_PE_CAPACITY };
 /* Output is unchanged on failure. Files remain caller-owned and immutable. */
 int wcon_pe_open(const void *, size_t, struct wcon_pe *);
+enum wcon_pe_machine { WCON_PE_ARM64=0xaa64, WCON_PE_AMD64=0x8664,
+    WCON_PE_ARM64EC=0xa641, WCON_PE_ARM64X=0xa64e };
+/* Explicit image inspection/admission. The ordinary bootstrap stays ARM64-only. */
+int wcon_pe_open_machine(const void *,size_t,uint16_t,struct wcon_pe *);
+/* Unrelocated ARM64EC projection of an ARM64X image, in unpublished scratch
+ * storage. Applies supported v1 ARM64X dynamic fixups, not base relocations.
+ * On failure discard storage. This does not establish executable readiness. */
+int wcon_pe_copy_arm64ec_image(const struct wcon_pe *,void *,size_t);
 /* Copy headers/sections without relocation. Wine's process loader owns main
  * image relocations; the bootstrap must not pre-apply that delta. */
 int wcon_pe_copy_image(const struct wcon_pe *,void *,size_t);

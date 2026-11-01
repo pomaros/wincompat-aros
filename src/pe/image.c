@@ -8,13 +8,15 @@ static uint64_t u64(const unsigned char *p) { return u32(p) | (uint64_t)u32(p+4)
 static void put64(unsigned char *p,uint64_t v) { for(unsigned i=0;i<8;++i) p[i]=(unsigned char)(v>>(i*8)); }
 static int range(size_t total,size_t at,size_t size) { return at<=total && size<=total-at; }
 static uint32_t extent(const unsigned char *s) { uint32_t a=u32(s+8),b=u32(s+16);return a>b?a:b; }
-int wcon_pe_open(const void *bytes,size_t length,struct wcon_pe *out)
+int wcon_pe_open_machine(const void *bytes,size_t length,uint16_t machine,struct wcon_pe *out)
 {
     const unsigned char *f=bytes;
     if(!f || !out || length<64 || u16(f)!=0x5a4d) return WCON_PE_FORMAT;
     size_t pe=u32(f+60);
     if(!range(length,pe,24) || u32(f+pe)!=0x4550) return WCON_PE_FORMAT;
-    if(u16(f+pe+4)!=0xaa64) return WCON_PE_ARCH;
+    uint16_t raw_machine=u16(f+pe+4);
+    if(machine!=WCON_PE_ARM64 && machine!=WCON_PE_AMD64 && machine!=WCON_PE_ARM64EC && machine!=WCON_PE_ARM64X)return WCON_PE_ARCH;
+    if(raw_machine!=WCON_PE_ARM64 && raw_machine!=WCON_PE_AMD64 && raw_machine!=WCON_PE_ARM64EC && raw_machine!=WCON_PE_ARM64X)return WCON_PE_ARCH;
     unsigned count=u16(f+pe+6),optional=u16(f+pe+20);
     if(!count || count>96 || optional<240 || !range(length,pe+24,optional)) return WCON_PE_FORMAT;
     const unsigned char *o=f+pe+24;
@@ -22,7 +24,7 @@ int wcon_pe_open(const void *bytes,size_t length,struct wcon_pe *out)
     uint32_t section_align=u32(o+32),file_align=u32(o+36);
     if(section_align<4096 || section_align>65536 || (section_align&(section_align-1)) || file_align<512 || file_align>65536 ||
        (file_align&(file_align-1)) || file_align>section_align) return WCON_PE_FORMAT;
-    struct wcon_pe v={0};v.file=f;v.file_size=length;v.sections=count;
+    struct wcon_pe v={0};v.file=f;v.file_size=length;v.sections=count;v.machine=machine;
     v.preferred_base=u64(o+24);v.image_size=u32(o+56);v.headers_size=u32(o+60);v.entry=u32(o+16);
     size_t sections=pe+24+optional;
     if(sections>UINT32_MAX || !v.image_size || (v.image_size&(section_align-1)) ||
@@ -57,7 +59,30 @@ int wcon_pe_open(const void *bytes,size_t length,struct wcon_pe *out)
         if(size && !range(i==4?length:v.image_size,at,size)) return WCON_PE_RANGE;
         v.directories[i][0]=at;v.directories[i][1]=size;
     }
+    /* On-disk ARM64X commonly says ARM64; ARM64EC commonly says AMD64.
+     * Classify from CHPE metadata, not an inspector's normalized machine label. */
+    uint64_t chpe=0;
+    if(v.directories[10][1]>=208) {
+        const unsigned char *cfg=NULL;uint32_t rva=v.directories[10][0];
+        if(range(v.headers_size,rva,208))cfg=f+rva;
+        for(unsigned i=0;!cfg && i<count;++i) {
+            const unsigned char *s=f+sections+i*40;uint32_t va=u32(s+12);
+            if(rva>=va && range(u32(s+16),rva-va,208))cfg=f+u32(s+20)+(rva-va);
+        }
+        if(!cfg)return WCON_PE_RANGE;
+        if(u32(cfg)>=208)chpe=u64(cfg+200);
+        if(chpe && (chpe<v.preferred_base || !range(v.image_size,(size_t)(chpe-v.preferred_base),4)))return WCON_PE_RANGE;
+    }
+    uint16_t classified=raw_machine;
+    if(chpe && raw_machine==WCON_PE_ARM64)classified=WCON_PE_ARM64X;
+    if(chpe && raw_machine==WCON_PE_AMD64)classified=WCON_PE_ARM64EC;
+    if((classified==WCON_PE_ARM64X || classified==WCON_PE_ARM64EC) && !chpe)return WCON_PE_FORMAT;
+    if(classified!=machine)return WCON_PE_ARCH;
     *out=v;return WCON_PE_OK;
+}
+int wcon_pe_open(const void *bytes,size_t length,struct wcon_pe *out)
+{
+    return wcon_pe_open_machine(bytes,length,WCON_PE_ARM64,out);
 }
 int wcon_pe_copy_image(const struct wcon_pe *p,void *storage,size_t capacity)
 {
@@ -74,6 +99,7 @@ int wcon_pe_materialize(const struct wcon_pe *p,void *storage,size_t capacity,ui
 {
     if(!p || !storage || capacity<p->image_size || (base&65535) || base>UINT64_MAX-p->image_size)
         return WCON_PE_RANGE;
+    if(p->machine==WCON_PE_ARM64X)return WCON_PE_ARCH; /* dynamic view selection is explicit */
     int result=wcon_pe_copy_image(p,storage,capacity);if(result)return result;
     unsigned char *image=storage;
     if(base==p->preferred_base) return WCON_PE_OK;

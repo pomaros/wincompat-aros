@@ -2868,3 +2868,27 @@ except0xaa64, so do not feed this DLL to the existing bootstrap as if compatible
 Next implement explicit architecture admission and hybrid fixups/metadata
 loading with actual binary negative controls; then CPU-area/bitmap/context
 initialization and the pinned interpreter integration. No x64 runtime claim.
+
+
+## Explicit CHPE classification and hybrid projection
+
+The preceding machine labels were LLVM's normalized classes, not raw COFF
+values: hybrid ntdll is physically0xaa64, Box64EC physically0x8664. Owned
+src/pe/image.c now offers explicit wcon_pe_open_machine with CHPE classification;
+wcon_pe_open remains plain ARM64-only and rejects mixed images. The descriptor
+machine is the classified architecture. Hybrid generic materialize refuses
+ARM64X until its base-relocation path is implemented explicitly.
+src/pe/hybrid.c implements bounded version1 symbol6 dynamic fixups on a fresh
+unrelocated image copy (zero/value/signed-and-scaled delta); input file stays
+immutable, unsupported records refused. This is original MIT format handling,
+not copied Wine source.
+artifacts/w-xlt-hybrid-classified/result.json
+HOST_HYBRID_PROJECTION_PASS_NOT_EXECUTED: actual native LdrInitializeThunk
+RVA0x67f1c and projected0xf0500 match independent LLVM views; x64 console,
+Box64EC and native ntdll admission/relocation pass; malformed/bounds and all
+supported fixup types exercised. Initial w-xlt-hybrid-projection FAIL caught
+the normalized-vs-raw machine assumption before any runtime use.
+artifacts/w-xlt-native-pe-regression/result.json HOST_PASS_NOT_EXECUTED
+includes original four-module Wine import graph and native materialization.
+No Windows x64 execution is claimed. Next: actual W-CON regression of the
+changed parser, then hybrid base relocations and runtime initialization.

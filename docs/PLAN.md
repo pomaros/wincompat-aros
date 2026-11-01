@@ -197,3 +197,12 @@ ARM64EC and AMD64 images explicitly, apply the correct hybrid dynamic fixups
 and initialize code classification, per-thread CPU areas and context transitions
 before any x64 entry. The existing plain ARM64 runtime remains the regression
 cohort; a linked hybrid DLL cannot replace its qualified execution evidence.
+
+
+Image admission classifies CHPE metadata as well as the raw COFF machine.
+ARM64X files can carry the ARM64 tag, and ARM64EC files the AMD64 tag; inspector
+labels are not a substitute for the actual header. The [projection gate](desktop/hybrid-projection-evidence.json)
+checks both raw files and independent native/alternate exports. Dynamic fixups
+apply only to unpublished unrelocated scratch storage, with explicit refusal
+of unsupported table versions or record types. Base relocation and process
+initialization require their own hybrid runtime gate.

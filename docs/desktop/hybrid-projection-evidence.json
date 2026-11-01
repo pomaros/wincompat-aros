@@ -1,0 +1,26 @@
+{
+  "status": "HOST_HYBRID_PROJECTION_PASS_NOT_EXECUTED",
+  "scope": "Owned PE parser architecture admission and unrelocated ARM64EC projection on HOST; no Windows code executed",
+  "receipt": "artifacts/w-xlt-hybrid-classified/result.json",
+  "receipt_sha256": "93aadedabb610b7bc3ddebebf1f9bdb43b2afaf7fd15785fefd246dc802ebcbf",
+  "native_regression": "artifacts/w-xlt-native-pe-regression/result.json",
+  "independent_oracle": "LLVM readobj native and alternate LdrInitializeThunk exports",
+  "native_export": "0x67F1C",
+  "hybrid_export": "0xF0500",
+  "raw_header_findings": [
+    "Hybrid Wine ntdll raw COFF Machine is ARM64 0xaa64; CHPE classifies ARM64X",
+    "Box64EC raw COFF Machine is AMD64 0x8664; CHPE classifies ARM64EC",
+    "Projected hybrid header carries AMD64 0x8664; LLVM presents a normalized ARM64EC alternate view"
+  ],
+  "coverage": [
+    "Exact requested class; ordinary ARM64 entry rejects hybrid and x64",
+    "Real Wine ARM64X projection, real x64 console admission, real Box64EC admission and real ARM64 ntdll relocation",
+    "Synthetic zerofill, value, signed/scaled delta, bounds and malformed record refusal",
+    "Four-module native Wine eager import graph regression"
+  ],
+  "limitations": [
+    "Only version1 ARM64X symbol6 dynamic fixups supported; unsupported records refused",
+    "Projection is unrelocated unpublished scratch; hybrid base relocation and process admission not implemented",
+    "PEB bitmap, TEB CPU area, hybrid syscalls/context and actual translator execution pending"
+  ]
+}
