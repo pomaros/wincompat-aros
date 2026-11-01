@@ -49,6 +49,7 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
         struct PCClient *removed = *client;
         *client = removed->next;
         pum_detach(&base->messages, r->client);
+        puq_detach(&base->activities, r->client);
         pu_detach(&base->users, r->client);
         FreeVec(removed);
         base->client_count--;
@@ -254,7 +255,7 @@ AROS_LH1(ULONG, PomUserMessageRequest,
     ULONG status = PUM_INVALID;
     struct PCClient *client;
     if (!request || request->size != sizeof(*request) || !request->tid ||
-        request->operation < PUM_OP_SEND || request->operation > PUM_OP_PEEK)
+        request->operation < PUM_OP_SEND || request->operation > PUM_OP_QUEUE_HUNG)
         return PUM_INVALID;
     ObtainSemaphore(&base->lock);
     for (client = base->clients; client; client = client->next)
@@ -266,6 +267,20 @@ AROS_LH1(ULONG, PomUserMessageRequest,
         if (!pum_init(&base->messages, records, PUM_MAX)) { FreeVec(records); goto done; }
     }
     switch (request->operation) {
+    case PUM_OP_QUEUE_PUBLISH: {
+        enum PUStatus result = puq_publish(&base->activities, client->id, request->tid,
+                                          request->value, request->argument, request->now_us);
+        status = result == PU_OK ? PUM_OK : result == PU_LIMIT ? PUM_LIMIT : PUM_INVALID;
+        break;
+    }
+    case PUM_OP_QUEUE_HUNG: {
+        unsigned hung;
+        enum PUStatus result = puq_hung(&base->activities, &base->users,
+                                       request->message.window, request->now_us, &hung);
+        status = result == PU_OK ? PUM_OK : result == PU_NOT_FOUND ? PUM_NOT_FOUND : PUM_INVALID;
+        if (status == PUM_OK) request->value = hung;
+        break;
+    }
     case PUM_OP_SEND: {
         struct PUMessage message = request->message;
         message.source_client = client->id; message.source_tid = request->tid;
@@ -296,10 +311,14 @@ AROS_LH1(ULONG, PomUserMessageRequest,
         pum_tick(&base->messages, &base->users, request->now_us); status = PUM_OK;
         break;
     case PUM_OP_RETIRE_THREAD:
-        pum_retire_thread(&base->messages, client->id, request->tid); status = PUM_OK;
+        pum_retire_thread(&base->messages, client->id, request->tid);
+        puq_forget(&base->activities, client->id, request->tid); status = PUM_OK;
         break;
     }
-    if (status == PUM_OK) request->live = base->messages.live;
+    if (status == PUM_OK) {
+        request->live = base->messages.live;
+        request->activity_live = base->activities.live;
+    }
 done:
     ReleaseSemaphore(&base->lock);
     return status;

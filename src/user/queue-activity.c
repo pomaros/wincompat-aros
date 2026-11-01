@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 John Knipper */
 #include "queue-activity.h"
-#include <string.h>
 enum PUStatus puq_publish(struct PUQueueActivities *s,uint64_t client,uint32_t tid,
                          uint64_t access,unsigned signaled,uint64_t now)
 {
@@ -37,7 +36,8 @@ void puq_forget(struct PUQueueActivities *s,uint64_t client,uint32_t tid)
 {
     if(!s || !client || !tid)return;
     for(size_t i=0;i<PUQ_MAX;++i)if(s->entries[i].client==client && s->entries[i].tid==tid) {
-        memset(&s->entries[i],0,sizeof(s->entries[i]));--s->live;return;
+        s->entries[i].client=0;s->entries[i].access_us=0;
+        s->entries[i].tid=0;s->entries[i].signaled=0;--s->live;return;
     }
 }
 void puq_detach(struct PUQueueActivities *s,uint64_t client)

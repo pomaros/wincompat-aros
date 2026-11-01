@@ -20,8 +20,30 @@
     "qualification": "Source inspection; Native resident binding and Wine runtime pending"
   },
   "limits": [
-    "Not resident AROS execution",
     "Not wired to Wine queue snapshots",
-    "No SMTO_ABORTIFHUNG or cross-instance clipboard acceptance"
-  ]
+    "No SMTO_ABORTIFHUNG or cross-instance clipboard acceptance",
+    "Native probe uses controlled timestamps, not Wine real-time hung detection"
+  ],
+  "native_service": {
+    "w-queue-activity-freestanding-host": {
+      "receipt": "artifacts/w-queue-activity-freestanding-host/result.json",
+      "sha256": "7b986cc166a7ff0788ab614058898ee381d61b8a06d36371cfe65e291fa4666b",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "w-queue-activity-library-qualified": {
+      "receipt": "artifacts/w-queue-activity-library-qualified/result.json",
+      "sha256": "91d4e4aed5507eb6aee2dbcd712f4e53285d9c05c84b880b0ed4a7d20a0951c5",
+      "result": "NATIVE_LIBRARY_LINKED_NOT_EXECUTED"
+    },
+    "w-queue-activity-probe": {
+      "receipt": "artifacts/w-queue-activity-probe/result.json",
+      "sha256": "77d3048bea5b2357c33373f6c8b93d60d5ebca36294df185dd421e1cb7cd896d",
+      "result": "NATIVE_COMPILED_NOT_EXECUTED"
+    },
+    "w-queue-activity-native": {
+      "receipt": "artifacts/w-queue-activity-native/result.json",
+      "sha256": "da05cbab3c2e41ea198ec8265a562ef3fd9ebe645a5b6f52d87bba4b32d36474",
+      "result": "NATIVE_SERVICE_AROS_QEMU_PASS"
+    }
+  }
 }

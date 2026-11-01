@@ -36,7 +36,7 @@ try:
               '-Werror', '-mcmodel=large', '-ffreestanding', '-fno-pic', '-fno-pie',
               '-isystem', sdk / 'include/aros/stdc', '-isystem', sdk / 'include', '-I' + str(code), '-I' + str(out)]
     objects = []
-    for src in (code / 'service.c', ROOT / 'src/user/identity.c', ROOT / 'src/user/messages.c', out / 'pomclipboard_start.c', out / 'pomclipboard_end.c'):
+    for src in (code / 'service.c', ROOT / 'src/user/identity.c', ROOT / 'src/user/messages.c', ROOT / 'src/user/queue-activity.c', out / 'pomclipboard_start.c', out / 'pomclipboard_end.c'):
         obj = out / (src.stem + '.o')
         # Generator output has unused ABI parameters and a partial Resident initializer.
         flags = [] if src.parent == code else ['-Wno-unused-parameter', '-Wno-missing-field-initializers']

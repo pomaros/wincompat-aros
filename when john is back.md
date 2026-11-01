@@ -1,3 +1,20 @@
+## Resident queue activity service passes
+
+Service operations PUM_OP_QUEUE_PUBLISH9/QUEUE_HUNG10 bind Native client identity;
+thread retirement and client detach remove activity. activity_live returned in
+request receipt. Linked library and Native probe pass:
+artifacts/w-queue-activity-native/result.json NATIVE_SERVICE_AROS_QEMU_PASS.
+Qualified library: artifacts/w-queue-activity-library-qualified.
+First library build failed undefined memset (resident has no CRT); replaced
+zeroing with explicit scalar stores, sanitized/AROS check rerun passes at
+w-queue-activity-freestanding-host. No guest speculation or kernel change.
+Next: Wine queue snapshot iterator returning actual channel/TID, access_time/10
+and ((wake_bits&wake_mask)|(changed_bits&changed_mask)|internal_bits)!=0;
+publish snapshots before processing sends, query trusted service in sent_ops.hung.
+Freeze/compile Native adapter with changed request header; previous library
+receipts are preserved but source-bound old inputs cannot be relabelled.
+No live session81404 (terminalPASS). BND cleanup pending lock/lsof/hash check.
+
 ## Queue activity primitive follow-up
 
 Original MIT src/user/queue-activity.[ch] and sanitizer test/tool added.

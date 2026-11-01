@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-11-01 — Resident Native queue activity gate
+
+Service-owned activity publication/query and thread/client retirement pass the
+bounded QEMU resident-service test, including strict five-second threshold and
+zero activity after thread retirement. Native timestamps are controlled samples;
+real Wine queue publication and abort-if-hung remain pending. First link exposed
+an unavailable resident CRT memset; explicit scalar clearing passes sanitized
+HOST/AROS checks and the subsequent Native runtime.
+[Receipts and limits](docs/desktop/queue-activity-evidence.json).
+
 ## 2026-11-01 — Trusted queue activity registry primitive
 
 The original MIT bounded registry tracks Native-published access/signaled state

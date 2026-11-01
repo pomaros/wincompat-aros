@@ -204,6 +204,20 @@ int main(int argc, char **argv)
     u.client = publisher; u.pid = 101; u.tid = 1001; u.type = 1;
     if (user_request(base, &u, PU_ALLOCATE) != PU_OK || u.live != 1) goto done;
     publisher_window = u.handle;
+    phase = "queue-activity";
+    struct PomUserMessageRequest activity = {0};
+    activity.client = publisher; activity.tid = 1001;
+    activity.value = 100; activity.argument = 1; activity.now_us = 100;
+    if (message_request(base, &activity, PUM_OP_QUEUE_PUBLISH) != PUM_OK || activity.activity_live != 1) goto done;
+    activity.message.window = publisher_window; activity.now_us = 5000100;
+    if (message_request(base, &activity, PUM_OP_QUEUE_HUNG) != PUM_OK || activity.value) goto done;
+    activity.now_us++;
+    if (message_request(base, &activity, PUM_OP_QUEUE_HUNG) != PUM_OK || activity.value != 1) goto done;
+    activity.value = 100; activity.argument = 0;
+    if (message_request(base, &activity, PUM_OP_QUEUE_PUBLISH) != PUM_OK ||
+        message_request(base, &activity, PUM_OP_QUEUE_HUNG) != PUM_OK || activity.value) goto done;
+    if (message_request(base, &activity, PUM_OP_RETIRE_THREAD) != PUM_OK || activity.activity_live ||
+        message_request(base, &activity, PUM_OP_QUEUE_HUNG) != PUM_NOT_FOUND) goto done;
     phase = "publish";
     if (request(base, &r, PC_OPEN) != PC_OK || request(base, &r, PC_EMPTY) != PC_OK) goto done;
     r.format = 13; r.bytes = (APTR)payload; r.length = sizeof(payload);
@@ -240,7 +254,7 @@ done:
         if (attached) request(base, &r, PC_DETACH);
         CloseLibrary(base);
     }
-    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1 messages=1 messages_left=0 peek=1");
+    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1 messages=1 messages_left=0 peek=1 activity=1 activities_left=0");
     else printf("[WCLIPSERVICE] FAIL phase=%s\n", phase);
     return result;
 }
