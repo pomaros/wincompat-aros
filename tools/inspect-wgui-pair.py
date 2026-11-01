@@ -157,7 +157,14 @@ try:
    for down in (True,False):input_event('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':down}}]},'initial-alpha-click')
   else:click(name)
  document('alpha','a');alpha=read_probe('alpha');assert read_probe('beta')['text']=='Wine on AROS'
- click('beta');assert read_probe('beta')['text']=='Wine on AROS'
+ if os.environ.get('AROS_PAIR_CLIPBOARD_PROOF')=='1':
+  key('home','alpha-copy-start',('ctrl',));key('end','alpha-copy-select',('ctrl','shift'));key('c','alpha-copy',('ctrl',))
+  click('beta');key('home','beta-paste-start',('ctrl',));key('end','beta-paste-select',('ctrl','shift'));key('v','beta-paste-from-alpha',('ctrl',))
+  received=read_probe('beta')
+  (out/'pair-clipboard.json').write_text(json.dumps({'source':read_probe('alpha'),'destination':received,'expected':'aWine on AROS','physical_copy_paste':True},indent=2)+'\n')
+  assert received['text']=='aWine on AROS',('cross-instance clipboard transfer failed',received)
+ else:
+  click('beta');assert read_probe('beta')['text']=='Wine on AROS'
  document('beta','b');assert read_probe('alpha')['text']==alpha['text']
  qcall('screendump',{'filename':str((out/'pair-both.png').resolve()),'format':'png'})
  click('alpha');assert read_probe('alpha')['text']=='aWine on AROS'
