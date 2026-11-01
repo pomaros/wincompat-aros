@@ -27,4 +27,3 @@ def read_png(path):
    for x in range(w):rgb.extend(row[x*4:x*4+3])
   prev=row
  return w,h,bytes(rgb)
-
