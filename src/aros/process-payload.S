@@ -84,6 +84,16 @@ Initialize:
  mov w9,#10
  str w9,[x26,#0x118]
 Context:
+#ifdef WCON_ARM64EC
+ ldr x9,[x28,#112]
+ str x9,[x26,#0x368]
+ add x9,x18,#3,lsl #12
+ str x9,[x18,#0x1788]
+ ldp x10,x11,[x28,#120]
+ stp x10,x11,[x9,#8]
+ add x10,x9,#0x100
+ str x10,[x9,#0x18]
+#endif
  /* Context lives at top of committed Windows stack. Fields are checked
   * against pinned Wine CONTEXT by wine-layout.c before this is compiled. */
  sub sp,sp,#0x390

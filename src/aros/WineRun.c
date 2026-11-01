@@ -201,7 +201,11 @@ int main(int argc,char **argv)
 #ifdef WGUI_LIFECYCLE
     static const char expected[]=WGUI_LIFECYCLE_OUTPUT;
 #else
+#ifdef WCON_ARM64EC
+    static const char expected[]="[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
+#else
     static const char expected[]="[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
+#endif
 #endif
     char bytes[sizeof(expected)]={0};
     BPTR input=Open((CONST_STRPTR)capture,MODE_OLDFILE);

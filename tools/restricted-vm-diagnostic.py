@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 """Build and supervise restricted-task proofs with explicit coherent or mixed inputs."""
+import sys
 import argparse
 import fcntl
 import hashlib
@@ -98,11 +99,15 @@ def main():
     p.add_argument('--wine-native-pointer',action='store_true',help='enable Native movement/buttons for the real Wine mouse consumer; requires keyboard profile')
     p.add_argument('--wine-gui-lifecycle',action='store_true',help='strict typed editor/system-close output and generic zero-resource rundown; preserves console profile')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
+    p.add_argument('--wine-arm64ec',action='store_true',help='explicit hybrid Wine/Box64EC x64 console profile; no ARM64 fallback')
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
     gui_bytes=len(gui_output.encode('ascii'))
+    console_output='[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n'
+    console_bytes=len(console_output.encode('ascii'))
+    if a.wine_arm64ec and (not a.wine_process or a.wine_gui_lifecycle or a.wine_pair):p.error('ARM64EC requires a console process and excludes ARM64 GUI/pair profiles')
     if a.wine_gui_lifecycle and not (a.wine_process and a.wine_native_keyboard and a.wine_server_classes and a.debugger_script):
         p.error('--wine-gui-lifecycle requires a process, native keyboard, classes and an input observer')
     if a.wine_gui_lifecycle and os.environ.get('AROS_CLOSE_PROBE'):
@@ -145,6 +150,10 @@ def main():
         if not re.fullmatch(r'[a-z0-9_.-]+\.dll',name) or name in wine_modules:p.error('invalid or duplicate system DLL name')
         if module.read_bytes()[:2]!=b'MZ':p.error('system DLL must be a PE file')
         wine_modules[name]=module
+    if a.wine_arm64ec:
+        interpreter=json.loads((ROOT/'docs/desktop/box64ec-build-evidence.json').read_text())
+        pinned=next(x for x in json.loads((ROOT/'sources.lock.json').read_text())['sources'] if x['name']=='box64')
+        if interpreter['source_commit']!=pinned['commit'] or 'box64ec.dll' not in wine_modules or sha(wine_modules['box64ec.dll'])!=interpreter['binary']['sha256']:p.error('ARM64EC requires the pinned Box64EC build')
 
     if a.wine_process and (not a.wine_virtual or not a.wine_heap or a.wine_query): p.error('--wine-process requires virtual/heap layout checks and excludes query diagnostic')
     if a.wine_query and not a.wine_heap: p.error('--wine-query requires --wine-heap')
@@ -327,6 +336,8 @@ def main():
     inputs += list(paired.values())+list(wine_modules.values())+list(wine_data.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
+    if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',ROOT/'docs/desktop/box64ec-build-evidence.json']
+    if a.wine_arm64ec and a.debugger_script:inputs += [ROOT/'tools/inspect-wgui-pair.py']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
     if a.wine_virtual: inputs += [wine_virtual,wine_virtual.parent/'virtual.h']
     if a.wine_heap:
@@ -348,7 +359,7 @@ def main():
     if a.debugger_script:
         inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py']
         if os.environ.get('AROS_NATIVE_LAYOUT'):inputs += [Path(os.environ['AROS_NATIVE_LAYOUT']).resolve(strict=True)]
-        for key in ['AROS_NATIVE_MEMORY_LAYOUT','AROS_NATIVE_FAT_ELF']:
+        for key in ['AROS_NATIVE_MEMORY_LAYOUT','AROS_NATIVE_FAT_ELF','AROS_EC_REFERENCE_IMAGE']:
             if os.environ.get(key):inputs += [Path(os.environ[key]).resolve(strict=True)]
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
@@ -529,6 +540,12 @@ def main():
             (out/'kuser-layout-check.log').write_text(layout.stdout+layout.stderr)
             result['kuser_layout_check']={'command':kuser_layout_cmd,'exit':layout.returncode}
             if layout.returncode or layout.stderr:raise RuntimeError('KUSER layout check failed')
+            if a.wine_arm64ec:
+                ec_layout_cmd=layout_cmd[:-1]+[str(ROOT/'tests/w-con/ec-layout.c')]
+                layout=subprocess.run(ec_layout_cmd,capture_output=True,text=True,timeout=60)
+                (out/'ec-layout-check.log').write_text(layout.stdout+layout.stderr)
+                result['ec_layout_check']={'command':ec_layout_cmd,'exit':layout.returncode}
+                if layout.returncode or layout.stderr:raise RuntimeError('EC thread/process layout check failed')
             token_layout_cmd=layout_cmd[:-1]+[str(wine_virtual.parent/'tests/token-layout.c')]
             layout=subprocess.run(token_layout_cmd,capture_output=True,text=True,timeout=60)
             (out/'token-layout-check.log').write_text(layout.stdout+layout.stderr)
@@ -564,6 +581,9 @@ def main():
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
+            if a.wine_arm64ec:
+                sources += ['-DWCON_ARM64EC']
+                if name=='WineBootstrap':sources += [str(ROOT/'src/pe/hybrid.c')]
             if a.wine_pair and name=='WineBootstrap':sources += ['-DWCON_PAIR_PROCESS']
             if a.wine_pair and name=='WineRun':sources += ['-DWGUI_PAIR_VERIFY','-isystem',str(sdk/'include/aros/posixc')]
             if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
@@ -605,6 +625,7 @@ def main():
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
             if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
             if a.wine_process: expected=r'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0'
+            if a.wine_arm64ec:expected=rf'\[WXLTPROCESS\] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
             if a.wine_gui_lifecycle:expected=rf'\[WGUIPROCESS\] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes={gui_bytes} pending=0 retained_pages=0'
             if a.wine_query: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
@@ -643,7 +664,12 @@ def main():
             # This is workload preparation, never a mutation of the qualified OS image.
             # The pinned qemu-product-check disk contract places WORK at 64 MiB.
             work_offset = 64 * 1024 * 1024
-            shutil.copyfile(run_image, staged_image)
+            if a.wine_arm64ec and sys.platform=='darwin':
+                subprocess.run(['/bin/cp','-c',str(run_image),str(staged_image)],check=True,timeout=30)
+                if run_image.stat().st_ino==staged_image.stat().st_ino or sha(run_image)!=sha(staged_image):raise RuntimeError('isolated clone identity mismatch')
+                result['workload_copy']='APFS copy-on-write clone; distinct inode and equal initial bytes'
+            else:
+                shutil.copyfile(run_image, staged_image)
             fixture = {'base_sha256':sha(run_image), 'work_offset':work_offset,
                        'commands':[], 'scope':'workload directories only; OS components unchanged'}
             result['workload_image'] = fixture
@@ -665,7 +691,7 @@ def main():
             *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
-            '--accel','tcg','--cpus',str(cpus),'--timeout',('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'),'--gdb',str(port),'--gdb-wait',
+            '--accel','tcg','--cpus',str(cpus),'--timeout',('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('180' if a.wine_arm64ec else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90')),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
@@ -680,7 +706,7 @@ def main():
             *(['--linger','200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45')))] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner+(' pair' if a.wine_pair else (' '+a.wine_session if a.wine_session else '')),
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
-            *(['--expect',re.escape(gui_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={gui_bytes} verified=1'] if a.wine_gui_lifecycle else (['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else [])),
+            *(['--expect',re.escape(gui_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={gui_bytes} verified=1'] if a.wine_gui_lifecycle else (['--expect',re.escape(console_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={console_bytes} verified=1'] if a.wine_process else [])),
             *(['--expect',r'\[WCONREG\] pending=0 bytes=0 PASS','--expect',r'\[WCONKUSER\] updates=[1-9][0-9]* readonly=1 closed=1 PASS'] if a.wine_process else []),
             *(['--expect',r'\[WGUIINPUT\] rundown enabled=1 ports=0 events=0 forced=0 errors=0 .* a_down=[1-9][0-9]* a_up=[1-9][0-9]* left_down=[1-9][0-9]* left_up=[1-9][0-9]*'] if a.wine_native_events else []),
             *(['--expect',r'\[WCONLUID\] native_cpus=2 native_ids=8192 joins=2 PASS','--expect',r'\[WCONREGION\] boolean_ops=3 preserved=1 PASS'] if a.wine_server_classes else []),
@@ -745,14 +771,14 @@ def main():
             monitor.close(); monitor = None
             try:
                 debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
-                    capture_output=True, text=True, timeout=220 if a.wine_pair else (120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65))))
+                    capture_output=True, text=True, timeout=120 if a.wine_arm64ec else (220 if a.wine_pair else (120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))))
             except subprocess.TimeoutExpired as error:
                 partial=lambda value:value.decode(errors='replace') if isinstance(value,bytes) else value or ''
                 (out/'debugger.log').write_text(partial(error.stdout)+partial(error.stderr))
                 raise
             (out/'debugger.log').write_text(debug.stdout+debug.stderr)
             result['debugger_exit'] = debug.returncode
-            if not a.wine_gui_lifecycle:raise RuntimeError('exploratory debugger session; inspect debugger capture')
+            if not a.wine_gui_lifecycle and not a.wine_arm64ec:raise RuntimeError('exploratory debugger session; inspect debugger capture')
             if debug.returncode:raise RuntimeError('GUI input observer failed')
             monitor=module.QMP(endpoint)
         monitor.execute('cont')
@@ -779,7 +805,7 @@ def main():
             time.sleep(0.1)
             input_command('send-key',{'keys':[{'type':'qcode','data':'a'}],'hold-time':80})
         monitor.close(); monitor = None
-        if process.wait(timeout=120): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
+        if process.wait(timeout=240 if a.wine_arm64ec else 120): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
         verdict = json.loads((runtime/'verdict.json').read_text())
         result['runtime_verdict'] = verdict
         serial = (runtime/'serial.log').read_text(errors='replace')
@@ -788,8 +814,8 @@ def main():
             raise RuntimeError('runtime verdict or unique serial result mismatch')
         if '['+prefix+'] FAIL' in serial: raise RuntimeError('guest assertion failed')
         if a.wine_process:
-            application=gui_output.rstrip('\n') if a.wine_gui_lifecycle else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS'
-            stdout=f'[WCONBOOT] stdout bytes={gui_bytes if a.wine_gui_lifecycle else 68} verified=1'
+            application=gui_output.rstrip('\n') if a.wine_gui_lifecycle else console_output.rstrip('\n')
+            stdout=f'[WCONBOOT] stdout bytes={gui_bytes if a.wine_gui_lifecycle else console_bytes} verified=1'
             file_preflight='[WCONPROCESS] native DOS open-info created=1 truncated=1 exclusive=2 preserved=1 cleanup=1'
             if any(serial.count(marker)!=(2 if a.wine_pair else 1) for marker in (application,stdout,file_preflight)):
                 raise RuntimeError('console output, independent reread or native file preflight missing/duplicated')
@@ -798,11 +824,12 @@ def main():
             if a.wine_gui_lifecycle:
                 result['gui_lifecycle_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':gui_bytes,'stdout':gui_output,'process_exit':0,'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
             else:
-                result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':68,
+                result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':console_bytes,'machine':'AMD64' if a.wine_arm64ec else 'ARM64',
                     'stdout':application+'\n','file_roundtrip':True,'windows_threads':2,
                     'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
                     'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
+        if a.wine_arm64ec:result['scope']='Actual Windows x64 console through pinned Box64EC/Wine on AROS; broader W-CPU criteria separate'
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         if a.wine_clipboard_native_proof:result['clipboard_native_checks']={'unit':0,'text_bytes':13,'text':'Natif on AROS' if a.wine_clipboard_roundtrip else 'aWine on AROS','independent_after_producer_exit':True,'exports':1,'queued':0,'active':0,'joined':1,'ports':0,'requests':0,'devices':0}

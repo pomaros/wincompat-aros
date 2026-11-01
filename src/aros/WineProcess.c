@@ -541,10 +541,17 @@ static void clipboard_service_held(void)
 #include "native-input.h"
 #endif
 
+#ifdef WCON_ARM64EC
+static int open_profile_image(const void *,size_t,struct wcon_pe *);
+#endif
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
 {
     struct wcon_pe pe;
+#ifdef WCON_ARM64EC
+    if(!open_profile_image(bytes,length,&pe))return 0;
+#else
     if(wcon_pe_open(bytes,length,&pe)!=WCON_PE_OK)return 0;
+#endif
     *base=pe.preferred_base;*size=pe.image_size;return 1;
 }
 static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
@@ -559,13 +566,64 @@ static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
     return 0;
 }
 
-struct image_view {uint64_t base,size,reservation;unsigned char *bytes,*protection;unsigned registered,data;};
+struct image_view {uint64_t base,size,reservation;unsigned char *bytes,*protection;unsigned registered,data;
+#ifdef WCON_ARM64EC
+    struct image_view *ec_next;struct wcon_pe ec_pe;unsigned char *ec_snapshot;
+#endif
+};
+#ifdef WCON_ARM64EC
+#define EC_BITMAP_BASE UINT64_C(0x206000000)
+static uint64_t ec_bitmap_backing;
+static size_t ec_bitmap_bytes;
+static unsigned char *ec_bitmap_data;
+static struct wcon_pe_module ec_initial;
+static struct image_view *ec_views;
+static int ec_bitmap_refresh(void)
+{
+    size_t count=1;for(struct image_view *v=ec_views;v;v=v->ec_next)++count;
+    if(count>SIZE_MAX/sizeof(struct wcon_pe_module))return 0;
+    struct wcon_pe_module *modules=calloc(count,sizeof(*modules));if(!modules)return 0;
+    modules[0]=ec_initial;size_t i=1;
+    for(struct image_view *v=ec_views;v;v=v->ec_next)modules[i++]=(struct wcon_pe_module){"mapped-ec.dll",&v->ec_pe,v->ec_snapshot,v->size,v->base};
+    size_t needed=0;int status=wcon_pe_arm64ec_bitmap(modules,count,AROS_RESTRICTED_CODE_END,ec_bitmap_data,ec_bitmap_bytes,&needed);free(modules);
+    return !status && needed==ec_bitmap_bytes && api->write_shared(ec_bitmap_backing,0,ec_bitmap_data,ec_bitmap_bytes);
+}
+static int ec_snapshot(struct image_view *v,const struct wcon_pe *source)
+{
+    if(source->machine!=WCON_PE_ARM64X && source->machine!=WCON_PE_ARM64EC)return 1;
+    v->ec_snapshot=malloc(v->size);if(!v->ec_snapshot)return 0;
+    if(source->machine==WCON_PE_ARM64X) {
+        size_t needed=0;
+        if(wcon_pe_materialize_arm64ec(source,v->ec_snapshot,v->size,v->base,NULL,0,&needed)!=WCON_PE_CAPACITY)return 0;
+        void *scratch=malloc(needed);if(!scratch)return 0;
+        int status=wcon_pe_materialize_arm64ec(source,v->ec_snapshot,v->size,v->base,scratch,needed,&needed);free(scratch);
+        return !status && !wcon_pe_arm64ec_view(source,v->ec_snapshot,v->size,v->base,&v->ec_pe);
+    }
+    v->ec_pe=*source;return !wcon_pe_materialize(source,v->ec_snapshot,v->size,v->base);
+}
+static int open_profile_image(const void *bytes,size_t length,struct wcon_pe *pe)
+{
+    const uint16_t kinds[]={WCON_PE_ARM64X,WCON_PE_ARM64EC,WCON_PE_AMD64,WCON_PE_ARM64};
+    for(unsigned i=0;i<sizeof(kinds)/sizeof(*kinds);++i)if(wcon_pe_open_machine(bytes,length,kinds[i],pe)==WCON_PE_OK)return 1;
+    return 0;
+}
+#else
+#define open_profile_image(bytes,length,pe) (wcon_pe_open(bytes,length,pe)==WCON_PE_OK)
+#endif
 static uint64_t next_view=UINT64_C(0x240000000);
 static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,void **object)
 {
-    if(!api->reserve_memory(domain,v->base,v->size)) {free(v->bytes);free(v->protection);free(v);return 0xc0000018u;}
+    if(!api->reserve_memory(domain,v->base,v->size)) {
+#ifdef WCON_ARM64EC
+        free(v->ec_snapshot);
+#endif
+        free(v->bytes);free(v->protection);free(v);return 0xc0000018u;}
     for(uint64_t offset=0;offset<v->size;offset+=4096)if(!api->commit_memory(domain,v->base+offset,3)) {
-        CHECK(api->release_memory(domain,v->base));free(v->bytes);free(v->protection);free(v);return 0xc0000017u;
+        CHECK(api->release_memory(domain,v->base));
+#ifdef WCON_ARM64EC
+        free(v->ec_snapshot);
+#endif
+        free(v->bytes);free(v->protection);free(v);return 0xc0000017u;
     }
     next_view=(v->base+v->size+65535)&~UINT64_C(65535);
     *base=v->base;*size=v->size;*object=v;return 0;
@@ -573,13 +631,18 @@ static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,
 static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t *base,uint64_t *size,void **object)
 {
     (void)unused;struct wcon_pe pe;
-    if(wcon_pe_open(bytes,length,&pe)!=WCON_PE_OK)return 0xc000007bu;
+    if(!open_profile_image(bytes,length,&pe))return 0xc000007bu;
     if(pe.image_size>64*1024*1024 || next_view>UINT64_C(0x300000000)-pe.image_size)return 0xc0000017u;
     struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
     v->size=pe.image_size;v->base=next_view;
     v->bytes=malloc(v->size);v->protection=malloc(v->size/4096);
     if(!v->bytes || !v->protection) {free(v->bytes);free(v->protection);free(v);return 0xc0000017u;}
+#ifdef WCON_ARM64EC
+    int copied=pe.machine==WCON_PE_ARM64X?wcon_pe_copy_arm64ec_image(&pe,v->bytes,v->size):wcon_pe_copy_image(&pe,v->bytes,v->size);
+    if(copied || !ec_snapshot(v,&pe)) {free(v->ec_snapshot);free(v->bytes);free(v->protection);free(v);return 0xc000007bu;}
+#else
     CHECK(wcon_pe_copy_image(&pe,v->bytes,v->size)==WCON_PE_OK);
+#endif
     for(uint64_t offset=0;offset<v->size;offset+=4096)v->protection[offset/4096]=permissions(&pe,(uint32_t)offset);
     return reserve_view(v,base,size,object);
 }
@@ -651,6 +714,9 @@ static uint32_t publish_view(void *unused,void *object)
     if(!(v->data?wine_aros_vm_register_readonly(&vm,v->base,v->size):
          wine_aros_vm_register_image(&vm,v->base,v->size,v->protection)))return 0xc0000001u;
     v->registered=1;
+#ifdef WCON_ARM64EC
+    if(v->ec_snapshot){v->ec_next=ec_views;ec_views=v;CHECK(ec_bitmap_refresh());}
+#endif
     bug("[WCONPROCESS] %s view published base=%lx bytes=%lu\n",v->data?"data":"image",(unsigned long)v->base,(unsigned long)v->size);
     return 0;
 }
@@ -659,6 +725,13 @@ static int release_view(void *unused,void *object)
     (void)unused;struct image_view *v=object;
     if(!api->release_memory(domain,v->reservation?v->reservation:v->base))return 0;
     if(v->registered)CHECK(wine_aros_vm_forget_image(&vm,v->base));
+#ifdef WCON_ARM64EC
+    if(v->ec_snapshot) {
+        struct image_view **link=&ec_views;while(*link && *link!=v)link=&(*link)->ec_next;
+        if(*link){*link=v->ec_next;CHECK(ec_bitmap_refresh());}
+        free(v->ec_snapshot);
+    }
+#endif
     free(v->bytes);free(v->protection);free(v);return 1;
 }
 
@@ -671,7 +744,11 @@ static uint64_t symbol(struct wcon_pe *pe,unsigned char *bytes,const char *name,
 {
     struct wcon_pe_export entry;
     CHECK(wcon_pe_find_export(pe,bytes,pe->image_size,name,&entry)==WCON_PE_OK);
-    CHECK(!entry.forwarder && permissions(pe,entry.rva)==access);
+    CHECK(!entry.forwarder);
+#ifdef WCON_ARM64EC
+    if(access==5)CHECK(wcon_pe_arm64ec_redirect(pe,bytes,pe->image_size,NTDLL,entry.rva,&entry.rva)==WCON_PE_OK);
+#endif
+    CHECK(permissions(pe,entry.rva)==access);
     return NTDLL+entry.rva;
 }
 static void publish(struct wcon_pe *pe,struct region *r)
@@ -687,6 +764,29 @@ static void publish(struct wcon_pe *pe,struct region *r)
 /* This backend exposes normal Windows priority (8), mapped to native priority0,
  * with no dynamic boost or priority/affinity setters. Capture the actual native
  * allowed CPUs before entry and retain that profile after join. */
+#ifdef WCON_ARM64EC
+static void ec_stack(uint64_t *top,uint64_t *limit)
+{
+    uint64_t base=0,size=(UINT64_C(1)<<20)+8192;
+    CHECK(!wine_aros_vm_allocate(&vm,&base,&size,0x2000,4));
+    uint64_t middle=base+4096,length=size-8192;
+    CHECK(!wine_aros_vm_allocate(&vm,&middle,&length,0x1000,4));
+    *limit=middle;*top=middle+length;
+}
+static void ec_bitmap_create(void)
+{
+    size_t needed=0;CHECK(!ec_bitmap_backing);
+    CHECK(wcon_pe_arm64ec_bitmap(&ec_initial,1,AROS_RESTRICTED_CODE_END,NULL,0,&needed)==WCON_PE_CAPACITY);
+    ec_bitmap_bytes=(needed+4095)&~(size_t)4095;CHECK(ec_bitmap_bytes==needed);
+    ec_bitmap_data=malloc(ec_bitmap_bytes);CHECK(ec_bitmap_data);
+    ec_bitmap_backing=api->create_shared(ec_bitmap_bytes);CHECK(ec_bitmap_backing);
+    CHECK(api->reserve_memory(domain,EC_BITMAP_BASE,ec_bitmap_bytes));
+    CHECK(api->attach_shared(domain,EC_BITMAP_BASE,ec_bitmap_backing));
+    for(size_t i=0;i<ec_bitmap_bytes;i+=4096)CHECK(api->commit_shared(domain,EC_BITMAP_BASE+i,1));
+    CHECK(wine_aros_vm_register_readonly(&vm,EC_BITMAP_BASE,ec_bitmap_bytes));
+    CHECK(ec_bitmap_refresh());
+}
+#endif
 static uint64_t native_schedule(void)
 {
     struct Task *task=FindTask(NULL);CHECK(task);
@@ -930,13 +1030,29 @@ int main(int argc,char **argv)
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
     api=(const void *)pointer;CHECK(api->version==WCON_RESTRICTED_API && api->size==sizeof(*api));
     struct wcon_pe pe[2];
+#ifdef WCON_ARM64EC
+    CHECK(wcon_pe_open_machine(RawNtdll,RawNtdllEnd-RawNtdll,WCON_PE_ARM64X,&pe[0])==WCON_PE_OK);
+    CHECK(wcon_pe_open_machine(RawConsole,RawConsoleEnd-RawConsole,WCON_PE_AMD64,&pe[1])==WCON_PE_OK);
+#else
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);
+#endif
     struct region regions[3]={{NTDLL,pe[0].image_size,NULL},{EXE,pe[1].image_size,NULL},{0,0,NULL}};
     for(unsigned i=0;i<2;++i) {
         regions[i].bytes=malloc(regions[i].size);CHECK(regions[i].bytes);
         if(i) CHECK(wcon_pe_copy_image(&pe[i],regions[i].bytes,regions[i].size)==WCON_PE_OK);
+#ifdef WCON_ARM64EC
+        else {
+            struct wcon_pe source=pe[i];size_t needed=0;
+            CHECK(wcon_pe_materialize_arm64ec(&source,regions[i].bytes,regions[i].size,regions[i].base,NULL,0,&needed)==WCON_PE_CAPACITY);
+            void *scratch=malloc(needed);CHECK(scratch);
+            CHECK(wcon_pe_materialize_arm64ec(&source,regions[i].bytes,regions[i].size,regions[i].base,scratch,needed,&needed)==WCON_PE_OK);free(scratch);
+            CHECK(wcon_pe_arm64ec_view(&source,regions[i].bytes,regions[i].size,regions[i].base,&pe[i])==WCON_PE_OK);
+            ec_initial=(struct wcon_pe_module){"ntdll.dll",&pe[i],regions[i].bytes,regions[i].size,regions[i].base};
+        }
+#else
         else CHECK(wcon_pe_materialize(&pe[i],regions[i].bytes,regions[i].size,regions[i].base)==WCON_PE_OK);
+#endif
     }
     CHECK(wine_aros_image_info_init(&image_info,pe[1].file,pe[1].file_size,EXE));
     CHECK(permissions(&pe[1],pe[1].entry)==5);
@@ -997,6 +1113,11 @@ int main(int argc,char **argv)
     CHECK(wine_aros_registry_key(&registry,session_key));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
+#ifdef WCON_ARM64EC
+    const char *interpreter_key="\\Registry\\Machine\\Software\\Microsoft\\Wow64\\amd64";
+    CHECK(wine_aros_registry_key(&registry,interpreter_key));
+    CHECK(wine_aros_registry_string(&registry,interpreter_key,"","box64ec.dll"));
+#endif
 #ifdef WCON_SERVER_CLASSES
     /* This process owns its private volatile display metadata. Wine populates
      * values itself; grant these parent branches instead of supplying a fake
@@ -1127,7 +1248,13 @@ int main(int argc,char **argv)
             bug("[WCONSYS] managed_bytes=%lu affinity=%lx processors=%u page=4096 granule=65536\n",
                 (unsigned long)memory,(unsigned long)__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),system_info.basic[56]);
             create_kuser();
+#ifdef WCON_ARM64EC
+            ec_bitmap_create();
+#endif
             uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,1,1,0,PEB,system_info.basic[56]};
+#ifdef WCON_ARM64EC
+            reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
+#endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
         } else if(words[0]==20) {
@@ -1137,6 +1264,9 @@ int main(int argc,char **argv)
             CHECK(words[1]>=STACK_BYTES && !(words[1]&15));
             t->channel=work.channel;t->configured=1;
             uint64_t reply[32]={ldr,t->teb,PEB,words[1],t->entry,start,0,0,words[1]-STACK_BYTES,1,t->id,1,t->argument};
+#ifdef WCON_ARM64EC
+            reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
+#endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
         } else if(words[0]==21) {
             struct native_thread *t=children;
@@ -1418,6 +1548,12 @@ int main(int argc,char **argv)
     CHECK(wine_aros_vm_forget_image(&vm,WINE_AROS_KUSER_BASE));
     CHECK(api->release_memory(domain,WINE_AROS_KUSER_BASE));CHECK(api->close_shared(kuser_backing));kuser_backing=0;
     bug("[WCONKUSER] updates=%lu readonly=1 closed=1 PASS\n",(unsigned long)kuser.updates);
+#ifdef WCON_ARM64EC
+    CHECK(!ec_views && ec_bitmap_backing);
+    CHECK(wine_aros_vm_forget_image(&vm,EC_BITMAP_BASE));
+    CHECK(api->release_memory(domain,EC_BITMAP_BASE));CHECK(api->close_shared(ec_bitmap_backing));ec_bitmap_backing=0;
+    free(ec_bitmap_data);ec_bitmap_data=NULL;
+#endif
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);
 #ifndef WCON_PAIR_PROCESS
@@ -1429,7 +1565,11 @@ int main(int argc,char **argv)
 #ifdef WGUI_LIFECYCLE
     bug("[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=%lu pending=0 retained_pages=0\n",(unsigned long)(sizeof(WGUI_LIFECYCLE_OUTPUT)-1));
 #else
+#ifdef WCON_ARM64EC
+    bug("[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0\n");
+#else
     bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0\n");
+#endif
 #endif
     return 0;
 }
