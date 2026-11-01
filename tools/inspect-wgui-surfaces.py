@@ -260,6 +260,7 @@ try:
      observed={'result':'INDEPENDENT_INTERRUPT_AFTER_NATIVE_WAIT_EXECUTION','stop':stopped,'pc':reg('pc'),'sp':reg('sp'),'x29':reg('x29'),'x30':reg('x30'),'host_observation_seconds':0.5}
      (out/'parked-observation.json').write_text(json.dumps(observed,indent=2)+'\n')
      if os.environ.get('AROS_NATIVE_KEY_INJECT')=='a':
+      resize_surface_events=[];main_surface_hwnd=event['hwnd']
       discard_address=None
       if os.environ.get('AROS_NATIVE_DISCARD_INSPECT')=='1':
        from native_file_inspection import locate_native_text
@@ -292,8 +293,9 @@ try:
        trace_mode=os.environ.get('AROS_TRACE_NATIVE_ACTIVATION')
        trace_close=os.environ.get('AROS_TRACE_NATIVE_CLOSE') in ('1','parents') and label=='native-close-injection'
        trace_discard=discard_address is not None and 'dialogue' in label
-       trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close or trace_discard
-       trace_file=out/(('hardware-removal-'+label+'.json') if trace_discard else ('close-services.json' if trace_close else 'activation-services.json'))
+       trace_resize=os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' and label.startswith('native-resize')
+       trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close or trace_discard or trace_resize
+       trace_file=out/(('resize-flush-'+label+'.json') if trace_resize else (('hardware-removal-'+label+'.json') if trace_discard else ('close-services.json' if trace_close else 'activation-services.json')))
        trace=[];trace_stops=[]
        if trace_enabled:
         trace_stops=[raise_address,*exception_stops,*assert_addresses]
@@ -301,6 +303,7 @@ try:
         if trace_close:trace_stops=[*close_api_stops,*trace_stops]
         if trace_close and os.environ.get('AROS_TRACE_NATIVE_CLOSE')!='parents':trace_stops.insert(0,server_address)
         if trace_discard:trace_stops=[discard_address]
+        if trace_resize:trace_stops=[flush_address,*exception_stops,*assert_addresses]
         for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
        actions=cmd('vCont?');assert 'c' in actions.split(';'),actions
        assert cmd('Hc-1')=='OK'
@@ -308,7 +311,7 @@ try:
        running=qcall('query-status');assert running['running'],running
        reply=qcall(command,arguments)
        if trace_enabled:
-        deadline=time.monotonic()+(2 if trace_discard else 12);s.settimeout(0.5 if trace_discard else (10 if trace_mode=='exceptions' else 3))
+        deadline=time.monotonic()+(2 if trace_discard or trace_resize else 12);s.settimeout(0.5 if trace_discard or trace_resize else (10 if trace_mode=='exceptions' else 3))
         for index in range(512):
          try:stop=recv()
          except TimeoutError:
@@ -316,7 +319,20 @@ try:
          if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
          pc=reg('pc')
          for address in trace_stops:assert cmd(f'z1,{address:x},4')=='OK'
-         if trace_discard and pc==discard_address:
+         if trace_resize and pc==flush_address:
+          args=[reg('x'+str(i)) for i in range(5)];header=memory(args[0],208);info=memory(args[3],40)
+          record={'hwnd':int.from_bytes(header[32:36],'little'),'base':args[0],'bits':args[4],'width':int.from_bytes(info[4:8],'little',signed=True),'height':-int.from_bytes(info[8:12],'little',signed=True),'rect':memory(args[1],16).hex(),'dirty':memory(args[2],16).hex()}
+          if record['hwnd']==main_surface_hwnd:
+           assert 0<record['width']<=4096 and 0<record['height']<=4096 and record['width']*record['height']*4<=2097152
+           current_cpu=int(cmd('qC').rsplit('.',1)[1],16)-1;assert 0<=current_cpu<2
+           qcall('human-monitor-command',{'command-line':'cpu '+str(current_cpu)})
+           mapping=[];offset=0;length=record['width']*record['height']*4
+           while offset<length:
+            virtual=record['bits']+offset;size=min(4096-(virtual&4095),length-offset)
+            mapping.append({'offset':offset,'physical':physical(virtual),'size':size});offset+=size
+           record['mapping']=mapping;resize_surface_events.append(record)
+          trace.append(record);assert cmd('s').startswith('T')
+         elif trace_discard and pc==discard_address:
           pointer=reg('x1');raw=memory(pointer,72)
           fields=struct.unpack_from('<13I',raw,8)
           item=dict(zip(['win','msg','wparam','lparam','x','y','time','id','flags','origin','mouse','button','up'],fields))
@@ -395,7 +411,7 @@ try:
 
 
        (out/(label+'.json')).write_text(json.dumps(observation,indent=2)+'\n')
-       if trace_enabled and not trace_discard:
+       if trace_enabled and not trace_discard and not trace_resize:
         qcall('screendump',{'filename':str((out/'activation-failure.png').resolve()),'format':'png'})
         raise RuntimeError(('activation inspected',trace[-1] if trace else None))
        return observation
@@ -452,6 +468,28 @@ try:
        (out/'native-dialogue-close-proof.json').write_text(json.dumps(dict(zip(['created','command','destroyed'],values)),indent=2)+'\n')
        qcall('screendump',{'filename':str((out/'dialogue-closed.png').resolve()),'format':'png'})
        assert values==(1,1,1),values
+      if complete and os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1':
+       resize_proofs=[]
+       for index,(view_w,view_h) in enumerate([(640,400),(360,240),(480,320)]):
+        first_resize_event=len(resize_surface_events)
+        native_input('send-key',{'keys':[{'type':'qcode','data':'f3'}],'hold-time':80},'native-resize-key-'+str(index))
+        for attempt in range(12):
+         state=read_physical(probe_physical,272);count=int.from_bytes(state[236:240],'little')
+         if count==index+1 and len(resize_surface_events)>first_resize_event and resize_surface_events[-1]['width']>=view_w and resize_surface_events[-1]['height']>=view_h:break
+         native_input('query-status',{},'native-resize-observation-'+str(index)+'-'+str(attempt))
+        state=read_physical(probe_physical,272);count=int.from_bytes(state[236:240],'little');rect=struct.unpack_from('<4i',state,240);metrics=struct.unpack_from('<4I',state,256)
+        proof_resize={'count':count,'rect':rect,'main_client':metrics[:2],'edit_outer':metrics[2:],'expected':[view_w,view_h]}
+        resize_proofs.append(proof_resize);(out/'native-resize-proof.json').write_text(json.dumps(resize_proofs,indent=2)+'\n')
+        assert count==index+1 and rect==(80,60,80+view_w,60+view_h),proof_resize
+        assert metrics[2:]==(metrics[0]-16,metrics[1]-16),proof_resize
+        assert len(resize_surface_events)>first_resize_event and resize_surface_events[-1]['width']>=view_w and resize_surface_events[-1]['height']>=view_h,[(e['width'],e['height']) for e in resize_surface_events[-1:]]
+        record=resize_surface_events[-1];name='resize-'+str(index);record['pixels']=name+'.bgra'
+        (out/record['pixels']).write_bytes(b''.join(read_physical(m['physical'],m['size']) for m in record['mapping']))
+        (out/(name+'-surface-flushes.json')).write_text(json.dumps([record],indent=2)+'\n')
+        qcall('screendump',{'filename':str((out/(name+'-editor-screen.png')).resolve()),'format':'png'})
+       bitmap_map=resize_surface_events[-1]['mapping']
+       final=dict(resize_surface_events[-1]);final['pixels']='source-surface-0.bgra'
+       (out/'surface-flushes.json').write_text(json.dumps([final],indent=2)+'\n')
       if complete:
        native_input('input-send-event',{'events':[
         {'type':'abs','data':{'axis':'x','value':round(700*32767/1023)}},

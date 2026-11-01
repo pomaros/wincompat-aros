@@ -17,7 +17,7 @@ static HANDLE app_font;
 #ifdef WGUI_KEYBOARD_PROOF
 /* Read-only debugger observation of real message dispatch and EDIT WM_GETTEXT.
  * The application never injects a key or fabricates a character. */
-struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; };
+struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; DWORD resize_count; RECT resize_rect; DWORD main_client_width,main_client_height,edit_outer_width,edit_outer_height; };
 __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
 #endif
 static HWND editor;
@@ -137,6 +137,24 @@ void mainCRTStartup(void)
 #endif
 #ifdef WGUI_DIALOGUE_PROOF
         if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F2){open_dialogue(window);continue;}
+#ifdef WGUI_RESIZE_PROOF
+        if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F3) {
+            static const int widths[]={640,360,480},heights[]={400,240,320};
+            unsigned step=GuiKeyProbeState.resize_count%3;RECT main_client,edit_rect,outer;WCHAR text[64];
+            if(!MoveWindow(window,80,60,widths[step],heights[step],TRUE))ExitProcess(14);
+            UpdateWindow(window);
+            if(!GetWindowRect(window,&outer) || outer.right-outer.left!=widths[step] || outer.bottom-outer.top!=heights[step] ||
+               !GetClientRect(window,&main_client) || !GetWindowRect(editor,&edit_rect) ||
+               edit_rect.right-edit_rect.left!=main_client.right-16 || edit_rect.bottom-edit_rect.top!=main_client.bottom-16)ExitProcess(15);
+            static const WCHAR expected[]=L"aWine on AROS";
+            if(GetWindowTextW(editor,text,64)!=13)ExitProcess(16);
+            for(unsigned i=0;i<sizeof(expected)/sizeof(expected[0]);++i)if(text[i]!=expected[i])ExitProcess(16);
+            GuiKeyProbeState.resize_rect=outer;
+            GuiKeyProbeState.main_client_width=main_client.right;GuiKeyProbeState.main_client_height=main_client.bottom;
+            GuiKeyProbeState.edit_outer_width=edit_rect.right-edit_rect.left;GuiKeyProbeState.edit_outer_height=edit_rect.bottom-edit_rect.top;
+            ++GuiKeyProbeState.resize_count;continue;
+        }
+#endif
         if(dialogue && IsDialogMessageW(dialogue,&msg))continue;
 #endif
         TranslateMessage(&msg);
@@ -182,6 +200,9 @@ void mainCRTStartup(void)
 #ifdef WGUI_DIALOGUE_PROOF
     if(dialogue || GuiKeyProbeState.dialog_created!=1 || GuiKeyProbeState.dialog_command!=1 ||
        GuiKeyProbeState.dialog_destroy!=1)ExitProcess(13);
+#endif
+#ifdef WGUI_RESIZE_PROOF
+    if(GuiKeyProbeState.resize_count!=3)ExitProcess(17);
 #endif
     HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);
     if(output==INVALID_HANDLE_VALUE || !output ||

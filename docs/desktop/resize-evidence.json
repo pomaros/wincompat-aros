@@ -1,0 +1,185 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "Three keyboard-triggered genuine Windows MoveWindow resize cases, real GDI/display/text and sampled desktop exposure with clean AROS/QEMU shutdown. Not Native resize-handle dragging or full W-APP.",
+  "candidate": "43192aac6322b0f869ef14a095e549d3a94b356a",
+  "runtime": "artifacts/w-gui-resize-qualified/result.json",
+  "application": [
+    {
+      "count": 1,
+      "rect": [
+        80,
+        60,
+        720,
+        460
+      ],
+      "main_client": [
+        632,
+        373
+      ],
+      "edit_outer": [
+        616,
+        357
+      ],
+      "expected": [
+        640,
+        400
+      ]
+    },
+    {
+      "count": 2,
+      "rect": [
+        80,
+        60,
+        440,
+        300
+      ],
+      "main_client": [
+        352,
+        213
+      ],
+      "edit_outer": [
+        336,
+        197
+      ],
+      "expected": [
+        360,
+        240
+      ]
+    },
+    {
+      "count": 3,
+      "rect": [
+        80,
+        60,
+        560,
+        380
+      ],
+      "main_client": [
+        472,
+        293
+      ],
+      "edit_outer": [
+        456,
+        277
+      ],
+      "expected": [
+        480,
+        320
+      ]
+    }
+  ],
+  "pixels": [
+    {
+      "visible_pixels": 256000,
+      "mismatched": 0,
+      "text_patch": {
+        "text": "aWine on AROS",
+        "rect": [
+          16,
+          36,
+          200,
+          20
+        ],
+        "pixels": 4000,
+        "dark_reference_pixels": 467,
+        "mismatched": 0,
+        "reference": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-dialogue-qualified"
+      },
+      "exposure": null
+    },
+    {
+      "visible_pixels": 86400,
+      "mismatched": 0,
+      "text_patch": {
+        "text": "aWine on AROS",
+        "rect": [
+          16,
+          36,
+          200,
+          20
+        ],
+        "pixels": 4000,
+        "dark_reference_pixels": 467,
+        "mismatched": 0,
+        "reference": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-dialogue-qualified"
+      },
+      "exposure": {
+        "reference": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-resize-qualified/dialogue-closed.png",
+        "rect": [
+          570,
+          80,
+          140,
+          370
+        ],
+        "pixels": 51800,
+        "mismatched": 0
+      }
+    },
+    {
+      "visible_pixels": 153600,
+      "mismatched": 0,
+      "text_patch": {
+        "text": "aWine on AROS",
+        "rect": [
+          16,
+          36,
+          200,
+          20
+        ],
+        "pixels": 4000,
+        "dark_reference_pixels": 467,
+        "mismatched": 0,
+        "reference": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-dialogue-qualified"
+      },
+      "exposure": {
+        "reference": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-resize-qualified/dialogue-closed.png",
+        "rect": [
+          570,
+          80,
+          140,
+          370
+        ],
+        "pixels": 51800,
+        "mismatched": 0
+      }
+    }
+  ],
+  "lifecycle": {
+    "pe_sha256": "36cf9ce59e55dd98aa3544c3edfdd89276b5243ec3eeeb74b2f30b5794ad7847",
+    "stdout_bytes": 54,
+    "stdout": "[W-GUI] ARM64 typed=1 system_close=1 destroyed=1 PASS\n",
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "wcon": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-gui-resize-wcon/result.json",
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+  },
+  "allocation": "Wine window.c rounds surface extents to128-pixel blocks; observer captures fresh page-bound backing per state and compares only the API-proven visible viewport. First observer run remains FAIL for incorrectly requiring backing size equal window size.",
+  "exposure_control": "Actual grown frame differs from pre-growth desktop strip; reduced/restored frames match all51800pixels. No generated frame or modified reference used.",
+  "receipts": {
+    "artifacts/w-gui-resize-qualified/result.json": "fb253c4db5d8549b8c2afe515fa1aba228c727f6f9783af1da94e65e8621cfd5",
+    "artifacts/w-gui-resize-qualified/runtime/verdict.json": "e87a079317a8976805367771e35e0c1eb1ee689567f9c91234e256a28d71664e",
+    "artifacts/w-gui-resize-qualified/native-resize-proof.json": "2c4cae045b2102e99291b0f4023b8cd19db6488ac46541777e8dda8ddae39ea4",
+    "artifacts/w-gui-resize-qualified/native-dialogue-close-proof.json": "ff57fcfc057f616c91f7096da2c87d7495ce90ff020fa87efaa8db23ad834eb5",
+    "artifacts/w-gui-resize-pe/result.json": "5252b2f0f2f043b9873d75a64c9bd057d977e35ff47ce1ffab44af8a05114045",
+    "artifacts/w-gui-resize-runtime/result.json": "ecdeacfe25dff20f239bd9c77f1139d2f9dbdf38ed953a6ea0f109f3b292171c",
+    "artifacts/w-gui-resize-exposure-control/result.json": "a5d312124a01e3e52b866bb39ec0bb03b33fefb9b68945a5d46232253f0e8c02",
+    "artifacts/w-gui-resize-exposure-control/control.json": "2b85397cc4578841a7c616c2f8088ea3ab7aeeffeddeb8f52010ce37a0463894",
+    "artifacts/w-gui-resize-final-comparator-regression/result.json": "1c287bea45c7a3825239d8b269ad00f78d601514c3e088da9322d84c9b374403",
+    "artifacts/w-gui-resize-pixels-0/result.json": "0da4fa1b1a9e01e315bf830299006cad832bdb4b9f2f53fe3e5914354808ff37",
+    "artifacts/w-gui-resize-pixels-1/result.json": "289b7981bcce9db6316b000b85d5416c88fef47a61e2e7f617ac2b5370468064",
+    "artifacts/w-gui-resize-pixels-2/result.json": "1b246b227e58a23bd42b450a860c375643e4e592e995439f8f992899df7b004c",
+    "artifacts/w-gui-resize-wcon/result.json": "5520835d1a92e1f053c8ac3441c005101de892d3822d6820f8788d501037fcda"
+  },
+  "limits": [
+    "Native resize-handle dragging and capture transitions unqualified",
+    "Exposure proof covers a fixed51800pixel strip and prior dialogue uncover, not every overlap ordering",
+    "Cross-window deactivation, clipboard/documents and concurrent independent instances remain required",
+    "Genuine translated Windows x64 execution remains required",
+    "Explicit fixed FAT components over frozen verified base; product pins and full coherent SDK unchanged"
+  ]
+}

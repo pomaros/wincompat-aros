@@ -842,3 +842,26 @@ connection while the observer owns it can block. Physical text pages must not
 be assumed contiguous. Trace breakpoints are removed before ordinary observation
 resumes. Compilation, debugger observation and strict runtime verdicts remain
 separate result classes.
+
+## Keyboard-driven resize and sampled exposure
+
+Build with `--resize-proof` plus dialogue/pointer/keyboard/lifecycle proof options.
+Actual F3 input invokes Windows MoveWindow for640x400,360x240 and480x320. The
+application verifies main-window and EDIT geometry and rereads preserved text
+after each move; final stdout also requires all three completed states.
+
+Set `AROS_NATIVE_RESIZE_PROOF=1` for the observer. It binds each fresh root-surface
+flush, captures its actual page translations on the stopped guest CPU, and saves
+`resize-N` snapshots. Wine rounds backing extents to128-pixel blocks; visible
+window geometry is checked separately. Each stage requires a new observed flush,
+so a stale mapping cannot satisfy the capture. The bounded profile allows the
+three resize/repaint workloads without changing ordinary console timing.
+
+Use `compare-wgui-pixels.py --snapshot resize-N --window-rect ...` for each
+visible viewport. `--reference-capture` additionally compares a nonblank text
+patch with a qualified capture of the same logical text. `--exposure-reference`
+and `--exposure-rect` compare an uncovered desktop strip with its pre-growth
+screenshot. A grown-frame control must differ in that strip while reduced and
+restored frames match. References are read-only and every compared file is
+hashed. [Evidence](desktop/resize-evidence.json) records exact cases and limits;
+this does not qualify resize-handle dragging or every overlap arrangement.

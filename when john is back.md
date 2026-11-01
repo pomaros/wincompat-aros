@@ -1,3 +1,22 @@
+## Latest continuation — document/focus work after resize qualification
+
+Three keyboard-driven resize states DIAGNOSTIC_PASS in
+artifacts/w-gui-resize-qualified/result.json: actual MoveWindow main geometry
+640x400,360x240,480x320; EDIT follows client-16; text reread preserved.
+Visible source/display pixels256000/86400/153600 all match;4000pixel text patch
+with467dark pixels matches each time. Sampled51800pixel desktop strip restored
+after shrink/restore, grown-frame sensitivity control differs. Dialogue/key/mouse
+and clean shutdown still pass; W-CON artifacts/w-gui-resize-wcon also passes.
+Sessions95093/88516 terminal; no live VM. First resize run77681 remains FAIL for
+observer's incorrect equality with Wine's rounded backing; source observer
+requires fresh mapped backing covering the separately proven visible viewport.
+Evidence docs/desktop/resize-evidence.json. No Wine/core source or product pin
+change in this batch. Next full focus/deactivation/border-drag interaction,
+clipboard/document open-edit-save-reread and two independent concurrent instances;
+actual translated Windows x64 console also required. Full goal ACTIVE.
+
+### Earlier continuation context
+
 ## Latest continuation — expand document application after dialogue
 
 Dialogue profile DIAGNOSTIC_PASS: artifacts/w-gui-dialogue-qualified/result.json.

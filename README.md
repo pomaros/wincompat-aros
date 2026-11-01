@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Keyboard-driven resize and exposure](docs/desktop/resize-evidence.json): three actual Windows resize/control/text cases,496000 matching visible pixels and sampled desktop restoration; Native border dragging remains separate.
+
 - [Real modeless Windows dialogue](docs/desktop/dialogue-evidence.json): physical F2/open/button-close, exact editor uncover pixels and accounted hardware retirement with zero-resource process shutdown.
 
 - [Real Native mouse delivered to Windows EDIT](docs/desktop/native-pointer-evidence.json): QEMU USB movement/clicks, focus snapshot, keyboard, exact pixels and zero-resource system-close pass in a component diagnostic.

@@ -595,12 +595,12 @@ def main():
             *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
-            '--accel','tcg','--cpus',str(cpus),'--timeout','150' if a.wine_gui_lifecycle else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'),'--gdb',str(port),'--gdb-wait',
+            '--accel','tcg','--cpus',str(cpus),'--timeout',('190' if os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' else '150') if a.wine_gui_lifecycle else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
-            *(['--linger','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45')] if smp else []),
+            *(['--linger','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',re.escape(gui_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={gui_bytes} verified=1'] if a.wine_gui_lifecycle else (['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else [])),
@@ -668,7 +668,7 @@ def main():
             monitor.close(); monitor = None
             try:
                 debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
-                    capture_output=True, text=True, timeout=120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65))
+                    capture_output=True, text=True, timeout=120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))
             except subprocess.TimeoutExpired as error:
                 partial=lambda value:value.decode(errors='replace') if isinstance(value,bytes) else value or ''
                 (out/'debugger.log').write_text(partial(error.stdout)+partial(error.stderr))

@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-11-01 — Three real Windows resize states and exposure pass
+
+New ARM64 workload handles actual F3 by MoveWindow640x400,360x240,480x320,
+checking main/EDIT geometry and rereading aWine on AROS at every state. Fresh
+flush/page bindings capture actual replacement surfaces. First run retains FAIL:
+observer wrongly equated visible extent with Wine's128-pixel-rounded backing.
+The source-bound correction requires fresh covering backing and independent
+visible API geometry; no runtime/OS workaround was added.
+
+Final AROS/QEMU component diagnostic passes dialogue, pointer/key, three resize
+states and clean exit with independently reread stdout and zero resources.
+256000+86400+153600visible source/display pixels match; every4000pixel text patch
+with467dark reference pixels matches the typed reference. Reduced/restored
+frames restore all51800pixels of a pre-growth desktop strip. A real grown-frame
+control differs there, verifying exposure-check sensitivity without image
+mutation. W-CON regression passes original file/two-worker/68byte/resource gates.
+Wine/core/product pins unchanged. Border dragging, full focus/deactivation,
+clipboard/documents/two instances and actual translated x64 remain required.
+[Evidence](docs/desktop/resize-evidence.json).
+
 ## 2026-11-01 — Genuine Windows dialogue and editor uncover qualified
 
 F2 opens a real CreateDialogIndirectParamW modeless dialogue with STATIC and
