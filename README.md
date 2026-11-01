@@ -34,17 +34,19 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
-- [Transactional Native import and origin guard](docs/desktop/clipboard-import-evidence.json): real Native data reach the shared service, stale deliveries are refused and the Wine adapter suppresses feedback; automatic editor refresh remains pending.
+- [Actual Native-to-Windows EDIT paste](docs/desktop/clipboard-inbound-evidence.json): independent Native publication changes the real Windows editor through physical Ctrl+V, with cache invalidation, no export feedback and clean worker/process teardown.
+
+- [Transactional Native import and origin guard](docs/desktop/clipboard-import-evidence.json): real Native data reach the shared service, stale deliveries are refused and the Wine adapter suppresses feedback; [actual editor refresh passes](docs/desktop/clipboard-inbound-evidence.json); simultaneous Windows-instance arbitration remains separate.
 
 - [Actual Windows-to-Native clipboard](docs/desktop/clipboard-native-publication-evidence.json): real EDIT copy is published asynchronously and independently read from Native unit0 after Windows exits; W-CON passes with the worker enabled. [Worker lifetime and two-reader gate](docs/desktop/clipboard-worker-evidence.json).
 
 - [Native clipboard posted-read cancellation](docs/desktop/clipboard-cancellation-evidence.json): debugger-observed baseline cannot abort; corrected generic device cancels and passes text regression; the [worker and outbound integration](docs/desktop/clipboard-native-publication-evidence.json) have separate gates.
 
-- [Native clipboard Unicode conversion](docs/desktop/clipboard-text-evidence.json): UTF8/legacy framing, exact Unicode and independent native text import pass on clipboard.device; [outbound publication passes](docs/desktop/clipboard-native-publication-evidence.json); inbound synchronization remains pending.
+- [Native clipboard Unicode conversion](docs/desktop/clipboard-text-evidence.json): UTF8/legacy framing, exact Unicode and independent native text import pass on clipboard.device; [outbound publication passes](docs/desktop/clipboard-native-publication-evidence.json); [actual inbound EDIT synchronization passes](docs/desktop/clipboard-inbound-evidence.json).
 
 - [Actual Windows EDIT copy/paste](docs/desktop/clipboard-copy-paste-evidence.json): physical Ctrl+C/Delete/Ctrl+V restores exact text with clean rundown; cross-instance and Native device exchange remain separate.
 
-- [Resident clipboard service runtime](docs/desktop/clipboard-service-evidence.json): Native client contention, persistent copied contents and explicit retirement pass QEMU; [Wine protocol adapter runs against the Native service](docs/desktop/clipboard-protocol-evidence.json); [Windows EDIT copy/delete/paste passes](docs/desktop/clipboard-copy-paste-evidence.json); Native-to-Windows and cross-instance integration remain pending.
+- [Resident clipboard service runtime](docs/desktop/clipboard-service-evidence.json): Native client contention, persistent copied contents and explicit retirement pass QEMU; [Wine protocol adapter runs against the Native service](docs/desktop/clipboard-protocol-evidence.json); [Windows EDIT copy/delete/paste passes](docs/desktop/clipboard-copy-paste-evidence.json); [Native-to-Windows EDIT integration passes](docs/desktop/clipboard-inbound-evidence.json); cross-instance integration remains pending.
 
 - [Real EDIT clipboard boundary](docs/desktop/clipboard-boundary-evidence.json): historical selected-text Ctrl+C failure at open_clipboard207, preceding the qualified provider and actual copy/paste gates.
 

@@ -157,3 +157,11 @@ Windows instances. Use the existing AROS clipboard.device and trusted Native
 worker boundary; no replacement POSIX stack or upstream acceptance is required.
 Native byte/version qualification precedes genuine Windows copy/paste and
 cross-instance qualification.
+
+
+Clipboard acceptance separates an unchanged-text copy/paste regression from an
+independent Native replacement during the Windows session. The latter requires
+actual EDIT paste, client-cache invalidation, no feedback publication and joined
+Native workers; [runtime evidence](desktop/clipboard-inbound-evidence.json)
+records that gate. Concurrent Windows instances require their own sharing and
+independence evidence.

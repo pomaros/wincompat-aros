@@ -1,0 +1,68 @@
+{
+  "result": "ACTUAL_NATIVE_TO_WINDOWS_EDIT_CLIPBOARD_AROS_QEMU_PASS",
+  "scope": "Independent Native client reads Windows-exported unit0 contents then publishes different text; actual Windows ARM64 EDIT receives it through physical Ctrl+V and genuine Wine APIs",
+  "source_commit": "3e5384d",
+  "wine_source_commit": "12e34765eb3ae6b94b35ca03c16ae32995127e18",
+  "source_sha256": {
+    "src/aros/WineProcess.c": "9d5010142fddb3a1eb2028faece77ed7f38d805cabb29c83b66b0649b0ecbc94",
+    "src/aros/WineRun.c": "bbaff0a22ccab0bfde41375127b7d2eed00840e298138e8061aa200ceaa02ac2",
+    "tests/w-gui/window.c": "0d359d84c6b44a2f2270f44854a1835eca34737c466e3326705823a5d6ddd698",
+    "tools/build-wgui-probe.py": "1f9e67339d2818de11057e92a6f6f35ba55a060a8aadf7458712990d11bca9a0",
+    "tools/restricted-vm-diagnostic.py": "e49d3fa3772f7a7b237191787c77f930c68c4ca8ab80a087ac9e490c21ae0bf1",
+    "tools/inspect-wgui-surfaces.py": "f538c781d1c4bd3c3c06d7fe91a738587c3490bc87ea671e06a4e0187f6aa190"
+  },
+  "receipts": {
+    "artifacts/w-clp-inbound-runtime/result.json": {
+      "sha256": "881058c46e61b6603d8150dcac552b6e78485f8a5c99f89ce89f2496df2dbabb",
+      "result": "DIAGNOSTIC_PASS"
+    },
+    "artifacts/w-clp-inbound-pixels/result.json": {
+      "sha256": "c09e61c65a288814843ff145537472ebdd189e5f5edec961fc093ae73c196556",
+      "result": "MATCH"
+    },
+    "artifacts/w-clp-inbound-pe/result.json": {
+      "sha256": "e621ad23432fc68ab194b72faf346c38b1cbff1d1e209eae6a47e5b90667f896",
+      "result": "PE_BUILD_PASS_NOT_EXECUTED"
+    },
+    "artifacts/w-clp-inbound-pe/inspection-location.json": {
+      "sha256": "11447eed2bb905816c8f745b5fb6132f03027c70eafd381f785276d7faa1e74e",
+      "result": null
+    },
+    "artifacts/w-clp-inbound-pe/runtime-command.json": {
+      "sha256": "19af574d3ef7a1a107b7a26ab9a314cc3bb8952e3e3a2aecaf4108974bfdeeb7",
+      "result": null
+    },
+    "artifacts/w-clp-inbound-wcon/result.json": {
+      "sha256": "29231e36508298e6aaa5bd4d940dc4ce8cf7e744164d28450eb6ac91ab8ccfe1",
+      "result": "DIAGNOSTIC_PASS",
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+    }
+  },
+  "windows_paste": {
+    "copy": 1,
+    "available": 1,
+    "sequence": 2,
+    "clear": 1,
+    "paste": 1,
+    "length": 13,
+    "text": "Natif on AROS"
+  },
+  "markers": [
+    "[WGUICLIPFEED] published=1 text=Natif_on_AROS native_version=2",
+    "[WGUICLIPFEED] joined=1 ports=0 requests=0 devices=0",
+    "[WGUICLIPWORKER] exports=1 native_version=2 queued=0 active=0 joined=1 ports=0 requests=0 devices=0 imports=1 held=0",
+    "[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=54 pending=0 retained_pages=0",
+    "[WGUICLIPNATIVE] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0"
+  ],
+  "pixels": {
+    "compared": 153600,
+    "mismatched": 0
+  },
+  "screenshot": "artifacts/w-clp-inbound-runtime/editor-screen.png",
+  "limits": [
+    "This fixture uses immediate ASCII CF_UNICODETEXT/FTXT; Unicode conversion has separate component evidence.",
+    "No simultaneous Windows instances or global export arbitration qualification.",
+    "Old-owner notifications, delayed Windows rendering and forced-death cleanup remain separate.",
+    "Document open/edit/save/reload and translated Windows x64 remain incomplete."
+  ]
+}

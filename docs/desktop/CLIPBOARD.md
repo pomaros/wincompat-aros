@@ -193,8 +193,9 @@ the Native parent opens an independent device request and verifies both Unicode
 and legacy bytes on unit0. The provider-enabled W-CON gate includes worker startup
 and shutdown with no publication and preserves its file/two-thread/output checks.
 
-Automatic Native-to-Windows import, cache invalidation and global arbitration
-between concurrent Windows exporters require further integration. Native device
+Automatic Native-to-Windows import and cache invalidation use deferred copied
+Wine transactions and asynchronous device reads. Global arbitration between
+concurrent Windows exporters requires further integration. Native device
 write IDs must not be treated as permanent generations across the last device
 close/reopen; a new synchronization session must perform an initial refresh.
 The outbound fixture does not qualify general clipboard formats, notifications,
@@ -222,8 +223,13 @@ Existing Windows-to-Native and W-CON workloads pass with the extended contract.
 
 This operation is a concurrency primitive for the synchronization manager, not
 the manager itself. It does not establish Native data age before the sampling
-snapshot or order pending exports across controllers. Automatic Windows-call
-refresh must defer its copied server transaction while Native I/O runs, account
-for device/session generations and honor cancellation. Windows editor cache
-refresh, old-owner notifications and global export arbitration require further
-integration and separate runtime gates.
+snapshot or order pending exports across controllers. Windows-call refresh defers its copied server transaction while Native I/O
+runs, accounts for the live device session and gives accepted exports priority.
+The [actual inbound EDIT gate](clipboard-inbound-evidence.json) starts an
+independent Native client with its own worker. After reading the Windows-exported
+text, it publishes different text through clipboard.device. Physical Ctrl+V
+then reads the replacement through genuine Wine APIs and updates EDIT. The
+fixture checks one Native import, no extra Windows export, exact text, joined
+workers and clean Windows process/domain retirement. Old-owner notifications,
+simultaneous Windows-instance arbitration and foreign HWND mapping have separate
+acceptance requirements.

@@ -1031,7 +1031,14 @@ shutdown cancels reads, drains exports and joins the worker.
 
 The [coordinator regression evidence](desktop/clipboard-refresh-evidence.json)
 records actual Windows EDIT copy/delete/paste, outbound independent Native
-reread and W-CON. These workloads do not publish a different Native value
-during the editor session, so they do not qualify inbound paste. The next
-acceptance workload must publish text from an independent Native client between
-Windows copy and paste and observe the changed text in the actual EDIT.
+reread and W-CON. Those workloads preserve the original text. The
+[inbound acceptance workload](desktop/clipboard-inbound-evidence.json) uses
+`build-wgui-probe.py --native-clipboard-proof` in addition to clipboard, pointer,
+lifecycle and keyboard options. Regenerate its frontend locator against the
+new PE. Add `--wine-clipboard-roundtrip` to the strict Native-verification runtime
+and set `AROS_NATIVE_CLIPBOARD_ROUNDTRIP=1`. WineRun starts an independent Native
+worker which waits for the Windows export then publishes Natif on AROS. The
+observer waits boundedly for its real publication marker before physical paste;
+EDIT and the independent post-exit Native reader both require the replacement.
+Require exactly one import and one export, joined workers with zero task-owned
+resources, the ordinary strict process verdict and a terminal supervisor pass.

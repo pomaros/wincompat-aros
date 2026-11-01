@@ -2587,3 +2587,31 @@ unit0, publish Natif on AROS, then require actual Windows Ctrl+V to retrieve it.
 Keep both texts13characters, retaining probe ABI; build a dedicated PE with
 conditional final expected text, regenerate its inspection locator and add
 bounded observer waiting for the real Native publication marker before paste.
+
+
+## Native-to-Windows EDIT roundtrip qualified
+
+Supersedes the preceding pending-inbound notes. Implementation3e5384d adds an
+independent Native WineRun feeder with its own clipboard worker. It observes
+aWine on AROS exported by Windows, publishes Natif on AROS through real unit0,
+and joins. The actual ARM64 Windows EDIT receives that replacement through
+physical Ctrl+V; no shared-service bytes or PE memory are injected.
+artifacts/w-clp-inbound-runtime/result.json is DIAGNOSTIC_PASS, with exports1,
+imports1, native_version2, held0 and joined workers/zero task-owned resources.
+Windows/domain shutdown and independent Native reread of replacement after exit
+pass. artifacts/w-clp-inbound-pixels/result.json matches153600pixels, zero errors.
+Evidence and screenshot: docs/desktop/clipboard-inbound-evidence.json.
+
+The full goal is active: remaining work includes document open/edit/save/reload,
+two real concurrent Windows instances/independence and global clipboard export
+arbitration, remaining focus/overlap qualification, and actual translated x64
+execution. Keep W-CON as a regression. The existing translator candidates remain
+build/audit evidence only. Immediate next application increment: add physical
+open/save actions to the real editor with a persisted Native document verified
+independently after Windows exit. Do not overwrite the validated PE/SDK/images.
+
+Final W-CON regression with the roundtrip-capable harness also passes:
+artifacts/w-clp-inbound-wcon/result.json DIAGNOSTIC_PASS, exact68byte stdout,
+file roundtrip, both joined workers and zero retained domain resources.
+Both new profiles are terminal; disposable image copies retired automatically.
+No QEMU/build remains running; private integration push includes this lot.
