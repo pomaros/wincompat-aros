@@ -1,0 +1,49 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Actual Windows ARM64 window reparent and irreversible orphan lifecycle; no presentation/input",
+  "patch_count": 76,
+  "wine_backend_commit": "646fc87ac96fe7cede81af56e8e48c9025c120e6",
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-window-parent-host/result.json",
+    "sha256": "8aa11e5370ddb17d5b4e8e874bf4b10a6acf94e76112ce35cb2344104d8384eb"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-window-parent-host/replay.json",
+    "sha256": "7d0d548bbb11dab985c3407b7b183c9ef7310fa60a911510ad59daef0e66d101"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-window-parent-pe/result.json",
+    "sha256": "327b78cf22f33375ecb0c6ff22e4498307ae30a0bc3b818045625427f3f97cbc"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-window-parent-runtime/result.json",
+    "sha256": "f9656b622b07e2c52116416b80a0d0c54a2efedd04bdeae3d35554d2fc12a3bb"
+  },
+  "prior_gui_trace": {
+    "receipt": "artifacts/w-gui-after-window-text-long-debug/server-services.json",
+    "sha256": "beec8bcc1e6d8792d0ded240c6a36cedcb3a7d21724ec146d5d65ccd5ef758ba"
+  },
+  "checks": [
+    "Native149 validates USER handles, root/orphan/cycle constraints and same-desktop ownership before mutation",
+    "Real reparent relinks at top and publishes inherited nonroot parent DPI with retained class locator; shared publication failure poisons session before any hierarchy mutation",
+    "NULL parent unlinks and marks orphan while retaining parent lifetime; ancestor orphan prevents reparent and new child admission; recursive destruction retains ownership",
+    "HOST rejects cross-thread input attachment explicitly rather than pretending support; pinned layout/AROS compilation and76-patch replay pass",
+    "Actual Windows reparents child to a peer, verifies hierarchy, restores parent, detaches peer and rejects orphan reattachment; console/file/threads/stdout and all zero-resource gates pass",
+    "Actual GUI prior trace accepted main/IME titles, then requested149 for IME teardown; old1024-step diagnostic limit was increased only after recorded trace-limit evidence"
+  ],
+  "limits": [
+    "Cross-thread reparent requiring attached input queues is unsupported",
+    "No native OS window, rendering/input, complete editor/two instances or translated Windows x64 acceptance"
+  ],
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-window-parent-debug/server-services.json",
+    "sha256": "fd33bcfd7b1e79af8da8cfefb5d978add36d81e5f5c8520a9dd2ccfba9066136",
+    "request_opcode": 279,
+    "request_name": "set_cursor",
+    "status": "STATUS_NOT_SUPPORTED",
+    "scope": "Actual GUI accepts149, proceeds through teardown and reaches cursor request279; exploratory result is not GUI acceptance"
+  }
+}

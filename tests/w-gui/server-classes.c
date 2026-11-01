@@ -524,6 +524,28 @@ static void native_text_checks(UINT main,UINT child)
     native_text_set(child,NULL,0);native_text_get(child,text,0,16);
     /* Main retains the fragmented UTF16 payload until recursive destruction. */
 }
+static void native_parent(UINT window,UINT parent,NTSTATUS expected,UINT old)
+{
+    SERVER_START_REQ(set_parent) {
+        req->handle=window;req->parent=parent;
+        if(wine_server_call(req)!=expected)fail(462);
+        if(!expected && (reply->old_parent!=old || reply->full_parent!=parent))fail(463);
+    } SERVER_END_REQ;
+}
+static void native_parent_checks(UINT main,UINT child,UINT owned)
+{
+    native_parent(root_main[0],main,STATUS_INVALID_PARAMETER,0);
+    native_parent(main,child,STATUS_INVALID_PARAMETER,0);
+    native_parent(child,owned,0,main);
+    SERVER_START_REQ(get_window_tree) {
+        req->handle=child;
+        if(wine_server_call(req) || reply->parent!=owned || reply->first_sibling!=child || reply->last_sibling!=child)fail(464);
+    } SERVER_END_REQ;
+    native_parent(child,main,0,owned);
+    native_parent(owned,0,0,root_main[0]);
+    native_parent(owned,root_main[0],STATUS_INVALID_PARAMETER,0);
+    native_parent(child,owned,STATUS_INVALID_PARAMETER,0);
+}
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -562,6 +584,7 @@ static void native_window_checks(const void *view)
        shared->shm.window.class.id!=cls.id || shared->shm.window.class.offset!=cls.offset ||
        shared->shm.window.dpi_context!=0x6010 || (shared->seq&1))fail(426);
     native_placement_checks(view,main,child,atom);
+    native_parent_checks(main,child,owned);
     destroy(name,0x2233440000,0xc0010000u|1412);
     native_window_destroy(main,0);
     if(entry->uniq&0xffff)fail(427);

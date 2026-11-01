@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Window parent and orphan ownership qualified
+
+Backend646fc87,76 patches: native149 real reparent/top relink, shared DPI
+inheritance, cycle/root/orphan checks and irreversible NULL detach retaining
+parent ownership. Descendants of orphans reject reparent/new-child admission;
+cross-thread input attachment stays explicitly unsupported. HOST sanitizers,
+pinned layouts/AROS compile, full76-patch replay and actual Windows ARM64
+reparent/tree/detach checks pass with strict coherent QEMU W-CON/resource gates.
+Actual GUI main and IME titles pass; prior trace identifies149 during IME
+teardown. Firmware timing failures and1024-step trace exhaustion are retained
+as observations, not Wine failures. Evidence: wincompat-aros/docs/desktop/window-parent-evidence.json.
+
 ## 2026-11-01 — Owned Unicode window text qualified
 
 Wine backend92d8ac1,75 patches: native157/158 exact UTF16 ownership, odd tails,

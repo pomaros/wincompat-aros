@@ -715,3 +715,8 @@ Use the genuine Windows fixture for fragmented1026-byte requests, odd/zero-cap
 reads, clear and independent windows; HOST also covers quota refusal preserving
 old values and accounting. Storage acceptance does not establish glyph rendering.
 [Evidence](desktop/window-text-evidence.json).
+
+Window149 checks real reparent, hierarchy, cycle/root/orphan refusal and
+irreversible detach through the Windows fixture; HOST checks inherited orphan
+creation refusal and recursive rundown. Cross-thread input attachment is explicitly
+unsupported. [Evidence](desktop/window-parent-evidence.json).

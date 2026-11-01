@@ -3,25 +3,29 @@
 
 # When John is back
 
-## Owned Unicode text accepted; GUI exploration blocked in firmware
+## Parent/orphan lifecycle accepted; next actual cursor request279
 
-Candidate92d8ac1f45f15d347371eab11141e642842c2e44,75 patches. HOST
-ASan/UBSan/layout/AROS compile, queue regression, full75-patch replay, PE and
-strict coherent AROS/QEMU PASS: docs/desktop/window-text-evidence.json.
-Native157/158 retain exact UTF16, odd tails, short/full-count reads, clear,
-4MiB aggregate limit and teardown accounting. Windows1026-byte fragmented data
-and child isolation pass. W-CON/all prior resource gates drain. No native
-window/pixels/input, full editor/two-instance or translated x64 acceptance.
+Candidate646fc87 (full identity in docs/desktop/window-parent-evidence.json),
+76 patches, clean. HOST sanitizers/layout/AROS compile, full76-patch replay, PE
+and strict coherent QEMU PASS. Native149 real reparent/top relink, inherited
+DPI preserving class locator, cycle/root/orphan validation, irreversible NULL
+orphan retaining parent lifetime. Ancestor orphan forbids reparent/new children.
+Cross-thread input attach explicitly unsupported. Genuine Windows tests actual
+reparent/tree/restore/detach and refusals; W-CON/all resource gates drain.
 
-Initial runtime expired before AROS boot; independent stopped-guest capture
-inside UEFI timer/Metronome. Identical candidate passes fresh runtime retry.
-Actual GUI exploration artifacts/w-gui-after-window-text-debug also expires
-before AROSBOOTAA64; debugger socket timeout waiting first NT breakpoint, not a
-new Wine boundary. Preserve failures; investigate boot timing with independent
-firmware capture before changing Wine. All sessions terminal:10466 HOST,7295
-queues,94791 replay,53641 initial runtime,18213 passing runtime,4798 GUI.
-Replay worktree removed; validated SDK/images preserved. Continue toward real
-native presentation using actual GUI once firmware reaches the payload.
+Actual GUI advances beyond149 IME teardown to279 set_cursor, returns
+STATUS_NOT_SUPPORTED. Trace artifacts/w-gui-after-window-parent-debug/server-services.json.
+Name independently checked against pinned protocol enum. Inspect real279 fixed
+packet and pinned server/queue.c cursor ownership/visibility semantics before
+implementing; cursor client USER identity alone does not provide cursor images.
+Diagnostic4096-step inspector artifacts/inspect-window-text-long.py succeeded
+(debugger exit0; exploratory top-level FAIL expected). Prior1024 trace exhaustion
+and boot timeouts preserved.20-second interruption captures boot state and then
+resumes same guest; no speculative firmware/Wine fix. All sessions terminal:
+94723 boot trace,80666 long trace,18420 raw HOST,45193 HOST,72285 native,
+89916 replay,36564 actual GUI. No native window/pixels/input/editor/x64 acceptance.
+Validated SDK/image references intact. Close integration and dispose only own
+runtime disk under profile lock/no consumers; then continue cursor/presentation.
 
 ## Hierarchy accepted; next owned Unicode window text
 

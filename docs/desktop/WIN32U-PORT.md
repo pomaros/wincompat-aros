@@ -223,3 +223,7 @@ Native157/158 retain real Wine window text with bounded owned UTF16 storage,
 short replies/full unit count and lifecycle cleanup. Genuine Windows fragmented
 requests pass under AROS; [evidence](window-text-evidence.json). This is title
 data ownership, not text rendering or native presentation.
+
+Native149 reparents real windows or irreversibly orphans on NULL, preserving
+parent lifetime and descendant cleanup. Cycles/root/orphan use are rejected;
+cross-thread input attachment is unsupported. [Evidence](window-parent-evidence.json).
