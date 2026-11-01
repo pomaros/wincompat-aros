@@ -1141,3 +1141,20 @@ to an exercised TLS scenario; it is retained in the ARM64 regression. It does
 not apply to the minimal x64 fixture, whose pending TLS transactions must drain.
 Observer termination stacks are captured in bounded16-byte chunks; inaccessible
 stack suffixes are omitted rather than causing a false runtime rejection.
+
+
+## Windows process identity diagnostic
+
+Native process admission projects the supported utility boot sequence into a
+nonzero Windows PID without truncation/reuse. Thread registry, main/child TEB,
+window and client-owned USER metadata use the same identity. The pair observer
+requires distinct actual TEB PIDs before physical editing/survivor checks.
+The [identity evidence](desktop/process-identity-evidence.json) binds pair and
+ARM64/TLS/x64 regression receipts; historical PE references stay unchanged.
+
+For the pinned IME identity fault only, tools/inspect-user-identity.py observes
+imm32 at the recorded load base/RVA, verifies real instruction bytes and records
+TEB PID/TID plus the context pointer before dereference. Supply the exact pinned
+DLL in AROS_IDENTITY_IMM32. This is a diagnostic observation, not GUI acceptance.
+See [the shared identity contract](desktop/USER-IDENTITY.md) before implementing
+foreign clipboard-owner mappings; process-local thread IDs/HWNDs remain separate.

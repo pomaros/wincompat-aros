@@ -53,7 +53,7 @@ try:
    page=ldr//4096;assert memory(bitmap+page//8,1)[0]&(1<<(page%8))
    exe=u64(peb+0x10);assert exe==0x204000000
    exe_nt=int.from_bytes(memory(exe+60,4),'little');assert int.from_bytes(memory(exe+exe_nt+4,2),'little')==0x8664
-   state.update(result='ACTUAL_HYBRID_LDR_ENTRY',teb=teb,peb=peb,cpu_area=cpu,bitmap=bitmap,emulator_stack=[stack_limit,stack_base],context_amd64=u64(cpu+0x18),entry_signature=code.hex(),reference_sha256=hashlib.sha256(image).hexdigest(),wire_sha256=hashlib.sha256(wire.read_bytes()).hexdigest())
+   state.update(result='ACTUAL_HYBRID_LDR_ENTRY',process_id=u64(teb+0x40),thread_id=u64(teb+0x48),teb=teb,peb=peb,cpu_area=cpu,bitmap=bitmap,emulator_stack=[stack_limit,stack_base],context_amd64=u64(cpu+0x18),entry_signature=code.hex(),reference_sha256=hashlib.sha256(image).hexdigest(),wire_sha256=hashlib.sha256(wire.read_bytes()).hexdigest())
    (out/'ec-loader-entry.json').write_text(json.dumps(state,indent=2)+'\n');entered=True
    assert cmd(f'z1,{ldr:x},4')=='OK';armed.remove(ldr);assert cmd('s').startswith('T');continue
   if state['pc']==allocate:

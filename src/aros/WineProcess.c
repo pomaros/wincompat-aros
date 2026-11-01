@@ -476,7 +476,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
         if(!t)return 0xc000000bu;
         uint64_t tid=wine_aros_thread_id(t);
         if(!tid || tid>UINT32_MAX)return 0xc000000du;
-        status=wine_aros_user_client_execute(&server_users,1,(uint32_t)tid,request,size,reply,capacity,written);
+        status=wine_aros_user_client_execute(&server_users,(uint32_t)threads.process_id,(uint32_t)tid,request,size,reply,capacity,written);
     }
     else if(op==113 || op==114 || op==116 || op==117 || op==119 || op==120 || op==121 || op==122 || op==124 || op==188 || op==190 || op==191 || op==192 || op==193 || op==194 || op==196 || op==197 || op==279)
         status=wine_aros_queues_execute(&server_queues,channel,request,size,reply,capacity,written);
@@ -1178,7 +1178,13 @@ int main(int argc,char **argv)
     CHECK(wine_aros_system_init(&system_info,WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release));
     CHECK(wine_aros_system_random(&system_info,NULL,system_entropy));
     bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
-    CHECK(wine_aros_threads_init(&threads,&handles,1));
+    /* Utility's globally serialized64-bit boot sequence starts above the
+     * legacy32-bit range. Use a bounded one-to-one Windows PID projection;
+     * refuse exhaustion instead of masking/reusing an identity. */
+    uint64_t process_identity=GetUniqueID64();
+    CHECK(process_identity>UINT32_MAX && process_identity<UINT64_C(0x1ffffffff));
+    uint32_t windows_pid=(uint32_t)(process_identity-UINT64_C(0x100000000))+1;
+    CHECK(windows_pid && wine_aros_threads_init(&threads,&handles,windows_pid));
     CHECK(wine_aros_exit_init(&process_exit,&threads));
     uint64_t main_handle;CHECK(!wine_aros_thread_prepare(&threads,0x1fffff,0,&main_object,&main_handle) && !main_handle && wine_aros_thread_id(main_object)==1);
     const struct wine_aros_wait_ops wait_ops={NULL,wait_clock,wake_waiter};
@@ -1279,7 +1285,7 @@ int main(int argc,char **argv)
 #ifdef WCON_ARM64EC
             ec_bitmap_create();
 #endif
-            uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,1,1,0,PEB,system_info.basic[56]};
+            uint64_t reply[32]={ldr,TEB,PEB,words[1],EXE+pe[1].entry,start,regions[2].base,EXE,words[1]-STACK_BYTES,threads.process_id,1,0,PEB,system_info.basic[56]};
 #ifdef WCON_ARM64EC
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif
@@ -1291,7 +1297,7 @@ int main(int argc,char **argv)
             CHECK(published && t && !t->configured && !wine_aros_thread_by_channel(&threads,work.channel));
             CHECK(words[1]>=STACK_BYTES && !(words[1]&15));
             t->channel=work.channel;t->configured=1;
-            uint64_t reply[32]={ldr,t->teb,PEB,words[1],t->entry,start,0,0,words[1]-STACK_BYTES,1,t->id,1,t->argument};
+            uint64_t reply[32]={ldr,t->teb,PEB,words[1],t->entry,start,0,0,words[1]-STACK_BYTES,threads.process_id,t->id,1,t->argument};
 #ifdef WCON_ARM64EC
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif

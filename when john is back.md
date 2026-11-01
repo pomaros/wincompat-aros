@@ -3275,3 +3275,63 @@ and requirement audit. Existing pair survivor/focus/document/clipboard component
 evidence remains separate. Full W-CPU exceptions/atomics/SIMD/callback/JIT/TLS
 qualification and games are NOT accepted by this first x64 console. No need to
 change Box64, create a translator fork or touch hardware/product pins.
+
+
+## Process identity prerequisite for shared clipboard
+
+Cross-instance clipboard is not fixed by copying bytes: Native mapper correctly
+rejects foreign client/local-HWND pairs. Source audit also found all processes
+reported WindowsPID1. Native WineProcess now takes GetUniqueID64 and projects
+[0x100000000,0x1fffffffe] one-to-one into nonzero32-bit PIDs, refusing overflow;
+thread registry and main/child TEB use that PID. USER client allocation also
+uses threads.process_id instead of literal1 (menus/icons/input contexts).
+
+First pair w-pair-process-identity failed before GUI became interactive.
+Independent RSP diagnostic w-user-identity-imc-boundary/user-identity-imc.json
+captures actual PID8195, x19/imc0 at imm32 base241aa0000 RVA152b8, before
+ldr x1,[x19,#170]. Native client USER entries were still published asPID1,
+so win32u get_imc_ptr rejected them as foreign. Corrected that call-site.
+A pre-QMP disk-space failure w-pair-process-identity-qualified is separate.
+Fresh w-pair-process-identity-accepted observer proves real PIDs16389/16390,
+equal virtual probe VA/different physical pages; alpha saved/exited cleanly,
+beta survivor work underway. Inspect live/result before restart. Commands in
+artifacts/w-pair-observed-pe/identity-accepted-command.json.
+
+New W-USER contract docs/desktop/USER-IDENTITY.md specifies canonical USER
+index/generation, ownership, copied cross-controller messages, lifetime and
+negative controls. No foreign HWND alias/owner erasure introduced; thread IDs
+still process-local. Only PID and client metadata propagation implemented.
+Need pair terminal verdict, preserved W-CON and x64 regressions, integrate
+original MIT changes, then continue actual shared USER/message broker. Wine
+source/queue remains clean32b9ca40/113; no generic core or hardware changes.
+Terminal own copied images/bundles retired with locks/lsof/hashes; redundant
+119MiB downloaded toolchain archive retired after verified hash, keeping pinned
+extracted compiler and URL/hash provenance. Validated source images retained.
+
+
+## Identity batch terminal qualification
+
+Pair w-pair-process-identity-accepted terminal DIAGNOSTIC_PASS, supervisor217.4s:
+actual PIDs16389/16390, same virtual probe/different physical backing, alpha/beta
+independent documents and Native26-byte rereads, alpha exits then beta edits/saves
+and exits; parent joins2 and all domain/resource counters zero. Screenshots
+pair-both.png and pair-survivor.png retained; pair-both visually inspected.
+
+X64 w-user-identity-x64-regression DIAGNOSTIC_PASS, actual Ldr PID8195, checked
+stdout66/Native file32/two joined workers/exit0/zero counters. ARM64 first advanced
+regression failed ExitProcess274 because historical fixture required entry.pid1.
+Updated tests/w-gui/server-classes.c compares USER PID/root TID to actual TEB CID
+(retaining type/generation/locator checks); fresh builder w-user-identity-wcon-pe
+uses same DLL/TLS/font flags. Historical qualified PE untouched. New advanced
+ARM64 regression w-user-identity-wcon-accepted DIAGNOSTIC_PASS with73 TLS clears
+and original file/thread/stdout68/exit0/zero-resource checks.
+
+No live VM/build/controller. Wine source/queue unchanged clean32b9ca40/113.
+Only original MIT process admission/client metadata, fixture identity assertions,
+observer/provenance/roadmap change in wincompat-aros. W-USER now records the
+remaining canonical HWND/generation/message broker contract; local HWND aliases
+and per-process thread IDs have not become global. Foreign clipboard ownership
+still correctly refuses mapping until that broker exists. Full goal active.
+Next: global thread identity allocation interface, shared USER index/generation
+and owner-routed copied message completion, then actual cross-instance clipboard
+transfer/owner notification/closure/survivor checks and coherent GUI batch.

@@ -270,7 +270,7 @@ static const shared_object_t *root_shared(void *view,SIZE_T size,UINT handle,str
     if(!handle || index>=MAX_USER_HANDLES)fail(273);
     const struct user_entry *entry=&((const session_shm_t *)view)->user_entries[index];
     UINT64 uniq=__atomic_load_n((const volatile UINT64 *)&entry->uniq,__ATOMIC_ACQUIRE);
-    if(entry->type!=NTUSER_OBJ_WINDOW || entry->generation!=handle>>16 || entry->pid!=1 || entry->tid!=1)fail(274);
+    if(entry->type!=NTUSER_OBJ_WINDOW || entry->generation!=handle>>16 || entry->pid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueProcess || entry->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread)fail(274);
     struct obj_locator loc={entry->id,entry->offset};const shared_object_t *obj=object(view,size,loc);
     if(obj->id!=entry->id || (obj->seq&1) || obj->shm.window.class.id!=class.id ||
        obj->shm.window.class.offset!=class.offset || obj->shm.window.dpi_context!=NTUSER_DPI_PER_MONITOR_AWARE ||
@@ -897,7 +897,7 @@ static void native_window_checks(const void *view)
     UINT owned=native_window_create(root_main[0],main,name,WS_POPUP);
     const struct user_entry *entry=(const struct user_entry *)view+(((main&0xffff)-FIRST_USER_HANDLE)/2);
     const shared_object_t *shared=(const void *)((const char *)view+entry->offset);
-    if(entry->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread || entry->pid!=1 ||
+    if(entry->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread || entry->pid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueProcess ||
        entry->uniq!=(1|((UINT64)(main>>16)<<16)) || shared->id!=entry->id ||
        shared->shm.window.class.id!=cls.id || shared->shm.window.class.offset!=cls.offset ||
        shared->shm.window.dpi_context!=0x6010 || (shared->seq&1))fail(426);
@@ -990,7 +990,7 @@ static void client_user_checks(const void *view)
         handles[i]=client_alloc(types[i],0);
         UINT index=((handles[i]&0xffff)-FIRST_USER_HANDLE)/2;
         const struct user_entry *entry=(const struct user_entry *)view+index;
-        if(!handles[i] || entry->offset || entry->id || entry->pid!=1 ||
+        if(!handles[i] || entry->offset || entry->id || entry->pid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueProcess ||
            entry->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread ||
            entry->uniq!=(types[i]|((UINT64)(handles[i]>>16)<<16)))fail(419);
         for(unsigned j=0;j<i;++j)if(handles[i]==handles[j])fail(420);

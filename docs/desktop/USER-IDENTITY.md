@@ -1,0 +1,70 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Windows identities across AROS domains
+
+A Windows HWND returned by the clipboard must identify its actual window across
+process boundaries. Equal process-local numbers are insufficient. The clipboard
+provider retains the owner client/window pair; an unresolved foreign pair fails
+before OpenClipboard changes lock ownership. Returning a local alias or clearing
+the owner to make a paste succeed violates this contract.
+
+## Process identity
+
+Native WineProcess obtains one utility.library GetUniqueID64 value per Windows
+process and projects the supported boot sequence interval one-to-one into a
+nonzero32-bit Windows PID. Values outside that interval fail admission rather
+than wrapping. The full Native identity remains the allocation source; Windows
+PID is propagated to the thread registry, main/child TEB client IDs, window
+metadata and client-owned USER entries. A process does not obtain a new PID
+when it creates another thread.
+
+Utility's boot sequence starts at0x100000000. The bounded PID projection accepts
+0x100000000 through0x1fffffffe and adds one after subtracting the sequence base.
+It exhausts explicitly after that interval; arbitrary truncation is forbidden.
+Windows thread IDs and USER indices require their own shared allocation/lifetime
+contract; distinct PIDs alone do not implement cross-process window messages.
+
+## Shared USER and routing contract
+
+The independent Native compatibility service owns canonical window identity,
+not generic OS code or a duplicate POSIX provider. Its contract requires:
+
+- A globally allocated USER index/generation, qualified by its owning process
+  and thread. Destroy/recreate must reject stale handles without aliasing a
+  different process's window. The Native owner retains its actual window object.
+- Process-local shared USER tables expose the correct PID/type/generation.
+  Foreign entries cannot expose another domain's private object pointers or
+  private shared-slot locators. Broker lookups revalidate canonical lifetime.
+- Foreign window metadata and message requests route to the real owning Native
+  coordinator. Numeric equality with a local HWND never selects a recipient.
+- Synchronous clipboard-owner notifications use copied scalar payloads and
+  owned completion tokens. Timeout, owner/window destruction and client detach
+  retire pending sends; late replies cannot write into a retired caller.
+- Immediate clipboard data remain available while the originating window lives
+  or after its client detaches according to the clipboard service contract.
+  Delayed rendering is a separate capability, not fabricated empty data.
+
+Wine-specific handle/message adaptation belongs in wine-aros. Original Native
+broker/library state and its copied contract belong in wincompat-aros. Kernel
+changes, if required for a generic capability, belong only in aros-core.
+
+## Acceptance
+
+The pair observer reads actual TEB client IDs and requires two distinct nonzero
+Windows PIDs together with independent physical mappings at equal virtual
+addresses. Existing document/focus/survivor and zero-resource gates remain.
+
+The cross-instance clipboard gate must copy exact text from alpha's real EDIT,
+read it back at the source, paste it into beta's EDIT, and check exact destination
+text. It must then transfer ownership, deliver the real destroy-clipboard
+notification, exercise owner closure and keep the survivor functional. Final
+client/window/message/clipboard/resource counts must drain to zero.
+
+Negative controls cover equal domain-local HWND values, unknown/foreign owners,
+stale generation, window destruction during a send, timeout/late completion,
+client detach and attempts to open after a mapping failure. No test may replace
+shared ownership with a cleared owner or a locally aliased handle.
+
+[Pair clipboard evidence](clipboard-pair-evidence.json) records the original
+failure. Status and active implementation gates belong in the [roadmap](../ROADMAP.md).

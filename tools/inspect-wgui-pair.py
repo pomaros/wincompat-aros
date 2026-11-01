@@ -143,11 +143,13 @@ try:
     if name not in maps and int.from_bytes(raw[468:472],'little'):
      assert memory(base+entry,32)==app[entry_offset:entry_offset+32]
      cpu=int(cmd('qC').rsplit('.',1)[1],16)-1;qcall('human-monitor-command',{'command-line':'cpu '+str(cpu)})
-     maps[name]={'command_line':line,'teb':teb,'peb':peb,'base':base,'probe':probe,'physical':physical(probe),'cpu':cpu,'entry_signature':app[entry_offset:entry_offset+32].hex()};live.add(name)
+     maps[name]={'command_line':line,'process_id':u64(teb+0x40),'thread_id':u64(teb+0x48),'teb':teb,'peb':peb,'base':base,'probe':probe,'physical':physical(probe),'cpu':cpu,'entry_signature':app[entry_offset:entry_offset+32].hex()};live.add(name)
      (out/'pair-domains.json').write_text(json.dumps(maps,indent=2)+'\n')
   except (ValueError,AssertionError):raise
   assert cmd('s').startswith('T')
  assert maps['alpha']['probe']==maps['beta']['probe'] and maps['alpha']['physical']!=maps['beta']['physical']
+ assert 0<maps['alpha']['process_id']<=0xffffffff and 0<maps['beta']['process_id']<=0xffffffff
+ assert maps['alpha']['process_id']!=maps['beta']['process_id'], 'Windows processes must not alias the same PID'
  # Activate both once before requiring loss of foreground in the peer domain.
  for name in ('alpha','beta','alpha'):
   if name=='alpha' and len(actions)==0:

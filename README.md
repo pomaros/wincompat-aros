@@ -38,6 +38,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Shared Windows identities and clipboard-owner routing](docs/desktop/USER-IDENTITY.md): [distinct process PIDs and paired-editor regressions](docs/desktop/process-identity-evidence.json) pass; global HWND/lifetime and foreign-message routing have separate gates.
+
 - [Actual Native/Windows focus transitions](docs/desktop/native-focus-evidence.json): physical loss clears Windows focus/active/foreground; return restores exact handles and text, including a dialogue/document/clipboard regression.
 
 - [Two actual Windows editors and survivor](docs/desktop/pair-evidence.json): independent process mappings, physical focus, distinct document cycles and continued editing after peer exit; strict supervisor DIAGNOSTIC_PASS in a component diagnostic.

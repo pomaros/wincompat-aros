@@ -3,6 +3,33 @@
 
 # Journal
 
+## Windows process identities and client USER metadata
+
+Removed hardcoded PID1 from Native process admission, main/child TEB client IDs
+and client-owned USER allocations. Utility's global64-bit boot sequence maps
+one-to-one into bounded nonzero32-bit Windows PIDs; exhaustion refuses rather
+than wrapping. First GUI run exposed an IME failure: independent RSP captured
+PID8195 with a null context at imm32 imc_select_ime; client USER entries were
+still markedPID1. Corrected their propagation through the existing backend.
+Actual pair now has PIDs16389/16390, distinct physical mappings, independent
+document cycles and beta editing/saving after alpha exits; both joins and all
+resource zeros pass strict supervisor217.4s. [Evidence](docs/desktop/process-identity-evidence.json).
+Foreign clipboard HWNDs remain refused. [W-USER contract](docs/desktop/USER-IDENTITY.md)
+records the required shared USER generations/metadata/message routing. Thread
+IDs remain process-local; the broker and cross-instance paste are not qualified.
+
+## First translated Windows x64 console
+
+[W-XLT acceptance](docs/desktop/X64-ACCEPTANCE.md) records actual pinned AMD64
+execution through unmodified Box64EC and Wine11.0 under bounded AROS/QEMU:
+exact66-byte stdout, independent Native32-byte file reread, two synchronized
+workers joined, exit0 and zero Native restricted resources. Wine queue113 and
+its exact replay bind hybrid admission, interpreter memory, anonymous shared
+sections, streamed reads and thread-object access queries. The preserved ARM64
+regression passes including73 TLS clears. Failed observer/cache/TLS-scenario
+iterations remain distinct from the accepted command. Full desktop goal and
+broader W-CPU qualification stay active; no games, hardware or upstream claim.
+
 ## Conditional Native import and publication-origin guard
 
 Added original PC_EXTERNAL atomic replacement/clear guarded by closed state and

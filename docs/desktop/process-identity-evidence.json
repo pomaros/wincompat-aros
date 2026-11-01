@@ -1,0 +1,197 @@
+{
+  "scope": "Distinct Windows process identities and consistent client USER ownership; cross-instance clipboard not yet qualified",
+  "native_changes": "WineProcess allocates bounded one-to-one Windows PID from Native utility global sequence; thread registry/main+child TEB/window/client USER metadata use that PID",
+  "source_audit": {
+    "previous": [
+      "threads_init process_id1",
+      "main/child TEB reply process1",
+      "wine_aros_user_client_execute process1"
+    ],
+    "failure_chain": [
+      "new TEB PID8195 versus client USER entry PID1",
+      "win32u get_user_handle_ptr returns OBJ_OTHER_PROCESS on PID mismatch",
+      "win32u get_imc_ptr rejects foreign object and returns NULL",
+      "imm32 imc_select_ime dereferences NULL+0x170"
+    ]
+  },
+  "debugger": {
+    "capture": {
+      "pc": 9691681464,
+      "sp": 4295234832,
+      "x0": 67699721,
+      "x1": 8606728192,
+      "x18": 8606711808,
+      "x19": 0,
+      "x30": 9691681464,
+      "cpsr": 2147483712,
+      "result": "ACTUAL_IME_CONTEXT_LOOKUP",
+      "process_id": 8195,
+      "thread_id": 1,
+      "imc": 0,
+      "dll_sha256": "9a6e4d17181a44eb797526e8ba9747e504a7d776556fa8b580bc73d976e677cc",
+      "code_signature": "61ba40f9f40300aae10000b4280440f9",
+      "wire_sha256": "9da58fc023dbbef6d22133f5aaf17b0ec5fc9cf79119ee5adfa782202e2eeaa3"
+    },
+    "receipt": "artifacts/w-user-identity-imc-boundary/user-identity-imc.json",
+    "sha256": "7bfb2ab70f04bbbda8ef231e443598dca1d3cd4e313645e30784971513732980"
+  },
+  "runs": {
+    "w-pair-process-identity": {
+      "result": "FAIL",
+      "receipt_sha256": "a829255347460aa05924f22bb7bc1b96dc55fca7d7f8b1c0ce2fe5415c7632f9"
+    },
+    "w-user-identity-imc-boundary": {
+      "result": "FAIL",
+      "receipt_sha256": "9837ada1c4b7c41aed2881de803bfeb6387bb6e320df446a224350b8f791b701"
+    },
+    "w-pair-process-identity-qualified": {
+      "result": "FAIL",
+      "receipt_sha256": "12c3f3d2d72e1a197cf73e327ee1e0731c89a3ec7d47f66596b0d8ba0f53087a"
+    }
+  },
+  "actual_windows_domains": {
+    "alpha": {
+      "command_line": "C:\\console.exe alpha",
+      "process_id": 16389,
+      "thread_id": 1,
+      "teb": 8606711808,
+      "peb": 8606777344,
+      "base": 8657043456,
+      "probe": 8657199104,
+      "physical": 1548271616,
+      "cpu": 0,
+      "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+    },
+    "beta": {
+      "command_line": "C:\\console.exe beta",
+      "process_id": 16390,
+      "thread_id": 1,
+      "teb": 8606711808,
+      "peb": 8606777344,
+      "base": 8657043456,
+      "probe": 8657199104,
+      "physical": 1553375232,
+      "cpu": 0,
+      "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+    }
+  },
+  "limits": [
+    "Thread IDs remain process-local in this prototype.",
+    "HWNDs remain domain-local; foreign clipboard owners continue to be refused rather than aliased.",
+    "Shared USER index/generation and message broker required by W-USER."
+  ],
+  "pair": {
+    "result": "DIAGNOSTIC_PASS",
+    "supervisor": "PASS",
+    "seconds": 217.4,
+    "receipt": "artifacts/w-pair-process-identity-accepted/result.json",
+    "sha256": "5a79318a08bb9fa103088a402dc49e8035a0a4990ff56eb3cfc758ea8fc80e6d",
+    "proof": "artifacts/w-pair-process-identity-accepted/pair-proof.json",
+    "proof_sha256": "ed3d1e21f14fba34743834d8e9a4b2770593cf11dc47cd574917218c835d3b13",
+    "domains": {
+      "alpha": {
+        "command_line": "C:\\console.exe alpha",
+        "process_id": 16389,
+        "thread_id": 1,
+        "teb": 8606711808,
+        "peb": 8606777344,
+        "base": 8657043456,
+        "probe": 8657199104,
+        "physical": 1548271616,
+        "cpu": 0,
+        "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+      },
+      "beta": {
+        "command_line": "C:\\console.exe beta",
+        "process_id": 16390,
+        "thread_id": 1,
+        "teb": 8606711808,
+        "peb": 8606777344,
+        "base": 8657043456,
+        "probe": 8657199104,
+        "physical": 1553375232,
+        "cpu": 0,
+        "entry_signature": "ff4306d100e4006ff35313a928010090f55b14a9f76315a9f96b16a9fb7317a9"
+      }
+    },
+    "source_closed_survivor_edited_and_saved": true,
+    "independent_native_document_rereads": 2,
+    "resources": 0,
+    "pending": 0,
+    "pages": 0,
+    "domains_remaining": 0,
+    "screenshots": [
+      "artifacts/w-pair-process-identity-accepted/pair-both.png",
+      "artifacts/w-pair-process-identity-accepted/pair-survivor.png"
+    ]
+  },
+  "regressions": {
+    "x64": {
+      "result": "DIAGNOSTIC_PASS",
+      "receipt": "artifacts/w-user-identity-x64-regression/result.json",
+      "sha256": "77934b2ce5018eae87172f895c4ae915d860a7064f55a486a29fbfef933ed441",
+      "console": {
+        "pe_sha256": "6456de9472cc639fce07d5e671eb684f7ad6306e3ee493d0cdf3dadb32c6ae04",
+        "stdout_bytes": 66,
+        "machine": "AMD64",
+        "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+        "file_roundtrip": true,
+        "windows_threads": 2,
+        "worker_values": [
+          100,
+          101
+        ],
+        "worker_exit_codes": [
+          0,
+          0
+        ],
+        "process_exit": 0,
+        "independent_stdout_reread": true,
+        "pending_services": 0,
+        "retained_pages": 0
+      },
+      "supervisor_seconds": 62.7,
+      "actual_process_id": 8195
+    },
+    "arm64_tls": {
+      "result": "DIAGNOSTIC_PASS",
+      "receipt": "artifacts/w-user-identity-wcon-accepted/result.json",
+      "sha256": "c57957bdb731772de44dfe5ffadd3b767511121eaec595593d75a86483536110",
+      "console": {
+        "pe_sha256": "642d28db3c177337efccf41c71f87e1fe7c17b5fea9c696448bf8256f5c5d9c6",
+        "stdout_bytes": 68,
+        "machine": "ARM64",
+        "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+        "file_roundtrip": true,
+        "windows_threads": 2,
+        "worker_values": [
+          100,
+          101
+        ],
+        "worker_exit_codes": [
+          0,
+          0
+        ],
+        "process_exit": 0,
+        "independent_stdout_reread": true,
+        "pending_services": 0,
+        "retained_pages": 0
+      },
+      "supervisor_seconds": 62.7,
+      "tls_clears": 73
+    }
+  },
+  "advanced_arm64_fixture": {
+    "result": "PE_BUILD_PASS_NOT_EXECUTED",
+    "binary_sha256": "642d28db3c177337efccf41c71f87e1fe7c17b5fea9c696448bf8256f5c5d9c6",
+    "build_receipt": "artifacts/w-user-identity-wcon-pe/result.json",
+    "change": "Compare published USER PID and root TID to actual TEB client identities instead of constant1; all type/generation/locator/cleanup checks retained. Old qualified PE remains unchanged."
+  },
+  "regression_failure_explained": {
+    "directory": "artifacts/w-user-identity-wcon-regression",
+    "status": 274,
+    "source": "tests/w-gui/server-classes.c:274",
+    "cause": "Historical test required PID1; corrected expected identity for generalized multi-process profile."
+  },
+  "status": "DISTINCT_WINDOWS_PROCESS_IDENTITY_PAIR_ARM64_TLS_X64_PASS"
+}
