@@ -34,6 +34,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [First visible editor GDI frame](docs/desktop/surface-evidence.json) and [owned software surfaces](docs/desktop/SOFTWARE-SURFACES.md): actual Windows pixel transport/cleanup qualified; EDIT content and interaction pending.
+- [Surface storage test tool](tools/test-surface-store.py): HOST transactional pixel/failure/rundown checks and AROS compilation.
+
 - [Native performance counter](docs/desktop/performance-evidence.json): actual Windows10MHz monotonic queries and W-CON regression.
 
 - [Caret ownership](docs/desktop/caret-evidence.json): actual Windows input state and retirement; caret rasterization/blink pending.

@@ -338,6 +338,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
 
 #ifdef WCON_SERVER_CLASSES
 #include "native-window.h"
+#include "native-surface.h"
 #endif
 
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
@@ -906,6 +907,10 @@ int main(void)
 #ifdef WCON_SERVER_CLASSES
         } else if(words[0]==31) {
             CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
+            if(words[1]>=4 && words[1]<=9) {
+                if(!native_surfaces.next)CHECK(native_surfaces_init());
+                wc_surface_packet(&native_surfaces,work.channel,work.bytes);CHECK(complete_work(&work));continue;
+            }
             uint32_t status=words[2]>UINT32_MAX?0xc000000du:native_window_dispatch(work.channel,words[1],(uint32_t)words[2]);
             bug("[WGUIWINDOW] action=%lu hwnd=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)status);
             memset(work.bytes,0,256);memcpy(work.bytes,&status,sizeof(status));CHECK(complete_work(&work));
@@ -1042,6 +1047,7 @@ int main(void)
     }
     CHECK(!pthread_join(thread,NULL));
 #ifdef WCON_SERVER_CLASSES
+    native_surfaces_close();
     unsigned native_left=native_window_count;native_windows_close();
     bug("[WGUIWINDOW] rundown live=%u forced=%u opened=%u closed=%u\n",native_window_count,native_left,native_opened,native_closed);
 #endif

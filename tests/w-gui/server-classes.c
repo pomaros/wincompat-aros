@@ -726,6 +726,27 @@ static void native_update_checks(const void *view,UINT main,UINT child)
     if(area!=133600 || (queue->shm.queue.wake_bits&QS_PAINT))fail(511);
     native_window_set(main,GWL_STYLE,0,style,0);native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
 }
+static UINT64 native_surface_packet(UINT action,UINT main,UINT64 token,UINT64 a,UINT64 b,UINT64 c,UINT64 d,const void *data,UINT size,NTSTATUS expected)
+{
+    UINT64 packet[32]={31,action,main,token,a,b,c,d};
+    if(data){if(size>208)fail(560);memcpy((BYTE *)packet+48,data,size);}
+    if(__wine_aros_server_packet(packet)!=expected || packet[0]!=(UINT)expected)fail(561);
+    return packet[1];
+}
+static UINT64 native_surface_checks(UINT main)
+{
+    UINT64 token=native_surface_packet(4,main,4,3,1,2,0,NULL,0,0);
+    BYTE pixels[24];for(UINT i=0;i<sizeof(pixels);++i)pixels[i]=(BYTE)(i*7);
+    if(!token)fail(562);
+    native_surface_packet(5,main,token,1,0,5,2,NULL,0,STATUS_INVALID_PARAMETER);
+    native_surface_packet(5,main,token,1,0,4,2,NULL,0,0);
+    native_surface_packet(7,main,token,0,0,0,0,NULL,0,STATUS_INVALID_PARAMETER);
+    native_surface_packet(6,main,token,1,9,0,0,pixels,9,STATUS_INVALID_PARAMETER);
+    native_surface_packet(6,main,token,0,9,0,0,pixels,9,0);
+    native_surface_packet(6,main,token,9,15,0,0,pixels+9,15,0);
+    native_surface_packet(7,main,token,0,0,0,0,NULL,0,0);
+    return token;
+}
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -744,9 +765,14 @@ static void native_placement_checks(const void *view,UINT main,UINT child,UINT a
     native_redraw_checks(queue,main,child);
     native_driver_packet(1,0xdeadbeef,0xc0010578u);
     native_driver_packet(99,main,STATUS_NOT_SUPPORTED);
+    UINT64 surface_token=native_surface_checks(main); /* pixels before native creation */
     native_driver_packet(3,main,0); /* pre-create placement */
     native_driver_packet(1,main,0);
     native_driver_packet(1,main,STATUS_INVALID_PARAMETER);
+    native_surface_packet(8,main,surface_token,0,0,0,0,NULL,0,0);
+    native_surface_packet(7,main,surface_token,0,0,0,0,NULL,0,STATUS_INVALID_HANDLE);
+    surface_token=native_surface_checks(main);
+    native_surface_packet(5,main,surface_token,0,0,4,3,NULL,0,0); /* retirement cancels pending upload */
     native_driver_packet(1,child,0);
     native_driver_packet(3,main,0);
     native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
@@ -754,6 +780,7 @@ static void native_placement_checks(const void *view,UINT main,UINT child,UINT a
     native_driver_packet(2,child,0);
     native_driver_packet(2,main,0);
     native_driver_packet(2,main,0); /* idempotent retired presentation */
+    native_surface_packet(8,main,surface_token,0,0,0,0,NULL,0,0);
     if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(449);
 }
 static void native_caret_query(UINT handle,int x,int y,int right,int bottom,int hide,int state)

@@ -9,11 +9,14 @@ struct native_window {
     struct native_window *next;
     uint32_t hwnd;
     uint64_t channel;
+    unsigned shown;
     struct Window *window;
     char *title;
 };
 static struct native_window *native_windows;
 static unsigned native_window_count,native_opened,native_closed;
+static uint32_t native_surface_repaint(uint64_t,uint32_t);
+static void native_surface_retire(uint64_t,uint32_t);
 static void native_window_release(struct native_window *w)
 {
     if(w->window){CloseWindow(w->window);++native_closed;}
@@ -39,7 +42,7 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
     if(action==2) {
         if(!w)return 0;
         if(w->channel!=channel)return 0xc0000022u;
-        *link=w->next;native_window_release(w);--native_window_count;
+        native_surface_retire(channel,hwnd);*link=w->next;native_window_release(w);--native_window_count;
         bug("[WGUIWINDOW] destroy hwnd=%lx live=%u\n",(unsigned long)hwnd,native_window_count);return 0;
     }
     if(action!=1 && action!=3)return 0xc00000bbu;
@@ -82,12 +85,16 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
             ++native_opened;
             bug("[WGUIWINDOW] native-open hwnd=%lx rect=%ld,%ld,%ld,%ld\n",(unsigned long)hwnd,(long)x,(long)y,(long)width,(long)height);
         } else ChangeWindowBox(w->window,x,y,(LONG)width,(LONG)height);
-        if(info.style&0x10000000)ShowWindow(w->window,NULL);else HideWindow(w->window);
+        if(info.style&0x10000000) {
+            /* A newly shown Wine top-level must enter the visible native stack.
+             * Later geometry notifications preserve native ordering. */
+            ShowWindow(w->window,w->shown?NULL:WINDOW_FRONTMOST);w->shown=1;
+        } else {HideWindow(w->window);w->shown=0;}
     }
 success:
     if(action==1){w->next=native_windows;native_windows=w;++native_window_count;
         bug("[WGUIWINDOW] create hwnd=%lx top=%d live=%u\n",(unsigned long)hwnd,top,native_window_count);}
-    return 0;
+    return native_surface_repaint(channel,hwnd);
 failed:
     if(action==1)native_window_release(w);
     return status;

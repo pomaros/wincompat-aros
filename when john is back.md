@@ -1,3 +1,38 @@
+## Surface lot89 — first visible GDI frame; finish control painting next
+
+Wine83e5955 /89 patches. New frontend artifacts/w-gui-surface-link/win32u.dll
+SHA c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957;
+packet RVA1036144, signature/location receipt beside DLL. Preserve old frontend
+2cbd80d8 and FT EDF DLL. SDK/core/API31 unchanged. Software surfaces are actual
+Wine DIBs; original MIT src/surface/store.c owns32MiB/128-record transactional
+public backing/staging. Native wrapper uses WritePixelArray RECTFMT_BGR032.
+
+Strict w-gui-surface-runtime PASS_COHERENT_AROS includes Windows pre-create/
+fragment/bounds/incomplete/cancel/retirement and W-CON/font/TLS73/clocks/caret/
+window/message/resource gates. WGUISURFACE commits2, live/bytes/uploads/forced/
+pending0. HOST sanitizer/AROS compile, new Win32u1544-export link and full89-patch
+replay PASS. Runtime and visible-editor diagnostic inputs rehashed unchanged.
+
+Visible demo: artifacts/w-gui-surface-editor-visible/editor-screen.png shows
+Wine ARM64 document probe title/nonclient frame at80,60,480,320. Native frame is
+borderless and title only Wine, so those are real Wine GDI pixels. EDIT area is
+blank, not interactive editor acceptance. First capture had Shell in front;
+Native initial-show now uses WINDOW_FRONTMOST, later geometry preserves order.
+
+Next: independently inspect EDIT pending paints and clip/surface content before
+speculative fixes; capture child/main update flags and true GetMessage/Dispatch/
+BeginPaint flow. Inspector artifacts/inspect-software-surface.py skips packet
+breakpoints during bulk uploads, stops at NT0x5b BEFORE wait, reads handles and
+captures QMP PNG. Final message-wait-entry queue handle0x330, NULLtimeout,
+debugger0. Wake/park correctness not proven. Source/destination pixel comparison,
+resize/clip/exposure/overlap and true input are pending. Reset native shown state
+on zero-extent/reparent transitions when qualifying those paths. No alpha/shape.
+
+All three runs terminal; both diagnostic disks cleaned under lock/no consumers;
+strict disks auto-cleaned. Replay worktree removed. Module/DLL/receipts retained.
+No live QEMU/build, no physical target/product pin change. Original full GUI,
+two-instance and actual translated x64 goal stays active; no question blocks work.
+
 ## Performance counter lot88 qualified — implement real window pixels next
 
 Wine4ad4696 /88 patches; performance-evidence.json binds HOST4/AROS compile,

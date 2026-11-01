@@ -22,8 +22,10 @@ Intuition owns borderless native windows. Constructor tags reside in the
 coordinator during the synchronous call; the retained title uses an owned
 MEMF_PUBLIC allocation. Guest/private strings and buffers are never given to
 the Intuition task. IDCMP is zero until the input bridge owns message ports,
-reply ordering and event delivery. Native activation, Z-order synchronization,
-custom shape and pixel presentation require their own implementations.
+reply ordering and event delivery. Native activation, complete Z-order synchronization and custom shape require
+separate qualification. A newly shown top-level enters the native front; later
+geometry updates preserve ordering. [Owned software surfaces](SOFTWARE-SURFACES.md)
+supply GDI pixels through copied uploads.
 
 Wine can notify placement before pCreateWindow; that notification validates
 identity but creates no presentation record. Create rejects a duplicate record.
@@ -36,5 +38,5 @@ cannot turn an incomplete application teardown into a pass.
 
 [Evidence](native-window-evidence.json) separates direct Windows bridge/lifetime
 qualification from the actual editor's exploratory driver execution. This
-provider does not implement a software window surface or deliver WM_PAINT,
-keyboard, mouse, focus or clipboard events.
+provider handles native frame lifetime; the surface provider owns pixels.
+Native keyboard, mouse, focus and clipboard delivery remain separate.

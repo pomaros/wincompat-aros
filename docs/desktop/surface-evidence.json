@@ -1,0 +1,79 @@
+{
+  "status": "PASS_COHERENT_AROS_SURFACE_TRANSPORT_EDITOR_FRAME_OBSERVED",
+  "scope": "Owned Native pixel uploads and rundown qualified by actual Windows wire probe; genuine editor GDI frame observed in QEMU screenshot. Full software surface and interactive editor acceptance remain incomplete",
+  "wine_backend_commit": "83e5955b5f16b7cdb1f183e33fa19ce37a997e01",
+  "patch_count": 89,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957",
+  "host": {
+    "receipt": "artifacts/w-gui-surface-store-checked/result.json",
+    "sha256": "63128f993f88528519d80eaee765d01b25cd416aed2a669448a492f006facbab"
+  },
+  "frontend_compile": {
+    "receipt": "artifacts/w-gui-surface-module/result.json",
+    "sha256": "52662fca1e2ff4441a5bb9e34192b0799352da419b2699ad807ae761f9393483"
+  },
+  "frontend_link": {
+    "receipt": "artifacts/w-gui-surface-link/result.json",
+    "sha256": "d5e67cbe862e787c69cad7c8be9361d550d0849c3d1a7a1ccbedc58b78cea5fc"
+  },
+  "packet_location": {
+    "receipt": "artifacts/w-gui-surface-link/server-packet-location.json",
+    "sha256": "6f6482eda7cda7d55ca4ecc20c19a202f1c5b40295d2ec16a83ac860e0b28300"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-surface-pe/result.json",
+    "sha256": "04c7898d168a16bba988c967f661e27559ab8e6b1b363415698552f6ab906bc1"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-surface-runtime/result.json",
+    "sha256": "17fb0bc510fa6c0bffce7fe860fbd1b6b48d48da512be43a273dc3116531f0e6"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-surface-proof/replay.json",
+    "sha256": "3f135afbfa739a25d1aea6ee0fc51110757425ed49d68bbebe88d056a4736726"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-surface-editor-visible/result.json",
+    "sha256": "5e305143c60d9993f6951584583ec259b5173850f98ed8b843ff13ad8f1acb4c"
+  },
+  "editor_wait": {
+    "receipt": "artifacts/w-gui-surface-editor-visible/message-wait-entry.json",
+    "sha256": "1b601f3d567f4a19c6b698daf5ed7697056a4a2593d736629213d46e7ec93c1a"
+  },
+  "editor_screen": {
+    "receipt": "artifacts/w-gui-surface-editor-visible/editor-screen.png",
+    "sha256": "f9b0cd8aedca691ed5dbb2a37cba6e28618eccedba9f89f4704b773d9e2452a4"
+  },
+  "earlier_hidden_window_observation": {
+    "receipt": "artifacts/w-gui-surface-editor-debug/editor-screen.png",
+    "sha256": "2c49dadad68d22882c37ab891d0a1322f3dae38f7dfe4bee156d67d0b248a9ec"
+  },
+  "integration_sources": {
+    "src/surface/store.c": "2a4bd9f9d8e5c374eaa430ef489985075bb70877af0d93eaf32b6c56f0e7fcc6",
+    "src/surface/store.h": "39d21dccbbf8e753bd1ca0af9808d18569b6e6b43a573e407336b79aca5b746a",
+    "src/aros/native-surface.h": "bbccf457a141bfc738f5bb55b0187796bb9f26af7ea6264aee4194157795c36f",
+    "src/aros/native-window.h": "ae909b7f33df09c30b0ac47249135706a480fa29e74bc7b19ac4242eb86afec3",
+    "src/aros/WineProcess.c": "2178795b64f8eec43c169af0211f4487070f6b902b8295e2240ca9ef0d5d602d",
+    "tests/w-gui/server-classes.c": "859649a0698e1466bdd875e2aa4d680358e11e6fd592c4489d7ec5c19e91e5c9",
+    "tools/restricted-vm-diagnostic.py": "787ac83f0edeec3981cabd67048b64b67a4f6b55fb0ee0302c5685b7e4481036"
+  },
+  "checks": [
+    "HOST sanitizers verify complete/partial row bytes, incomplete/invalid upload preservation, abort, generation suppression, channel isolation, allocation failure and zero allocations after retirement; AROS object compiles",
+    "Real Wine Win32u color DIB driver compiled/linked with1544 exports and unchanged static FreeType provenance",
+    "Actual Windows packet probe creates/commits before native window creation, rejects bad bounds/offsets/incomplete commits, retires generations and cancels pending staging on native window destruction",
+    "Strict coherent runtime records WGUISURFACE live0 bytes0 uploads0 forced0 pending0 commits2; W-CON file/stdout/two joined workers/font/TLS73/shared-clock/caret/message/window/resource gates pass",
+    "Independent debugger captures editor at NT0x5b wait entry on queue handle0x330 with NULL timeout; debugger0 and QMP screenshot retained. Exploratory outer FAIL is not acceptance",
+    "1024x768 QEMU screenshot shows Wine ARM64 document probe title/nonclient frame in borderless Native window at80,60,480,320; Native title is only Wine so observed title pixels are from Wine GDI",
+    "Full89-patch replay tree equal; runtime and editor diagnostic input hashes unchanged"
+  ],
+  "limits": [
+    "Editor EDIT content is blank in screenshot; initial document text/control redraw not yet qualified",
+    "No source/destination sample comparison, resize/clip/exposure/multiwindow overlap acceptance",
+    "Initial native front placement only; full Wine Z-order, zero-extent and reparent visibility transitions need qualification",
+    "No alpha/color-key/shape composition",
+    "No real keyboard/mouse/focus/clipboard/document operations/two-instance or translated Windows x64 acceptance",
+    "Message wait entry is inspected; native queue parking and wake delivery remain unqualified"
+  ]
+}

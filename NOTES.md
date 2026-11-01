@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-11-01 — First visible Wine GDI editor frame under AROS/QEMU
+
+Wine83e5955,89 patches implements actual color DIB surfaces with copied dirty
+uploads. Original MIT Native store owns public backing/staging, generations and
+complete commits; native window creation replays pre-create pixels. Newly shown
+windows enter the native front (ShowWindow NULL alone preserved the Shell above).
+HOST sanitizer/AROS compile, frontend1544-export link, actual Windows fragmented/
+invalid/pre-create/cancel/rundown and W-CON/font/TLS73/clock/caret/message/resource
+regression PASS: surface commits2, all live/bytes/uploads/forced/pending0.
+Independent debugger0 reaches editor wait on queue0x330; QMP screenshot shows
+real Wine title/nonclient frame. EDIT content is blank; pixel comparison/input/
+resize/exposure/overlap/editor/x64 acceptance remain incomplete. Full89-patch
+replay matches; runtime/editor inputs unchanged. Disks/replay cleaned.
+Evidence: wincompat-aros/docs/desktop/surface-evidence.json.
+
 ## 2026-11-01 — Native Windows performance counter qualified
 
 Wine4ad4696,88 patches adds protocol32 NtQueryPerformanceCounter from existing
