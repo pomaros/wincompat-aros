@@ -87,6 +87,7 @@ def main():
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
+    p.add_argument('--wine-loader-memory',type=int,choices=[128,256,384,512],help='diagnostic-only stage-two reservation MiB; original image/pins preserved')
     p.add_argument('--wine-domain-work',type=Path,help='receipted API32 kernel build; select owned-domain work with matching header')
     p.add_argument('--wine-pair',action='store_true',help='two simultaneous session-qualified Windows document instances')
     p.add_argument('--wine-session',help='bounded lowercase session identity passed through Native launcher to Windows parameters')
@@ -110,6 +111,7 @@ def main():
     if a.wine_clipboard_device and not a.wine_clipboard_library:p.error('clipboard device requires resident clipboard library')
     if a.wine_clipboard_native_proof and not (a.wine_clipboard_device and a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1'):
         p.error('Native clipboard reread requires the strict clipboard GUI fixture and device')
+    if a.wine_loader_memory and not a.wine_domain_work:p.error('loader memory diagnostic requires the explicit domain-work kernel profile')
     if a.wine_pair and (not a.wine_document or a.wine_session or a.wine_clipboard_native_proof):p.error('pair requires documents and its own session/observer profile')
     if a.wine_session and (not a.wine_document or not re.fullmatch('[a-z]{1,32}',a.wine_session)):p.error('session requires document fixture and1..32 lowercase letters')
     if a.wine_document and not (a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_DOCUMENT_PROOF')=='1' and not a.wine_clipboard_roundtrip):p.error('document fixture requires strict GUI observer and separate inbound clipboard profile')
@@ -374,6 +376,9 @@ def main():
         inputs += [clipboard_device,device_receipt,*[Path(x) for x in device_evidence['inputs']],*[ROOT/'src/clipboard'/x for x in ['worker.c','worker.h','text.c','text.h']]]
         result['clipboard_device']={'path':str(clipboard_device),'sha256':sha(clipboard_device),'receipt_sha256':sha(device_receipt),'core_candidate':device_evidence['core_candidate']}
         result['base_coherent']=bool(a.coherent);result['coherent']=False
+    if a.wine_loader_memory:
+        import loader_budget
+        inputs += loader_budget.inputs()
     domain_header=None
     if a.wine_domain_work:
         if not a.wine_process or not a.coherent:raise RuntimeError('domain work requires a process and verified base')
@@ -652,6 +657,10 @@ def main():
                     if made.returncode: raise RuntimeError('could not prepare DLL workload directory')
             fixture['sha256'] = sha(staged_image)
             run_image = staged_image
+        if a.wine_loader_memory:
+            if run_image!=staged_image:raise RuntimeError('loader budget requires an owned workload image')
+            result['loader_memory_delta']=loader_budget.prepare(staged_image,out/'loader-budget',a.wine_loader_memory)
+            result['workload_image']['sha256']=sha(staged_image)
         cmd = [str(harness),str(runtime),'--image',str(run_image),'--firmware',str(res/'edk2-aarch64-code.fd'),
             *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
@@ -797,7 +806,7 @@ def main():
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         if a.wine_clipboard_native_proof:result['clipboard_native_checks']={'unit':0,'text_bytes':13,'text':'Natif on AROS' if a.wine_clipboard_roundtrip else 'aWine on AROS','independent_after_producer_exit':True,'exports':1,'queued':0,'active':0,'joined':1,'ports':0,'requests':0,'devices':0}
-        result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components and not clipboard_device else 'DIAGNOSTIC_PASS'
+        result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components and not clipboard_device and not a.wine_loader_memory else 'DIAGNOSTIC_PASS'
     except Exception as e:
         result['error'] = str(e)
         # The underlying harness captures a stopped guest on semantic failure.
