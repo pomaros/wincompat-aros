@@ -44,3 +44,4 @@ NtCreateSection
 NtQuerySection
 NtProtectVirtualMemory
 NtGetTickCount
+    NtQueryPerformanceCounter

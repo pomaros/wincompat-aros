@@ -1,3 +1,32 @@
+## Performance counter lot88 qualified — implement real window pixels next
+
+Wine4ad4696 /88 patches; performance-evidence.json binds HOST4/AROS compile,
+strict PASS_COHERENT_AROS Windows10MHz monotonic counter/null-output refusal/
+shared-interrupt origin plus full W-CON/font/TLS73/caret/window/message/resource
+regressions. Full88-patch replay matches; runtime input hashes unchanged.
+
+Actual editor receives multiple successful QPC replies. Last get_message122
+reply is STATUS_PENDING0x103 (payload at packet offset64). Next service0x5b
+enters with count1/handles guest0x100042e08/WaitAny1/alert0/NULLtimeout. Inspector
+tries return breakpoint but is interrupted at native PC0x73144158; debugger1,
+outer exploratory FAIL. This does not prove wake delivery or a healthy parked
+wait. Next supervised presentation/input run should capture handles and pending
+wait state instead of treating an infinite message wait as an ordinary immediate
+NT return. Do not add speculative wait/provider fixes from this observation.
+
+W-SRF actual Wine software surfaces are next, as audited in SOFTWARE-SURFACES.md.
+No surface driver implementation yet. Current copied packet payload is208bytes
+maximum after six64-bit header words; a full512x38432-bit image needs3781 chunks,
+so log summaries/dirty rectangles and measure before considering shared staging.
+Keep surface/token lifetime separate from pCreateWindow and use public Native
+owned backing; no guest pointers into graphics. Native input/clipboard/document
+operations/two instances and actual translated x64 remain pending. Full goal active.
+
+First editor launch failed ENOSPC before QMP; terminal files removed under lock.
+Strict run and final diagnostic terminal; their disks cleaned under lock/no lsof
+consumers; replay worktree removed. No live QEMU/build, no physical hardware or
+product pin change. Preserve qualified SDK/images/frontends. No question blocks work.
+
 ## Caret lot87 qualified — next: QPC and visible software surfaces
 
 Wine973a20e /87 patches; caret-evidence.json binds HOST6/layout/AROS compile,

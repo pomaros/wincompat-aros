@@ -998,6 +998,8 @@ int main(void)
             } else if(words[1]==0x68 && words[2]==28) {
                 const struct wine_aros_luid_ops ops={NULL,allocate_luid};
                 wine_aros_luid_dispatch(&ops,work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==0x31 && words[2]==32) {
+                wine_aros_performance_dispatch(NULL,wait_clock,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x5a && words[2]==20) {
                 const struct wine_aros_realtime_ops realtime_ops={NULL,realtime_snapshot};
                 wine_aros_realtime_dispatch(&realtime_ops,work.bytes);CHECK(complete_work(&work));

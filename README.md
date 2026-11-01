@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Native performance counter](docs/desktop/performance-evidence.json): actual Windows10MHz monotonic queries and W-CON regression.
+
 - [Caret ownership](docs/desktop/caret-evidence.json): actual Windows input state and retirement; caret rasterization/blink pending.
 - [Software surface plan](docs/desktop/SOFTWARE-SURFACES.md): audited Wine flush boundary and native pixel delivery acceptance.
 

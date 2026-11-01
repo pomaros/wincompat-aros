@@ -1,0 +1,50 @@
+{
+  "status": "PASS_COHERENT_AROS_PERFORMANCE_COUNTER",
+  "scope": "Real Windows ARM64 NtQueryPerformanceCounter through Wine Native service, separate from UTC and periodic shared data",
+  "wine_backend_commit": "4ad4696e1d5b94ff65da807113a06d2d2e4e4f76",
+  "patch_count": 88,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "host": {
+    "receipt": "artifacts/w-gui-performance-host/result.json",
+    "sha256": "57f9928f7bba5f016cf23711149938ae163b6a3a60d04dcd3e0423658dfac166"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-performance-pe/result.json",
+    "sha256": "414afeef3defb96207ba4dca4fe07b318a1f14caa0e8f8bb9b8c15bb491b3591"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-performance-runtime/result.json",
+    "sha256": "70770b9e6431fcc02565571ffa5f7b075aebc8b96bef91fd14766faa93c78dcb"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-performance-proof/replay.json",
+    "sha256": "f75943647e7b3015b9bdb40a93268b4dd71a0a04e80a7458350287b469b18a15"
+  },
+  "checks": [
+    "HOST4 sanitizer markers, AROS object compilation; existing UTC boundaries preserved",
+    "Checked architectural microsecond conversion to signed100ns counter and fixed10MHz Wine frequency",
+    "Protocol32 copies only numeric guest output addresses; Native never follows them; required/optional pointer bounds and provider overflow fail without successful outputs",
+    "Actual Windows frequency10MHz, advancing counter, optional frequency, common KUSER interrupt origin and unchanged frequency canary on null-counter refusal",
+    "W-CON file/stdout/two joined workers, font/TLS73/shared-clock/caret/native-window/message/resource regression PASS",
+    "Full88-patch replay tree equal and all runtime input hashes unchanged"
+  ],
+  "limits": [
+    "Architectural microsecond resolution;100ns units are not100ns accuracy",
+    "Unmapped/read-only guest output requires exception-to-NTSTATUS work",
+    "No GUI pixel presentation, native input/focus, full editor/two-instance or translated x64 acceptance"
+  ],
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-performance-editor-debug-final/result.json",
+    "sha256": "44be3ad3834c319407c9ceabd71f3475341fa95a25dd96d68bcf6c1181b24ea1"
+  },
+  "editor_nt_trace": {
+    "receipt": "artifacts/w-gui-performance-editor-debug-final/next-services.json",
+    "sha256": "601b183d3fe1c8a537e6502749c2a1040bf811d1c3ea5f525f3ce5eb37b6843e"
+  },
+  "editor_server_trace": {
+    "receipt": "artifacts/w-gui-performance-editor-debug-final/server-services.json",
+    "sha256": "e8547d5fda0d1452f2f6bdfce356b00a029e60ddde4d638ef7ddcb7cb1208a64"
+  },
+  "editor_observation": "Multiple actual NtQueryPerformanceCounter replies return0. Final get_message request122 returns STATUS_PENDING (0x103); editor enters NT0x5b with count1/WaitAny/NULL timeout. Debugger exits1 because return breakpoint is not reached before interruption at native PC0x73144158. This is not message-loop wake or GUI acceptance; inspect handles and pending wait on the next supervised presentation/input run."
+}

@@ -32,6 +32,10 @@ static void kuser_checks(void)
     if(NtProtectVirtualMemory((HANDLE)-1,&base,&size,PAGE_EXECUTE_READ,&old)!=STATUS_SECTION_PROTECTION)fail(535);
     if(NtUnmapViewOfSection((HANDLE)-1,(void *)data)!=STATUS_NOT_MAPPED_VIEW)fail(536);
     if(NtQueryVirtualMemory((HANDLE)-1,(void *)data,MemoryBasicInformation,&info,sizeof(info),NULL) || info.Protect!=PAGE_READONLY)fail(537);
+    LARGE_INTEGER counter,frequency;
+    if(NtQueryPerformanceCounter(&counter,&frequency) || counter.QuadPart<0 || frequency.QuadPart!=10000000)fail(543);
+    LARGE_INTEGER saved=counter,canary;canary.QuadPart=1234;
+    if(NtQueryPerformanceCounter(NULL,&canary)!=STATUS_ACCESS_VIOLATION || canary.QuadPart!=1234)fail(544);
     ULONG start=NtGetTickCount(),last=start;UINT iterations=0;
     /* No NT calls, waits or mailbox exchanges in this bounded reader loop.
      * The controller must keep the real shared clock progressing on its own. */
@@ -40,6 +44,9 @@ static void kuser_checks(void)
         if((ULONG)(last-start)>=20)break;
     }
     if(iterations==40000000 || (ULONG)(last-start)<20)fail(539);
+    if(NtQueryPerformanceCounter(&counter,NULL) || counter.QuadPart<=saved.QuadPart)fail(545);
+    ULONGLONG raw_interrupt=kuser_read_time(&data->InterruptTime);
+    if((ULONGLONG)counter.QuadPart+10000000<raw_interrupt || (ULONGLONG)counter.QuadPart>raw_interrupt+10000000)fail(546);
     ULONGLONG interrupt=kuser_read_time(&data->InterruptTime)/10000;
     ULONGLONG ticks=__atomic_load_n(&data->TickCountQuad,__ATOMIC_ACQUIRE);
     if((ticks>interrupt?ticks-interrupt:interrupt-ticks)>1000 || (ULONG)(ticks-last)>1000)fail(540);

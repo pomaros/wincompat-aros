@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — Native Windows performance counter qualified
+
+Wine4ad4696,88 patches adds protocol32 NtQueryPerformanceCounter from existing
+architectural monotonic microseconds, converted to100ns at Wine10MHz. HOST4
+sanitizer markers/AROS compile and strict Windows advancing/optional-frequency/
+shared-interrupt-origin/null-output plus W-CON/font/TLS73/caret/native-window/
+message/resource gates PASS. Full88-patch replay matches; input hashes unchanged.
+Editor debug first launch failed ENOSPC before QMP; failed profile cleaned and a
+fresh isolated single-VM diagnostic observes successful QPC calls, pending122
+and NT0x5b wait entry. Debugger1 interrupts before return at native PC73144158;
+no message-loop wake or GUI acceptance. Both runs terminal and disks cleaned.
+Evidence: wincompat-aros/docs/desktop/performance-evidence.json.
+
 ## 2026-11-01 — Owned caret state qualified under AROS/QEMU
 
 Wine973a20e,87 patches implements196/197 with per-input HWND/rectangle, hide/state,
