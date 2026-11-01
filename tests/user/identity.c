@@ -31,10 +31,21 @@ int main(void)
         assert(pu_query(&r, invalid[i], &result) == PU_NOT_FOUND);
         assert(!memcmp(&result, &sentinel, sizeof(result)));
     }
+    uint32_t canonical = 0;
+    uint32_t aliases[] = {alpha, alpha | 1, alpha & 0xffff, (alpha & 0xffff) | 1, alpha | 0xffff0000};
+    for (unsigned i = 0; i < sizeof(aliases)/sizeof(*aliases); ++i) {
+        assert(pu_resolve(&r, aliases[i], &canonical, &result) == PU_OK);
+        assert(canonical == alpha && result.client == 10 && result.pid == 101 && result.tid == 1001);
+    }
     assert(pu_detach(&r, 10) == 1 && r.live == 1);
     assert(pu_query(&r, alpha, &result) == PU_NOT_FOUND);
     assert(pu_allocate(&r, 20, 102, 1003, 1, &next) == PU_OK && next != alpha);
     assert((next & 0xffff) == (alpha & 0xffff));
+    canonical = 0xdeadbeef;result = sentinel;
+    assert(pu_resolve(&r, alpha, &canonical, &result) == PU_NOT_FOUND);
+    assert(canonical == 0xdeadbeef && !memcmp(&result, &sentinel, sizeof(result)));
+    assert(pu_resolve(&r, next & 0xffff, &canonical, &result) == PU_OK);
+    assert(canonical == next && result.client == 20 && result.tid == 1003);
     assert(pu_query(&r, alpha, &result) == PU_NOT_FOUND);
     assert(pu_query(&r, beta, &result) == PU_OK && result.client == 20);
     assert(pu_detach(&r, 20) == 2 && r.live == 0);

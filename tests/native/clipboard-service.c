@@ -31,6 +31,14 @@ static int user_checks(struct Library *base, UQUAD client, int mode)
     struct PomUserRequest u = {0};
     u.client = client; u.handle = publisher_window;
     if (user_request(base, &u, PU_QUERY) != (mode ? PU_NOT_FOUND : PU_OK)) return 0;
+    if (!mode) {
+        ULONG canonical = u.handle;
+        u.handle = (u.handle & 0xffff) | 1;
+        if (user_request(base, &u, PU_RESOLVE) != PU_OK || u.handle != canonical ||
+            u.identity.client != publisher || u.identity.pid != 101 || u.identity.tid != 1001) return 0;
+        u.handle |= 0xffff0000;
+        if (user_request(base, &u, PU_RESOLVE) != PU_OK || u.handle != canonical) return 0;
+    }
     if (!mode && (u.identity.client != publisher || u.identity.pid != 101 || u.identity.tid != 1001)) return 0;
     if (mode) {
         u.handle = retired_child_window;
@@ -44,6 +52,7 @@ static int user_checks(struct Library *base, UQUAD client, int mode)
     u.pid--;
     if (user_request(base, &u, PU_RELEASE) != PU_OK) return 0;
     if (user_request(base, &u, PU_QUERY) != PU_NOT_FOUND) return 0;
+    if (user_request(base, &u, PU_RESOLVE) != PU_NOT_FOUND) return 0;
     if (user_request(base, &u, PU_ALLOCATE) != PU_OK || u.handle == first) return 0;
     ULONG second = u.handle;
     u.handle = first;
@@ -156,7 +165,7 @@ done:
         if (attached) request(base, &r, PC_DETACH);
         CloseLibrary(base);
     }
-    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0");
+    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1");
     else printf("[WCLIPSERVICE] FAIL phase=%s\n", phase);
     return result;
 }

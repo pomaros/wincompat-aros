@@ -230,6 +230,9 @@ AROS_LH1(ULONG, PomUserRequest,
     case PU_QUERY:
         status = pu_query(&base->users, request->handle, &request->identity);
         break;
+    case PU_RESOLVE:
+        status = pu_resolve(&base->users, request->handle, &request->handle, &request->identity);
+        break;
     case PU_RELEASE:
         status = pu_release(&base->users, client->id, request->handle);
         break;

@@ -148,6 +148,16 @@
     "artifacts/w-user-provider-pair-accepted/result.json": "73f9cd99c8bf19949b7b012ef7d8cf094ce640f99456b39a6d3d033917021a40",
     "artifacts/w-user-provider-pair-accepted/runtime/verdict.json": "f42ddcc5baeb9acb7e8da3b503d1646ad975dc64d19f824b8254492bbe7c430b",
     "artifacts/w-user-provider-pair-accepted/pair-proof.json": "4bb92070bd7071a8d436d6b4cd03783bf7718c9d810c18ab8045beef7d64f7e7",
-    "artifacts/w-user-provider-pair-accepted/pair-both.png": "90b7ef7ebb1935b77971345ae6a3c8e184695f2441cc6170d5930e9f71d5d603"
+    "artifacts/w-user-provider-pair-accepted/pair-both.png": "90b7ef7ebb1935b77971345ae6a3c8e184695f2441cc6170d5930e9f71d5d603",
+    "artifacts/w-user-provider-x64-accepted/result.json": "25c303c051b5da9688b155259f269f731b5f6c74608a8adf850a7164142f720e",
+    "artifacts/w-user-provider-x64-accepted/runtime/verdict.json": "d8a6d365268de223b8698e5518b3125810728ada53eeec5e12ceedef17796336"
+  },
+  "x64_regression": {
+    "receipt": "artifacts/w-user-provider-x64-accepted/result.json",
+    "supervisor": "artifacts/w-user-provider-x64-accepted/runtime/verdict.json",
+    "result": "DIAGNOSTIC_PASS",
+    "coherent": false,
+    "command": "artifacts/w-user-resident-probe-zero/provider-x64-command.json",
+    "scope": "Previous integrated allocation cohort f186aff4 and resident-library-final; new PU_RESOLVE service not part of this run"
   }
 }

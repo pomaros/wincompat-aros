@@ -26,6 +26,10 @@ enum PUStatus pu_allocate(struct PURegistry *, uint64_t client, uint32_t pid,
  * adapter lookup; they must never silently identify a foreign window. */
 enum PUStatus pu_query(const struct PURegistry *, uint32_t handle,
                       struct PUIdentity *identity);
+/* Explicit Wine alias resolution, separate from canonical capability queries.
+ * Returns the current complete handle and scalar owner; never an object pointer. */
+enum PUStatus pu_resolve(const struct PURegistry *, uint32_t handle,
+                        uint32_t *canonical, struct PUIdentity *identity);
 enum PUStatus pu_release(struct PURegistry *, uint64_t client, uint32_t handle);
 /* Client rundown invalidates entries, retaining generation tombstones. */
 size_t pu_detach(struct PURegistry *, uint64_t client);

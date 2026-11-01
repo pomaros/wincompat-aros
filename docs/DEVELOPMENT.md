@@ -1209,3 +1209,15 @@ focus, survivor, independent Native reread and zero-resource checks apply.
 [Evidence](desktop/shared-user-allocation-evidence.json) records exact commands,
 source/receipt identities, screenshot and qualification limits. Foreign HWND
 metadata and synchronous cross-process messages require their own runtime gate.
+
+
+## Fresh Native identity resolution gate
+
+The resident USER probe also calls PU_RESOLVE from a foreign attached client,
+checks scalar owner PID/TID and complete canonical handle for odd/truncated and
+wildcard-generation aliases, and refuses complete retired identities. Require
+resolve1 and users_left0 in the strict service marker. HOST identity checks
+retain separate canonical PU_QUERY/release refusal of aliases. Build both the
+library and probe after this contract changes; old source-bound receipts must
+not be relabelled as the new resolver. [Evidence](desktop/user-resolution-evidence.json)
+separates this Native gate from Wine foreign-query integration.

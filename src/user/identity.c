@@ -45,6 +45,22 @@ enum PUStatus pu_query(const struct PURegistry *r, uint32_t handle,
     *identity = *e;
     return PU_OK;
 }
+enum PUStatus pu_resolve(const struct PURegistry *r, uint32_t handle,
+                        uint32_t *canonical, struct PUIdentity *identity)
+{
+    uint32_t low = handle & 0xffff, generation = handle >> 16;
+    if (!canonical || !identity) return PU_INVALID;
+    if (!r || !r->entries || low < PU_FIRST) return PU_NOT_FOUND;
+    /* Wine explicitly permits odd low-word aliases and generation wildcards. */
+    size_t index = (low - PU_FIRST) / 2;
+    if (index >= r->capacity) return PU_NOT_FOUND;
+    const struct PUIdentity *e = &r->entries[index];
+    if (!e->client || (generation && generation != 0xffff && generation != e->generation))
+        return PU_NOT_FOUND;
+    *identity = *e;
+    *canonical = ((uint32_t)e->generation << 16) | (PU_FIRST + (uint32_t)index * 2);
+    return PU_OK;
+}
 static void retire(struct PURegistry *r, struct PUIdentity *e)
 {
     e->client = 0; e->pid = e->tid = 0; e->type = 0;

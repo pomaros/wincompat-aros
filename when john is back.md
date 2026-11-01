@@ -1,3 +1,30 @@
+## Latest continuation — fresh identity resolution substrate qualified
+
+Previous USER allocation cohort now also passes real x64 regression:
+artifacts/w-user-provider-x64-accepted (pinned Box64EC,66 stdout,32 Native file,
+two joined workers/exit0/zero counters). This uses resident-library-final, not
+new resolver. docs/desktop/shared-user-allocation-evidence.json updated.
+
+Native PU_RESOLVE added as an explicit read-only alias lookup; PU_QUERY/release
+stay canonical-only. Returns full current handle and scalar owner; complete stale
+generation fails. HOST/AROS compilation and three-client/two-worker Native QEMU
+pass: artifacts/w-user-resolve-host, -library, -probe, -accepted. Final users_left0.
+Evidence docs/desktop/user-resolution-evidence.json. Sessions10969 and27886
+terminal; no live VM. Generated bundles retired with lock/lsof/hash manifest.
+Wine source unchanged clean f186aff4; no core/Apple/product pins/worktrees changed.
+
+Next implement generated Wine get_user_handle_info request (append protocol.def,
+run tools/make_requests, keep ordinary server handler coherent), Native provider
+query and WINE_AROS_GUEST Win32u foreign/missing-entry lookup. Direct local header
+read alone is stale for foreign lifetime; fresh lookup avoids cached mirrors.
+See docs/desktop/foreign-user-query-audit.json. Clipboard mapping must check exact
+canonical handle/expected client/WINDOW type. Keep foreign mapper refusal until
+proper ownership and copied-message routing/completion/cancellation are ready.
+No clear-owner or local-alias shortcut. New resolver is not yet called by Wine;
+new Wine-cohort runtime regressions follow integration. Full goal ACTIVE.
+
+### Earlier continuation context
+
 ## Latest continuation — canonical Wine USER allocation qualified
 
 Private Wine queue115/source f186aff4b1674e6be046df32086e8f69647b3361 is integrated

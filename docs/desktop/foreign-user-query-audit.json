@@ -1,0 +1,18 @@
+{
+  "scope": "Source audit for foreign USER lookup; not an implemented Wine query or clipboard acceptance",
+  "wine_source": "f186aff4b1674e6be046df32086e8f69647b3361",
+  "inputs": {
+    "dlls/win32u/window.c": "f418754814790d96d8fe61af080f2805735e8cca11c5451413c47826a949bec0",
+    "dlls/win32u/clipboard.c": "90b03416640c623a989f34f96ff78cd30a9a064a1cc82a70282ad5886c9eeca0",
+    "server/protocol.def": "fcf748c4aec84a4a04e00173a7fa2f246c4964fa18e8dd012543954a7cfd3765",
+    "include/wine/server_protocol.h": "30cef321fe00b866cff7fc660302fb66ae7eeed07b7fd857beb2d76034d56f35"
+  },
+  "findings": [
+    "get_user_entry reads the process-local readonly USER header; get_window_thread returns PID/TID from that entry without owner revalidation",
+    "A foreign local-table snapshot can outlive window destruction or generation reuse unless invalidation is synchronous",
+    "WINE_AROS_GUEST distinguishes the direct PE Win32u profile and permits a foreign-query path without changing ordinary Wine builds",
+    "A dedicated appended copied server request can resolve current canonical identity for foreign/missing entries; local current-process entries retain the existing fast path",
+    "Clipboard owner mapping must validate exact canonical handle, owner client and WINDOW type; explicit Wine truncated/odd alias resolution is a separate read operation"
+  ],
+  "next": "Add a generated get_user_handle_info request and Native provider lookup; have guest Win32u query current scalar metadata for foreign/missing entries. Return no shared payload locator or private pointer. Keep foreign clipboard mapping refused until its routing and ownership gates are implemented."
+}

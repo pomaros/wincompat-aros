@@ -1,0 +1,14 @@
+{
+  "result": "NATIVE_USER_ALIAS_RESOLUTION_AROS_QEMU_PASS",
+  "scope": "Native read-only alias/canonical identity resolution, three clients and zero live identities. Wine foreign-query request, foreign metadata consumption and message routing not implemented",
+  "receipts": {
+    "artifacts/w-user-resolve-accepted/result.json": "59e4cc0de3cd6aee21bf685bf046fad07ffdac3389c279e8b3cbb83fd2672ca6",
+    "artifacts/w-user-resolve-accepted/runtime/verdict.json": "3db07ad1220fe2a6df83c09f68ca40b9719d0981aec2f82e1dfc6b45ee84cb5b",
+    "artifacts/w-user-resolve-accepted/runtime/run-0.log": "55b289248e5ba8bb3233e1d8512387a4e4217b485372c76663bfc683b0b9863a",
+    "artifacts/w-user-resolve-library/result.json": "409a1437d414ba899178f1ab721eb0c3e3a6b25bcbc978a53a06a9e5e8750e8c",
+    "artifacts/w-user-resolve-probe/result.json": "42468c6d172aef66672742e83e54945c864698213be4c5ae69efbb0d7db70bab",
+    "artifacts/w-user-resolve-host/result.json": "bbf8355f89c8f24e61ee3a0d7f04a403db71bec9dc453822be73061e34a526bc"
+  },
+  "stdout": "[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1",
+  "coherent_distribution": false
+}

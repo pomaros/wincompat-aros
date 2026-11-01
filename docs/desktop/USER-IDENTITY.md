@@ -99,6 +99,27 @@ The [publication/rollback integration](shared-user-allocation-evidence.json)
 has a separate acceptance gate from the
 Native service protocol.
 
+## Fresh foreign lookup
+
+A foreign identity lookup returns copied scalar metadata from the canonical
+service at the time of the query. It must not grant access to a private owner
+pointer or shared payload locator. Complete stale generations fail; any lookup
+race is bounded by that authoritative query rather than an unbounded cached
+foreign table entry. Local current-process table publication retains its owned
+lifetime and existing fast path.
+
+The resident PU_RESOLVE operation explicitly implements Wine's truncated,
+odd-handle and wildcard-generation lookup forms and returns the current complete
+handle plus owner metadata. PU_QUERY and release remain canonical-only.
+Resolution does not acquire ownership or a window object reference. A clipboard
+owner pair uses exact canonical validation against its expected client and
+WINDOW type; alias resolution cannot replace that check.
+
+The [source audit](foreign-user-query-audit.json) records the direct Win32u
+metadata read and the required fresh-query boundary. A generated Wine request
+and guest Win32u foreign lookup are integration steps; the Native resolution
+operation alone does not implement them or route Windows messages.
+
 ## Acceptance
 
 The pair observer reads actual TEB client IDs and requires two distinct nonzero

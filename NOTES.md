@@ -3,6 +3,29 @@
 
 # Journal
 
+## Fresh foreign identity boundary and x64 regression
+
+The last integrated allocation cohort also passes actual x64 console execution
+with pinned Box64EC,66-byte stdout, independent32-byte Native file reread, two
+joined workers, exit0 and zero resources. That run uses resident-library-final;
+it does not include the subsequent alias resolver. Receipt is linked from
+[allocation evidence](docs/desktop/shared-user-allocation-evidence.json).
+
+Audited Win32u's direct USER header reads: mirroring a foreign entry without a
+synchronous invalidation/revalidation boundary can retain destroyed metadata.
+The selected next integration uses a fresh copied identity query for foreign
+or missing entries, leaving local owned entries on the existing path. Native
+PU_RESOLVE implements explicit Wine alias lookup, separately from canonical
+PU_QUERY/release. It returns scalar owner metadata and a complete current handle,
+never a private pointer or shared locator. Stale complete generations still fail.
+
+HOST sanitizer/AROS-object and Native three-client/two-worker QEMU gates pass,
+with foreign owner resolution, odd/truncated/wildcard aliases, detach/stale
+refusal, unchanged clipboard contention/persistence and users_left0. This Native
+service pass is not a Wine foreign lookup or cross-instance clipboard pass.
+[Resolution evidence](docs/desktop/user-resolution-evidence.json) and
+[source audit](docs/desktop/foreign-user-query-audit.json) define the next work.
+
 ## Wine USER allocation uses the resident provider
 
 Wine source f186aff4/queue115 requires explicit Native allocate/release operations.
