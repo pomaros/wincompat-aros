@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-11-01 — Cursor publication substrate implemented and checked
+
+Wine patch98 adds owned desktop cursor publication, preserving clip/flags and
+keyboard/generation fields. Signed extrema, timestamp wrap and all four writer
+failure points pass sanitized HOST tests; poisoned readers refuse unchanged
+outputs and stopped-client teardown drains owners. Queue regression, Windows
+layouts and AROS objects pass; full98 replay tree equal, replay clone removed.
+No mouse runtime claim. Next implement typed hardware mouse records and routing.
+[Evidence](docs/desktop/mouse-cursor-evidence.json).
+
 ## 2026-11-01 — Mouse path audited and real-message workload built
 
 Native IDCMP already supplies owned move/button events, but the current driver

@@ -1,0 +1,23 @@
+{
+  "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "scope": "Owned desktop cursor producer only; no physical mouse delivery or Wine pointer message execution",
+  "candidate": "dff3a9769fd6cbd88cfc8db35628c6d27de0abb0",
+  "patches": 98,
+  "checks": [
+    "signed coordinate extrema and negative positions",
+    "millisecond timestamp wrap",
+    "preservation of desktop flags, clip bytes, keyboard bytes and generation",
+    "invalid owner refusal",
+    "all four shared-publication writer failures poison desktop/shared owner",
+    "poisoned snapshots preserve caller outputs; stopped-client teardown drains owners",
+    "desktop and queue HOST ASan/UBSan regressions",
+    "pinned Windows layout and AROS object compilation",
+    "full downstream replay tree equality"
+  ],
+  "receipts": {
+    "artifacts/w-gui-mouse-cursor-host/result.json": "79493385dd22bf05b814759dd69b900813b3268f5f23bea0d812d8d9755ac569",
+    "artifacts/w-gui-mouse-cursor-queue-regression/result.json": "5b5b7f450b15641660ba6cfb5cebc7bf04f74a6d90d87688654ebe14dc385436",
+    "artifacts/w-gui-mouse-cursor-replay/result.json": "119aafa48728dc29ea56a2d70f0695eafc4d7ec8e8fd74d998b20baebae748ca"
+  },
+  "next": "Typed mouse records, queue bits, cursor/button state, capture/hit routing and native driver handoff; then actual QEMU pointer proof. Keyboard-only lifecycle and W-CON runtime qualification remain earlier pinned cohorts."
+}
