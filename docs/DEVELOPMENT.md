@@ -800,3 +800,10 @@ verdict requires independent stdout reread, exit0 and the common zero-resource
 gates. Console-specific worker/output/cache-count fixtures retain their original
 checks outside this explicit profile. Successful editor lifecycle alone does not
 qualify mouse, resize/exposure, clipboard, documents or concurrent applications.
+
+The GUI builder's `--pointer-proof` additionally requires actual EDIT mouse-move,
+left-button down/up and focus equality on button-up before lifecycle stdout. It
+requires the lifecycle and keyboard proof options. Its appended exported counters
+preserve the keyboard observer's offsets. Compilation alone does not qualify
+mouse delivery or focus transitions; use the [source audit](desktop/mouse-path-audit.json)
+for the native/driver/server implementation boundaries.

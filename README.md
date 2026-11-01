@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Mouse delivery source audit](docs/desktop/mouse-path-audit.json): Native source, missing Wine driver/server semantics and compiled real-message/focus workload; mouse execution pending.
+
 - [Typed editor lifecycle](docs/desktop/editor-lifecycle-evidence.json): actual Windows ARM64 typing/system-close, independently reread stdout and zero domain resources in a component diagnostic.
 
 - [FAT cache exhaustion diagnosis](docs/desktop/fat-cache-diagnosis.json): all sixteen ranges pinned despite successful allocations; generic core fix integrated, Native before/after and W-CON component diagnostic passed; full GUI teardown pending.

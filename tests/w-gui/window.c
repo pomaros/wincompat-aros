@@ -17,7 +17,7 @@ static HANDLE app_font;
 #ifdef WGUI_KEYBOARD_PROOF
 /* Read-only debugger observation of real message dispatch and EDIT WM_GETTEXT.
  * The application never injects a key or fabricates a character. */
-struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; };
+struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; };
 __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
 #endif
 static HWND editor;
@@ -94,6 +94,14 @@ void mainCRTStartup(void)
         DispatchMessageW(&msg);
 #ifdef WGUI_KEYBOARD_PROOF
         if(msg.hwnd==editor) {
+#ifdef WGUI_POINTER_PROOF
+            if(msg.message==WM_MOUSEMOVE)++GuiKeyProbeState.mousemove;
+            if(msg.message==WM_LBUTTONDOWN)++GuiKeyProbeState.leftdown;
+            if(msg.message==WM_LBUTTONUP) {
+                ++GuiKeyProbeState.leftup;
+                if(GetFocus()==editor)++GuiKeyProbeState.mousefocus;
+            }
+#endif
             if(msg.message==WM_KEYDOWN)++GuiKeyProbeState.keydown;
             if(msg.message==WM_KEYUP)++GuiKeyProbeState.keyup;
             if(msg.message==WM_CHAR) {
@@ -118,6 +126,10 @@ void mainCRTStartup(void)
        GuiKeyProbeState.close!=1 || GuiKeyProbeState.destroy!=1)ExitProcess(7);
     for(unsigned i=0;i<sizeof(expected_text)/sizeof(expected_text[0]);++i)
         if(GuiKeyProbeState.text[i]!=expected_text[i])ExitProcess(8);
+#ifdef WGUI_POINTER_PROOF
+    if(!GuiKeyProbeState.mousemove || !GuiKeyProbeState.leftdown ||
+       !GuiKeyProbeState.leftup || !GuiKeyProbeState.mousefocus)ExitProcess(10);
+#endif
     HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);
     if(output==INVALID_HANDLE_VALUE || !output ||
        !WriteFile(output,proof,sizeof(proof)-1,&written,NULL) ||

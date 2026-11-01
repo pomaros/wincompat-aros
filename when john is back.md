@@ -8,6 +8,10 @@ Evidence docs/desktop/editor-lifecycle-evidence.json. The first lifecycle run
 retains FAIL(timeout), corrected by allowing150s total for90s observation.
 W-CON regression DIAGNOSTIC_PASS in artifacts/w-gui-lifecycle-wcon/result.json.
 Both qualification sessions78377 and77482 are terminal; no live VM run.
+Mouse source audit docs/desktop/mouse-path-audit.json identifies exact driver/
+server gaps. Pointer-proof ARM64 PE compiled in artifacts/w-gui-pointer-pe, not
+executed. Next implement typed mouse queue/cursor/button/target ownership before
+enabling native mouse subscription.
 Do not mark full goal complete. Next qualify mouse/focus, resize/overlap/dialogue,
 clipboard/documents/two instances and actual translated x64 console. No product
 pins changed; FAT core main aa04e072 is already integrated.

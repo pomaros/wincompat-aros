@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Mouse path audited and real-message workload built
+
+Native IDCMP already supplies owned move/button events, but the current driver
+refuses them and server hardware_send accepts keyboard only. The pinned Wine
+server consumes absolute desktop pixels internally, not normalized SendInput
+coordinates. Mouse implementation must include cursor publication, button state,
+target/capture routing, queue bits and accepted/discarded record lifetime.
+Added pointer-proof workload: real EDIT move/down/up dispatch plus GetFocus
+equality on button-up; missing observations exit10 before lifecycle output.
+ARM64 PE/import compilation passes; no mouse runtime execution or focus-transition
+claim. [Bound source audit and next implementation batch](docs/desktop/mouse-path-audit.json).
+
 ## 2026-11-01 — Typed Windows editor exits with zero domain resources
 
 Explicit GUI lifecycle profile passes a fresh locked2CPU AROS/QEMU diagnostic.

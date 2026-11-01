@@ -1,0 +1,36 @@
+{
+  "scope": "Pinned source audit and ARM64 PE compilation; mouse/focus runtime not yet implemented or qualified",
+  "wine_candidate": "6f4a07361a881d58195aee84cbfe671725cdc0a7",
+  "findings": {
+    "native_source": "IDCMP mouse movement/buttons already copied with per-window x/y and ownership. Keyboard profile deliberately subscribes only ACTIVEWINDOW/RAWKEY. Native windows are borderless.",
+    "driver_gap": "aros_ProcessEvents accepts kinds1 activation and5 rawkey only. Deactivation2/move3/button4 explicitly raise NOT_SUPPORTED and remain unacknowledged.",
+    "server_gap": "hardware_send requires input.type1 keyboard; get/remove use keyboard-only target selection, QS_KEY and source type1. Cursor service rejects position/clip flags.",
+    "upstream_coordinates": "Wine internal driver send_hardware_message INPUT_MOUSE absolute coordinates are desktop pixels; queue_mouse_message uses them directly. This is distinct from public SendInput normalized absolute coordinates. Convert signed native window-local coordinates to desktop coordinates before handoff, with checked arithmetic.",
+    "ownership": "Mouse needs typed hardware records, cursor publication, button state, mouse queue bits, target/capture selection, accepted-message key state and discard/rundown. Reusing keyboard focus targeting would misroute pointer events.",
+    "consumer": "Wine process_mouse_message performs hit testing/client conversion, mouse activation and capture handling; exercise actual requests before treating mere native consumption as success."
+  },
+  "next_batch": [
+    "Implement typed legacy mouse hardware ownership and publish desktop cursor coordinates with failure poisoning; preserve keyboard sequence/acceptance contracts.",
+    "Translate native move/buttons and actual deactivation through Wine driver, then enable their IDCMP subscription only for explicit mouse profile.",
+    "Use QMP virtual USB pointer input to drive EDIT move/down/up; require GetFocus()==editor after actual button-up, physical-state observations and independent lifecycle cleanup.",
+    "Qualify focus transitions, secondary dialogue and resize/exposure before document and concurrent-instance acceptance."
+  ],
+  "workload": {
+    "result": "PE_BUILD_PASS_NOT_EXECUTED",
+    "receipt": "artifacts/w-gui-pointer-pe/result.json",
+    "option": "--pointer-proof --lifecycle-proof --keyboard-proof",
+    "proof": "Real dispatched EDIT WM_MOUSEMOVE/LBUTTONDOWN/LBUTTONUP counters and GetFocus()==editor; ExitProcess10 if missing, before lifecycle stdout. Exported state appends16bytes while preserving previous176byte layout.",
+    "limits": "No mouse runtime PASS. No cross-window focus-transition claim; focus equality on mouse-up alone is insufficient."
+  },
+  "receipts": {
+    "src/aros/native-input.h": "716008bdabbe404fbc8bf2c71ea43ca85a7a4c5d59dcd8968edd1f2c58eacb91",
+    "src/aros/native-window.h": "824688df3a4153502ca5cf25f75b73b721c49db1cf69466c50dba8861ec7be05",
+    "../Build/w-gui-win32u-source/dlls/win32u/driver.c": "5516945ce14575639699f07134585d49e7a2d336de07044a6881c206f3bb2773",
+    "../Build/w-gui-win32u-source/dlls/ntdll/aros/server_queue.c": "934656392bafdda3d0b3045820a91ea3572d00d7c51fad8c51d17ee84cf42c12",
+    "../Build/w-gui-win32u-source/dlls/ntdll/aros/server_desktop.h": "c8d1a503f90c00488a4fd71a2b1298c4ab7387404e1af9d30708ad914c1d6cea",
+    "../references/wine-wincompat/server/queue.c": "b62110b4ce5fe09ac68d05b0954de7c92dc643d02724dec5794ce93a1495d88d",
+    "../references/wine-wincompat/dlls/winex11.drv/mouse.c": "cecd727dab35f13b62d41e4ca8d243116e9558d90482ca5534e10df77bacdad8",
+    "tests/w-gui/window.c": "1d2f295cb899c1e8defa57f47f1a30056bb958a057d86e78efc0cbbe2e29e80f",
+    "artifacts/w-gui-pointer-pe/result.json": "9c18c955622d450fb107c761949e18cabb0bd809d779ba585027fe016a0cbacf"
+  }
+}
