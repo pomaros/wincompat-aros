@@ -898,3 +898,11 @@ bounded observation for application state. Breakpoints are removed only while
 armed, including early-refusal paths. [Boundary evidence](desktop/clipboard-boundary-evidence.json)
 binds the failed execution, selection, response and PE. Failure remains failure
 until an implemented shared provider and the complete workflow pass.
+
+## Clipboard service component build
+
+Run `python3 tools/build-native-clipboard-service.py --build SDK --source SOURCE
+--cross CLANG --out FRESH_OUTPUT` with the matching frozen source/SDK pair.
+The receipt records generation, compilation and link commands plus dependency
+hashes. `NATIVE_LIBRARY_LINKED_NOT_EXECUTED` is compilation evidence only;
+Windows copy/paste and Native interprocess execution have separate runtime gates.

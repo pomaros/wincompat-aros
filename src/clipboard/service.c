@@ -1,0 +1,136 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper */
+#include <proto/exec.h>
+#include <exec/memory.h>
+#include <aros/libcall.h>
+#include <aros/symbolsets.h>
+#include "internal.h"
+
+/* Library-owned allocations only: no client CRT heap or stored callbacks. */
+static int initialize(struct PomClipboardBase *base)
+{
+    InitSemaphore(&base->lock);
+    base->next_client = 1;
+    return TRUE;
+}
+ADD2INITLIB(initialize, 0);
+
+static void clear_formats(struct PomClipboardBase *base)
+{
+    struct PCFormat *entry;
+    while ((entry = base->formats)) {
+        base->formats = entry->next;
+        FreeVec(entry);
+    }
+    base->byte_count = 0;
+}
+
+static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
+{
+    struct PCClient **client = &base->clients;
+    struct PCFormat **slot, *entry;
+    ULONG i;
+    if (r->operation == PC_ATTACH) {
+        struct PCClient *added;
+        if (!base->next_client || base->client_count == 1024) return PC_LIMIT;
+        added = AllocVec(sizeof(*added), MEMF_PUBLIC | MEMF_CLEAR);
+        if (!added) return PC_NO_MEMORY;
+        added->id = base->next_client++;
+        added->next = base->clients;
+        base->clients = added;
+        base->client_count++;
+        r->client = added->id;
+        return PC_OK;
+    }
+    while (*client && (*client)->id != r->client) client = &(*client)->next;
+    if (!*client) return PC_INVALID;
+    switch (r->operation) {
+    case PC_DETACH: {
+        struct PCClient *removed = *client;
+        *client = removed->next;
+        FreeVec(removed);
+        base->client_count--;
+        if (base->open_client == r->client)
+            base->open_client = base->open_window = 0;
+        if (base->owner_client == r->client)
+            base->owner_client = base->owner_window = 0;
+        /* Immediate published bytes survive the originating client. */
+        return PC_OK;
+    }
+    case PC_OPEN:
+        if (base->open_client && (base->open_client != r->client ||
+                                  base->open_window != r->window)) return PC_BUSY;
+        base->open_client = r->client;
+        base->open_window = r->window;
+        return PC_OK;
+    case PC_CLOSE:
+        if (base->open_client != r->client) return PC_NOT_OPEN;
+        base->open_client = base->open_window = 0;
+        return PC_OK;
+    case PC_QUERY:
+        return PC_OK;
+    case PC_EMPTY:
+    case PC_PUT:
+    case PC_GET:
+        if (base->open_client != r->client) return PC_NOT_OPEN;
+        break;
+    default:
+        return PC_INVALID;
+    }
+    if (r->operation == PC_EMPTY) {
+        clear_formats(base);
+        base->owner_client = r->client;
+        base->owner_window = base->open_window;
+        base->sequence++;
+        return PC_OK;
+    }
+    if (!r->format) return PC_INVALID;
+    slot = &base->formats;
+    while (*slot && (*slot)->format != r->format) slot = &(*slot)->next;
+    if (r->operation == PC_GET) {
+        if (!(entry = *slot)) return PC_NOT_FOUND;
+        r->length = entry->length;
+        if (r->capacity < entry->length) return PC_BUFFER_SMALL;
+        if (entry->length && !r->bytes) return PC_INVALID;
+        for (i = 0; i < entry->length; i++) ((UBYTE *)r->bytes)[i] = entry->bytes[i];
+        return PC_OK;
+    }
+    /* Delayed rendering requires a separate contract; zero length is refused. */
+    if (!r->length || !r->bytes) return PC_INVALID;
+    if (r->length > 1024 * 1024 ||
+        base->byte_count - (*slot ? (*slot)->length : 0) + r->length > 16 * 1024 * 1024)
+        return PC_LIMIT;
+    entry = AllocVec(sizeof(*entry) + r->length, MEMF_PUBLIC | MEMF_CLEAR);
+    if (!entry) return PC_NO_MEMORY;
+    entry->format = r->format;
+    entry->length = r->length;
+    for (i = 0; i < r->length; i++) entry->bytes[i] = ((const UBYTE *)r->bytes)[i];
+    if (*slot) {
+        struct PCFormat *old = *slot;
+        entry->next = old->next;
+        base->byte_count -= old->length;
+        FreeVec(old);
+    }
+    *slot = entry;
+    base->byte_count += entry->length;
+    base->sequence++;
+    return PC_OK;
+}
+
+AROS_LH1(ULONG, PomClipboardRequest,
+    AROS_LHA(struct PomClipRequest *, request, A0),
+    struct PomClipboardBase *, base, 5, PomClipboard)
+{
+    AROS_LIBFUNC_INIT
+    ULONG status;
+    if (!request || request->size != sizeof(*request)) return PC_INVALID;
+    ObtainSemaphore(&base->lock);
+    status = dispatch(base, request);
+    request->sequence = base->sequence;
+    request->client_count = base->client_count;
+    request->owner_client = base->owner_client;
+    request->owner_window = base->owner_window;
+    ReleaseSemaphore(&base->lock);
+    return status;
+    AROS_LIBFUNC_EXIT
+}

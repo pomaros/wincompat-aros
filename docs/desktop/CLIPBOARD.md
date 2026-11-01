@@ -60,3 +60,24 @@ creates them. A resident Native library/service can own this lifetime while Wine
 adapters retain their downstream licensing. A published pointer into one
 controller's CRT heap or code segment cannot supply shared process-independent
 ownership.
+
+## Native service implementation
+
+`src/clipboard/pomclipboard.conf` defines `pomclipboard.library`, with one
+Wine-independent copied-byte request vector. Its resident no-expunge lifetime
+keeps published bytes available between client sessions. The library base owns
+its semaphore, client identities, qualified open/owner windows and format
+allocations; no stored callbacks or client CRT allocations cross this boundary.
+Detach releases that client's open lock and owner identity while preserving
+immediate contents. Request data is copied before returning. Allocation failure
+preserves the previous format; reads report required capacity without partial
+copies. Delayed rendering is explicitly refused.
+
+`tools/build-native-clipboard-service.py` generates the standard AROS module
+scaffolding and links against a clean matching SDK/source cohort. Generated AROS
+code retains its upstream notices in artifacts, outside the original MIT source.
+A linked library does not prove loading, interprocess sharing or Windows support.
+The next runtime gate opens the same library from independent Native processes,
+checks contention, publication after publisher exit, stale-client refusal and
+lock release on detach. Forced task-death recovery, asynchronous device workers,
+Native encoding conversion and the Wine protocol adapter require further work.

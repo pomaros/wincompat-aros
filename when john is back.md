@@ -2410,3 +2410,12 @@ memory-limit/OS change. cryptbase genuine Wine built/staged. Frontend c7a7325
 fa9e633b... unchanged by NT-only97; metadata receipt binds it. Evidence
 file-attributes-evidence.json. Source patches96/97 and integration need private
 publication; previous remotes Wine3144f9b/wincompat1358624. Full goal active.
+
+
+Clipboard continuation: `src/clipboard/service.c` and `pomclipboard.conf` now
+build a resident `pomclipboard.library`; `artifacts/w-clp-library-linked/result.json`
+records successful link only. No runtime process remains from this batch.
+Run the native multi-process library loading/lifetime gate before wiring Wine.
+The service requires explicit detach; forced task-death cleanup is unqualified.
+Device workers, Native Unicode integration and Wine requests207–218 remain absent.
+The previous actual EDIT failure remains authoritative. No product/core pins changed.

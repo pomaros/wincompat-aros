@@ -3,6 +3,17 @@
 
 # Journal
 
+
+## Native clipboard resident library foundation
+
+Implemented original MIT copied-byte service and standard AROS library vector.
+Library-owned identities, semaphore and allocations preserve immediate data after
+client detach and release owned open locks. Strict original-source compilation
+and generated module link pass: `artifacts/w-clp-library-linked/result.json`,
+`NATIVE_LIBRARY_LINKED_NOT_EXECUTED`. No QEMU, Windows clipboard or W-CON runtime
+claim for this unconsumed component. Next: independent-process native library
+load/lifetime gate, then device worker and private Wine adapter.
+
 ## 2026-11-01 — Real EDIT copy reaches the missing Windows clipboard provider
 
 Windows ARM64 clipboard workload and pinned207–218 ABI checks compile. Real
