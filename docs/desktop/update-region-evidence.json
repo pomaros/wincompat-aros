@@ -1,0 +1,81 @@
+{
+  "status": "PASS_COHERENT_AROS_UPDATE_REGIONS_AND_PAINT_MESSAGES",
+  "scope": "Actual Windows Wine wire exchanges select/return/validate owned update regions and construct WM_PAINT; not a complete user32 message loop or native pixel presentation",
+  "wine_backend_commit": "94ce36d61993b6ac963ab91fef527e75ecbfa161",
+  "patch_count": 85,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "2cbd80d8cc62ef3f7cdfd7991446c1cb40c1558f946a5f069437774de69a40ad",
+  "frontend_note": "Unchanged patch82 Win32u DLL; native services only",
+  "host": {
+    "receipt": "artifacts/w-gui-update-region-host/result.json",
+    "sha256": "b3fece389b15086eb1d7c0eba438af7e64485c81da3c7a6a59b2258a8dfd821b"
+  },
+  "queues": {
+    "receipt": "artifacts/w-gui-update-region-queues/result.json",
+    "sha256": "970141ebe47532518b5bfb39435f3a32039316f08a97d4252a5d8bfd7ec57ef9"
+  },
+  "pe_build": {
+    "receipt": "artifacts/w-gui-update-region-pe/result.json",
+    "sha256": "276b3439b45f1da3ed988d812ffc8e54ed51d260a555fd09cff97a1faa21d3d7"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-update-region-runtime/result.json",
+    "sha256": "fe6387d5929bee78617163ccbb13e5cfa854fd9144ace5eb085aff50f5317609"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-update-region-proof/replay.json",
+    "sha256": "f18ec5646b5ddef0a34598a7afb2c3c697719ed0e78b0da94f8fbfe907452400"
+  },
+  "editor_trace": {
+    "receipt": "artifacts/w-gui-update-region-editor-debug/server-services.json",
+    "sha256": "ed481e5c857bd86bc58bf254a73be1f0fafb4ea122b9af9fdbc9e6ed516eec70"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-update-region-editor-debug/result.json",
+    "sha256": "7ff68890f729354e04b8b55b69f645344c00919b44c4d55ab6fc70071488f086"
+  },
+  "next_fault_diagnosis": {
+    "receipt": "docs/desktop/tick-data-diagnosis.json",
+    "sha256": "797895c445a1ead2c4297bbfc133801cfb9d6a0c4dd0f512d00c711718e1ec03"
+  },
+  "integration_sources": {
+    "src/aros/WineProcess.c": "0ea30c8858d42781c7633da2ea1f25f934e077750e3c40ddad4b109e68c18f18",
+    "tests/w-gui/server-classes.c": "39ff0b3e501ad5a69a5d700c35133691ab2741ce5268735d6d26930125006b10"
+  },
+  "checks": [
+    "HOST14 desktop/5 queue markers, sanitizers, pinned layouts and AROS compilation",
+    "HOST nonclient/erase/client validation, child continuation and clipping gates, ancestor subtraction/order, screen rectangles, empty/no-region/short replies, delayed-erase acknowledgement and overflow preservation",
+    "HOST WM_PAINT parent/filter ordering, repeated region delivery until validation, internal-only count/wake retirement, transparent sibling priority, six paint publication failures plus existing posted/retirement failures",
+    "Actual Windows parent-first WM_PAINT, short/no-region preservation, deferred child nonclient data, frame/client validation and child paint retirement",
+    "Actual Windows delayed erase persists across overflow and no-region query; internal-only peek retires the hint and shared wake bit",
+    "Actual Windows clipped paint has four rectangles/64bytes and area133600; short reply retains original pending region",
+    "W-CON file/stdout/two joined workers, TLS73, font, native opened1/closed1/forced0, message0/bytes0 and all resource gates",
+    "Full85-patch replay tree equal; runtime inputs unchanged"
+  ],
+  "editor_observation": {
+    "request163_exchange_status": 0,
+    "reply_status": 0,
+    "reply_data_bytes": 16,
+    "child": "0x10028",
+    "flags": 3,
+    "total_size": 16,
+    "screen_rectangle": [
+      80,
+      60,
+      560,
+      380
+    ],
+    "next_completed_request": 160,
+    "next_failure": "Direct KUSER data read in NtGetTickCount",
+    "debugger_exit": 1,
+    "outer_verdict": "FAIL exploratory; editor fault not accepted"
+  },
+  "limits": [
+    "Windows fixture calls real Wine server wire interfaces; it does not execute a complete user32 GetMessage/DispatchMessage/BeginPaint cycle",
+    "Editor progresses through nonclient region/DC work but direct shared tick-data access faults; diagnosis is separate",
+    "Hardware input, timers and synchronous sent-message results remain unsupported",
+    "No native software-surface pixels, focus/clipboard/full editor/two instances or translated x64 execution",
+    "Geometry failure preserves pending state; delayed-erase acknowledgement intentionally survives a short reply like Wine"
+  ]
+}

@@ -3,6 +3,50 @@
 
 # When John is back
 
+## Update regions/WM_PAINT integrated; next owned live KUSER data page
+
+Wine94ce36d,85 patches; docs/desktop/update-region-evidence.json full identities.
+HOST desktop14/queue5 sanitizer/layout/AROS compile PASS. Strict QEMU actual
+Windows163 region/flags/overflow/validation and122 WM_PAINT (parent ordering,
+repeated pending regions, internal-only hint/wake retirement, clipped64-byte
+area133600) plus all earlier W-CON/font/TLS73/window/message/resource gates PASS.
+Full85-patch replay tree equal; temporary replay removed; runtime inputs unchanged.
+Patch82 DLL2cbd80d8 and D011/API31/utility51 SDK/image unchanged. Metadata/region
+Native service qualification is separate from full user32 dispatch and pixels.
+
+Editor163 completes: child0x10028 flags3,16-byte screen rect[80,60,560,380].
+It proceeds through DC clipping160 then faults in ntdll!NtGetTickCount+8:
+PC0x200073eb4 ESR0x9200000f FAR0x7ffe0320 (EL0 read permission fault,L3).
+Native cleanup reports forced3 records, opened2/closed2; no normal GUI shutdown
+qualification. Original tracer debugger1 timed out after fault; exploratory FAIL.
+Independent new artifacts/w-gui-tick-data-debug/tick-data-inspection.json stops
+before exact live LDR w0,[x8,#0x320], x8=0x7ffe0000. Four-level active TTBR0 walk
+finds AP0 leaf (EL0 denied); debugger bytes are0xaf poison, not KUSER data.
+Inspector0/outer exploratory FAIL expected. Both GUI/tick sessions terminal,
+owned debug images removed under lock/lsof, receipts retained. Diagnosis:
+docs/desktop/tick-data-diagnosis.json. Do NOT change global/native page rights.
+
+Next implement real owned readonly KUSER_SHARED_DATA at7ffe0000, initialized
+against pinned Wine layout and updated from actual native monotonic/realtime
+clocks while the guest runs. NtGetTickCount reads TickCount.LowPart at320
+(Wine ignores multiplier); source server/fd.c updates High2/Low/High1 with
+atomic32 stores. API31 copied sharing guarantees aligned8-byte atomic writes,
+so audit a compatible publication sequence for12-byte/unaligned time fields;
+never publish a whole changing page unsynchronized. Reuse managed shared-view
+registration/protection/lifetime rather than mapping untracked/native memory.
+Test direct busy-loop tick progress, coherent time/fields, readonly protection,
+VirtualQuery ownership and clean rundown, preserving W-CON.
+
+Frozen API source restricted.c r_shared_operation checks owner_context identity
+for read/write/attach: another pthread cannot simply write an owner's backing.
+Coordinator loop already polls take nonblocking/KrnSwitch while guest executes;
+a poll-driven writer can prove busy-guest progress, but audit blocking Native
+services/clock continuity before broader qualification. No new OS change needed
+for the initial mapping; generic changes if genuinely required belong aros-core.
+Then actual editor and Wine software surfaces/flush to Intuition, input/focus,
+clipboard, full document workflow/two instances and original x64 objective.
+No question requiring John; earlier sections below are historical.
+
 ## Layered metadata integrated; next full update-region163 and paint delivery
 
 Wine8987e1a,84 patches; docs/desktop/layered-evidence.json binds full identities.

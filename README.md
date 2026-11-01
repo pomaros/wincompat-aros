@@ -34,6 +34,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Update regions and paint messages](docs/desktop/update-region-evidence.json): real Windows region/validation/WM_PAINT ownership.
+- [Shared tick-data diagnosis](docs/desktop/tick-data-diagnosis.json): independently inspected next editor fault in NtGetTickCount.
+
 - [Layered attributes and first redraw](docs/desktop/layered-evidence.json): actual Windows metadata/paint ownership; alpha/color-key composition unqualified.
 
 - [Posted-message evidence](docs/desktop/posted-message-evidence.json): actual Windows FIFO/peek/remove/filter/quit and purge under AROS/QEMU; complete user32 loop pending.

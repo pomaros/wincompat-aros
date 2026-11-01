@@ -669,6 +669,63 @@ static void native_layered_checks(const void *view,UINT main)
     if(queue->shm.queue.wake_bits&QS_PAINT)fail(499);
     native_window_set(main,GWL_EXSTYLE,0,ex,0);
 }
+static void native_update(UINT window,UINT from,UINT flags,struct rectangle *rects,UINT capacity,
+    NTSTATUS expected,UINT selected,UINT result,UINT total)
+{
+    SERVER_START_REQ(get_update_region) {
+        req->window=window;req->from_child=from;req->flags=flags;
+        if(capacity)wine_server_set_reply(req,rects,capacity);
+        if(wine_server_call(req)!=expected || reply->child!=selected || reply->flags!=result || reply->total_size!=total)fail(500);
+        if(wine_server_reply_size(reply)!=(expected?0:total))fail(501);
+    } SERVER_END_REQ;
+}
+static void native_get_paint(UINT filter,UINT flags,NTSTATUS expected,UINT window)
+{
+    SERVER_START_REQ(get_message) {
+        req->get_win=filter;req->flags=flags|PM_QS_PAINT;req->get_last=~0u;req->wake_mask=QS_PAINT;req->changed_mask=QS_PAINT;
+        if(wine_server_call(req)!=expected)fail(502);
+        if(!expected && (reply->win!=window || reply->msg!=WM_PAINT || reply->wparam || reply->lparam || reply->type!=MSG_POSTED || reply->total || wine_server_reply_size(reply)))fail(503);
+    } SERVER_END_REQ;
+}
+static void native_update_checks(const void *view,UINT main,UINT child)
+{
+    struct obj_locator locator={0};
+    SERVER_START_REQ(get_msg_queue) {if(wine_server_call(req))fail(504);locator=reply->locator;} SERVER_END_REQ;
+    const shared_object_t *queue=(const void *)((const char *)view+locator.offset);
+    if(queue->id!=locator.id || (queue->shm.queue.wake_bits&QS_PAINT))fail(505);
+    struct rectangle rect={80,60,560,380},data[4];native_place(main,SWP_SHOWWINDOW|SWP_NOZORDER|SWP_NOREDRAW,rect);
+    native_redraw(main,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN,NULL,0);
+    native_get_paint(child,PM_REMOVE,STATUS_PENDING,0);
+    native_get_paint(0,PM_REMOVE,0,main);
+    native_update(main,0,UPDATE_NONCLIENT|UPDATE_ERASE|UPDATE_NOREGION,NULL,0,0,main,3,0);
+    native_update(child,0,UPDATE_NONCLIENT|UPDATE_ERASE,data,16,0,child,0,16);
+    if(data[0].left!=88 || data[0].top!=68 || data[0].right!=288 || data[0].bottom!=168)fail(506);
+    native_update(main,0,UPDATE_NONCLIENT|UPDATE_ERASE,NULL,0,STATUS_BUFFER_OVERFLOW,main,3,16);
+    native_update(main,0,UPDATE_NONCLIENT|UPDATE_ERASE,data,16,0,main,3,16);
+    if(memcmp(data,&rect,sizeof(rect)))fail(507);
+    native_update(main,0,UPDATE_NONCLIENT|UPDATE_ERASE|UPDATE_NOREGION,NULL,0,0,main,0,0);
+    native_get_paint(0,PM_NOREMOVE,0,main);
+    native_update(main,0,UPDATE_PAINT|UPDATE_INTERNALPAINT,data,16,0,main,UPDATE_PAINT,16);
+    native_get_paint(0,PM_REMOVE,0,child);
+    native_update(child,0,UPDATE_PAINT,data,16,0,child,UPDATE_PAINT,16);
+    if(queue->shm.queue.wake_bits&QS_PAINT)fail(508);
+    native_redraw(main,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_NOCHILDREN,NULL,0);
+    native_update(main,0,UPDATE_PAINT|UPDATE_DELAYED_ERASE,NULL,0,STATUS_BUFFER_OVERFLOW,main,UPDATE_PAINT|UPDATE_DELAYED_ERASE,16);
+    native_update(main,0,UPDATE_PAINT|UPDATE_NOREGION,NULL,0,0,main,UPDATE_PAINT|UPDATE_DELAYED_ERASE,0);
+    native_update(main,0,UPDATE_PAINT,data,16,0,main,UPDATE_PAINT|UPDATE_DELAYED_ERASE,16);
+    native_redraw(main,RDW_INTERNALPAINT|RDW_NOCHILDREN,NULL,0);
+    if(!(queue->shm.queue.wake_bits&QS_PAINT))fail(509);
+    native_get_paint(0,PM_NOREMOVE,0,main);
+    if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(510);
+    native_get_paint(0,PM_REMOVE,STATUS_PENDING,0);
+    UINT style=(UINT)native_window_get(main,GWL_STYLE,0,0);native_window_set(main,GWL_STYLE,0,style|WS_CLIPCHILDREN,0);
+    native_redraw(main,RDW_INVALIDATE|RDW_FRAME|RDW_NOCHILDREN,NULL,0);
+    native_update(main,0,UPDATE_PAINT|UPDATE_CLIPCHILDREN,data,16,STATUS_BUFFER_OVERFLOW,main,UPDATE_PAINT,64);
+    native_update(main,0,UPDATE_PAINT|UPDATE_CLIPCHILDREN,data,sizeof(data),0,main,UPDATE_PAINT,64);
+    UINT64 area=0;for(UINT i=0;i<4;++i)area+=(UINT64)(data[i].right-data[i].left)*(data[i].bottom-data[i].top);
+    if(area!=133600 || (queue->shm.queue.wake_bits&QS_PAINT))fail(511);
+    native_window_set(main,GWL_STYLE,0,style,0);native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
+}
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -720,6 +777,7 @@ static void native_window_checks(const void *view)
        shared->shm.window.dpi_context!=0x6010 || (shared->seq&1))fail(426);
     native_placement_checks(view,main,child,atom);
     native_layered_checks(view,main);
+    native_update_checks(view,main,child);
     native_parent_checks(main,child,owned);
     native_posted_checks(main,child);
     destroy(name,0x2233440000,0xc0010000u|1412);

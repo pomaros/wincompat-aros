@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Update regions and generated WM_PAINT qualified
+
+Wine94ce36d,85 patches: iterative update selection, screen/clip replies, deferred
+NC/erase/client validation and generated WM_PAINT with real owner retirement.
+HOST14 desktop/5 queue sanitizer/layout/AROS compile and strict Windows wire
+paint/region plus W-CON/font/TLS73/native-window/message/resource gates PASS.
+Full85-patch replay matches. Editor passes163/160 then faults at NtGetTickCount
+reading7ffe0320. Independent debugger verifies live code/pointer and AP0 leaf;
+KUSER data mapping is absent, no native/global permission bypass justified.
+No completed user32 loop/pixels/editor acceptance. Evidence and diagnosis in
+wincompat-aros/docs/desktop/update-region-evidence.json and tick-data-diagnosis.json.
+
 ## 2026-11-01 — Layered attributes and first-set repaint qualified
 
 Wine8987e1a,84 patches: owned key/alpha/flags, style/initialization gates and

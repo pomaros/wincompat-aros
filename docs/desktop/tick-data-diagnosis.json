@@ -1,0 +1,45 @@
+{
+  "status": "INDEPENDENT_DEBUGGER_INSPECTED_KUSER_DATA_READ",
+  "scope": "Actual editor progresses through region delivery/DC clipping then faults in NtGetTickCount; independent live instruction/pointer and private page-table walk identify missing owned Windows user-data mapping",
+  "wine_backend_commit": "94ce36d61993b6ac963ab91fef527e75ecbfa161",
+  "fault": {
+    "pc": "0x200073eb4",
+    "function": "ntdll!NtGetTickCount+8",
+    "instruction": "ldr w0,[x8,#0x320]",
+    "esr": "0x9200000f",
+    "far": "0x7ffe0320",
+    "access": "EL0 read, level3 permission fault",
+    "ntdll_source": "dlls/ntdll/time.c: NtGetTickCount returns user_shared_data->TickCount.LowPart"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-update-region-editor-debug/result.json",
+    "sha256": "7ff68890f729354e04b8b55b69f645344c00919b44c4d55ab6fc70071488f086"
+  },
+  "live_inspection": {
+    "receipt": "artifacts/w-gui-tick-data-debug/tick-data-inspection.json",
+    "sha256": "2ae12e8d6976cbb45e3333d4b862fe5af7759dce6f5931cc18260825cf95ccc0"
+  },
+  "inspector": {
+    "receipt": "artifacts/inspect-tick-data.py",
+    "sha256": "60d9f66fd4b06cadaf719cb1535cf7b6b61f2a5526bdbbfd9a71596e325f193d"
+  },
+  "inspection_runtime": {
+    "receipt": "artifacts/w-gui-tick-data-debug/result.json",
+    "sha256": "7820cb8d4e995d8161e293e4afd28d8d1e7787489f0213bfce9817b0723723f5"
+  },
+  "observations": [
+    "Exact live16-byte NtGetTickCount code matches pinned ntdll",
+    "x8 is0x7ffe0000 immediately before the faulting read",
+    "Independent four-level walk of active TTBR0 has a valid level3 leaf with AP0: EL0 reading is forbidden",
+    "Debugger reads0xaf poison bytes at the tick location; this is not an initialized Windows data page",
+    "Inspection exits0; exploratory outer verdict FAIL is not GUI acceptance"
+  ],
+  "next_action": "Create an owned read-only KUSER_SHARED_DATA mapping at0x7ffe0000 with initialized ABI fields and live native clocks; register it in virtual-view/protection/lifetime ownership and retain W-CON regression",
+  "constraints": [
+    "Preserve global/native page protection; do not grant user access to the existing AP0 physical page",
+    "Do not replace the fault with constant ticks or a null/permission bypass",
+    "Audit pinned structure offsets and atomic clock publication; API31 guarantees aligned8-byte atomic copies, not arbitrary multiword transactions",
+    "API31 shared backing is owner-context-only; audit any dedicated writer design before assuming another pthread can update it",
+    "No generic OS/SDK/product/Apple changes made in this diagnosis"
+  ]
+}

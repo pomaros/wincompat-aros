@@ -760,3 +760,5 @@ The native-window bridge fixture uses the same ARM64 packet exchange as the Wine
 Posted-message runs require `[WCONMSG] pending=0 bytes=0 PASS`; payload, overflow, filtering, quit and destruction-purge checks run in the Windows class fixture before the W-CON regression. [Evidence and limits](desktop/posted-message-evidence.json).
 
 The [layered metadata fixture](desktop/layered-evidence.json) checks get/set, initialization/reset, first-set paint and hidden/subsequent updates before the posted-message and W-CON resource gates.
+
+The [update-region fixture](desktop/update-region-evidence.json) verifies short/no-region preservation, validation and generated WM_PAINT before W-CON. [The tick-data diagnosis](desktop/tick-data-diagnosis.json) records the separate next editor failure and an independent live page-table inspection.

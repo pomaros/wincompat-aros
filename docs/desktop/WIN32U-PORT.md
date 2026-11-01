@@ -265,3 +265,5 @@ The [native window bridge](NATIVE-WINDOWS.md) owns Intuition lifetime via copied
 [Owned posted messages](posted-message-evidence.json) cover send_message119/MSG_POSTED, post_quit_message120 and get_message122 for queued posts/quit. Synchronous sends, WM_PAINT construction and hardware delivery require separate providers.
 
 [Layered attributes](layered-evidence.json) cover owned get/set275/276, style reset and first-set frame/child invalidation. These scalar/paint semantics are separate from alpha/color-key composition.
+
+[Update-region and WM_PAINT evidence](update-region-evidence.json) covers163 and queue-generated paint messages. The editor reaches a [direct shared tick-data read fault](tick-data-diagnosis.json), before complete painting or native pixel acceptance.
