@@ -3,48 +3,48 @@
 
 # When John is back
 
-## Actual EDIT font fault diagnosed; FreeType ARM64 archive built
+## Static FreeType backend linked/loaded; font file profile next
 
-Wine source1a63ad0,77 patches unchanged and clean. New observation/evidence:
-docs/desktop/font-diagnosis.json. Genuine Windows reaches EDIT text measurement.
-Native result status-2, PC240c16aa4, ESR92000006, FAR70. Loader list independently
-maps gdi32 base240bc0000; RVA56aa4 = ScriptString_pSize, usp10.c3799, instruction
-ldr w11,[x11,#0x70], NULL script cache. Debugger probes init_script_cache:
-GetCurrentObject returns valid font, GetObjectW returns92, GetTextMetricsW0,
-HRESULT80070057, cacheNULL. ScriptStringAnalyse ignores shaping/placement
-failures and returnsS_OK, then size dereference faults. Do not invent metrics
-or just skip the fault. Fix missing font backend and qualify real glyphs.
+Wine source3faced2,78 patches clean; full identity in font-backend-evidence.json.
+FreeType2.14.3 pin0a0221a1 unchanged/fetch-only, FTL attribution preserved. Static
+FT_* bindings and NT section-based font maps compile without Unix dlopen/fd/mmap.
+New Win32u DLL artifacts/w-gui-freetype-link/win32u.dll SHAedf6371c86d21046eb5c0c5741fb1e19a073bbcd48175ca865d84c8af63ecb71.
+1544 exports; complete PE module/link,78-patch replay and strict coherent AROS
+W-CON/TLS/USER/window/queue/resource regressions PASS. Old DLL394d33a5 remains
+untouched. Source78 changes only Wine freetype.c; no OS/SDK/product changes.
 
-Current PE frontend was built without SONAME_LIBFREETYPE; init_freetype_lib
-returnsNULL. Official unmodified FreeType2.14.3 fetched/pinned at
-0a0221a1347e2f1e07c395263540026e9a0aa7c7, references/freetype-wincompat,
-fetch-only push. License FTL with notices/attribution recorded in docs/SOURCES.md.
-Static Windows ARM64 archive Build/w-gui-freetype-arm64/freetype.lib compiled:
-42 COFF-ARM64 objects plus version resource; artifacts/w-gui-freetype-build/result.json.
-Not linked/executed. CMakeCache.txt/build.ninja record exact compiler/flags.
-CMake uses LLVM clang --target=aarch64-windows, Wine include and include/msvcrt,
-__WINE_PE_BUILD, static try-compile, llvm-ar/llvm-rc; all external optional
-zlib/bzip2/png/harfbuzz/brotli disabled. RC needs explicit Wine include flags.
+Actual GUI with new DLL gets through backend initialization and reaches
+NtOpenFile for \??\C:\windows\fonts\vgasys.fon, desired80100000,share3,
+options60. Backend currently accepts onlyshare5 (file.c read-open admission),
+returns STATUS_NOT_SUPPORTED before real file lookup. This stops debugger before
+metrics; no new glyph/font acceptance. Next implement correct readonly file
+sharing/profile access, install licensed real fonts, and native readonly raw
+SEC_COMMIT/PAGE_READONLY sections/views required by new NT mapper. Current
+section.c accepts only SEC_IMAGE/PAGE_EXECUTE_READ and image parser; do not
+claim it supports font data. File query is also limited to position information.
+Maintain lifecycle, permissions and rundown; validate actual file/memory fonts
+and nonzero GetTextMetrics/outline/glyph pixels before claiming text works.
+Wine Tahoma.ttf is available in pinned fonts/, notices in tahoma.sfd (Larry
+Snyder/Bitstream Vera, LGPL2.1+), and is a candidate controlled real font fixture.
 
-Next: Wine-specific static FreeType binding for WINE_AROS_GUEST (real FT_*
-functions, no host dlopen), Windows-backed font data/file loading, licensed real
-font fixture, rebuilt Win32u and genuine GetTextMetrics/glyph checks. Inspect
-freetype.c host mmap/open/directory use before enabling SONAME wholesale; native
-macOS/Unix dependencies must not leak into the PE. Preserve old Win32uDLL hash
-394d33a5... and real Wine original DLL cohort as references. Add maintained
-reproducible build tooling for the dependency/backend once integration chosen.
-Original standalone MIT; Wine changes LGPL; FreeType FTL notices retained.
+Maintained recipe wine-aros/tools/build-guest-freetype.py builds pinned source
+fresh, validates42 COFF-ARM64 objects, hashes consumed headers/sources/license.
+Optional --freetype-source/--freetype-build inputs on module builder bind archive
+and headers; linker consumes recorded static library automatically. Examples
+wine-aros/docs/AROS-GUEST-WIN32U.md. Recipe output:
+artifacts/w-gui-freetype-reproducible/build/freetype.lib. Compared with original
+Build/w-gui-freetype-arm64: all42 C objects differ only by COFF timestamp, version
+resource identical. Relinking maintained archive yields BYTE-IDENTICAL qualified
+Win32u DLL; receipt artifacts/w-gui-freetype-recipe-link/result.json. No claim of
+bit-identical archives. Preserve both receipt-bound archives and earlier DLLs.
 
-Controller existing result/pc/esr/far prints moved before rejection checks, so
-failures retain their cause. Strict unchanged W-CON regression PASS:
-artifacts/w-gui-cursor-exit-regression/result.json. Prior handoff called service
-0x15 NtDelayExecution incorrectly; pinned dispatcher says NtQueryDefaultLocale.
-No missing NT service observed at this fault. All sessions terminal:63115 exit
-trace,80965 module trace,4415 font probe,32668 source clone,15360 first dependency
-build failure (RC include fixed),67818 strict regression. Final dependency build
-completed synchronously. No native window/pixels/input/editor/x64 acceptance.
-SDK/images and old DLL references preserved; temporary runtime disks may be
-removed only under profile locks/no consumers. No replay or OS change this lot.
+Actual observation artifacts/w-gui-freetype-init-debug/next-services.json;
+inspector computes unique server_packet object text match RVAfc8b0 and verifies
+live bytes, rather than reusing old DLL transport offset. All sessions terminal:
+6416 module build,67879 GUI observation,36384 strict runtime,31027 maintained
+FreeType build,21022 replay. Replay worktree removed; own disposable runtime disks
+can be cleaned under held locks/no consumers. Owning repo integration pending.
+No native window/pixels/input/editor/two-instance or translated x64 acceptance.
 
 ## Hierarchy accepted; next owned Unicode window text
 

@@ -1,0 +1,65 @@
+{
+  "status": "PASS_LINK_LOAD_REGRESSION_FONT_METRICS_PENDING",
+  "scope": "Static ARM64 FreeType binding, NT file-mapping path, actual GUI font-engine startup and genuine Wine DLL load/console regression; no glyph acceptance",
+  "wine_backend_commit": "3faced2dd67191fa0087700ef9a8be2f58e73ff0",
+  "patch_count": 78,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "frontend_sha256": "edf6371c86d21046eb5c0c5741fb1e19a073bbcd48175ca865d84c8af63ecb71",
+  "freetype_commit": "0a0221a1347e2f1e07c395263540026e9a0aa7c7",
+  "dependency_recipe": {
+    "receipt": "artifacts/w-gui-freetype-reproducible/result.json",
+    "sha256": "e55aec3400c3ddfdcebd3256dd25d28227f3b833ccf106f98b919f5d36b266d8"
+  },
+  "dependency_comparison": {
+    "receipt": "artifacts/w-gui-freetype-reproducible/comparison.json",
+    "sha256": "d21dd86a6de2884c3868ebcd1a4ccdcb91da76e68c5321fe7fe93b3c4541f5d2"
+  },
+  "module_compile": {
+    "receipt": "artifacts/w-gui-freetype-module/result.json",
+    "sha256": "65aedfd31bc2b223e8786b6602cbaea6953242a5c2eff9b20dfc263a1bd28cef"
+  },
+  "link": {
+    "receipt": "artifacts/w-gui-freetype-link/result.json",
+    "sha256": "7453532ccc8b3577380167adda9634f7c7e9dd632a3a30874c8cf2b1739933d9"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-freetype-pe/result.json",
+    "sha256": "b21e2a0c152986e8fa824dd997b4fd5a58b938ba77e7f516291a52e76e6302ed"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-freetype-runtime/result.json",
+    "sha256": "91d5fb5da940dce619d9685a18d473f592eaa8c1fd2a9e67f4b411aef38735b4"
+  },
+  "gui": {
+    "receipt": "artifacts/w-gui-freetype-init-debug/next-services.json",
+    "sha256": "09125af57f4282e2407875bc34af8ed346c808e99e2b87839cdb016fa4455e95"
+  },
+  "transport_location": {
+    "receipt": "artifacts/w-gui-freetype-link/server-packet-location.json",
+    "sha256": "57ec8c0e5e6fc1acfab99c4b2cda85a615af7671fd59b6731d89446fd4fcd4cd"
+  },
+  "checks": [
+    "Pinned unmodified FreeType2.14.3 compiled as42 Windows ARM64 COFF objects; maintained source-bound recipe retains FTL inputs and attribution",
+    "Win32u static FT function bindings compile and DLL links1544 exports, without dlopen/mmap/Unix fd imports",
+    "File-backed guest fonts use real NT open/section/map/unmap/close ownership instead of Unix file names; raw section support is pending",
+    "Genuine GUI reaches vgasys.fon open after init_freetype_lib returns a backend and font_init starts system font loading; NT0x33 refuses share-access3 in current native file profile",
+    "Actual DLL394d33a5 reference preserved; new DLLedf6371c loads and strict coherent AROS W-CON/TLS/USER/window/queue/resource gates pass",
+    "Fresh dependency recipe and exploratory build C objects differ only by COFF TimeDateStamp; no bit-for-bit archive reproducibility claim",
+    "Maintained recipe archive relinks to a byte-identical qualified Win32u DLL despite COFF object timestamp differences; full78-patch replay equals candidate tree"
+  ],
+  "limits": [
+    "No font metrics, outlines or rendered glyph qualified",
+    "NT file share-access3, font deployment and readonly raw section/view mapping require integration",
+    "No native window/pixels/input/editor/two instances or translated Windows x64 acceptance"
+  ],
+  "replay": {
+    "receipt": "artifacts/w-gui-freetype-link/replay.json",
+    "sha256": "48bd77ddfd4e4405adb82abcce9e2f564da01e5126688fa1092ba1c9345c60e8"
+  },
+  "recipe_link": {
+    "receipt": "artifacts/w-gui-freetype-recipe-link/result.json",
+    "sha256": "c1a01d8c51bf6c912a7f273d29db9c5652eba65c3c89a9a9d1f5c36402cb8ca9"
+  }
+}

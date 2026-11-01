@@ -19,7 +19,7 @@
   "observations": [
     "Debugger init_script_cache: valid HDC; GetCurrentObject returns a font handle; GetObjectW returns92 bytes; GetTextMetricsW returns0; HRESULT E_INVALIDARG and cache remainsNULL",
     "Pinned Wine ScriptStringAnalyse does not propagate ScriptShape/ScriptPlace failures before returning S_OK; later ScriptString_pSize dereferences missing cache",
-    "Current PE profile builds freetype.c without SONAME_LIBFREETYPE; init_freetype_lib returnsNULL; actual font backend integration is required",
+    "Diagnosed frontend394d33a5 builds freetype.c without SONAME_LIBFREETYPE; init_freetype_lib returnsNULL; actual font backend integration is required",
     "Existing controller result diagnostics moved before admission checks; strict W-CON regression passes with same gates",
     "Service0x15 is NtQueryDefaultLocale in this pinned dispatcher, not NtDelayExecution; earlier handoff interpretation corrected"
   ],
@@ -52,5 +52,6 @@
     "sha256": "c1f4e9afb2a0ea3aacd1f212b3a03d73243e3c56dfe61a9621a1a8e9c67d6779"
   },
   "gdi32_sha256": "668d340cffbe77524adb3edce07fa493341bd091db82a823361a076cce263442",
-  "frontend_sha256": "394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178"
+  "frontend_sha256": "394d33a57757f324b1195218615a72e5d487d1fc9b34d9ac7c63fbba5b30b178",
+  "followup": "font-backend-evidence.json"
 }

@@ -233,6 +233,12 @@ Position/clip production, cursor images and foreground notification are pending.
 [Evidence](cursor-evidence.json).
 
 Actual EDIT measurement faults in ScriptString_pSize after GetTextMetricsW
-fails and leaves the script cacheNULL. The PE profile lacks an enabled FreeType
+fails and leaves the script cacheNULL. The diagnosed frontend394d33a5 lacks an enabled FreeType
 backend. [Diagnosis and static dependency build](font-diagnosis.json); no font
 rendering acceptance. Service0x15 is NtQueryDefaultLocale in the pinned dispatcher.
+
+The static FreeType guest backend compiles/links and loads under AROS with
+full W-CON regression. Genuine GUI startup enters font file loading; readonly
+raw section mapping, font deployment and glyph qualification are pending.
+[Evidence](font-backend-evidence.json). Preserve the qualified earlier DLL and
+select each frontend explicitly in commands; no silent artifact replacement.

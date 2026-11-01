@@ -37,7 +37,8 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
-- [Font measurement diagnosis](docs/desktop/font-diagnosis.json): actual EDIT fault and disabled font backend; FreeType compiled, integration pending.
+- [Static FreeType backend](docs/desktop/font-backend-evidence.json): ARM64 DLL linked/loaded, font startup observed; file-backed metrics and glyphs pending.
+- [Font measurement diagnosis](docs/desktop/font-diagnosis.json): actual EDIT fault in the earlier fontless profile.
 - [Input cursor state](docs/desktop/cursor-evidence.json): actual Windows handle/count and RO input publication; position/clip unsupported.
 - [Window reparent and orphan lifecycle](docs/desktop/window-parent-evidence.json): actual Windows hierarchy mutation and irreversible detach.
 - [Owned Unicode window text](docs/desktop/window-text-evidence.json): actual Windows fragmented UTF16 storage, reads and rundown.

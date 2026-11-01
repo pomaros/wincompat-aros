@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — Static FreeType binding and new DLL regression
+
+Wine3faced2,78 patches: direct FT bindings and guest NT font mapping compile,
+full Win32u links1544 exports and DLLedf6371c loads under coherent AROS with
+W-CON/TLS/USER/window/queue/resource gates PASS. Actual GUI reaches builtin
+font-file opening after backend initialization; read-share3 is refused by the
+existing file admission profile. Raw readonly sections/font deployment and
+metrics/glyphs remain pending. Maintained pinned FreeType recipe records42
+COFF-ARM64 objects and FTL notices. Object timestamps differ from exploratory
+build, but substituting maintained archive produces a byte-identical qualified
+DLL. Full78-patch replay passes. Earlier DLL394d33a5 preserved; no OS/SDK changes.
+Evidence: wincompat-aros/docs/desktop/font-backend-evidence.json.
+
 ## 2026-11-01 — EDIT font metrics fault diagnosed and FreeType built
 
 Moved retained restricted-result prints before admission checks; unchanged strict

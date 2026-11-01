@@ -725,3 +725,8 @@ Cursor279 supports query/handle/count with real ICON identity and native input
 publication; position/clip flags remain unsupported until hardware messages exist.
 Use HOST publication failures to verify failed-but-drained queue cleanup and
 Windows RO shared input checks. [Evidence](desktop/cursor-evidence.json).
+
+FreeType backend changes use the pinned source build recipe, explicit static
+archive/header inputs and source-bound Win32u compile/link. Keep compile,
+DLL-load regression, GUI font initialization and metric/glyph execution separate.
+[Evidence](desktop/font-backend-evidence.json).
