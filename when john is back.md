@@ -1,3 +1,78 @@
+## Active lot95 — Native consumer compiled, physical typing NOT qualified
+
+Wine candidate88387a4 (clean) adds Win32u pProcessEvents, per-thread recursion
+guard and physical Amiga->PC scan mapping in aros/input.h. Native producer new
+--wine-native-keyboard flag subscribes only ACTIVEWINDOW/RAWKEY; mouse/deactivation
+are deliberately not claimed. Mapper HOST/Windows syntax PASS; full Win32u
+objects/link PASS1544exports, frontend SHA78dbd7292a4be26b857e61c3cafe607a9af8a5897b07015b874db10bd3d0193b.
+Source/SDK/core API31 remain frozen. Full95 patch git-am replay PASS tree equal
+using a separate shared clone with sparse union of all163 touched paths (entire
+Git tree compared), removed afterwards. This avoids huge temporary full checkout.
+Patch0095/series + test-native-keyboard.py uncommitted in wine-aros. Integration
+changes and new read-only debugger tools uncommitted in wincompat-aros. Last
+integrated remotes Wine7850989 /wincompat279d7d0. Do not claim lot95 accepted yet.
+
+Probe PE artifacts/w-gui-native-keyboard-editor-pe/window.exe SHAee5dfcb6f0121edd0890f3029040e7dcca388f68940008024bc07f3677c98d38 exports
+GuiKeyProbeState at RVA0x26000. Real WM_KEYDOWN/UP/CHAR counters and GetWindowTextW
+after DispatchMessage; never injects input. Frontend binding inspection-location.json
+packet RVA1036720, flush RVA387036 with signatures and matching-link map.
+inspect-wgui-surfaces.py supports exact DLL binding via AROS_WIN32U_LOCATION,
+AROS_NATIVE_KEY_INJECT=a and optional AROS_NATIVE_LAYOUT. It maps probe/DIB
+physical pages at real NT wait entry, validates probe physical/virtual bytes,
+feeds QMP USB events while vCPUs run, resumes ALL via vCont;c, independently stops
+and reads control state physically; no guest calls or memory mutation.
+
+Activation blocker diagnosed by independent RSP in
+artifacts/w-gui-native-keyboard-stub-inspection/activation-services.json:
+EXCEPTION_WINE_STUB 0x80000100, ole32.CoRegisterInitializeSpy. Genuine imm32
+imm_coinit_thread invokes this delayed import during Native activation. This is
+not evidence of a missing key ACK or callback register corruption. The function
+already exists in pinned Wine combase; ole32 forwards it. Neither DLL was staged.
+Built genuine ole32/combase/rpcrt4/coml2 in existing Build/w-con-wine-tools;
+BUILD ONLY success with LLVM bin on PATH (initial missing dlltool retained).
+Commands, import lists, binary SHAs and exact diagnosis:
+artifacts/w-gui-native-keyboard-com-audit/. Source build commit c0c935e.
+COM trace profile w-gui-native-keyboard-com-inspection terminal FAIL:512
+entries (274 packets/238 NT), no exception captured; observer exhausted its
+trace limit while running and then attempted a register read (host diagnostic
+error, not acceptance). Fix stop-on-bound before repeating trace. Generated
+disk/boot copies cleaned under lock/lsof with hashes. Genuine COM initialization
+success not yet established. Full input run w-gui-native-keyboard-com-typing terminal FAIL: physical probe
+key counters all zero; no qualification. Native CPU0 stopped in restricted code
+with Windows FP, CPU1 idle; COM DLL mapping still active in serial. It is not
+yet established whether initialization is slow or faults later. Runtime copies
+cleaned under lock/lsof, evidence retained.
+Observer trace ceiling fixed: stop before final resume at512 events. Optional
+AROS_TRACE_NATIVE_ACTIVATION=exceptions arms only exception/status/assert stops,
+allows10s running before independent interruption (avoids packet trace flood).
+Exception-only profile w-gui-native-keyboard-com-exceptions terminal diagnostic
+FAIL by design:10s independent interruption, no trapped exception, final serial
+NtWaitForMultipleObjects count1. Its runtime copies cleaned under lock/lsof.
+This indicates progress past delayed import but does not prove COM correctness.
+COM-settled session29697 TERMINAL; debugger_exit0. Actual physical key proof:
+keydown1,keyup1,chars1,length13,text="aWine on AROS". Outer FAIL is exploratory
+W-CON verdict, not a GUI lifecycle pass. No live replay from this turn.
+Evidence docs/desktop/native-keyboard-consumer-evidence.json. Screenshot retained.
+Unmasked pixels DIFFERENCE78/153600, bbox100,100..111,111 exactly at pointer;
+move pointer outside editor in next proof instead of masking the comparison.
+Keep this debugger_exit0 profile intact. Strict newfrontend W-CON regression PASS_COHERENT_AROS (receipt
+artifacts/w-gui-native-keyboard-wcon-regression/result.json). No live run.
+Next: pointer-free pixel capture and normal editor Alt-F4/close/resource proof.
+Lot95 source/provenance/evidence ready for private integration.
+Inspect its activation-services.json tail, then resolve the next actual failure
+or run full physical key proof. Delayed dependencies are not claimed operational.
+Separate motion/down/up matters: real mouse position100,100 is within visible
+frontmost Native editor rect80,60,480,320. Earlier all-zero FIFO snapshots were
+before activation. Read-only helper resolves actual Native ELF, never globals by
+guess. No new kernel or source workaround has been introduced for this blocker.
+
+Old debug profiles disks cleaned under locks/no consumers. ENOSPC aborted one
+run before QEMU; only our FAILED unaccepted boot copies in explicit profiles were
+removed with SHA receipts (~695MB), logs/screens/validated SDK/images untouched.
+Current retained diagnostic disk must be cleaned AFTER handle terminal under lock
+with lsof. New helper and native layout included in runtime input hashes. Full
+interactive GUI/documents/two-instance/normal close/x64 goal stays active.
+
 ## Legacy hardware keyboard lot94 qualified — Native consumer next
 
 Candidate6037dc8 /94 patches; wine-aros7850989 pushed. Server121 keyboard only,

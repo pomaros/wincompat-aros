@@ -1,0 +1,111 @@
+{
+  "scope": "Independent exploratory AROS/QEMU physical keyboard delivery; not full GUI acceptance",
+  "wine_candidate": "88387a4bdc9716eb65570b6551ea6bda593efacc",
+  "patch_count": 95,
+  "proof": {
+    "result": "REAL_NATIVE_KEY_REACHED_EDIT",
+    "app": {
+      "name": "console.exe",
+      "base": 8657043456,
+      "size": 163840
+    },
+    "probe": 8657199104,
+    "keydown": 1,
+    "keyup": 1,
+    "chars": 1,
+    "length": 13,
+    "text": "aWine on AROS",
+    "physical_observation": true
+  },
+  "debugger_exit": 0,
+  "outer_verdict": "FAIL",
+  "outer_verdict_reason": "Editor debugger capture intentionally does not satisfy W-CON exit/cleanup gates",
+  "com_dependencies": {
+    "ole32": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ole32/aarch64-windows/ole32.dll",
+      "sha256": "a77256269a790c67ee72ca41fc0049d6d9ec7b8cbb459cdc70820f0c6ea93bac",
+      "imports": [
+        "advapi32.dll",
+        "user32.dll",
+        "gdi32.dll",
+        "combase.dll",
+        "rpcrt4.dll",
+        "kernelbase.dll",
+        "coml2.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "oleaut32.dll"
+      ]
+    },
+    "combase": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/combase/aarch64-windows/combase.dll",
+      "sha256": "e0fc3dff98d99b007f7cea087c6d01b65ea89ee7dd8de06689d9d77e2cd5842e",
+      "imports": [
+        "advapi32.dll",
+        "ole32.dll",
+        "user32.dll",
+        "gdi32.dll",
+        "rpcrt4.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "oleaut32.dll"
+      ]
+    },
+    "rpcrt4": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/rpcrt4/aarch64-windows/rpcrt4.dll",
+      "sha256": "c6c67e2277bdd079b7bcddd351efa78452a0e865fe5f7a539ce8de8e00b3540b",
+      "imports": [
+        "advapi32.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll",
+        "iphlpapi.dll",
+        "wininet.dll",
+        "secur32.dll",
+        "user32.dll",
+        "ws2_32.dll",
+        "ole32.dll",
+        "oleaut32.dll"
+      ]
+    },
+    "coml2": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/coml2/aarch64-windows/coml2.dll",
+      "sha256": "0ad9938ad6d95e42e1fb9e06a01bf35d2c56759dd3d5c06c400f0d3edc59f061",
+      "imports": [
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ntdll.dll"
+      ]
+    }
+  },
+  "pixel_comparison": {
+    "mismatches": 78,
+    "bounding_box": [
+      100,
+      100,
+      111,
+      111
+    ],
+    "observation": "Unmasked comparison remains DIFFERENCE; no pixel equality claim."
+  },
+  "artifacts": {
+    "artifacts/w-gui-native-keyboard-com-settled/result.json": "0ef28bce2950b056d911bacbc657014d7abf45c7cfedbcdaff989af80d75cb3b",
+    "artifacts/w-gui-native-keyboard-com-settled/native-keyboard-proof.json": "708e44398425634066805af7c360e1af6373a9e470e05aa3988fc6c7728ecde4",
+    "artifacts/w-gui-native-keyboard-com-settled/editor-screen.png": "8354bf7b32de31497b9f9d7f2b2b36d30b0d2e26cd27d7e54ce6f5b4be398a69",
+    "artifacts/w-gui-native-keyboard-proof/com-settled-command.json": "ffc2ff02e84ec600001e50b8d15d87cb61e77c82d10978916c20ce377b4f09cc"
+  },
+  "pending": [
+    "Post-input screenshot with pointer outside editor for full pixel equality",
+    "Normal editor close and resource drain",
+    "Broader keyboard/mouse/focus/resize/clipboard/documents/two-instance acceptance",
+    "Lot95 private integration and publication"
+  ],
+  "strict_regression": {
+    "result": "PASS_COHERENT_AROS",
+    "receipt": "artifacts/w-gui-native-keyboard-wcon-regression/result.json",
+    "sha256": "99bd0e626365a7aba958421f68f2f747bb34db189ca0d59dde2c73479ce47960",
+    "frontend_sha256": "78dbd7292a4be26b857e61c3cafe607a9af8a5897b07015b874db10bd3d0193b"
+  }
+}

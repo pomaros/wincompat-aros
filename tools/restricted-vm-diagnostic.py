@@ -27,6 +27,7 @@ def sha(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--wine-native-keyboard',action='store_true',help='experimental keyboard-only Native source for actual Wine consumer; no mouse or deactivation qualification')
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
@@ -87,6 +88,8 @@ def main():
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    if a.wine_native_keyboard and a.wine_native_events:p.error('choose keyboard consumer or raw source proof')
+    if a.wine_native_keyboard and not a.wine_server_classes:p.error('--wine-native-keyboard requires --wine-server-classes')
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
     if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
     wine_modules={}
@@ -303,7 +306,9 @@ def main():
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
-    if a.debugger_script: inputs += [a.debugger_script.resolve(strict=True)]
+    if a.debugger_script:
+        inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py']
+        if os.environ.get('AROS_NATIVE_LAYOUT'):inputs += [Path(os.environ['AROS_NATIVE_LAYOUT']).resolve(strict=True)]
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
@@ -463,7 +468,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=[*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=[*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events or a.wine_native_keyboard else []),*(['-DWCON_NATIVE_KEYBOARD'] if a.wine_native_keyboard else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
                 if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']

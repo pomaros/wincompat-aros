@@ -23,8 +23,14 @@ static uint32_t native_input_open(struct native_window *w)
 {
     if(!native_events_enabled)return 0;
     uint32_t status=wine_aros_queue_driver(&server_queues,w->channel,0);if(status)return status;
-    if(!ModifyIDCMP(w->window,IDCMP_ACTIVEWINDOW|IDCMP_INACTIVEWINDOW|IDCMP_MOUSEMOVE|IDCMP_MOUSEBUTTONS|IDCMP_RAWKEY))return 0xc0000017u;
-    ReportMouse(TRUE,w->window);w->events=1;++native_event_ports;return 0;
+    ULONG idcmp=IDCMP_ACTIVEWINDOW|IDCMP_INACTIVEWINDOW|IDCMP_MOUSEMOVE|IDCMP_MOUSEBUTTONS|IDCMP_RAWKEY;
+#ifdef WCON_NATIVE_KEYBOARD
+    /* First keyboard delivery profile: no unsupported mouse events are
+     * generated or silently dropped by the keyboard-only Wine consumer. */
+    idcmp=IDCMP_ACTIVEWINDOW|IDCMP_RAWKEY;
+#endif
+    if(!ModifyIDCMP(w->window,idcmp))return 0xc0000017u;
+    ReportMouse(!!(idcmp&IDCMP_MOUSEMOVE),w->window);w->events=1;++native_event_ports;return 0;
 }
 static void native_input_announced(struct native_window *w)
 {

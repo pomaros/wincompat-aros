@@ -1054,13 +1054,15 @@ int main(void)
         }
     }
     CHECK(!pthread_join(thread,NULL));
+    /* Preserve the actual execution failure before strict cleanup can reject
+     * resources left by that failure. Cleanup still requires the same zeros. */
+    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);
+    bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
 #ifdef WCON_SERVER_CLASSES
     native_surfaces_close();
     unsigned native_left=native_window_count;native_windows_close();native_inputs_close();
     bug("[WGUIWINDOW] rundown live=%u forced=%u opened=%u closed=%u\n",native_window_count,native_left,native_opened,native_closed);
 #endif
-    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);
-    bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
 #ifdef WCON_SERVER_CLASSES
     CHECK(!native_left && native_opened==native_closed);
 #endif

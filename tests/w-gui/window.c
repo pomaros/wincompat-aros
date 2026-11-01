@@ -11,6 +11,12 @@
 extern const BYTE AppFontData[],AppFontDataEnd[];
 static HANDLE app_font;
 #endif
+#ifdef WGUI_KEYBOARD_PROOF
+/* Read-only debugger observation of real message dispatch and EDIT WM_GETTEXT.
+ * The application never injects a key or fabricates a character. */
+struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; };
+__declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
+#endif
 static HWND editor;
 static unsigned paints;
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
@@ -70,6 +76,16 @@ void mainCRTStartup(void)
     {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
+#ifdef WGUI_KEYBOARD_PROOF
+        if(msg.hwnd==editor) {
+            if(msg.message==WM_KEYDOWN)++GuiKeyProbeState.keydown;
+            if(msg.message==WM_KEYUP)++GuiKeyProbeState.keyup;
+            if(msg.message==WM_CHAR) {
+                GuiKeyProbeState.length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.text,64);
+                ++GuiKeyProbeState.chars;
+            }
+        }
+#endif
     }
 #ifdef WGUI_APP_FONT
     if(!RemoveFontMemResourceEx(app_font))ExitProcess(6);

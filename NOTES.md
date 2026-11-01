@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-11-01 — First physical key reaches the Windows EDIT control
+
+Lot95 candidate88387a4,95-patch replay tree equal, compiled frontend and mapper
+checks. Independent debugger found EXCEPTION_WINE_STUB ole32.CoRegisterInitializeSpy
+on activation. Built/staged genuine Wine ole32/combase/rpcrt4/coml2; no substitute
+COM implementation. Ten-second initial activation observation allows DLL loading.
+QMP physical A produces one WM_KEYDOWN, WM_KEYUP and WM_CHAR; after genuine
+DispatchMessage/GetWindowTextW, text is "aWine on AROS", length13. Debugger exit0;
+outer exploratory harness remains FAIL because editor has no W-CON shutdown.
+Unmasked153600-pixel comparison differs in78 pixels, bounded100,100..111,111 at
+the pointer. No exact pixel equality or clean GUI lifecycle claimed. Strict W-CON regression with the new frontend PASS_COHERENT_AROS:exit0,
+two joined workers,68 verified stdout bytes,pending0,retained_pages0. Private
+integration closes this keyboard lot; normal editor lifecycle remains separate.
+[Evidence](docs/desktop/native-keyboard-consumer-evidence.json).
+
 ## 2026-11-01 — Legacy hardware keyboard queue qualified
 
 Wine6037dc8 /94 patches implements keyboard121/get122/accept124 with stable copied

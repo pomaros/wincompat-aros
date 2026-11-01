@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 # Cohort-specific independent RSP/QMP observer; see docs/desktop/PIXEL-INSPECTION.md.
-import socket,sys,json,os,time,hashlib,xml.etree.ElementTree as ET
+import socket,sys,json,os,time,hashlib,re,xml.etree.ElementTree as ET
 from pathlib import Path
 if not __debug__: raise SystemExit('Python assertions are required')
 code_address=int(os.environ.get('AROS_RESTRICTED_CODE_ADDRESS','0x100000000'),0)
@@ -13,6 +13,12 @@ private_pages=[0x100001000,0x100003000]+([0x100005000,0x100007000] if extended_l
 guard_pages=[0x100002000,0x100004000]+([0x100006000,0x100008000] if extended_layout else [])
 s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 out=Path(sys.argv[2]);records=[]
+location_path=os.environ.get('AROS_WIN32U_LOCATION')
+location=json.loads(Path(location_path).read_text()) if location_path else {}
+if location_path:
+ assert hashlib.sha256(Path(location['dll']).read_bytes()).hexdigest()==location['dll_sha256']
+ (out/'frontend-location-used.json').write_text(json.dumps(location,indent=2)+'\n')
+
 def byte():
  value=s.recv(1)
  if not value: raise EOFError('debugger connection closed')
@@ -97,8 +103,8 @@ try:
    capture['result']='REAL_WIN32U_SYSTEM_BASIC_RETURN_SUCCESS'
    (out/'direct-init-capture.json').write_text(json.dumps(capture,indent=2)+'\n');print(json.dumps(capture),flush=True)
    dispatcher=u64(0x2000b0b98);trace=[]
-   server_address=module['base']+1036144
-   assert memory(server_address,32)==bytes.fromhex('f353bda9f57b01a9f25b02a9f50300aa54be41f9540300b4350300b4090080d2')
+   server_address=module['base']+location.get('packet_rva',1036144)
+   assert memory(server_address,32)==bytes.fromhex(location.get('packet_signature','f353bda9f57b01a9f25b02a9f50300aa54be41f9540300b4350300b4090080d2'))
    peb=u64(reg('x18')+0x60);ldr=u64(peb+0x18);head=ldr+0x10;entry=u64(head);crtbase=0
    for depth in range(64):
     if entry==head or not entry:break
@@ -120,10 +126,10 @@ try:
     assert_addresses[crtbase+rva]=name
    (out/'assert-breakpoints.json').write_text(json.dumps({'base':crtbase,'dll_sha256':hashlib.sha256(crt).hexdigest(),'entries':entries,'live_text_bytes_match':True},indent=2)+'\n')
    server_trace=[];server_op=None;surface_trace=[]
-   flush_address=module['base']+0x5e5a8
-   assert memory(flush_address,24)==bytes.fromhex('ff0302d1f35302a9f55b03a9f76304a9f96b05a9fb7306a9')
-   frontend=Path('/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-surface-link/win32u.dll')
-   assert hashlib.sha256(frontend.read_bytes()).hexdigest()=='c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957'
+   flush_address=module['base']+location.get('flush_rva',0x5e5a8)
+   assert memory(flush_address,24)==bytes.fromhex(location.get('flush_signature','ff0302d1f35302a9f55b03a9f76304a9f96b05a9fb7306a9'))
+   frontend=Path(location.get('dll','/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-surface-link/win32u.dll'))
+   assert hashlib.sha256(frontend.read_bytes()).hexdigest()==location.get('dll_sha256','c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957')
    def run_to_either():
     for address in (dispatcher,flush_address,*assert_addresses):assert cmd(f'Z1,{address:x},4')=='OK'
     stop=cmd('c');pc=reg('pc')
@@ -170,16 +176,6 @@ try:
      event['bounds_at_wait']=memory(event['base']+112,16).hex()
      (out/'surface-flushes.json').write_text(json.dumps([event],indent=2)+'\n')
      (out/'flush-timing.json').write_text(json.dumps({'entries':surface_trace},indent=2)+'\n')
-     # Let the queued NT wait and Native display publication execute. This is
-     # bounded observation, not a product-side delay or fabricated input.
-     s.settimeout(0.5)
-     try:
-      unexpected=cmd('c');raise RuntimeError(('unexpected spontaneous stop',unexpected))
-     except TimeoutError:
-      s.sendall(b'\x03');s.settimeout(10);stopped=recv()
-     s.settimeout(60)
-     observed={'result':'INDEPENDENT_INTERRUPT_AFTER_NATIVE_WAIT_EXECUTION','stop':stopped,'pc':reg('pc'),'sp':reg('sp'),'x29':reg('x29'),'x30':reg('x30'),'host_observation_seconds':0.5}
-     (out/'parked-observation.json').write_text(json.dumps(observed,indent=2)+'\n')
      qcmd=json.loads((out/'runtime/command.json').read_text())
      endpoint=qcmd[qcmd.index('-qmp')+1].split(',')[0][5:]
      q=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);q.settimeout(10);q.connect(endpoint)
@@ -190,7 +186,165 @@ try:
        reply=json.loads(stream.readline())
        if 'return' in reply:return reply['return']
        if 'error' in reply:raise RuntimeError(reply)
-     qcall('qmp_capabilities');qcall('screendump',{'filename':str((out/'editor-screen.png').resolve()),'format':'png'})
+     qcall('qmp_capabilities')
+     if os.environ.get('AROS_NATIVE_KEY_INJECT')=='a':
+      assert location.get('editor_probe_rva') and hashlib.sha256(Path(location['editor']).read_bytes()).hexdigest()==location['editor_sha256']
+      modules=json.loads((out/'loaded-modules.json').read_text());app=next(m for m in modules if m['name']=='console.exe')
+      probe=app['base']+location['editor_probe_rva'];assert probe+148<=app['base']+app['size']
+      ntdll_base=next(m for m in modules if m['name']=='ntdll.dll')['base']
+      raise_address=ntdll_base+0x381d8
+      exception_stops={ntdll_base+0x66810:'KiUserExceptionDispatcher',ntdll_base+0x66950:'RtlRaiseException'}
+      # The pinned ntdll export is checked against its actual local section bytes.
+      ntdll_path=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll');ntdll=ntdll_path.read_bytes()
+      pe=int.from_bytes(ntdll[60:64],'little');num=int.from_bytes(ntdll[pe+6:pe+8],'little');opt=int.from_bytes(ntdll[pe+20:pe+22],'little');expected=None
+      for n in range(num):
+       sec=ntdll[pe+24+opt+n*40:pe+24+opt+(n+1)*40];va=int.from_bytes(sec[12:16],'little');size=int.from_bytes(sec[16:20],'little');pos=int.from_bytes(sec[20:24],'little')
+       if va<=0x381d8<va+size:expected=ntdll[pos+0x381d8-va:pos+0x381d8-va+32]
+      assert expected and memory(raise_address,32)==expected
+      for address in exception_stops:
+       rva=address-ntdll_base;expected=None
+       for n in range(num):
+        sec=ntdll[pe+24+opt+n*40:pe+24+opt+(n+1)*40];va=int.from_bytes(sec[12:16],'little');size=int.from_bytes(sec[16:20],'little');pos=int.from_bytes(sec[20:24],'little')
+        if va<=rva<va+size:expected=ntdll[pos+rva-va:pos+rva-va+32]
+       assert expected and memory(address,32)==expected
+      thread=cmd('qC');cpu=int(thread.rsplit('.',1)[1],16)-1;assert 0<=cpu<2
+      qcall('human-monitor-command',{'command-line':'cpu '+str(cpu)})
+      def physical(address):
+       answer=qcall('human-monitor-command',{'command-line':'gva2gpa '+hex(address)})
+       match=re.search(r'(?:0x)?([0-9a-fA-F]{8,16})\s*$',answer.strip());assert match,answer
+       value=int(match[1],16);assert 0x40000000<=value<0x80000000;return value
+      probe_physical=physical(probe)
+      bitmap_map=[];offset=0;bitmap_bytes=width*height*4
+      while offset<bitmap_bytes:
+       virtual=event['bits']+offset;size=min(4096-(virtual&4095),bitmap_bytes-offset)
+       bitmap_map.append({'offset':offset,'physical':physical(virtual),'size':size});offset+=size
+      def read_physical(address,size):
+       assert cmd('Qqemu.PhyMemMode:1')=='OK'
+       try:return b''.join(memory(address+i,min(2048,size-i)) for i in range(0,size,2048))
+       finally:assert cmd('Qqemu.PhyMemMode:0')=='OK'
+      assert read_physical(probe_physical,148)==memory(probe,148)
+      (out/'keyboard-physical-mapping.json').write_text(json.dumps({'cpu':cpu,'thread':thread,'probe_virtual':probe,'probe_physical':probe_physical,'bitmap':bitmap_map,'probe_bytes_match_virtual':True},indent=2)+'\n')
+     # Let the queued NT wait and Native display publication execute. This is
+     # bounded observation, not a product-side delay or fabricated input.
+     s.settimeout(0.5)
+     try:
+      unexpected=cmd('c');raise RuntimeError(('unexpected spontaneous stop',unexpected))
+     except TimeoutError:
+      s.sendall(b'\x03');s.settimeout(10);stopped=recv()
+     s.settimeout(60)
+     observed={'result':'INDEPENDENT_INTERRUPT_AFTER_NATIVE_WAIT_EXECUTION','stop':stopped,'pc':reg('pc'),'sp':reg('sp'),'x29':reg('x29'),'x30':reg('x30'),'host_observation_seconds':0.5}
+     (out/'parked-observation.json').write_text(json.dumps(observed,indent=2)+'\n')
+     if os.environ.get('AROS_NATIVE_KEY_INJECT')=='a':
+      def native_input(command,arguments,label):
+       # QMP input-send-event requires running vCPUs; no breakpoint may stop
+       # them between event injection and the bounded observation interval.
+       trace_mode=os.environ.get('AROS_TRACE_NATIVE_ACTIVATION')
+       trace_enabled=trace_mode in ('1','exceptions') and label=='native-activation-down'
+       trace=[];trace_stops=[]
+       if trace_enabled:
+        trace_stops=[raise_address,*exception_stops,*assert_addresses]
+        if trace_mode=='1':trace_stops=[server_address,dispatcher,*trace_stops]
+        for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
+       actions=cmd('vCont?');assert 'c' in actions.split(';'),actions
+       assert cmd('Hc-1')=='OK'
+       resume=b'vCont;c';s.sendall(b'$'+resume+b'#'+f'{sum(resume)%256:02x}'.encode())
+       running=qcall('query-status');assert running['running'],running
+       reply=qcall(command,arguments)
+       if trace_enabled:
+        deadline=time.monotonic()+12;s.settimeout(10 if trace_mode=='exceptions' else 3)
+        for index in range(512):
+         try:stop=recv()
+         except TimeoutError:
+          s.sendall(b'\x03');s.settimeout(10);stop=recv();trace.append({'kind':'bounded-interruption','pc':reg('pc'),'lr':reg('x30'),'sp':reg('sp')});break
+         if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
+         pc=reg('pc')
+         for address in trace_stops:assert cmd(f'z1,{address:x},4')=='OK'
+         if pc==server_address:
+          pointer=reg('x0');request=memory(pointer,256);caller=reg('x30');run_to(caller);status=reg('x0')&0xffffffff;response=memory(pointer,256)
+          trace.append({'kind':'packet','caller':caller,'status':status,'request':request.hex(),'response':response.hex()})
+         elif pc==dispatcher:
+          call={'kind':'nt','service':reg('x8'),'caller':reg('x9'),'args':[reg('x'+str(i)) for i in range(8)],'saved_regs':{name:reg(name) for name in ['x19','x20','x21','x22','x23','x24','x25','x26','x27','x28','x29','x30','sp']}}
+          if call['service']==5:
+           frame=u64(reg('x18')+0x368);call['callback_frame']=frame
+           if frame:call['callback_saved_state']=memory(frame,224).hex()
+          trace.append(call)
+          if call['service']==0x5b and not call['args'][0]:break
+          assert cmd('s').startswith('T')
+         else:
+          failure={'kind':exception_stops.get(pc,'RtlRaiseStatus' if pc==raise_address else 'assert'),'pc':pc,'lr':reg('x30'),'x0':reg('x0'),'x1':reg('x1'),'x2':reg('x2'),'sp':reg('sp')}
+          if pc in exception_stops:
+           record=reg('sp')+0x3b0 if exception_stops[pc]=='KiUserExceptionDispatcher' else reg('x0')
+           failure['record_pointer']=record;failure['record']=memory(record,152).hex()
+           record_bytes=bytes.fromhex(failure['record'])
+           if int.from_bytes(record_bytes[:4],'little')==0x80000100:
+            dll_pointer,name_pointer=struct.unpack_from('<QQ',record_bytes,32)
+            failure['stub_dll']=memory(dll_pointer,128).split(b'\0')[0].decode(errors='replace')
+            failure['stub_name']=memory(name_pointer,256).split(b'\0')[0].decode(errors='replace') if name_pointer>=65536 else str(name_pointer)
+
+           if exception_stops[pc]=='KiUserExceptionDispatcher':failure['context']=memory(reg('sp'),0x390).hex()
+          trace.append(failure);break
+         (out/'activation-services.json').write_text(json.dumps(trace,indent=2)+'\n')
+         if time.monotonic()>deadline or index==511:break
+         for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
+         resume=b'vCont;c';s.sendall(b'$'+resume+b'#'+f'{sum(resume)%256:02x}'.encode())
+        (out/'activation-services.json').write_text(json.dumps(trace,indent=2)+'\n')
+       observation_seconds=float(os.environ.get('AROS_NATIVE_ACTIVATION_SECONDS','0.5')) if label=='native-activation-down' else 0.5
+       assert 0.5<=observation_seconds<=15
+       s.settimeout(observation_seconds)
+       try:
+        if trace_enabled:raise TimeoutError()
+        unexpected=recv();raise RuntimeError(('unexpected input stop',unexpected))
+       except TimeoutError:
+        if not trace_enabled:s.sendall(b'\x03');s.settimeout(10);stop=recv()
+       s.settimeout(60)
+       observation={'command':command,'arguments':arguments,'reply':reply,'running_before':running,'stop':stop,'pc':reg('pc'),'lr':reg('x30')}
+       observation['resume']='vCont;c all vCPUs'
+       observation['host_observation_seconds']=observation_seconds
+       selected=cmd('qC')[2:];cores=[]
+       for cpu_id in (1,2):
+        assert cmd('Hg'+f'p01.{cpu_id:02x}')=='OK'
+        core={name:reg(name) for name in ['pc','sp','x29','x30','x0','x1','x19','x20','x21','x22']}
+        frames=[];fp=core['x29'];seen=set()
+        for depth in range(16):
+         if fp in seen or not 0x40000000<=fp<0x80000000 or fp&15:break
+         seen.add(fp)
+         try:frame=memory(fp,16)
+         except Exception as error:core['frame_error']=str(error);break
+         previous,lr=struct.unpack('<QQ',frame);frames.append({'fp':fp,'lr':lr});fp=previous
+        core['frames']=frames;cores.append(core)
+       assert cmd('Hg'+selected)=='OK';observation['cores']=cores
+       if os.environ.get('AROS_NATIVE_LAYOUT'):
+        from native_input_inspection import capture_native_input
+        assert cmd('Hgp01.01')=='OK'
+        try:observation['native_input']=capture_native_input(out,memory,cores,os.environ['AROS_NATIVE_LAYOUT'])
+        except Exception as error:observation['native_input_error']=str(error)
+        assert cmd('Hg'+selected)=='OK'
+
+
+       (out/(label+'.json')).write_text(json.dumps(observation,indent=2)+'\n')
+       if trace_enabled:
+        qcall('screendump',{'filename':str((out/'activation-failure.png').resolve()),'format':'png'})
+        raise RuntimeError(('activation inspected',trace[-1] if trace else None))
+       return observation
+      qcall('screendump',{'filename':str((out/'editor-before-activation.png').resolve()),'format':'png'})
+      native_input('input-send-event',{'events':[
+       {'type':'abs','data':{'axis':'x','value':round(100*32767/1023)}},
+       {'type':'abs','data':{'axis':'y','value':round(100*32767/767)}}]},'native-pointer-position')
+      native_input('input-send-event',{'events':[{'type':'btn','data':{'down':True,'button':'left'}}]},'native-activation-down')
+      native_input('input-send-event',{'events':[{'type':'btn','data':{'down':False,'button':'left'}}]},'native-activation-up')
+      qcall('screendump',{'filename':str((out/'editor-before-key.png').resolve()),'format':'png'})
+      native_input('send-key',{'keys':[{'type':'qcode','data':'a'}],'hold-time':80},'native-key-injection')
+      raw=read_physical(probe_physical,148);magic,down,up,chars,length=struct.unpack_from('<IIIII',raw);assert magic==0x57475549
+      text=raw[20:].decode('utf-16-le').split('\0')[0];complete=bool(down and up and chars)
+      proof={'result':'REAL_NATIVE_KEY_REACHED_EDIT' if complete else 'INPUT_NOT_YET_QUALIFIED','app':app,'probe':probe,'keydown':down,'keyup':up,'chars':chars,'length':length,'text':text,'physical_observation':True}
+      (out/'native-keyboard-proof.json').write_text(json.dumps(proof,indent=2)+'\n')
+      if complete:
+       assert text in ('aWine on AROS','Wine on AROSa') and length==13
+       (out/'source-surface-0.bgra').write_bytes(b''.join(read_physical(m['physical'],m['size']) for m in bitmap_map))
+      qcall('screendump',{'filename':str((out/'editor-screen.png').resolve()),'format':'png'})
+      assert complete,proof
+     else:
+      qcall('screendump',{'filename':str((out/'editor-screen.png').resolve()),'format':'png'})
      stream.close();q.close();print(json.dumps(item),flush=True);break
     if item['service'] in (0xb0,0x1d):
      oa=item['args'][2];raw=memory(oa,48);ustr=int.from_bytes(raw[16:24],'little');us=memory(ustr,16)
