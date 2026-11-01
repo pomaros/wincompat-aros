@@ -1,0 +1,58 @@
+{
+  "status": "PASS_COHERENT_AROS_FOCUS_AND_ACTIVE_STATE",
+  "scope": "Actual Windows ARM64 Wine server focus/active requests and readonly input metadata; not native OS activation, public SetFocus callbacks or hardware input delivery",
+  "wine_backend_commit": "a8bca336bafe60d6cc951a6cedfe42f30cbf3547",
+  "patch_count": 90,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957",
+  "frontend_note": "Unchanged lot89 frontend, native services only",
+  "queues_host": {
+    "receipt": "artifacts/w-gui-focus-host/result.json",
+    "sha256": "9989ff096cca29b11fef843c4d61219abb7794378732d50883d7280b22facf29"
+  },
+  "desktop_host": {
+    "receipt": "artifacts/w-gui-focus-desktop-host/result.json",
+    "sha256": "76a0e4a10510d9b6a5b16211d4b430b89ab60f9430d340571544eef38bcb7759"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-focus-pe/result.json",
+    "sha256": "c81133a2cdc920357777f0fd243ee6cb9c981fcff3e3975df41d7ab67971783d"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-focus-runtime/result.json",
+    "sha256": "119c8f50c64b6011c56b9f4e6abeec8b27c62665e6cc5669874312b76567abfa"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-focus-proof/replay.json",
+    "sha256": "b4e1c7516be9c63e36850eaf9abd402374d36a328652bb7b1486cda073536cdc"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-focus-editor-debug/result.json",
+    "sha256": "9f490b206630cd183608f6a1f8fc9ee5ee77291cadf1c08906b96b7e842b610d"
+  },
+  "editor_pixel_regression": {
+    "receipt": "artifacts/w-gui-focus-editor-comparison/result.json",
+    "sha256": "d4d1121363d5f3355a775dc0195724127e863377f52bf82f67e5969665153c94"
+  },
+  "integration_sources": {
+    "src/aros/WineProcess.c": "f0d29ebba4fffe7b097abf3126eb1d778b25cef5a3fc95687050470a4f7a9f37",
+    "tests/w-gui/server-classes.c": "ea1523080c2a18302b6df35221d5fd47d30ae982be9f43b3ce432d6e2b72807e"
+  },
+  "checks": [
+    "HOST7 queue/14 desktop sanitizer markers, pinned Windows wire/layout and AROS compilation",
+    "HOST canonical/aliased handles, independent active/focus, invalid/root and foreign-thread refusal, owner popup history and destroyed-popup fallback",
+    "HOST six shared-publication failures across focus and compound activation poison the provider",
+    "Actual Windows changes focus main/child and active popup/main, reads readonly shared state, checks previous/canonical handles, invalid targets, popup last_active and complete destruction cleanup",
+    "Strict W-CON file/stdout/two joined workers/font/TLS73/clocks/caret/surface commits2/message/window/resource gates PASS",
+    "Independent real editor observation debugger0; all153600 viewport pixels still match GDI source with native backend changes",
+    "Full90-patch replay tree equal; runtime/editor input hashes unchanged"
+  ],
+  "limits": [
+    "Independent per-thread inputs only; no AttachThreadInput or system foreground selection",
+    "Native Intuition event ports/keyboard/mouse producer and genuine Wine hardware queue/acceptance remain to implement",
+    "Public SetFocus/SetActiveWindow focus-message callbacks and native event-driven focus transfer unqualified",
+    "Capture/cursor positioning, key-state translation, queue wake, refresh/exposure, clipboard, document/dialogue/two-instance and normal editor close unqualified",
+    "No actual translated Windows x64 execution; full goal remains active"
+  ]
+}

@@ -815,6 +815,41 @@ static void native_caret_checks(const void *view,UINT main)
         if(wine_server_call(req) || reply->previous!=main || reply->old_hide)fail(557);} SERVER_END_REQ;
     native_caret_query(main,17,-4,20,5,1,0);
 }
+static void native_input_change(BOOL active,UINT window,NTSTATUS expected,UINT previous)
+{
+    if(active) {
+        SERVER_START_REQ(set_active_window) {req->handle=window;
+            if(wine_server_call(req)!=expected || reply->previous!=previous)fail(570);} SERVER_END_REQ;
+    } else {
+        SERVER_START_REQ(set_focus_window) {req->handle=window;
+            if(wine_server_call(req)!=expected || reply->previous!=previous)fail(571);} SERVER_END_REQ;
+    }
+}
+static void native_input_state(const void *view,UINT active,UINT focus)
+{
+    struct obj_locator locator={0};
+    SERVER_START_REQ(get_thread_input) {req->tid=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
+        if(wine_server_call(req))fail(572);locator=reply->locator;} SERVER_END_REQ;
+    const shared_object_t *input=(const void *)((const char *)view+locator.offset);
+    if(!locator.id || input->id!=locator.id || (input->seq&1) || input->shm.input.active!=active ||
+       input->shm.input.focus!=focus || input->shm.input.foreground)fail(573);
+}
+static void native_focus_checks(const void *view,UINT main,UINT child,UINT popup)
+{
+    native_input_state(view,0,0);
+    native_input_change(FALSE,main&0xffff,0,0);native_input_state(view,0,main);
+    native_input_change(FALSE,child,0,main);native_input_state(view,0,child);
+    native_input_change(TRUE,popup,0,0);native_input_state(view,popup,child);
+    SERVER_START_REQ(get_window_info) {req->handle=main;req->offset=GWL_STYLE;req->size=4;
+        if(wine_server_call(req) || reply->last_active!=popup)fail(574);} SERVER_END_REQ;
+    native_input_change(FALSE,0xdead,STATUS_INVALID_HANDLE,0);
+    native_input_change(TRUE,0xdead,STATUS_INVALID_HANDLE,0);native_input_state(view,popup,child);
+    native_input_change(TRUE,0,0,popup);native_input_state(view,0,child);
+    native_input_change(TRUE,main,0,0);native_input_state(view,main,child);
+    SERVER_START_REQ(get_window_info) {req->handle=main;req->offset=GWL_STYLE;req->size=4;
+        if(wine_server_call(req) || reply->last_active!=main)fail(575);} SERVER_END_REQ;
+    native_input_change(FALSE,main,0,child);native_input_state(view,main,main);
+}
 static void native_window_checks(const void *view)
 {
     WCHAR name[32]=L"v1!Native-0000000000000000";UINT atom=0;
@@ -837,12 +872,14 @@ static void native_window_checks(const void *view)
     native_placement_checks(view,main,child,atom);
     native_layered_checks(view,main);
     native_update_checks(view,main,child);
+    native_focus_checks(view,main,child,owned);
     native_parent_checks(main,child,owned);
     native_posted_checks(main,child);
     native_caret_checks(view,main);
     destroy(name,0x2233440000,0xc0010000u|1412);
     native_window_destroy(main,0);
     native_caret_query(0,0,0,0,0,1,0);
+    native_input_state(view,0,0);
     native_get(0,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,STATUS_PENDING,0,0,0);
     if(entry->uniq&0xffff)fail(427);
     native_window_rectangles(main,3,96,0xc0010578u);

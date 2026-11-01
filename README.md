@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Focus/active input ownership](docs/desktop/INPUT-OWNERSHIP.md) and [Windows evidence](docs/desktop/focus-evidence.json): server state and popup history; native events remain separate.
+
 - [Real EDIT text and exact pixel comparison](docs/desktop/editor-pixel-evidence.json):153600 matching source/display pixels; [independent inspection procedure](docs/desktop/PIXEL-INSPECTION.md).
 - [Pixel observer](tools/inspect-wgui-surfaces.py) and [comparison tool](tools/compare-wgui-pixels.py): bounded RSP/QMP capture and read-only source/display checks.
 

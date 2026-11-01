@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — Focus/active input state qualified under AROS/QEMU
+
+Winea8bca33,90 patches implements193/194 with canonical own-thread windows,
+independent shared focus/active and owner-chain last-active popup history.
+Destroy clears matching input identities; stale popup lookup falls back to self.
+HOST7 queue/14 desktop/layout/AROS compile and six publication-failure controls
+PASS. Actual Windows state/history/errors/RO snapshots/destruction plus full
+W-CON/font/TLS73/clock/caret/surface/message/window/resource regression PASS.
+Fresh real editor debugger0 retains153600-pixel GDI/display equality. Full90-patch
+replay matches; runtime/editor inputs unchanged. No native hardware input, system
+foreground or public focus-message callback acceptance. Own replay/disk cleaned;
+no physical target or product pin change. Evidence docs/desktop/focus-evidence.json.
+
 ## 2026-11-01 — Actual EDIT text and153600 matching display pixels
 
 Independent debugger captures actual child0x10032 painting and three Wine DIB

@@ -1,0 +1,46 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Thread input ownership
+
+The native Wine queue owns its input's active window and keyboard focus as
+separate identities. [Evidence](focus-evidence.json) covers requests193/194 and
+read-only shared state. These requests do not deliver keyboard/mouse events,
+choose system foreground, attach input groups or send synthetic focus messages.
+
+## Focus and activation
+
+set_focus_window193 publishes the full canonical HWND in input_shm_t.focus and
+returns the previous focus. set_active_window194 publishes input_shm_t.active
+and returns the previous active HWND. Each nonzero target must be a live ordinary
+window belonging to the current thread input. Invalid/root handles fail with
+STATUS_INVALID_HANDLE; another thread's window fails with STATUS_ACCESS_DENIED.
+The admitted profile has independent per-thread inputs, with no attachment.
+A zero target always clears the corresponding identity.
+
+Activation also remembers the selected window as last_active on its owner chain.
+get_window_info returns that popup while its full USER identity is live, and
+falls back to the queried window when the recorded popup has been destroyed.
+The owner walk is bounded and validated before mutation. A shared-publication
+failure poisons the provider; partial compound activation cannot be exposed by
+subsequent valid server calls. This is fail-stop, not rollback.
+
+Destroying a window clears matching active, focus, capture, menu/move-size and
+caret references before retirement. Caret extent/hide/state reset follows its
+existing contract. Input publication retains the other fields; a focus change
+does not manufacture foreground state or an active-window change.
+
+Actual WM_SETFOCUS/WM_KILLFOCUS processing belongs to genuine Wine Win32u/user32
+logic around these server operations. Public SetFocus/SetActiveWindow callbacks
+and native OS activation need their own end-to-end qualification.
+
+## Hardware delivery boundary
+
+Native Intuition message ports must own event ordering, coordinates, modifiers,
+refresh acknowledgement and ReplyMsg lifetime. Hardware input must enter Wine's
+hardware queue and acceptance path with real target/focus/capture ownership.
+Posted WM_CHAR shortcuts do not prove keyboard translation or hardware delivery.
+Foreground selection, hardware IDs/acceptance, native cursor position, key-state
+publication and Wine keyboard-layout translation are separate implementation
+steps. The interactive application additionally requires wake delivery, focus
+transfer, editing, resize/overlap, clipboard and multiple independent instances.

@@ -1,3 +1,32 @@
+## Focus/active lot90 qualified — implement native event producer next
+
+Winea8bca33 /90 patches. Focus193 and active194 publish separate readonly input
+HWNDs with canonical/own-thread validation, previous identities and destruction
+cleanup. Active updates owner-chain last_active;146 falls back to self when the
+saved popup is no longer a live full USER handle. Publication failure poisons the
+provider. Foreground192, capture195, attachment and genuine hardware input are
+not implemented by this lot. Public SetFocus callbacks not qualified.
+
+HOST7 queue/14 desktop, layout, AROS compile, six publication failures; actual
+Windows state/history/errors/RO snapshot/destruction + full W-CON/font/TLS73/
+clocks/caret/surface commits2/message/window/resource gates PASS_COHERENT_AROS.
+Fresh w-gui-focus-editor-debug debugger0, w-gui-focus-editor-comparison MATCH
+153600pixels. Runtime/editor inputs rehashed unchanged; full90-patch replay tree
+equal. Same c14cc238 frontend/83e5955 DLL, same SDK/core/API31. Native code changes
+are routing only; generic OS and physical hardware untouched.
+
+Next: owned Intuition ports/reply lifecycle; real Native events into Wine's
+hardware queue and accept path, foreground/focus, key-state/layout translation
+and cursor/capture. Do not fabricate posted WM_CHAR. Read pinned queue/input
+semantics before implementation. INPUT-OWNERSHIP.md and W-INP row define scope.
+Capture requires0.5s bounded observer execution before screenshot; early stopped
+snapshot can be stale, not a missing paint provider. Preserve real pixel method.
+
+Both runtime sessions terminal; own diagnostic disks/replay removed under lock/
+no consumers. No live QEMU/build. Input/wake/refresh/resize/overlap/clipboard/
+documents/dialogue/two-instance/normal editor close and actual x64 stay pending.
+Full original goal active, no question blocks work.
+
 ## EDIT text/pixels observed — implement real input next
 
 No Wine/Native/application source change after lot89. Candidate83e5955, frontend
