@@ -1,3 +1,16 @@
+## Latest continuation — canonical USER registry primitive
+
+Original src/user/identity.[ch] and tools/test-user-identity.py are HOST sanitized
+and AROS-object qualified: artifacts/w-user-canonical-identity-final/result.json.
+Ownership, two-client detach/survivor, stale aliases, all65534 generations and
+last index checked. No resident or Wine connection yet. This is the next concrete
+implementation step: resident service owns storage/serialization, Native Wine
+allocators obtain canonical handles, local tables publish correct metadata,
+then foreign lookup and copied message completions. Do not weaken clipboard owner.
+No live build/VM; no core/Apple/product-pin changes. Full goal ACTIVE.
+
+### Earlier continuation context
+
 ## Latest continuation — global TIDs integrated and runtime-qualified
 
 Full editor/x64 goal ACTIVE. Global Windows PIDs/TIDs pass actual paired editor,

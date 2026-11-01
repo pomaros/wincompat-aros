@@ -53,6 +53,26 @@ Wine-specific handle/message adaptation belongs in wine-aros. Original Native
 broker/library state and its copied contract belong in wincompat-aros. Kernel
 changes, if required for a generic capability, belong only in aros-core.
 
+## Canonical registry primitive
+
+The original Native [registry](../../src/user/identity.h) stores only scalar
+client/PID/TID/type ownership, indexed across all clients. Its resident owner
+supplies storage and serializes calls. The registry contains no private window
+pointer, shared-slot locator or callback. Native owners retain those locally.
+
+Allocation uses Wine's index encoding (0x20 + 2 * index) and generations1 through
+65534. Retirement retains the generation tombstone; exhaustion retires the index
+permanently. Query/release require the complete canonical handle. Foreign release
+is denied. Client detach revokes its entries without revoking peer identities.
+Wine's truncated/odd aliases require an explicit adapter resolution; the shared
+broker does not accept them as canonical capabilities.
+
+The [primitive check](../../tools/test-user-identity.py) exercises ownership,
+stale/odd/truncated handles, two clients, survivor lifetime, complete generation
+exhaustion and the last representable index under HOST ASan/UBSan, with optional
+AROS object compilation. This is distinct from resident-service execution,
+process-local Wine table publication and routed Windows message acceptance.
+
 ## Acceptance
 
 The pair observer reads actual TEB client IDs and requires two distinct nonzero

@@ -3,6 +3,20 @@
 
 # Journal
 
+## Canonical USER registry primitive
+
+Added original MIT scalar-only registry in src/user for the shared Native owner.
+Two clients allocate distinct indices, foreign release is denied, detach keeps
+peer identities alive, and full generations reject stale handles. Exhausted
+indices never wrap; canonical query refuses odd/truncated/wildcard handles.
+HOST ASan/UBSan and AROS object compilation pass in
+artifacts/w-user-canonical-identity-final/result.json, including all65534
+usable generations and the final representable index. Initial ad-hoc cross
+compile omitted the SDK's aros/stdc include directory; the maintained tool uses
+the correct SDK headers. No runtime claim is made from these object checks.
+Next bind the primitive to the resident service and Wine allocation/publication,
+then implement foreign metadata/message delivery and run the actual pair gate.
+
 ## Global Windows thread identities qualified
 
 Native process/thread admission shares utility's serialized identity source;

@@ -1166,3 +1166,13 @@ distinct real TEB PIDs and TIDs. Rebuild server-classes fixtures against this AB
 main-thread expectations come from the actual TEB rather than a literal1.
 See [thread identity evidence](desktop/thread-identity-evidence.json) for the
 backend checks and runtime regressions.
+
+
+## Canonical USER registry check
+
+Run `python3 tools/test-user-identity.py --out FRESH --sdk SDK --cross CLANG`.
+SDK is the selected Developer directory. The tool records compiler/source/header
+hashes, commands and actual exits, runs ASan/UBSan ownership and exhaustion checks,
+and compiles the same registry to an AROS object. Its result is explicitly
+HOST_PASS_AROS_OBJECT_NOT_EXECUTED. This gate cannot qualify a resident broker,
+foreign HWND publication, message delivery or cross-instance clipboard.
