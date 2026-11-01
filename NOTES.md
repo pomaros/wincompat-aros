@@ -3766,3 +3766,24 @@ to matching source treec190abec; private wine-aros60893a8 integrated. Final audi
 links every original requirement and limits; demonstration selects the corrected
 DLL/PE. First coherent translated AMD64 console remains separately qualified;
 full W-CPU/arbitrary applications/games are not claimed.
+
+## 2026-11-01 — Build and upstream compatibility cache cleanup
+
+At John's request, retired46 superseded Wine SDK/source/probe entries after
+open-file checks, clean Git/submodule checks and ancestor verification against
+origin/main. Git worktree removal preserves the shared core history; submodule
+worktrees required --force only after clean/remote-contained checks. Selected
+native/recovery/VM/Wine SDKs, toolchains and application references remain.
+Build falls87GiB to22GiB. Root Build/README.md explains retained roles; original
+build metadata, Git identities, action journal and verification are retained in
+artifacts/build-cleanup-20261101. Selected GUI/console/x64/library/probe input
+paths and the retained PE/Win32u/Box64EC hashes pass, as does the demo replay
+preflight. No target or guest execution and no product/source changes.
+
+xsysinfo-upstream-compat falls10GiB to658MiB: four generated2GiB SD images,
+their unpacked base and the clean inspection-only AROS clone are retired.
+The exact downloaded archive hash, extracted guest binaries/startup/log files,
+image hashes/directories, all screenshots/runtime observations, the compact SDK
+and the clean published application worktree remain. Its RETENTION.md documents
+reconstruction. Filesystem free space is73GiB after cleanup (APFS shared extents
+mean directory-size reduction is not the same as physical space reclaimed).

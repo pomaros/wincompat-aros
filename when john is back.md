@@ -77,3 +77,15 @@ capture semantics, topmost/sibling Native ordering, arbitrary applications and
 games are separate milestones. Box64EC here is an interpreter prototype, not a
 performance claim. No M1/GPU/Apple source changes, product CORE.lock update,
 external upstream submission or visibility change occurred. No translator fork.
+
+## User-requested build cleanup
+
+Superseded Wine SDK/worktrees are retired; reconstruct historical SDKs from their
+recorded source commits and saved config/log metadata as needed. Selected current
+Wine/QEMU, native development/recovery and VM SDKs plus translation toolchains
+remain. Build/README.md documents roles. Exact cleanup actions and verification:
+artifacts/build-cleanup-20261101/. Build87GiB→22GiB; xsysinfo-upstream-compat
+10GiB→658MiB; filesystem~73GiB free. All selected runtime inputs still exist,
+retained PE/Win32u/Box64EC hashes match, demo --check passes. No VM/build process
+from this cleanup remains. xSysInfo retains archive/SDK/source/logs/screenshots
+and extracted guest application/startup files; see its RETENTION.md.
