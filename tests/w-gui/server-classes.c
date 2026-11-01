@@ -440,6 +440,33 @@ static void native_window_metadata(UINT handle)
     native_window_set(handle,GWLP_WNDPROC,0,1,0);
     native_window_set(handle,GWL_STYLE,0,WS_OVERLAPPEDWINDOW,0);
 }
+static void native_place(UINT handle,UINT flags,struct rectangle rect)
+{
+    struct rectangle extra[]={rect,rect,{0,0,0,0}};
+    SERVER_START_REQ(set_window_pos) {
+        req->swp_flags=flags;req->paint_flags=SET_WINPOS_PAINT_SURFACE;req->monitor_dpi=96;
+        req->handle=handle;req->previous=0;req->window=rect;req->client=rect;wine_server_add_data(req,extra,sizeof(extra));
+        if(wine_server_call(req))fail(443);
+        if((flags&SWP_SHOWWINDOW) && (!(reply->new_style&WS_VISIBLE) || reply->surface_win!=handle))fail(444);
+        if((flags&SWP_HIDEWINDOW) && ((reply->new_style&WS_VISIBLE) || reply->surface_win))fail(445);
+    } SERVER_END_REQ;
+}
+static void native_placement_checks(const void *view,UINT main,UINT child)
+{
+    struct rectangle rect={80,60,560,380},inside={8,8,208,108};
+    native_place(main,SWP_NOZORDER|SWP_NOREDRAW|SWP_NOACTIVATE|SWP_FRAMECHANGED,rect);
+    native_place(main,SWP_SHOWWINDOW,rect);native_place(child,SWP_SHOWWINDOW,inside);
+    struct obj_locator locator={0};
+    SERVER_START_REQ(get_msg_queue) {if(wine_server_call(req))fail(446);locator=reply->locator;} SERVER_END_REQ;
+    const shared_object_t *queue=(const void *)((const char *)view+locator.offset);
+    if(queue->id!=locator.id || !(queue->shm.queue.wake_bits&QS_PAINT) || (queue->seq&1))fail(447);
+    SERVER_START_REQ(get_window_rectangles) {
+        req->handle=child;req->relative=COORDS_SCREEN;req->dpi=96;
+        if(wine_server_call(req) || reply->window.left!=88 || reply->window.top!=68 || reply->window.right!=288 || reply->window.bottom!=168)fail(448);
+    } SERVER_END_REQ;
+    native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
+    if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(449);
+}
 static void native_window_checks(const void *view)
 {
     WCHAR name[32]=L"v1!Native-0000000000000000";UINT atom=0;
@@ -459,6 +486,7 @@ static void native_window_checks(const void *view)
        entry->uniq!=(1|((UINT64)(main>>16)<<16)) || shared->id!=entry->id ||
        shared->shm.window.class.id!=cls.id || shared->shm.window.class.offset!=cls.offset ||
        shared->shm.window.dpi_context!=0x6010 || (shared->seq&1))fail(426);
+    native_placement_checks(view,main,child);
     destroy(name,0x2233440000,0xc0010000u|1412);
     native_window_destroy(main,0);
     if(entry->uniq&0xffff)fail(427);

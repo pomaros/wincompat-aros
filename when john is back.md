@@ -3,6 +3,45 @@
 
 # When John is back
 
+## Nonzero placement and paint queue ownership accepted; next hierarchy/point queries
+
+Candidate928c563eb923785df9438ba73f2806b5c72ba397 clean,73 patches.
+HOST/layout/AROS compile,73-patch replay, PE and strict coherent QEMU pass:
+docs/desktop/placement-evidence.json. Actual Windows places/shows main and child,
+reads child SCREEN[88,68,288,168], checks RO QS_PAINT set/clear, hides then closes.
+W-CON/native algebra/SMP LUIDs/all prior gates drain. Same accepted OS/SDK/image.
+Native placement supports software paint flag0/1; PFD/layered flags explicitly
+refused. Snapshots stage geometry/linkage and independent update regions; errors
+rollback before queue publication, later publication failure poisons/fail-stops.
+Exposure conservatively repaints visible affected-desktop windows; correct but
+not minimal. Paint bounds ignore tiny surfaces/occluding siblings to preserve
+pending pixels. Empty valid coverage invalidates even unchanged geometry.
+Queue count changes reassert QS_PAINT changed bits; retirement destroys windows
+before queue backing, publication callbacks are removed at queue teardown.
+
+No WM_PAINT message production, wire get_update_region163 consumption or native
+OS window/pixels yet. Native APIs update/invalidate/validate own actual regions;
+get_update_region and message delivery must use them with real producer counts.
+Full editor/two-instance/x64 objective stays active and unqualified.
+
+Actual GUI now accepts155 initial[80,60,560,380], then153
+get_window_children_from_point(parent0x10020, x79,y59,dpi96), reply-extra508.
+Boundary artifacts/w-gui-after-placement-debug/placement-boundary.json.
+Name verified from parsed pinned enum (not manual offset inference). Next inspect
+server/window.c all_windows_from_point and implement coherent hierarchy queries:
+150 parents,151 window list,152 class windows,153 point children,154 tree; keep
+linked/unlinked distinctions, z-order, DPI, disabled/transparent/minimized/custom
+region rules, descendant selection, counts versus truncated reply bytes. Then
+continue genuine GUI under independent debugger. Native presentation/input/focus/
+clipboard and x64 remain required. Pixel/layered composition separate profile.
+
+All sessions terminal: finalHOST96500,queue37101,replay95608,strict19775,GUI46326.
+Initial HOST31548/queue76202 tested earlier local b817f1e (superseded pre-runtime).
+Commands artifacts/w-gui-placement-final-pe/runtime-command.json and debug-command.json.
+Temporary disks/replay worktree and /tmp/wine-placement cleaned after locks/
+consumer checks; accepted source/SDK/image/final binaries/receipts preserved.
+No core/product pin/M1/Apple/GPU changes.
+
 ## Region queries accepted; next actual window placement/invalidation
 
 Candidate d708aab57f385c3883418cea7b8566f455f37d46 clean,72 patches.

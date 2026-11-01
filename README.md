@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Nonzero placement and paint ownership](docs/desktop/placement-evidence.json): actual Windows geometry and shared QS_PAINT under AROS/QEMU.
 - [Region query integration](docs/desktop/clipping-evidence.json): AROS algebra and actual Windows initial-state queries; nonzero clipping checked on HOST.
 - [Region algebra foundation](docs/desktop/region-algebra-evidence.json): HOST differential/failure tests and AROS compilation; no Wine runtime claim.
 - [Window rectangle queries](docs/desktop/window-rects-evidence.json): actual initial-state reads and HOST coordinate/DPI semantics.

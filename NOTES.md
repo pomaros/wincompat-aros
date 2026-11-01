@@ -3,6 +3,24 @@
 
 # Journal
 
+## Nonzero window placement and paint ownership qualified under QEMU
+
+Patch0073 copies real window/client/visible/surface/valid rectangles and updates
+linkage, monitor DPI, SHOW/HIDE and RTL child anchors. Geometry/pending-region
+staging rolls back invalid/overflow/allocation failures; queue publication failure
+is fail-stop. Exposure conservatively invalidates visible affected-desktop
+windows, potentially repainting more pixels than Wine's minimal algorithm.
+Pending paint survives a tiny surface, validates on hide/destruction and drives
+real QS_PAINT counts/wake events. HOST checks changed-bit reassertion when adding
+pending windows, last-owner clearing, rollback and publication failures.
+Actual Windows positions/shows main and child, reads child SCREEN[88,68,288,168],
+checks actual RO paint readiness and hides/drains. Layout/AROS compile,73-patch
+replay, PE and coherent QEMU pass; W-CON/prior gates drain. Actual GUI accepts
+its initial[80,60,560,380] placement and reaches153 get_window_children_from_point.
+No native OS presentation/pixels, paint-message delivery, editor or x64 claim.
+Software-surface profile; pixel-format/layered placement explicitly refused.
+OS/product pins unchanged. [Evidence](docs/desktop/placement-evidence.json).
+
 ## Region queries qualified; actual GUI reaches window placement
 
 Patch0072 adds ordered child linkage, owned custom shapes, visible/client/surface

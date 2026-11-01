@@ -1,0 +1,49 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Actual Windows nonzero server-side placement and shared paint-queue ownership; no native presentation or WM_PAINT delivery",
+  "wine_backend_commit": "928c563eb923785df9438ba73f2806b5c72ba397",
+  "patch_count": 73,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-placement-final-host/result.json",
+    "sha256": "90da71fb471857db7c4faea7220c67434a46563c5065cd147890a5eface52e33"
+  },
+  "queue_host": {
+    "receipt": "artifacts/w-gui-placement-final-queue-host/result.json",
+    "sha256": "fe09e16e5b616443bf1c5f28a77dc3bef82bbb776f93b28dbe2399f8fca5a938"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-placement-final-host/replay.json",
+    "sha256": "b7c961f5610b22419755a9dfe6ad0ac7f337e707ee912536be2ec893ec79f8c2"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-placement-final-pe/result.json",
+    "sha256": "fdedab976893b92684bf1fccb2c157af145035bb219edefea3865158866bcc83"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-placement-runtime/result.json",
+    "sha256": "e6734ee19005f27f937b8f0625214916b2450453fb57dac7ad5bd6d98ba04791"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-placement-debug/placement-boundary.json",
+    "sha256": "c43940b71c495c0494db2861d37c7589a46ab04436c9991588a2eb1a284f1ac2"
+  },
+  "checks": [
+    "HOST sanitizer checks hidden/show/move/resize/hide, RTL right-edge anchors, invalid-sibling and overflow rollback, empty valid-pixel coverage and pending pixels preserved across a tiny surface",
+    "Placement stages geometry/linkage and all pending regions before commit; allocation/validation errors rollback, irreversible queue publication failures poison before clients resume",
+    "Conservative desktop invalidation may repaint extra pixels; actual update regions persist until validation/hide/destruction and own real paint counts",
+    "HOST real queue test verifies QS_PAINT shared bits and manual wait readiness; adding a pending window reasserts changed bits after GetQueueStatus clears them, final validation clears readiness",
+    "Actual Windows performs hidden/show/child/hide placements, reads child SCREEN[88,68,288,168] and actual RO QS_PAINT set/clear state; native resources and W-CON gates drain",
+    "Pinned layouts/AROS compilation,73-patch replay, queue host tests, PE and coherent QEMU pass",
+    "Independent genuine GUI accepts initial[80,60,560,380] placement then requests153 get_window_children_from_point; protocol name verified by parsed pinned enum"
+  ],
+  "limits": [
+    "Server-side visible style/geometry is not an AROS native OS window or visible pixels",
+    "WM_PAINT construction/delivery, update-region wire queries and native presentation remain separate providers",
+    "Conservative exposure over-invalidates affected desktop windows; minimal exposure/bit-copy optimization is not claimed",
+    "Custom pixel-format and layered-surface placement explicitly unsupported",
+    "No interactive editor/two-instance or translated Windows x64 acceptance"
+  ]
+}

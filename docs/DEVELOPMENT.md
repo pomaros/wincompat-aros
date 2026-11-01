@@ -691,3 +691,11 @@ runs. Request160 is get_visible_region;161 is get_window_region (custom/surface)
 Keep compiled opcode/layout assertions, short-buffer/empty-versus-absent checks,
 HOST nonzero clipping and queue regressions. [Evidence](desktop/clipping-evidence.json)
 separates Native algebra, initial Windows query execution and nonzero placement.
+
+
+Placement integration adds server155 and owned per-window update regions. Keep
+eight desktop and three queue HOST markers, staged rollback, valid-pixel and tiny-
+surface cases, RTL anchors and the two-owner changed-bit test. Queue retirement
+must drain windows before queue backing. Actual Windows checks nonzero placement
+and RO QS_PAINT set/clear; these are separate from native OS presentation and
+WM_PAINT delivery. [Evidence](desktop/placement-evidence.json).
