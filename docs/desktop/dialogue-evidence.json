@@ -1,0 +1,105 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "Real Windows ARM64 modeless dialogue opening/button/close, editor uncover snapshot and clean process shutdown under AROS/QEMU; broader W-APP remains incomplete",
+  "application": "CreateDialogIndirectParamW modeless dialog with STATIC text and default Close BUTTON, opened by real F2 after physical keyboard/mouse proof; button dispatch and WM_DESTROY checked before stdout",
+  "diagnosis": {
+    "original_completion": "FAIL: all lifecycle/resource markers present but hardware discarded=1 violates original zero-discard profile",
+    "event": {
+      "win": 65600,
+      "msg": 512,
+      "wparam": 0,
+      "lparam": 0,
+      "x": 734,
+      "y": 361,
+      "time": 69084,
+      "id": 0,
+      "flags": 0,
+      "origin": 1,
+      "mouse": 1,
+      "button": 0,
+      "up": 0,
+      "kind": "hardware_remove",
+      "queue": 1090030880,
+      "message": 1090057904,
+      "accepted": 0,
+      "caller": 70368746367572,
+      "raw": "000000000000000040000100000200000000000000000000de02000069010000dc0d0100000000000000000001000000010000000000000000000000000000000000000000000000",
+      "extra_info": 0
+    },
+    "target": "HWND0x10040, Native ready rect381,201,456,205 matches independently queried Windows dialog rect",
+    "caller": "Native retire_window_messages +0x23c, exact loaded ELF function prologue bound through both stopped CPU contexts",
+    "cause": "A not-yet-retrieved native WM_MOUSEMOVE at the Close button is invalidated when its target window is destroyed",
+    "policy": "GUI must account for every hardware event as accepted or explicitly window-retired. No other discard is admitted. W-CON retains discarded=0/window_retired=0. All zero-resource gates remain."
+  },
+  "qualification": "artifacts/w-gui-dialogue-qualified/result.json",
+  "uncover_snapshot": {
+    "pixels": 153600,
+    "mismatched": 0,
+    "scope": "Full main-window surface equals display after dialogue close; broader resize/exposure cases pending"
+  },
+  "receipts": {
+    "artifacts/w-gui-dialogue-discard-observation/hardware-remove-binding.json": "4bb1784f30e058d4d590074de9924cf15f13c31a5760949419968d5ee9b307eb",
+    "artifacts/w-gui-dialogue-discard-observation/native-text-location.json": "582f63a58375fe6998608b1523012c8c6f658cdc87f8a1cd3d997c06238f721b",
+    "artifacts/w-gui-dialogue-discard-observation/hardware-removal-native-dialogue-close-observation-0.json": "f4f38cafbf24d62f9cf3edf404b38ea65f904365088cccdaab7634b9031c4fb8",
+    "artifacts/w-gui-dialogue-discard-observation/native-dialogue-open-proof.json": "3d5f4bacfc0e8fd0d73c92e4657e565d4d892d0880655fbc0942c8142fa52522",
+    "artifacts/w-gui-dialogue-discard-observation/native-dialogue-close-proof.json": "ff57fcfc057f616c91f7096da2c87d7495ce90ff020fa87efaa8db23ad834eb5",
+    "artifacts/w-gui-dialogue-discard-observation/result.json": "4295e9a3c83e2954c39c7bc03c3cf24ccc587b5308e9e47b3177c0065d3141bf",
+    "artifacts/w-gui-dialogue-completion/result.json": "1763195c0abaaaef05716df1d4840e15c20d47bf75df10ef23489828982fc7e8",
+    "artifacts/w-gui-dialogue-uncover-pixels/result.json": "2368ce07e1f3b792df66912f5c7169f1999e7acced8214fd41bb30baf65744b9",
+    "artifacts/w-gui-window-retired-host/result.json": "579e576f745d0285026358160510fd0b7022b3fde08b1bb33e8f0bec94b34adb",
+    "artifacts/w-gui-dialogue-replay/result.json": "4f192294af7450d30b898e7cd53b5dea392c93d091f3dba78f9f728053a95d69",
+    "artifacts/w-gui-dialogue-qualified/result.json": "a668fb3c4b7b28491fedce27aeb5bf075d689b4857f6bcd3bd2829e37c33fb2b",
+    "artifacts/w-gui-dialogue-qualified/runtime/verdict.json": "4cde3620f61523028f8e8df7411810c202e2dabe936d75224ec72c26ede7a4d7",
+    "artifacts/w-gui-dialogue-qualified/native-dialogue-open-proof.json": "3d5f4bacfc0e8fd0d73c92e4657e565d4d892d0880655fbc0942c8142fa52522",
+    "artifacts/w-gui-dialogue-qualified/native-dialogue-close-proof.json": "ff57fcfc057f616c91f7096da2c87d7495ce90ff020fa87efaa8db23ad834eb5",
+    "artifacts/w-gui-dialogue-qualified/dialogue-open.png": "dfe6bb669cd3076c6f9ea6da7da21501e00f710516394b08da4d7aa36e27a124",
+    "artifacts/w-gui-dialogue-qualified/dialogue-closed.png": "3f6a010a5f151182be73cb3477d46c65ca55083994dbf0aea99d9dfa87fd0965",
+    "artifacts/w-gui-dialogue-pe/result.json": "c7483b96dc6511429c8c14d4aa4ce9ba1f01abb38d5e63719c0fe5dc66e9f50d",
+    "artifacts/w-gui-dialogue-qualified-pixels/result.json": "20af015aeb3015826f9cc87238572df58b27380dae1814d2b2f94da999042555",
+    "artifacts/w-gui-dialogue-wcon/result.json": "2ca8ff315874d1170446e95e75f5f9178f524b215f352c77835cd3eea5a8d448"
+  },
+  "limits": [
+    "No cross-window deactivation subscription or independent concurrent instance qualification",
+    "No resize, clipboard or document workflow qualification",
+    "No translated x64 execution",
+    "Explicit fixed FAT components over verified frozen base; not a rebuilt coherent SDK or product pin update"
+  ],
+  "candidate": "43192aac6322b0f869ef14a095e549d3a94b356a",
+  "patches": 101,
+  "dialogue": {
+    "created": 1,
+    "command": 1,
+    "destroyed": 1
+  },
+  "lifecycle": {
+    "pe_sha256": "253f8aaf49598ed68bd08328f6dddaf5b9c76ec725199118235f9771d91ad89b",
+    "stdout_bytes": 54,
+    "stdout": "[W-GUI] ARM64 typed=1 system_close=1 destroyed=1 PASS\n",
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "hardware": {
+    "enqueued": 29,
+    "accepted": 28,
+    "discarded": 1,
+    "window_retired": 1,
+    "pending": 0
+  },
+  "native": {
+    "pushed": 26,
+    "acked": 26,
+    "retired": 0,
+    "errors": 0,
+    "opened": 4,
+    "closed": 4,
+    "forced": 0
+  },
+  "wcon": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-gui-dialogue-wcon/result.json",
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0",
+    "policy": "discarded=0 and window_retired=0"
+  }
+}

@@ -1112,9 +1112,16 @@ int main(void)
     CHECK(!server_channels.head && !server_channels.count);
 #ifdef WCON_SERVER_ATOMS
 #ifdef WCON_SERVER_CLASSES
-    bug("[WCONHW] pending=%lu enqueued=%llu accepted=%llu discarded=%llu\n",
+    CHECK(server_queues.hardware_enqueued==server_queues.hardware_accepted+server_queues.hardware_discarded);
+#ifdef WGUI_LIFECYCLE
+    CHECK(server_queues.hardware_discarded==server_queues.hardware_window_retired);
+#else
+    CHECK(!server_queues.hardware_discarded && !server_queues.hardware_window_retired);
+#endif
+    bug("[WCONHW] pending=%lu enqueued=%llu accepted=%llu discarded=%llu window_retired=%llu\n",
         (unsigned long)server_queues.hardware_messages,(unsigned long long)server_queues.hardware_enqueued,
-        (unsigned long long)server_queues.hardware_accepted,(unsigned long long)server_queues.hardware_discarded);
+        (unsigned long long)server_queues.hardware_accepted,(unsigned long long)server_queues.hardware_discarded,
+        (unsigned long long)server_queues.hardware_window_retired);
     CHECK(wine_aros_queues_destroy(&server_queues));
     CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes && !server_queues.hardware_messages);
     bug("[WCONQUEUE] live=0 active=0 PASS\n");

@@ -260,19 +260,47 @@ try:
      observed={'result':'INDEPENDENT_INTERRUPT_AFTER_NATIVE_WAIT_EXECUTION','stop':stopped,'pc':reg('pc'),'sp':reg('sp'),'x29':reg('x29'),'x30':reg('x30'),'host_observation_seconds':0.5}
      (out/'parked-observation.json').write_text(json.dumps(observed,indent=2)+'\n')
      if os.environ.get('AROS_NATIVE_KEY_INJECT')=='a':
+      discard_address=None
+      if os.environ.get('AROS_NATIVE_DISCARD_INSPECT')=='1':
+       from native_file_inspection import locate_native_text
+       import subprocess
+       elf=out/'WineBootstrap';elf_data=elf.read_bytes()
+       nm=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-nm','-n',str(elf)],text=True)
+       symbols={n:int(v,16) for v,k,n in re.findall(r'^([0-9a-f]+) ([A-Za-z]) (\S+)$',nm,re.M)}
+       native_base=locate_native_text(out,elf_data,symbols,qcall)
+       shoff=struct.unpack_from('<Q',elf_data,40)[0];esize,nsections,strings=struct.unpack_from('<HHH',elf_data,58)
+       sections=[struct.unpack_from('<IIQQQQIIQQ',elf_data,shoff+i*esize) for i in range(nsections)]
+       names=sections[strings];names=elf_data[names[4]:names[4]+names[5]]
+       text=next(x for x in sections if names[x[0]:].split(b'\0')[0]==b'.text')
+       offset=symbols['hardware_remove'];signature=elf_data[text[4]+offset:text[4]+offset+32]
+       discard_address=native_base+offset;selected=cmd('qC')[2:];matches=[];samples=[]
+       # Native text is virtually contiguous; physical pages need not be.
+       # Read through each stopped CPU's actual translation context.
+       for cpu_id in (1,2):
+        assert cmd('Hg'+f'p01.{cpu_id:02x}')=='OK'
+        try:
+         observed=memory(discard_address,32);samples.append({'cpu':cpu_id,'bytes':observed.hex()})
+         if observed==signature:matches.append(cpu_id)
+        except Exception as error:samples.append({'cpu':cpu_id,'error':str(error)})
+       assert cmd('Hg'+selected)=='OK'
+       binding={'address':discard_address,'elf_sha256':hashlib.sha256(elf_data).hexdigest(),'signature':signature.hex(),'matching_cpus':matches,'samples':samples,'scope':'Independent stopped RAM relocation locator plus exact live Native function prologue through stopped CPU translation'}
+       (out/'hardware-remove-binding.json').write_text(json.dumps(binding,indent=2)+'\n')
+       assert matches,binding
       def native_input(command,arguments,label):
        # QMP input-send-event requires running vCPUs; no breakpoint may stop
        # them between event injection and the bounded observation interval.
        trace_mode=os.environ.get('AROS_TRACE_NATIVE_ACTIVATION')
        trace_close=os.environ.get('AROS_TRACE_NATIVE_CLOSE') in ('1','parents') and label=='native-close-injection'
-       trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close
-       trace_file=out/('close-services.json' if trace_close else 'activation-services.json')
+       trace_discard=discard_address is not None and 'dialogue' in label
+       trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close or trace_discard
+       trace_file=out/(('hardware-removal-'+label+'.json') if trace_discard else ('close-services.json' if trace_close else 'activation-services.json'))
        trace=[];trace_stops=[]
        if trace_enabled:
         trace_stops=[raise_address,*exception_stops,*assert_addresses]
         if trace_mode=='1':trace_stops=[server_address,dispatcher,*trace_stops]
         if trace_close:trace_stops=[*close_api_stops,*trace_stops]
         if trace_close and os.environ.get('AROS_TRACE_NATIVE_CLOSE')!='parents':trace_stops.insert(0,server_address)
+        if trace_discard:trace_stops=[discard_address]
         for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
        actions=cmd('vCont?');assert 'c' in actions.split(';'),actions
        assert cmd('Hc-1')=='OK'
@@ -280,7 +308,7 @@ try:
        running=qcall('query-status');assert running['running'],running
        reply=qcall(command,arguments)
        if trace_enabled:
-        deadline=time.monotonic()+12;s.settimeout(10 if trace_mode=='exceptions' else 3)
+        deadline=time.monotonic()+(2 if trace_discard else 12);s.settimeout(0.5 if trace_discard else (10 if trace_mode=='exceptions' else 3))
         for index in range(512):
          try:stop=recv()
          except TimeoutError:
@@ -288,7 +316,13 @@ try:
          if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
          pc=reg('pc')
          for address in trace_stops:assert cmd(f'z1,{address:x},4')=='OK'
-         if pc==server_address:
+         if trace_discard and pc==discard_address:
+          pointer=reg('x1');raw=memory(pointer,72)
+          fields=struct.unpack_from('<13I',raw,8)
+          item=dict(zip(['win','msg','wparam','lparam','x','y','time','id','flags','origin','mouse','button','up'],fields))
+          item.update({'kind':'hardware_remove','queue':reg('x0'),'message':pointer,'accepted':reg('x2'),'caller':reg('x30'),'raw':raw.hex(),'extra_info':int.from_bytes(raw[64:72],'little')})
+          trace.append(item);assert cmd('s').startswith('T')
+         elif pc==server_address:
           pointer=reg('x0');request=memory(pointer,256);caller=reg('x30');run_to(caller);status=reg('x0')&0xffffffff;response=memory(pointer,256)
           trace.append({'kind':'packet','caller':caller,'status':status,'request':request.hex(),'response':response.hex()})
          elif pc in close_api_stops:
@@ -326,6 +360,7 @@ try:
          for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
          resume=b'vCont;c';s.sendall(b'$'+resume+b'#'+f'{sum(resume)%256:02x}'.encode())
         trace_file.write_text(json.dumps(trace,indent=2)+'\n')
+        for address in trace_stops:assert cmd(f'z1,{address:x},4')=='OK'
        observation_seconds=float(os.environ.get('AROS_NATIVE_ACTIVATION_SECONDS','0.5')) if label=='native-activation-down' else (5 if label=='native-close-injection' else 0.5)
        assert 0.5<=observation_seconds<=15
        s.settimeout(observation_seconds)
@@ -360,7 +395,7 @@ try:
 
 
        (out/(label+'.json')).write_text(json.dumps(observation,indent=2)+'\n')
-       if trace_enabled:
+       if trace_enabled and not trace_discard:
         qcall('screendump',{'filename':str((out/'activation-failure.png').resolve()),'format':'png'})
         raise RuntimeError(('activation inspected',trace[-1] if trace else None))
        return observation
@@ -390,6 +425,33 @@ try:
        pointer_proof['physical_observation']=True
        (out/'native-pointer-proof.json').write_text(json.dumps(pointer_proof,indent=2)+'\n')
        assert all(values),pointer_proof
+      if complete and os.environ.get('AROS_NATIVE_DIALOGUE_PROOF')=='1':
+       native_input('send-key',{'keys':[{'type':'qcode','data':'f2'}],'hold-time':80},'native-dialogue-open')
+       for attempt in range(12):
+        raw_dialogue=read_physical(probe_physical,236)
+        created,command,destroyed=struct.unpack_from('<3I',raw_dialogue,192)
+        rect=struct.unpack_from('<4i',raw_dialogue,204);button_rect=struct.unpack_from('<4i',raw_dialogue,220)
+        if created and button_rect[2]>button_rect[0] and button_rect[3]>button_rect[1]:break
+        native_input('query-status',{},'native-dialogue-observation')
+       dialogue_proof={'created':created,'command':command,'destroyed':destroyed,'rect':rect,'button_rect':button_rect,'physical_observation':True}
+       (out/'native-dialogue-open-proof.json').write_text(json.dumps(dialogue_proof,indent=2)+'\n')
+       qcall('screendump',{'filename':str((out/'dialogue-open.png').resolve()),'format':'png'})
+       assert created==1 and button_rect[2]>button_rect[0] and button_rect[3]>button_rect[1],dialogue_proof
+       x=(button_rect[0]+button_rect[2])//2;y=(button_rect[1]+button_rect[3])//2
+       assert 0<=x<1024 and 0<=y<768,(x,y)
+       native_input('input-send-event',{'events':[
+        {'type':'abs','data':{'axis':'x','value':round(x*32767/1023)}},
+        {'type':'abs','data':{'axis':'y','value':round(y*32767/767)}}]},'native-dialogue-button-position')
+       native_input('input-send-event',{'events':[{'type':'btn','data':{'down':True,'button':'left'}}]},'native-dialogue-button-down')
+       native_input('input-send-event',{'events':[{'type':'btn','data':{'down':False,'button':'left'}}]},'native-dialogue-button-up')
+       for attempt in range(12):
+        raw_dialogue=read_physical(probe_physical,236)
+        values=struct.unpack_from('<3I',raw_dialogue,192)
+        if values==(1,1,1):break
+        native_input('query-status',{},'native-dialogue-close-observation-'+str(attempt))
+       (out/'native-dialogue-close-proof.json').write_text(json.dumps(dict(zip(['created','command','destroyed'],values)),indent=2)+'\n')
+       qcall('screendump',{'filename':str((out/'dialogue-closed.png').resolve()),'format':'png'})
+       assert values==(1,1,1),values
       if complete:
        native_input('input-send-event',{'events':[
         {'type':'abs','data':{'axis':'x','value':round(700*32767/1023)}},

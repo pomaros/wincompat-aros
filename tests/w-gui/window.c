@@ -17,11 +17,53 @@ static HANDLE app_font;
 #ifdef WGUI_KEYBOARD_PROOF
 /* Read-only debugger observation of real message dispatch and EDIT WM_GETTEXT.
  * The application never injects a key or fabricates a character. */
-struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; };
+struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; };
 __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
 #endif
 static HWND editor;
 static unsigned paints;
+#ifdef WGUI_DIALOGUE_PROOF
+static HWND dialogue,main_window;
+static INT_PTR CALLBACK dialogue_proc(HWND window,UINT message,WPARAM wp,LPARAM lp)
+{
+    (void)lp;
+    if(message==WM_INITDIALOG){++GuiKeyProbeState.dialog_created;return TRUE;}
+    if(message==WM_COMMAND && LOWORD(wp)==IDOK && HIWORD(wp)==BN_CLICKED) {
+        ++GuiKeyProbeState.dialog_command;
+        DestroyWindow(window);SetForegroundWindow(main_window);SetFocus(editor);return TRUE;
+    }
+    if(message==WM_CLOSE){DestroyWindow(window);return TRUE;}
+    if(message==WM_DESTROY){++GuiKeyProbeState.dialog_destroy;dialogue=0;return TRUE;}
+    return FALSE;
+}
+static void template_word(WORD *data,unsigned *n,WORD value){data[(*n)++]=value;}
+static void template_dword(WORD *data,unsigned *n,DWORD value)
+{template_word(data,n,(WORD)value);template_word(data,n,(WORD)(value>>16));}
+static void template_text(WORD *data,unsigned *n,const WCHAR *text)
+{do{template_word(data,n,*text);}while(*text++);}
+static void open_dialogue(HWND owner)
+{
+    WORD data[256]={0};unsigned n=0;
+    if(dialogue)return;
+    template_dword(data,&n,WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|WS_VISIBLE);
+    template_dword(data,&n,0);template_word(data,&n,2);
+    template_word(data,&n,120);template_word(data,&n,70);template_word(data,&n,180);template_word(data,&n,90);
+    template_word(data,&n,0);template_word(data,&n,0);template_text(data,&n,L"Document details");
+    if(n&1)++n;
+    template_dword(data,&n,WS_CHILD|WS_VISIBLE|SS_LEFT);template_dword(data,&n,0);
+    template_word(data,&n,8);template_word(data,&n,8);template_word(data,&n,160);template_word(data,&n,30);template_word(data,&n,100);
+    template_word(data,&n,0xffff);template_word(data,&n,0x82);template_text(data,&n,L"Wine on AROS");template_word(data,&n,0);
+    if(n&1)++n;
+    template_dword(data,&n,WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_DEFPUSHBUTTON);template_dword(data,&n,0);
+    template_word(data,&n,110);template_word(data,&n,60);template_word(data,&n,60);template_word(data,&n,18);template_word(data,&n,IDOK);
+    template_word(data,&n,0xffff);template_word(data,&n,0x80);template_text(data,&n,L"Close");template_word(data,&n,0);
+    dialogue=CreateDialogIndirectParamW(GetModuleHandleW(0),(const DLGTEMPLATE *)data,owner,dialogue_proc,0);
+    if(!dialogue)ExitProcess(11);
+    if(!GetWindowRect(dialogue,(RECT *)&GuiKeyProbeState.dialog_rect) ||
+       !GetWindowRect(GetDlgItem(dialogue,IDOK),(RECT *)&GuiKeyProbeState.button_rect))ExitProcess(12);
+    UpdateWindow(dialogue);
+}
+#endif
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
 {
 #ifdef WGUI_KEYBOARD_PROOF
@@ -78,6 +120,9 @@ void mainCRTStartup(void)
                             WS_OVERLAPPEDWINDOW, 80, 60, 480, 320,
                             0, 0, wc.hInstance, 0);
     if (!window) ExitProcess(2);
+#ifdef WGUI_DIALOGUE_PROOF
+    main_window=window;
+#endif
     ShowWindow(window, SW_SHOW);
     UpdateWindow(window);
     while ((result = GetMessageW(&msg, 0, 0, 0)) > 0)
@@ -89,6 +134,10 @@ void mainCRTStartup(void)
             GuiKeyProbeState.lastsyslp=(DWORD)msg.lParam;
         }
         if(msg.message==WM_SYSKEYUP)++GuiKeyProbeState.sysup;
+#endif
+#ifdef WGUI_DIALOGUE_PROOF
+        if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F2){open_dialogue(window);continue;}
+        if(dialogue && IsDialogMessageW(dialogue,&msg))continue;
 #endif
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
@@ -129,6 +178,10 @@ void mainCRTStartup(void)
 #ifdef WGUI_POINTER_PROOF
     if(!GuiKeyProbeState.mousemove || !GuiKeyProbeState.leftdown ||
        !GuiKeyProbeState.leftup || !GuiKeyProbeState.mousefocus)ExitProcess(10);
+#endif
+#ifdef WGUI_DIALOGUE_PROOF
+    if(dialogue || GuiKeyProbeState.dialog_created!=1 || GuiKeyProbeState.dialog_command!=1 ||
+       GuiKeyProbeState.dialog_destroy!=1)ExitProcess(13);
 #endif
     HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);
     if(output==INVALID_HANDLE_VALUE || !output ||

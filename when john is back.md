@@ -1,3 +1,24 @@
+## Latest continuation — expand document application after dialogue
+
+Dialogue profile DIAGNOSTIC_PASS: artifacts/w-gui-dialogue-qualified/result.json.
+Real CreateDialogIndirectParamW, physical F2 and button click, creation/command/
+destroy counters1/1/1, main uncover153600pixels exact, Alt-F4 exit0 and zero
+resources.29hardware records=28accepted+1window-retired;26Native events acked.
+Independent Native debugger identifies the retired event as WM_MOUSEMOVE for
+destroyed dialog HWND10040, from retire_window_messages. New dedicated counter
+rejects every unexplained discard; W-CON remains discarded0/window_retired0.
+W-CON artifacts/w-gui-dialogue-wcon/result.json DIAGNOSTIC_PASS; sessions57093
+and17834 terminal. No live VM. Wine candidate43192aa /101patches replay tree
+equal, HOST queue/layout/AROS PASS. Frontend100 reused unchanged.
+Evidence docs/desktop/dialogue-evidence.json includes original failures/diagnosis.
+Next: full focus/deactivation transitions, resize/overlap/exposure, clipboard and
+document open/edit/save/independent reread, concurrent independent instances.
+Actual translated Windows x64 console remains required. Full goal ACTIVE.
+No product pin or validated cohort changed. Own old diagnostic disks retired
+under locks/no-consumer checks; keep source SDK/image references intact.
+
+### Earlier continuation context
+
 ## Latest continuation — cross-window GUI interaction
 
 Real EDIT pointer profile DIAGNOSTIC_PASS in artifacts/w-gui-pointer-runtime.

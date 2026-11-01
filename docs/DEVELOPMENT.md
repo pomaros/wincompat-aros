@@ -815,3 +815,30 @@ close enabled. The observer requires move/down/up plus focus-on-release before
 closing; app lifecycle checks and generic zero-resource gates still apply.
 The [pointer evidence](desktop/native-pointer-evidence.json) records the exact
 cohort and independent source/display pixel comparison.
+
+## Modeless dialogue and window-retired input
+
+Build with `--dialogue-proof` plus keyboard/pointer/lifecycle proof options. F2
+opens a genuine CreateDialogIndirectParamW dialogue with STATIC and BUTTON
+controls. `AROS_NATIVE_DIALOGUE_PROOF=1` directs the observer to read the actual
+Windows button rectangle, click it through virtual USB and wait boundedly for
+creation/command/destruction counters. The application also checks those counts
+before emitting its lifecycle output.
+
+GUI hardware accounting requires enqueued=accepted+discarded and
+discarded=window_retired, with pending0. Only the native target-window teardown
+path increments window_retired; other discards fail qualification. W-CON
+requires discarded0/window_retired0. The debugger diagnosis in the
+[dialogue evidence](desktop/dialogue-evidence.json) explains why a mouse move
+queued for a destroyed target cannot be delivered. All common zero-resource
+gates remain required.
+
+`AROS_NATIVE_DISCARD_INSPECT=1` is an exploratory observer mode. It binds the
+loaded Native text through physical relocation scanning and verifies the
+hardware_remove prologue through stopped CPU virtual translation. It records
+real input removal arguments and callers; no guest service is fabricated. The
+locator can reuse an existing QMP connection, since opening another monitor
+connection while the observer owns it can block. Physical text pages must not
+be assumed contiguous. Trace breakpoints are removed before ordinary observation
+resumes. Compilation, debugger observation and strict runtime verdicts remain
+separate result classes.

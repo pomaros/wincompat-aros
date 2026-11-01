@@ -3,6 +3,32 @@
 
 # Journal
 
+## 2026-11-01 — Genuine Windows dialogue and editor uncover qualified
+
+F2 opens a real CreateDialogIndirectParamW modeless dialogue with STATIC and
+BUTTON controls. QMP USB clicks use its independently queried button rectangle.
+Application/read-only physical counters verify creation, WM_COMMAND and destroy;
+then main-window153600pixel source/display comparison matches and Alt-F4 exits0
+with independently reread54bytes and zero resources. Native opens/closes4,
+26events acknowledged, no forced cleanup. Final run DIAGNOSTIC_PASS.
+
+The earlier zero-discard profile failed despite clean shutdown. An independent
+ELF-bound Native hardware_remove breakpoint identifies WM_MOUSEMOVE targeting
+HWND10040 at the Close button, removed by retire_window_messages after target
+teardown. Patch101 counts only such removals; final29hardware records equal
+28accepted+1window-retired, none unexplained or pending. W-CON regression keeps
+zero-discard/zero-window-retired and passes file/two-worker/68byte/cleanup gates.
+HOST queue/layout/AROS and full101 replay pass; frontend100 is unchanged.
+
+Exploratory failures remain recorded: packaging error before VM, observer timing
+before destroy, second QMP connection blocking, invalid assumption of physically
+contiguous text, leftover trace breakpoint and disk-full before launch. None is
+reported as runtime PASS. Observer reuses QMP and binds actual Native prologue
+through stopped CPU translation. Failed disposable disks retired under lock and
+consumer checks; reference cohorts/pins untouched. Broader focus, resize,
+clipboard/documents/two instances and actual translated x64 remain required.
+[Evidence](docs/desktop/dialogue-evidence.json).
+
 ## 2026-11-01 — Real EDIT pointer and keyboard scenario passes
 
 Wine candidate5044428 /patch100 and explicit Native pointer profile pass fresh

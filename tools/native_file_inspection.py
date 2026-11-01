@@ -5,7 +5,7 @@ import hashlib,json,re,struct,subprocess,socket,shutil,os,time
 from pathlib import Path
 from native_input_inspection import capture_native_input
 
-def locate_native_text(out,data,symbols):
+def locate_native_text(out,data,symbols,qmp_call=None):
     sections=[struct.unpack_from('<IIQQQQIIQQ',data,struct.unpack_from('<Q',data,40)[0]+i*struct.unpack_from('<H',data,58)[0]) for i in range(struct.unpack_from('<H',data,60)[0])]
     names=sections[struct.unpack_from('<H',data,62)[0]];names=data[names[4]:names[4]+names[5]]
     text=next(x for x in sections if names[x[0]:].split(b'\0')[0]==b'.text');body=data[text[4]:text[4]+text[5]]
@@ -17,14 +17,18 @@ def locate_native_text(out,data,symbols):
         if addend==first:parts.setdefault(group,offset)
     assert len(parts)==4
     command=json.loads((out/'runtime/command.json').read_text());endpoint=command[command.index('-qmp')+1].split(',')[0][5:]
-    q=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);q.settimeout(15);q.connect(endpoint);stream=q.makefile('rwb',buffering=0);json.loads(stream.readline())
-    def call(name,args=None):
-        stream.write((json.dumps({'execute':name,'arguments':args or {}})+'\n').encode())
-        while True:
-            answer=json.loads(stream.readline())
-            if 'error' in answer:raise RuntimeError(answer)
-            if 'return' in answer:return answer['return']
-    call('qmp_capabilities');temporary=out/'native-physical-search.bin';scanned=0;candidates=[]
+    q=None;stream=None
+    if qmp_call is None:
+        q=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);q.settimeout(15);q.connect(endpoint);stream=q.makefile('rwb',buffering=0);json.loads(stream.readline())
+        def call(name,args=None):
+            stream.write((json.dumps({'execute':name,'arguments':args or {}})+'\n').encode())
+            while True:
+                answer=json.loads(stream.readline())
+                if 'error' in answer:raise RuntimeError(answer)
+                if 'return' in answer:return answer['return']
+        call('qmp_capabilities')
+    else:call=qmp_call
+    temporary=out/'native-physical-search.bin';scanned=0;candidates=[]
     try:
         for address in range(0x40000000,0x80000000,32*1024*1024):
             assert shutil.disk_usage(out).free>96*1024*1024
@@ -45,7 +49,8 @@ def locate_native_text(out,data,symbols):
             if candidates:break
     finally:
         if temporary.exists():temporary.unlink()
-        stream.close();q.close()
+        if stream is not None:stream.close()
+        if q is not None:q.close()
     receipt={'scope':'Stopped VM physical RAM read; relocated instructions derive the Native alias, then live startup frames must validate it','bytes_scanned':scanned,'candidates':candidates,'elf_sha256':hashlib.sha256(data).hexdigest()}
     (out/'native-text-location.json').write_text(json.dumps(receipt,indent=2)+'\n')
     assert len({x['text_base'] for x in candidates})==1,receipt
