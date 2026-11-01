@@ -3,6 +3,22 @@
 
 # Journal
 
+## Hierarchy and point queries qualified; GUI reaches window title storage
+
+Patch0074 implements parents/tree metadata, linked lists, class/thread/desktop
+filters and iterative point candidates with DPI/custom/style rules. HOST checks
+nested postorder hits, negative DPI, named-class folding, rights and both short-
+reply contracts. Windows reads real parent/tree/list/class/point data after
+placement, repeats at144 DPI and verifies disabled-child exclusion. Layout/AROS
+compile,74-patch replay, queue regression, PE and coherent QEMU pass; W-CON/prior
+gates drain. Actual GUI completes153 then requests set_window_text158 with the
+54-byte UTF16 title Wine ARM64 — document probe. No physical input/pixels or
+editor/x64 claim. Disk exhaustion initially blocked packaging/replay;233 identical
+terminal bundle pairs were deduplicated with both profile locks, matching
+SHA/mode/owner and no open consumers. All paths/bytes retained; about5.1GiB
+reclaimed and accepted source/SDK/images untouched. Retry receipts remain separate.
+[Evidence](docs/desktop/hierarchy-evidence.json). No core/product pin change.
+
 ## Nonzero window placement and paint ownership qualified under QEMU
 
 Patch0073 copies real window/client/visible/surface/valid rectangles and updates

@@ -451,7 +451,51 @@ static void native_place(UINT handle,UINT flags,struct rectangle rect)
         if((flags&SWP_HIDEWINDOW) && ((reply->new_style&WS_VISIBLE) || reply->surface_win))fail(445);
     } SERVER_END_REQ;
 }
-static void native_placement_checks(const void *view,UINT main,UINT child)
+static void native_point_hits(UINT main,UINT child,UINT dpi,int x,int y,UINT capacity,UINT expected_count)
+{
+    UINT handles[2]={0};
+    SERVER_START_REQ(get_window_children_from_point) {
+        req->parent=main;req->x=x;req->y=y;req->dpi=dpi;wine_server_set_reply(req,handles,capacity);
+        if(wine_server_call(req) || reply->count!=expected_count || wine_server_reply_size(reply)!=(capacity<expected_count*4?capacity:expected_count*4))fail(450);
+        if(expected_count==2 && handles[0]!=child)fail(451);
+        if(expected_count==1 && handles[0]!=main)fail(452);
+        if(expected_count==2 && capacity>=8 && handles[1]!=main)fail(453);
+    } SERVER_END_REQ;
+}
+static void native_hierarchy_checks(UINT main,UINT child,UINT atom)
+{
+    UINT handles[4]={0};
+    SERVER_START_REQ(get_window_parents) {
+        req->handle=child;wine_server_set_reply(req,handles,sizeof(handles));
+        if(wine_server_call(req) || reply->count!=2 || wine_server_reply_size(reply)!=8 || handles[0]!=main || handles[1]!=root_main[0])fail(454);
+    } SERVER_END_REQ;
+    SERVER_START_REQ(get_window_parents) {
+        req->handle=child;wine_server_set_reply(req,handles,4);
+        if(wine_server_call(req) || reply->count!=2 || wine_server_reply_size(reply)!=4 || handles[0]!=main)fail(455);
+    } SERVER_END_REQ;
+    SERVER_START_REQ(get_window_tree) {
+        req->handle=child;
+        if(wine_server_call(req) || reply->parent!=main || reply->owner || reply->next_sibling || reply->prev_sibling ||
+           reply->first_sibling!=child || reply->last_sibling!=child || reply->first_child || reply->last_child)fail(456);
+    } SERVER_END_REQ;
+    SERVER_START_REQ(get_window_list) {
+        req->desktop=0;req->handle=main;req->tid=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;req->children=TRUE;wine_server_set_reply(req,handles,sizeof(handles));
+        if(wine_server_call(req) || reply->count!=1 || wine_server_reply_size(reply)!=4 || handles[0]!=child)fail(457);
+    } SERVER_END_REQ;
+    SERVER_START_REQ(get_window_list) {
+        req->desktop=0;req->handle=main;req->tid=0;req->children=TRUE;
+        if(wine_server_call(req)!=STATUS_BUFFER_TOO_SMALL || reply->count!=1 || wine_server_reply_size(reply))fail(458);
+    } SERVER_END_REQ;
+    SERVER_START_REQ(get_class_windows) {
+        req->parent=main;req->child=0;req->atom=atom;wine_server_set_reply(req,handles,sizeof(handles));
+        if(wine_server_call(req) || reply->count!=1 || wine_server_reply_size(reply)!=4 || handles[0]!=child)fail(459);
+    } SERVER_END_REQ;
+    native_point_hits(main,child,96,90,70,8,2);native_point_hits(main,child,96,90,70,4,2);
+    native_point_hits(main,child,144,135,105,8,2);
+    UINT64 style=native_window_set(child,GWL_STYLE,0,WS_CHILD|WS_VISIBLE|WS_DISABLED,0);
+    native_point_hits(main,child,96,90,70,8,1);native_window_set(child,GWL_STYLE,0,style,0);
+}
+static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
     native_place(main,SWP_NOZORDER|SWP_NOREDRAW|SWP_NOACTIVATE|SWP_FRAMECHANGED,rect);
@@ -464,6 +508,7 @@ static void native_placement_checks(const void *view,UINT main,UINT child)
         req->handle=child;req->relative=COORDS_SCREEN;req->dpi=96;
         if(wine_server_call(req) || reply->window.left!=88 || reply->window.top!=68 || reply->window.right!=288 || reply->window.bottom!=168)fail(448);
     } SERVER_END_REQ;
+    native_hierarchy_checks(main,child,atom);
     native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
     if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(449);
 }
@@ -486,7 +531,7 @@ static void native_window_checks(const void *view)
        entry->uniq!=(1|((UINT64)(main>>16)<<16)) || shared->id!=entry->id ||
        shared->shm.window.class.id!=cls.id || shared->shm.window.class.offset!=cls.offset ||
        shared->shm.window.dpi_context!=0x6010 || (shared->seq&1))fail(426);
-    native_placement_checks(view,main,child);
+    native_placement_checks(view,main,child,atom);
     destroy(name,0x2233440000,0xc0010000u|1412);
     native_window_destroy(main,0);
     if(entry->uniq&0xffff)fail(427);

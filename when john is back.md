@@ -3,6 +3,51 @@
 
 # When John is back
 
+## Hierarchy accepted; next owned Unicode window text
+
+Candidate054283306d6387a634723d1c098977c3896a493e clean,74 patches.
+HOST/layout/AROS compile,74-patch replay, queue regression, PE and strict coherent
+QEMU PASS: docs/desktop/hierarchy-evidence.json. Requests150 parents,151 list,
+152 class windows,153 point candidates and154 tree use real linked state and
+full USER handles. Ordinary records cache retained class base atom; roots cache
+creation view atom without retaining detached classes. List/class use counts+
+BUFFER_TOO_SMALL/no partial data; parents/points return available byte prefix.
+Host includes rights/thread/class Unicode lookup, linked/unlinked records,
+recursive/preorder/postorder, negative DPI, disable/minimize/layer-transparent/
+shape exclusions. Windows verifies real nonzero placed parent/child responses,
+96/144 DPI and disabled-child exclusion. W-CON/all prior resource gates drain.
+No physical input or native window/pixels; full editor/two-instance/x64 unqualified.
+
+Actual GUI completes153 and reaches158 set_window_text HWND0x10028,54 UTF16
+bytes, title Wine ARM64 — document probe. Boundary artifacts/w-gui-after-hierarchy-after-space-debug/hierarchy-boundary.json.
+Name verified from pinned enum. Next implement157/158 owned text, Unicode bytes,
+zero-length clear, short-reply count versus copy, lifecycle/accounting and native
+fixture; inspect pinned server/window.c get/set_window_text. Frontend titles are
+real Wine-provided data, not native text rendering or glyph acceptance. Then
+continue actual GUI under debugger toward native presentation/paint/input.
+
+Disk full interrupted first replay3493/runtime86854 before QEMU; GUI40141 failed
+writing its result. No guest failure is inferred from these host errors. Old
+failure receipts retained. Immutable terminal GEN*.BND files were grouped by
+SHA256/size/mode/owner;233 duplicates hardlinked with both profile locks and no
+open consumers. All original paths/bytes remain; about5.11GiB recovered, accepted
+source/SDK/image files untouched. Receipt artifacts/w-gui-hierarchy-host/runtime-bundle-dedup-cross-profile.json.
+Current free space around5GiB; use sequential runs/cleanup and never delete
+validated references. Same-size GEN0 and GEN0-check within a run generally differ;
+only cryptographically identical bundles across completed profiles were linked.
+
+All sessions terminal: HOST58496,queue99093,PEbuild; retry replay1664 PASS,
+strict84266 PASS,GUI94424 observation158. Read-only du sessions9310/36812/67781/
+5663 and dedup66998/93827 also terminal. Commands artifacts/w-gui-hierarchy-pe/
+runtime-after-space-command.json and debug-after-space-command.json. Original
+commands point at failed prefixes; use the after-space ones. Own disposable
+retry disks/replay worktree and /tmp/wine-hierarchy cleaned. Accepted OS cohorts,
+final binaries/receipts preserved. No core/product pin/M1/GPU/Apple changes.
+
+QEMU product README/docs STATUS already describe a qualified graphical desktop.
+Before native presentation, verify the frozen Wine OS cohort's graphics/Intuition
+availability directly; do not substitute the current product's unrelated receipt.
+
 ## Nonzero placement and paint queue ownership accepted; next hierarchy/point queries
 
 Candidate928c563eb923785df9438ba73f2806b5c72ba397 clean,73 patches.

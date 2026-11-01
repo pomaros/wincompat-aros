@@ -208,8 +208,9 @@ private storage. [Initial rectangle queries](window-rects-evidence.json) supply 
 screen-relative reads. [Region query integration](clipping-evidence.json) handles the custom-region
 lookup (server161, surface0) and visible-region queries (server160). The
 [placement integration](placement-evidence.json) accepts server155 and owns
-pending paint/QS_PAINT. The next observed unsupported request is point-child
-enumeration153. Native presentation and interactive behavior require further
+pending paint/QS_PAINT. [Hierarchy queries](hierarchy-evidence.json) support point-child enumeration153
+and the related parent/list/class/tree contracts. The next observed unsupported
+request is title storage158. Native presentation and interactive behavior require further
 providers and acceptance beyond this handle allocation.
 
 

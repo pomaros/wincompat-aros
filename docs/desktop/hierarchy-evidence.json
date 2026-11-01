@@ -1,0 +1,51 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Actual Windows nonzero window hierarchy/list/class/point queries after placement; no physical input or presentation",
+  "patch_count": 74,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-hierarchy-host/result.json",
+    "sha256": "07f959985faabd5f5ee684135b0f25d68a5b7e28336b3fc3ee12bc0ffc5aa19c"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-hierarchy-queue-regression/result.json",
+    "sha256": "31694d6dc28718eb8ea5d6cae7bbe480886e7777a76c9cbaadedf75d14ab1933"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-hierarchy-host/replay-after-space.json",
+    "sha256": "cf6b0ba91eb7a866cbc9340896e6940f612695f4f8986a5e57124febee5bfa59"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-hierarchy-pe/result.json",
+    "sha256": "180475e546670032643e37d4770f1e0c9ed6af26e193bf7c9d59221d8865a2f4"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-hierarchy-after-space-runtime/result.json",
+    "sha256": "3bbba22da2aecebfa47fdcefda48b292b9cdb856fd81e029d812368e73d8407d"
+  },
+  "bundle_dedup": {
+    "receipt": "artifacts/w-gui-hierarchy-host/runtime-bundle-dedup-cross-profile.json",
+    "sha256": "1ee2c819d1739ef2f962a31782e6af78e9277b98c6ca92f754ac35fe3367f7da"
+  },
+  "wine_backend_commit": "054283306d6387a634723d1c098977c3896a493e",
+  "checks": [
+    "Native parent/tree metadata preserves linked/unlinked distinctions and full USER identities; list/class filters use actual threads, desktop READOBJECTS and retained base atoms",
+    "HOST verifies preorder recursive lists, class Unicode folding/start-after-child, rights and unknown ids, short-prefix versus BUFFER_TOO_SMALL contracts",
+    "HOST point tests verify postorder nested candidates, disabled/minimized/transparent/layered/custom shape rules and negative144-DPI coordinates without native recursion",
+    "Actual Windows verifies parent/tree/thread-filtered/class lists, short parents/list status, point candidates at96/144 DPI and disabled-child exclusion after real placement",
+    "Pinned layouts/AROS compilation,74-patch replay, queue regression, PE and coherent QEMU pass; W-CON/prior resource gates drain",
+    "Disk exhaustion interrupted initial packaging/replay;233 identical immutable terminal bundle pairs were hardlinked with mode/owner/SHA equality, both profile locks and no consumers; all paths/data retained, references/SDK/images unchanged",
+    "Independent genuine GUI completes point-child enumeration153 then requests title storage158 for Wine ARM64 — document probe"
+  ],
+  "limits": [
+    "Input candidates are computed data; no physical mouse/keyboard delivery or native OS window yet",
+    "Process-owned desktop/session profile; broader cross-process enumeration remains separate",
+    "No interactive editor/two-instance or translated Windows x64 acceptance"
+  ],
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-hierarchy-after-space-debug/hierarchy-boundary.json",
+    "sha256": "c89c3f99eb05abe3de29e228ecb948aa2f3048ce69e2800571c66a1377df624d"
+  }
+}

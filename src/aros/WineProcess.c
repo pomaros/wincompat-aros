@@ -321,7 +321,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     }
     else if(op==113 || op==114 || op==116 || op==117 || op==188)
         status=wine_aros_queues_execute(&server_queues,channel,request,size,reply,capacity,written);
-    else if((op>=166 && op<=169) || (op>=142 && op<=144) || (op>=146 && op<=148) || op==155 || op==156 || op==160 || op==161 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
+    else if((op>=166 && op<=169) || (op>=142 && op<=144) || (op>=146 && op<=148) || (op>=150 && op<=154) || op==155 || op==156 || op==160 || op==161 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
     else if((op>=170 && op<=175) || op==184)
         status=wine_aros_winstations_execute(&server_winstations,channel,request,size,reply,capacity,written);

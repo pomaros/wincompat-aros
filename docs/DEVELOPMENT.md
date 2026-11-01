@@ -699,3 +699,13 @@ surface cases, RTL anchors and the two-owner changed-bit test. Queue retirement
 must drain windows before queue backing. Actual Windows checks nonzero placement
 and RO QS_PAINT set/clear; these are separate from native OS presentation and
 WM_PAINT delivery. [Evidence](desktop/placement-evidence.json).
+
+
+Hierarchy qualification uses requests150–154 and nine desktop HOST markers.
+Keep linked/unlinked tree checks, preorder lists/postorder hit candidates,
+class/thread/desktop-right filters, DPI/custom/style rules and distinct short-
+reply semantics. Actual Windows queries placed windows; this does not qualify
+physical input. [Evidence](desktop/hierarchy-evidence.json). Immutable terminal
+runtime bundles may be deduplicated only with equal SHA/mode/owner, both held
+profile locks and no consumers; preserve every path/data and never reuse a
+qualified profile for mutable work.
