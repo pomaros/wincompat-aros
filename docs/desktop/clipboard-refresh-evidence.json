@@ -1,0 +1,35 @@
+{
+  "result": "ASYNCHRONOUS_REFRESH_COORDINATOR_REGRESSIONS_AROS_QEMU_PASS",
+  "source_commit": "15feb06",
+  "wine_source_commit": "12e34765eb3ae6b94b35ca03c16ae32995127e18",
+  "scope": "Real Windows ARM64 EDIT copy/delete/paste and independent outbound Native reread with asynchronous clipboard request deferral enabled; W-CON regression",
+  "source_sha256": "9d5010142fddb3a1eb2028faece77ed7f38d805cabb29c83b66b0649b0ecbc94",
+  "receipts": {
+    "w-clp-refresh-wcon": {
+      "path": "artifacts/w-clp-refresh-wcon/result.json",
+      "sha256": "78fe2c4228faa5fdba283a79e16916b8b42a79ed888c8b5414ce05ede118fe2e",
+      "result": "DIAGNOSTIC_PASS",
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+    },
+    "w-clp-refresh-gui": {
+      "path": "artifacts/w-clp-refresh-gui/result.json",
+      "sha256": "15dbbb9e342e45689bea50eeb90f4ad9efe2fa0c06ddcc203297eba8f3aba4dc",
+      "result": "DIAGNOSTIC_PASS",
+      "guest_result": "[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=54 pending=0 retained_pages=0"
+    }
+  },
+  "observed_gui_paste": {
+    "copy": 1,
+    "available": 1,
+    "sequence": 2,
+    "clear": 1,
+    "paste": 1,
+    "length": 13,
+    "text": "aWine on AROS"
+  },
+  "limits": [
+    "No independent Native replacement was published during this GUI workload; actual inbound EDIT paste remains unqualified.",
+    "No simultaneous Windows process-instance arbitration or foreign HWND mapping qualification.",
+    "W-GUI document workflow and Windows x64 execution remain incomplete."
+  ]
+}

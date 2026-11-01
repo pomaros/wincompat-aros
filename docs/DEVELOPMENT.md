@@ -1015,3 +1015,23 @@ its publisher records prove imported reads do not trigger feedback. These are
 component gates, not Windows application execution. Preserve the outbound GUI
 and W-CON runtime regressions with the new library ABI; exact commands are in
 `artifacts/w-clp-import-probe/windows-qualified-command.json` and `wcon-command.json`.
+
+
+## Asynchronous Native clipboard refresh
+
+WineProcess holds copied server execute records for clipboard open, format and
+metadata queries while its Native worker samples unit0. Other restricted work
+continues. Accepted Windows exports take priority and cancel an outstanding
+import. The service sequence is captured before reading; replacement uses
+PC_EXTERNAL only against that same sequence. A changed sequence discards the
+sample. Open or foreign unacknowledged local contents are delegated to existing
+Wine ownership semantics without being overwritten. Own acknowledged Native
+versions are not re-imported. Inactive channels retire held records; normal
+shutdown cancels reads, drains exports and joins the worker.
+
+The [coordinator regression evidence](desktop/clipboard-refresh-evidence.json)
+records actual Windows EDIT copy/delete/paste, outbound independent Native
+reread and W-CON. These workloads do not publish a different Native value
+during the editor session, so they do not qualify inbound paste. The next
+acceptance workload must publish text from an independent Native client between
+Windows copy and paste and observe the changed text in the actual EDIT.

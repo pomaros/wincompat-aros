@@ -2568,3 +2568,22 @@ Next implement held copied work records, asynchronous worker import with
 service-sequence validation and export priority, then prove a real independent
 Native publication changes actual Windows EDIT paste. Preserve the existing
 outbound GUI and W-CON regressions. No VM or build remains running.
+
+
+## Asynchronous coordinator implemented and regressions pass
+
+Supersedes the preceding unwired-coordinator note. WineProcess15feb06 holds
+copied clipboard execute requests while the worker samples Native unit0, with
+sequence-conditional import, own-export suppression, export priority and held
+channel cleanup. Fresh locked QEMU profiles w-clp-refresh-wcon and
+w-clp-refresh-gui both finish DIAGNOSTIC_PASS. Real EDIT Ctrl+C/Delete/Ctrl+V
+restores aWine on AROS; independent Native reread after producer exit passes.
+GUI exports1/imports0, W-CON exports0/imports0; both workers join with zero
+ports/requests/devices and held0. These tests do NOT yet prove a changed Native
+value reaches EDIT. No VM/build remains running. Evidence:
+docs/desktop/clipboard-refresh-evidence.json.
+Next add a Native WineRun feeder using its own worker: await aWine on AROS on
+unit0, publish Natif on AROS, then require actual Windows Ctrl+V to retrieve it.
+Keep both texts13characters, retaining probe ABI; build a dedicated PE with
+conditional final expected text, regenerate its inspection locator and add
+bounded observer waiting for the real Native publication marker before paste.
