@@ -1270,3 +1270,11 @@ is compilation only. [Evidence](desktop/queue-activity-evidence.json) separates
 this primitive from resident publication and actual Wine abort-if-hung delivery.
 Native coordinators must publish the real queue access time and signal state;
 Windows request fields cannot supply either value.
+
+For a responsive Windows abort-if-hung pair, add --sent-abort-if-hung to the
+--sent-proof fixture build and regenerate its exact locator. Preserve the accepted
+SMTO_NORMAL baseline. Require full64 reply, same-HWND refusal after peer exit,
+survivor documents and ordinary zero-resource/supervisor gates. This responsive
+case does not establish refusal of an actually hung Windows message procedure;
+that needs a distinct workload with queued signaled work and more than five
+seconds without message access, measured from Native state.

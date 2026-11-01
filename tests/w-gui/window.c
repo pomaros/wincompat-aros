@@ -268,7 +268,13 @@ void mainCRTStartup(void)
             if(msg.wParam==VK_F9) {
                 DWORD_PTR value=0;
                 LRESULT success=SendMessageTimeoutW((HWND)(ULONG_PTR)handle,WM_APP+0x31,
-                    0x12345678,0x2468,SMTO_NORMAL,5000,&value);
+                    0x12345678,0x2468,
+#ifdef WGUI_SENT_ABORT_IF_HUNG
+                    SMTO_ABORTIFHUNG,
+#else
+                    SMTO_NORMAL,
+#endif
+                    5000,&value);
                 GuiKeyProbeState.sent_success=!!success;
                 GuiKeyProbeState.sent_result=(UINT64)value;
                 if(!GuiKeyProbeState.sent_queries)GuiKeyProbeState.sent_first_result=(UINT64)value;

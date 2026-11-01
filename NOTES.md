@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Actual Wine queue snapshots reach the resident activity service
+
+Wine patch119/source392a92c publishes actual Native queue identity, access time
+and signal-mask state. Queue sanitizer/layout/AROS checks and complete119-patch
+content replay pass. Native WineProcess supplies the trusted hung callback;
+advanced ARM64 W-CON/TLS regression passes with two joined workers, file/stdout
+verification and zero sent resources. Responsive SMTO_ABORTIFHUNG pair is under
+supervision; blocked receiver and foreign clipboard transfer remain unqualified.
+[Evidence](docs/desktop/queue-activity-evidence.json). Wine queue pushed privately
+at9ed1b7e. A first Native controller build failed declaration ordering and was
+corrected before the fresh successful runtime; failed receipt retained.
+
 ## 2026-11-01 — Resident Native queue activity gate
 
 Service-owned activity publication/query and thread/client retirement pass the

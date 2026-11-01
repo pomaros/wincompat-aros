@@ -87,6 +87,14 @@ bits; teardown destroys the adapter before unregistering the provider and
 retiring queues. Pointer-bearing layouts and abort-if-hung sends without a
 trusted activity provider fail explicitly.
 
+The Native coordinator publishes active Wine queue snapshots to the resident
+activity registry: actual thread identity, Native shared access time and the
+wake/changed-mask plus internal-bit signal expression. The hung callback queries
+the canonical WINDOW owner at the service boundary; no guest-provided timestamp
+or fabricated responsiveness supplies the decision. Queue retirement removes
+its activity record. [Activity evidence](queue-activity-evidence.json) separates
+primitive, resident-service and live Wine regression gates.
+
 ## Verification scope
 
 [Broker evidence](sent-message-evidence.json) separates sanitized HOST state and

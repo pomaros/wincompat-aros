@@ -1,3 +1,36 @@
+## Snapshot console PASS; actual abort-if-hung pair live
+
+Session5611 terminal DIAGNOSTIC_PASS at w-queue-activity-wcon-rebuilt, actual
+ARM64 file/two joined workers/68stdout/TLS regression with live snapshots.
+LIVE session43919: artifacts/w-queue-activity-pair-accepted; command/env in
+artifacts/w-queue-activity-pair-pe/runtime-command.json. This uses physical F9
+real SendMessageTimeoutW flagsSMTO_ABORTIFHUNG, expects full64 live reply,
+stale refusal after peer exit and survivor/document/rundown gates. No actual
+unresponsive receiver scenario yet. Freeze current Native/Wine/library/observer
+inputs until terminal; poll same handle. Source Wine392a92c.
+
+## Live Wine queue snapshot integration
+
+Wine source392a92c exposes wine_aros_queues_activity: actual active Native queue
+channel/TID, access_time converted100ns->us, true mask/internal signal expression.
+HOST/layout/AROS test passes at w-queue-activity-wine-host; complete119-patch
+isolated-index replay matches treeb6a1a9f312211af907a14a49a18a3e71d3488f25.
+Patch119 exported, not yet integrated in private wine-aros.
+Native WineProcess publishes snapshots and uses trusted service hung queries.
+LIVE console supervisor session5611, artifacts/w-queue-activity-wcon-rebuilt.
+Do not alter Native/Wine/selected library inputs until terminal. First attempt
+w-queue-activity-wcon-qualified was compileFAIL (threads declaration ordering);
+callback now uses actual Wine iterator identity, no premature registry reference.
+ARM64 pair with real SMTO_ABORTIFHUNG built at w-queue-activity-pair-pe, locator
+matches pinned query DLL/map. Not executed yet; build flag --sent-abort-if-hung.
+Next after consolePASS: fresh pair command from w-sent-live-pair-pe-qualified,
+replace out, PE, library w-queue-activity-library-qualified and locator. Preserve
+SMTO_NORMAL accepted baseline. Actual unresponsive Windows receiver still needs
+its separate controlled workload, not just the responsive ABORTIFHUNG pair.
+Disk: retired own terminal old session/resize/pointer/focus component BND copies
+with actual profile.lock, lsof and hashes; references/images retained. Need >=800MB
+free before next substantial runtime. Last observed free~695MB withconsolelive.
+
 ## Resident queue activity service passes
 
 Service operations PUM_OP_QUEUE_PUBLISH9/QUEUE_HUNG10 bind Native client identity;
