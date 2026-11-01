@@ -3,6 +3,26 @@
 
 # When John is back
 
+## Owned Unicode text accepted; GUI exploration blocked in firmware
+
+Candidate92d8ac1f45f15d347371eab11141e642842c2e44,75 patches. HOST
+ASan/UBSan/layout/AROS compile, queue regression, full75-patch replay, PE and
+strict coherent AROS/QEMU PASS: docs/desktop/window-text-evidence.json.
+Native157/158 retain exact UTF16, odd tails, short/full-count reads, clear,
+4MiB aggregate limit and teardown accounting. Windows1026-byte fragmented data
+and child isolation pass. W-CON/all prior resource gates drain. No native
+window/pixels/input, full editor/two-instance or translated x64 acceptance.
+
+Initial runtime expired before AROS boot; independent stopped-guest capture
+inside UEFI timer/Metronome. Identical candidate passes fresh runtime retry.
+Actual GUI exploration artifacts/w-gui-after-window-text-debug also expires
+before AROSBOOTAA64; debugger socket timeout waiting first NT breakpoint, not a
+new Wine boundary. Preserve failures; investigate boot timing with independent
+firmware capture before changing Wine. All sessions terminal:10466 HOST,7295
+queues,94791 replay,53641 initial runtime,18213 passing runtime,4798 GUI.
+Replay worktree removed; validated SDK/images preserved. Continue toward real
+native presentation using actual GUI once firmware reaches the payload.
+
 ## Hierarchy accepted; next owned Unicode window text
 
 Candidate054283306d6387a634723d1c098977c3896a493e clean,74 patches.

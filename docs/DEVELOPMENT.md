@@ -709,3 +709,9 @@ physical input. [Evidence](desktop/hierarchy-evidence.json). Immutable terminal
 runtime bundles may be deduplicated only with equal SHA/mode/owner, both held
 profile locks and no consumers; preserve every path/data and never reuse a
 qualified profile for mutable work.
+
+Window text157/158 is owned UTF16 data, including embedded NUL and surrogates.
+Use the genuine Windows fixture for fragmented1026-byte requests, odd/zero-cap
+reads, clear and independent windows; HOST also covers quota refusal preserving
+old values and accounting. Storage acceptance does not establish glyph rendering.
+[Evidence](desktop/window-text-evidence.json).

@@ -495,6 +495,35 @@ static void native_hierarchy_checks(UINT main,UINT child,UINT atom)
     UINT64 style=native_window_set(child,GWL_STYLE,0,WS_CHILD|WS_VISIBLE|WS_DISABLED,0);
     native_point_hits(main,child,96,90,70,8,1);native_window_set(child,GWL_STYLE,0,style,0);
 }
+static void native_text_set(UINT handle,const void *text,UINT bytes)
+{
+    SERVER_START_REQ(set_window_text) {
+        req->handle=handle;if(bytes)wine_server_add_data(req,text,bytes);
+        if(wine_server_call(req))fail(460);
+    } SERVER_END_REQ;
+}
+static void native_text_get(UINT handle,const void *expected,UINT units,UINT capacity)
+{
+    BYTE data[1028];memset(data,0xcc,sizeof(data));
+    UINT bytes=units*2;if(bytes>capacity)bytes=capacity;
+    SERVER_START_REQ(get_window_text) {
+        req->handle=handle;wine_server_set_reply(req,data,capacity);
+        if(wine_server_call(req) || reply->length!=units || wine_server_reply_size(reply)!=bytes ||
+           memcmp(data,expected,bytes) || data[bytes]!=0xcc)fail(461);
+    } SERVER_END_REQ;
+}
+static void native_text_checks(UINT main,UINT child)
+{
+    WCHAR text[513];for(unsigned i=0;i<513;++i)text[i]=L'A'+i%26;
+    text[1]=0;text[2]=0x03a9;text[3]=0xd83d;text[4]=0xde80;
+    native_text_set(main,text,sizeof(text));
+    native_text_get(main,text,513,sizeof(text));native_text_get(main,text,513,3);native_text_get(main,text,513,0);
+    native_text_get(child,text,0,16);
+    native_text_set(child,text,5);native_text_get(child,text,2,16);
+    native_text_get(main,text,513,sizeof(text));
+    native_text_set(child,NULL,0);native_text_get(child,text,0,16);
+    /* Main retains the fragmented UTF16 payload until recursive destruction. */
+}
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -509,6 +538,7 @@ static void native_placement_checks(const void *view,UINT main,UINT child,UINT a
         if(wine_server_call(req) || reply->window.left!=88 || reply->window.top!=68 || reply->window.right!=288 || reply->window.bottom!=168)fail(448);
     } SERVER_END_REQ;
     native_hierarchy_checks(main,child,atom);
+    native_text_checks(main,child);
     native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
     if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(449);
 }

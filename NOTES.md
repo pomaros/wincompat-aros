@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-11-01 — Owned Unicode window text qualified
+
+Wine backend92d8ac1,75 patches: native157/158 exact UTF16 ownership, odd tails,
+short reads/full count, clear, replacement preservation and4MiB aggregate cap.
+HOST sanitizers/layout/AROS compile, queue regression, full patch replay and
+genuine Windows1026-byte fragmented/independent-window fixture pass. Strict
+coherent AROS/QEMU passes W-CON and all prior resource gates. First attempt
+timed out inside UEFI before AROS boot (independent stopped-guest capture);
+unchanged binaries pass fresh retry. Native presentation/input remain pending.
+Evidence: wincompat-aros/docs/desktop/window-text-evidence.json.
+
 ## Hierarchy and point queries qualified; GUI reaches window title storage
 
 Patch0074 implements parents/tree metadata, linked lists, class/thread/desktop

@@ -218,3 +218,8 @@ The [region algebra foundation](region-algebra-evidence.json) supplies owned
 canonical union/intersection/subtraction and failure-atomic translation. Its
 HOST differential/failure tests and AROS object compilation precede window
 linkage, visible-region request serialization and painting integration.
+
+Native157/158 retain real Wine window text with bounded owned UTF16 storage,
+short replies/full unit count and lifecycle cleanup. Genuine Windows fragmented
+requests pass under AROS; [evidence](window-text-evidence.json). This is title
+data ownership, not text rendering or native presentation.

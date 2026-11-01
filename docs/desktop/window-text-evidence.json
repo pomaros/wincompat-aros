@@ -1,0 +1,50 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Actual Windows ARM64 native window UTF16 storage and queries; no glyph rendering or presentation",
+  "patch_count": 75,
+  "wine_backend_commit": "92d8ac1f45f15d347371eab11141e642842c2e44",
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-window-text-host/result.json",
+    "sha256": "b56418281679d52927cd3480eecc0067da7e138e1ae3a7ca5c4f37720562bf75"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-window-text-queue-regression/result.json",
+    "sha256": "1841568e52699da277bc551da3f8ab66638e6d584ed88f8fae888208eee48050"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-window-text-host/replay.json",
+    "sha256": "01652e9d49e7c7e2a7779777d4db7741db699f97ac5d6ab91fecb852aa61662d"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-window-text-pe/result.json",
+    "sha256": "b427ff2d2b88f5b00df638cbdfbd86847afea0ee1585d093f6f6e53400c1f60c"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-window-text-retry-runtime/result.json",
+    "sha256": "316d2963424ef709388ee99f24c76e23be18584f05aa18dc6a0587488f04eb49"
+  },
+  "initial_boot_timeout": {
+    "receipt": "artifacts/w-gui-window-text-runtime/runtime/stopped-guest.json",
+    "sha256": "8870df99a2e42866ea959362dabc2e0f8d95dbb2f36d1edc7682d91490d608aa"
+  },
+  "checks": [
+    "HOST ASan/UBSan owned Unicode/NUL/surrogates, odd-byte truncation, clear, quota refusal preserving data, replacement accounting and root/window rundown",
+    "Actual Windows1026-byte fragmented UTF16 roundtrip, odd/zero-capacity replies with full count, child isolation, odd input and clear",
+    "Full75-patch replay equals candidate tree; pinned layouts and AROS object compilation pass",
+    "Coherent QEMU passes actual Windows fixture plus W-CON/file/two joined workers/stdout and all existing zero-resource gates",
+    "Initial attempt times out before AROS boot with independent stopped-guest firmware capture; unchanged binaries pass on a fresh isolated retry"
+  ],
+  "limits": [
+    "No native OS window, glyph rendering, pixels or physical input",
+    "No complete editor/two-instance or translated Windows x64 acceptance"
+  ],
+  "gui_observation": {
+    "receipt": "artifacts/w-gui-after-window-text-debug/debugger.log",
+    "sha256": "cbb08c01c880769b50ceb488cd1e8885042bb232bc5c6940b5761402cdb10c13",
+    "result": "FIRST_NT_BREAKPOINT_NOT_REACHED",
+    "scope": "Firmware did not reach AROSBOOTAA64 before bounded debugger timeout; no Wine boundary claim"
+  }
+}
