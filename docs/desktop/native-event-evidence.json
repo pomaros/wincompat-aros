@@ -1,0 +1,78 @@
+{
+  "status": "PASS_COHERENT_AROS_RAW_NATIVE_SOURCE_AND_DRIVER_WAKE",
+  "scope": "Real QEMU USB input through AROS Intuition owned ports/FIFO and genuine Windows Wine NT queue wait/driver peek+ack; not MSG_HARDWARE delivery, user32 typing or interactive editor acceptance",
+  "wine_backend_commit": "a314e7886311b9c4071a1448aa0786698dbba6df",
+  "patch_count": 91,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957",
+  "experimental_opt_in": "--wine-native-events; matching Windows --native-event-proof fixture; ordinary frontend consumer not enabled",
+  "queues_host": {
+    "receipt": "artifacts/w-gui-driver-host-checked/result.json",
+    "sha256": "f1a14f467a08c8cbcdc0c0b7474c3834485ef0fd413658bea66f65b84c62cf82"
+  },
+  "fifo_host": {
+    "receipt": "artifacts/w-gui-native-events-host-checked/result.json",
+    "sha256": "d569ef1a502d7205ca9e11d579502e10525f1e798a91c35d9f4a209a69c9326d"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-native-events-state-pe/result.json",
+    "sha256": "9db3ee8a0f203c014f7a85d9d72a09fadd68478268ddc950dd99e0dc271e9704"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-native-events-runtime-final/result.json",
+    "sha256": "31c707f492ac73526f2001253688138e5957260ccd8e2b6a677bd0221fd9f9ee"
+  },
+  "input_commands": {
+    "receipt": "artifacts/w-gui-native-events-runtime-final/native-input-injection.json",
+    "sha256": "879668dfc692421e361103fc61e371fc66444a594921167958139a336240eb33"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-native-events-proof/replay.json",
+    "sha256": "9efcc4ce8e755b57367eef8bc2c08f3e6ff58dfd99f8e6d86e1da0cf81f4cc7c"
+  },
+  "target_diagnosis": {
+    "receipt": "artifacts/w-gui-native-events-state-late-debug/native-target.json",
+    "sha256": "da4baaa8320566acdf789caa71bcce1c28df5eef5bfd6df0253ec06d61086289"
+  },
+  "wrong_target_screen": {
+    "receipt": "artifacts/w-gui-native-events-state-late-debug/after-input.png",
+    "sha256": "38233bca972e4428b049a3528cacdabe7ce08ed97d7ca21ea4202985cd51be46"
+  },
+  "editor_regression": {
+    "receipt": "artifacts/w-gui-native-events-editor-regression/result.json",
+    "sha256": "23e6b56b7e1c5962beba81066b7d87b9c8083c02964cc69d9b33bbf59fdf8176"
+  },
+  "editor_pixel_comparison": {
+    "receipt": "artifacts/w-gui-native-events-editor-comparison/result.json",
+    "sha256": "b3732ca81db77ccee4d295b279a9e302178d9476652ba4124816736256c07763"
+  },
+  "integration_sources": {
+    "src/input/events.c": "cc3884545fa03f64a95cf02543a60942411d92387a7852cc3ba30802be93f76c",
+    "src/input/events.h": "4a4d94cf21bdf01b5ffbc0ee3b16b66b152a97f22abe0e37368d07376adfdd03",
+    "src/aros/native-input.h": "fa74a29b91eb3bc117afbc2cde8a3729c8c9cdb20a9b87fde2e150f3b7963dd3",
+    "src/aros/native-window.h": "824688df3a4153502ca5cf25f75b73b721c49db1cf69466c50dba8861ec7be05",
+    "src/aros/WineProcess.c": "fcdcf3b9bc4265bd55939490b1e14d536ab8707a9297e6b27dd62a1be21f14eb",
+    "tests/w-gui/server-classes.c": "d56e2c48462a1b1ba676a4516617df51815fe027b71b980818c253804125a830",
+    "tools/build-wgui-server-classes.py": "6e6b43557f2a7971ebde0eefebc1b9458bed64a4f3b55557cfdb76d221acf4ed",
+    "tools/restricted-vm-diagnostic.py": "139271c5f201aa2c4e0729c00485938765da5a82d6888a0d561912d22f07e8ce"
+  },
+  "checks": [
+    "HOST8 queue sanitizer/layout/AROS compile: internal-only level wake, public mask/status separation, rearm and independent paint; QS_DRIVER bound to both pinned private Wine definitions",
+    "HOST FIFO sanitizers/AROS compile: repeated peek, ordered head ack, channel isolation, retirement/rearm, quota/allocator preservation and fail-stop",
+    "QMP feeds actual virtual USB mouse move/left down/up and A down/up; Intuition events wake Windows NtWaitForSingleObject even without matching public wake masks",
+    "Windows wire proof checks actual raw codes/serial/HWND and requires a successful NT wait before completing; no fabricated WM_CHAR or SendInput substitution",
+    "Native rundown enabled1 ports0 events0 forced0 errors0 pushed7 acked7 retired0 a_down1 a_up1 left_down1 left_up1",
+    "Full W-CON/file/stdout/two joined workers/font/TLS73/clocks/focus/caret/surface/message/window/resource regression PASS",
+    "Independent stopped-guest/screen diagnosis finds events delivered to Shell; ordinary ShowWindow(NULL) reorders to WINDOW_BACKMOST. Corrected show-transition-only plus explicit WindowToFront; source proof then passes",
+    "Fresh ordinary editor debugger0, exact153600-pixel regression MATCH; runtime/editor input hashes unchanged",
+    "Full91-patch replay tree equals candidate"
+  ],
+  "limits": [
+    "Raw records are not yet translated into genuine Wine hardware queue messages; send_hardware_message121 and accept_hardware_message124 remain to implement",
+    "Ordinary user driver pProcessEvents consumer, foreground192/capture195/cursor position, key state/layout and public focus callbacks unqualified",
+    "Per-window ports; simultaneous multiwindow event ordering and wheel/capture behavior require further work",
+    "No interactive keyboard/mouse editing, resize/overlap/exposure/clipboard/document/dialogue/two-instance or normal editor close acceptance",
+    "No actual translated Windows x64; original full goal remains active"
+  ]
+}

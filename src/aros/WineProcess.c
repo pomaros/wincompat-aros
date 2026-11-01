@@ -339,6 +339,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
 #ifdef WCON_SERVER_CLASSES
 #include "native-window.h"
 #include "native-surface.h"
+#include "native-input.h"
 #endif
 
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
@@ -842,6 +843,7 @@ int main(void)
     CHECK(wine_aros_users_init(&server_users,&shared_objects));
     CHECK(wine_aros_desktops_roots(&server_desktops,&server_users,&server_classes));
     CHECK(wine_aros_queues_init(&server_queues,&server_desktops,NULL,wait_clock));
+    CHECK(native_inputs_start());
     check_region_algebra();
 
 #endif
@@ -849,6 +851,9 @@ int main(void)
     pthread_t thread;CHECK(!pthread_create(&thread,NULL,client,NULL));
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE) || children) {
+#ifdef WCON_SERVER_CLASSES
+        CHECK(native_inputs_poll());
+#endif
         CHECK(update_kuser());
         CHECK(wine_aros_tls_poll(&tls));
         if(!tls.exclusive)service_children();
@@ -907,6 +912,9 @@ int main(void)
 #ifdef WCON_SERVER_CLASSES
         } else if(words[0]==31) {
             CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
+            if(words[1]>=10 && words[1]<=12) {
+                native_input_packet(work.channel,work.bytes);CHECK(complete_work(&work));continue;
+            }
             if(words[1]>=4 && words[1]<=9) {
                 if(!native_surfaces.next)CHECK(native_surfaces_init());
                 wc_surface_packet(&native_surfaces,work.channel,work.bytes);CHECK(complete_work(&work));continue;
@@ -1048,7 +1056,7 @@ int main(void)
     CHECK(!pthread_join(thread,NULL));
 #ifdef WCON_SERVER_CLASSES
     native_surfaces_close();
-    unsigned native_left=native_window_count;native_windows_close();
+    unsigned native_left=native_window_count;native_windows_close();native_inputs_close();
     bug("[WGUIWINDOW] rundown live=%u forced=%u opened=%u closed=%u\n",native_window_count,native_left,native_opened,native_closed);
 #endif
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);

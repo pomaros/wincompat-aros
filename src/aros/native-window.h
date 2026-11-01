@@ -9,7 +9,7 @@ struct native_window {
     struct native_window *next;
     uint32_t hwnd;
     uint64_t channel;
-    unsigned shown;
+    unsigned shown,events;
     struct Window *window;
     char *title;
 };
@@ -17,9 +17,12 @@ static struct native_window *native_windows;
 static unsigned native_window_count,native_opened,native_closed;
 static uint32_t native_surface_repaint(uint64_t,uint32_t);
 static void native_surface_retire(uint64_t,uint32_t);
+static uint32_t native_input_open(struct native_window *);
+static void native_input_detach(struct native_window *);
+static void native_input_announced(struct native_window *);
 static void native_window_release(struct native_window *w)
 {
-    if(w->window){CloseWindow(w->window);++native_closed;}
+    if(w->window){native_input_detach(w);CloseWindow(w->window);++native_closed;w->shown=0;}
     if(w->title)FreeVec(w->title);
     free(w);
 }
@@ -63,14 +66,14 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
         w=calloc(1,sizeof(*w));if(!w)return 0xc0000017u;
         w->hwnd=hwnd;w->channel=channel;
     }
-    if(!top && w->window){CloseWindow(w->window);++native_closed;w->window=NULL;FreeVec(w->title);w->title=NULL;}
+    if(!top && w->window){native_input_detach(w);w->shown=0;CloseWindow(w->window);++native_closed;w->window=NULL;FreeVec(w->title);w->title=NULL;}
     if(top) {
         status=native_query(channel,hwnd,156,reply);if(status)goto failed;
         int32_t x=(int32_t)le32(reply+8),y=(int32_t)le32(reply+12);
         int64_t width=(int64_t)(int32_t)le32(reply+16)-x,height=(int64_t)(int32_t)le32(reply+20)-y;
         if(x<INT16_MIN || x>INT16_MAX || y<INT16_MIN || y>INT16_MAX || width<0 || width>INT16_MAX || height<0 || height>INT16_MAX){status=0xc0000095u;goto failed;}
         /* A zero-size Windows window has no visible native extent. */
-        if(!width || !height){if(w->window)HideWindow(w->window);goto success;}
+        if(!width || !height){if(w->window)HideWindow(w->window);w->shown=0;goto success;}
         if(!w->window) {
             if(!IntuitionBase)IntuitionBase=(struct IntuitionBase *)OpenLibrary((CONST_STRPTR)"intuition.library",0);
             if(!IntuitionBase){status=0xc00000bbu;goto failed;}
@@ -82,13 +85,19 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
                 {WA_Title,(IPTR)w->title},{WA_IDCMP,0},{TAG_DONE,0}};
             w->window=OpenWindowTagList(NULL,tags);
             if(!w->window){status=0xc0000001u;goto failed;}
-            ++native_opened;
+            ++native_opened;status=native_input_open(w);if(status)goto failed;
             bug("[WGUIWINDOW] native-open hwnd=%lx rect=%ld,%ld,%ld,%ld\n",(unsigned long)hwnd,(long)x,(long)y,(long)width,(long)height);
         } else ChangeWindowBox(w->window,x,y,(LONG)width,(LONG)height);
         if(info.style&0x10000000) {
             /* A newly shown Wine top-level must enter the visible native stack.
              * Later geometry notifications preserve native ordering. */
-            ShowWindow(w->window,w->shown?NULL:WINDOW_FRONTMOST);w->shown=1;
+            if(!w->shown) {
+                /* NULL is WINDOW_BACKMOST for ordinary windows, while bound
+                 * ShowWindow only admits NULL. Show once, then explicitly front
+                 * using the public API; never reorder on geometry-only updates. */
+                if(!ShowWindow(w->window,NULL)){status=0xc0000001u;goto failed;}
+                WindowToFront(w->window);native_input_announced(w);w->shown=1;
+            }
         } else {HideWindow(w->window);w->shown=0;}
     }
 success:

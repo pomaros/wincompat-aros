@@ -27,6 +27,7 @@ def sha(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
     p.add_argument('--wine-system-dll',type=Path,action='append',default=[],help='inject a pinned DLL into the disposable C:windows/system32 directory; repeat per DLL')
@@ -86,6 +87,7 @@ def main():
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
     if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
     wine_modules={}
     wine_data={}
@@ -291,7 +293,7 @@ def main():
         inputs += [ROOT/'tests/w-con/wine-layout.c']
         inputs += sorted(x for x in wine_include.rglob('*') if x.is_file())
     if a.wine_process:
-        inputs += [wine_process,source/'WineProcess.c',*([source/'native-window.h',source/'native-surface.h',ROOT/'src/surface/store.c',ROOT/'src/surface/store.h'] if a.wine_server_classes else []),source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
+        inputs += [wine_process,source/'WineProcess.c',*([source/'native-window.h',source/'native-surface.h',source/'native-input.h',ROOT/'src/surface/store.c',ROOT/'src/surface/store.h',ROOT/'src/input/events.c',ROOT/'src/input/events.h'] if a.wine_server_classes else []),source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
         inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','tls.c','tls.h','tests/tls-layout.c','wait.c','wait.h','waitable.h','tests/wait-layout.c','exit.c','exit.h','realtime.c','realtime.h','kuser.c','kuser.h','tests/kuser-layout.c','luid.c','luid.h','tests/luid-layout.c']]
         if a.wine_server_transport:inputs += [wine_virtual.parent/x for x in ['server_channel.c','server_channel.h']]
@@ -461,7 +463,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=['-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=[*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
                 if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']
@@ -568,9 +570,10 @@ def main():
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else []),
             *(['--expect',r'\[WCONREG\] pending=0 bytes=0 PASS','--expect',r'\[WCONKUSER\] updates=[1-9][0-9]* readonly=1 closed=1 PASS'] if a.wine_process else []),
+            *(['--expect',r'\[WGUIINPUT\] rundown enabled=1 ports=0 events=0 forced=0 errors=0 .* a_down=[1-9][0-9]* a_up=[1-9][0-9]* left_down=[1-9][0-9]* left_up=[1-9][0-9]*'] if a.wine_native_events else []),
             *(['--expect',r'\[WCONLUID\] native_cpus=2 native_ids=8192 joins=2 PASS','--expect',r'\[WCONREGION\] boolean_ops=3 preserved=1 PASS'] if a.wine_server_classes else []),
             *(['--expect',r'\[WCONTLS\] clears=[1-9][0-9]* pending=0 deferred=0 PASS'] if a.wine_tls_proof else []),
-            *(['--expect',r'\[WCONMUTANT\] live=0 names=0 PASS','--expect',r'\[WCONATOM\] pending=0 PASS','--expect',r'\[WCONPROP\] global_atoms=23 PASS','--expect',r'\[WCONQUEUE\] live=0 active=0 PASS','--expect',r'\[WCONMSG\] pending=0 bytes=0 PASS','--expect',r'\[WCONUSER\] live=0 roots=0 PASS','--expect',r'\[WCONDESKTOP\] live=0 bindings=0 default=0 PASS','--expect',r'\[WCONSHARED\] live=0 slots=0 PASS','--expect',r'\[WCONWINSTA\] live=0 current=0 PASS','--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS','--expect',r'\[WGUIWINDOW\] rundown live=0 forced=0 opened=[0-9]+ closed=[0-9]+','--expect',r'\[WGUISURFACE\] rundown live=0 bytes=0 uploads=0 forced=0 pending=0 commits=[0-9]+'] if a.wine_server_classes else []),
+            *(['--expect',r'\[WCONMUTANT\] live=0 names=0 PASS','--expect',r'\[WCONATOM\] pending=0 PASS','--expect',r'\[WCONPROP\] global_atoms=23 PASS','--expect',r'\[WCONQUEUE\] live=0 active=0 PASS','--expect',r'\[WCONMSG\] pending=0 bytes=0 PASS','--expect',r'\[WCONUSER\] live=0 roots=0 PASS','--expect',r'\[WCONDESKTOP\] live=0 bindings=0 default=0 PASS','--expect',r'\[WCONSHARED\] live=0 slots=0 PASS','--expect',r'\[WCONWINSTA\] live=0 current=0 PASS','--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS','--expect',r'\[WGUIWINDOW\] rundown live=0 forced=0 opened=[0-9]+ closed=[0-9]+','--expect',r'\[WGUISURFACE\] rundown live=0 bytes=0 uploads=0 forced=0 pending=0 commits=[0-9]+','--expect',r'\[WGUIINPUT\] rundown enabled=[01] ports=0 events=0 forced=0 errors=0 pushed=[0-9]+ acked=[0-9]+ retired=[0-9]+'] if a.wine_server_classes else []),
             *(['--expect',r'\[WCONSESSION\] backing=1327104 closed=1 PASS'] if a.wine_shared_session else []),
             *(['--expect',r'\[ISOVM\] low-address fixed=0x7ffe0000 domains=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 exclusions=4 kernel_exclusions=2 retained_pages=0 PASS'] if a.low_address_proof else []),
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
@@ -633,7 +636,30 @@ def main():
             (out/'debugger.log').write_text(debug.stdout+debug.stderr)
             result['debugger_exit'] = debug.returncode
             raise RuntimeError('exploratory debugger session; inspect debugger capture')
-        monitor.execute('cont'); monitor.close(); monitor = None
+        monitor.execute('cont')
+        if a.wine_native_events:
+            deadline=time.monotonic()+70
+            while time.monotonic()<deadline:
+                if process.poll() is not None:raise RuntimeError('guest stopped before native input readiness')
+                serial_path=runtime/'serial.log'
+                text=serial_path.read_text(errors='replace') if serial_path.exists() else ''
+                if '[WGUIINPUT] ready ' in text:break
+                time.sleep(0.05)
+            else:raise RuntimeError('native input readiness deadline')
+            # Bounded host test observation; no product-side delay or fake
+            # Windows input. QMP feeds the actual virtual USB devices.
+            time.sleep(0.5)
+            injected=[]
+            def input_command(name,arguments):
+                response=monitor.execute(name,arguments);injected.append({'execute':name,'arguments':arguments,'response':response})
+                (out/'native-input-injection.json').write_text(json.dumps(injected,indent=2)+'\n')
+            input_command('input-send-event',{'events':[{'type':'abs','data':{'axis':'x','value':100*32767//1023}},{'type':'abs','data':{'axis':'y','value':100*32767//767}}]})
+            input_command('input-send-event',{'events':[{'type':'btn','data':{'down':True,'button':'left'}}]})
+            time.sleep(0.1)
+            input_command('input-send-event',{'events':[{'type':'btn','data':{'down':False,'button':'left'}}]})
+            time.sleep(0.1)
+            input_command('send-key',{'keys':[{'type':'qcode','data':'a'}],'hold-time':80})
+        monitor.close(); monitor = None
         if process.wait(timeout=120): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
         verdict = json.loads((runtime/'verdict.json').read_text())
         result['runtime_verdict'] = verdict

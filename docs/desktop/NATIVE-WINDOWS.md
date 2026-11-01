@@ -21,10 +21,11 @@ profile. Zero extent hides the native window without inventing visible pixels.
 Intuition owns borderless native windows. Constructor tags reside in the
 coordinator during the synchronous call; the retained title uses an owned
 MEMF_PUBLIC allocation. Guest/private strings and buffers are never given to
-the Intuition task. IDCMP is zero until the input bridge owns message ports,
-reply ordering and event delivery. Native activation, complete Z-order synchronization and custom shape require
-separate qualification. A newly shown top-level enters the native front; later
-geometry updates preserve ordering. [Owned software surfaces](SOFTWARE-SURFACES.md)
+the Intuition task. The ordinary profile keeps IDCMP zero. The opt-in [native source](NATIVE-EVENTS.md)
+owns raw event ports/replies separately from Wine hardware-message translation. Native activation, complete Z-order synchronization and custom shape require
+separate qualification. A newly shown top-level calls ShowWindow(NULL) once and WindowToFront explicitly;
+later geometry updates skip ShowWindow, because NULL means WINDOW_BACKMOST for
+ordinary windows. [Owned software surfaces](SOFTWARE-SURFACES.md)
 supply GDI pixels through copied uploads.
 
 Wine can notify placement before pCreateWindow; that notification validates

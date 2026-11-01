@@ -36,8 +36,9 @@ and native OS activation need their own end-to-end qualification.
 
 ## Hardware delivery boundary
 
-Native Intuition message ports must own event ordering, coordinates, modifiers,
-refresh acknowledgement and ReplyMsg lifetime. Hardware input must enter Wine's
+[The native source](NATIVE-EVENTS.md) owns Intuition ports, raw event copies and
+ReplyMsg lifetime. Refresh handling and complete multiwindow ordering need their
+own qualification. Hardware input must enter Wine's
 hardware queue and acceptance path with real target/focus/capture ownership.
 Posted WM_CHAR shortcuts do not prove keyboard translation or hardware delivery.
 Foreground selection, hardware IDs/acceptance, native cursor position, key-state

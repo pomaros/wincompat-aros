@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Real native event source and Wine driver wake](docs/desktop/native-event-evidence.json), [ownership/handshake](docs/desktop/NATIVE-EVENTS.md), and [FIFO tests](tools/test-input-events.py): actual QEMU USB events and cleanup; Win32 hardware-message translation pending.
+
 - [Focus/active input ownership](docs/desktop/INPUT-OWNERSHIP.md) and [Windows evidence](docs/desktop/focus-evidence.json): server state and popup history; native events remain separate.
 
 - [Real EDIT text and exact pixel comparison](docs/desktop/editor-pixel-evidence.json):153600 matching source/display pixels; [independent inspection procedure](docs/desktop/PIXEL-INSPECTION.md).

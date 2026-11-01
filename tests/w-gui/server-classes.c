@@ -747,6 +747,34 @@ static UINT64 native_surface_checks(UINT main)
     native_surface_packet(7,main,token,0,0,0,0,NULL,0,0);
     return token;
 }
+#ifdef WGUI_NATIVE_EVENT_PROOF
+static void native_event_checks(UINT window)
+{
+    HANDLE queue=NULL;
+    SERVER_START_REQ(get_msg_queue_handle) {if(wine_server_call(req))fail(580);queue=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
+    ULONG start=NtGetTickCount();unsigned adown=0,aup=0,leftdown=0,leftup=0,wakes=0;
+    UINT64 last=0;
+    for(unsigned step=0;step<4096 && (ULONG)(NtGetTickCount()-start)<15000;++step) {
+        if(step==2){UINT64 snapshot[32]={31,12,window};if(__wine_aros_server_packet(snapshot))fail(588);}
+        UINT64 packet[32]={31,10};if(__wine_aros_server_packet(packet))fail(581);
+        if(!packet[1]) {
+            LARGE_INTEGER timeout;timeout.QuadPart=-10000000;
+            NTSTATUS status=NtWaitForSingleObject(queue,FALSE,&timeout);
+            if(status && status!=STATUS_TIMEOUT)fail(582);if(!status)++wakes;continue;
+        }
+        UINT64 serial=packet[1];UINT hwnd=(UINT)packet[2],kind=(UINT)packet[3],code=(UINT)packet[4];
+        if(serial<=last || hwnd!=window || !packet[6])fail(583);last=serial;
+        if(kind==5 && (code&0x7f)==0x20){if(code&0x80)++aup;else ++adown;}
+        if(kind==4 && (code&0x7f)==0x68){if(code&0x80)++leftup;else ++leftdown;}
+        UINT64 ack[32]={31,11,hwnd,serial};if(__wine_aros_server_packet(ack))fail(584);
+        if(adown && aup && leftdown && leftup) {
+            if(!wakes)fail(585);
+            if(NtClose(queue))fail(586);return;
+        }
+    }
+    fail(587);
+}
+#endif
 static void native_placement_checks(const void *view,UINT main,UINT child,UINT atom)
 {
     struct rectangle rect={80,60,560,380},inside={8,8,208,108};
@@ -775,6 +803,9 @@ static void native_placement_checks(const void *view,UINT main,UINT child,UINT a
     native_surface_packet(5,main,surface_token,0,0,4,3,NULL,0,0); /* retirement cancels pending upload */
     native_driver_packet(1,child,0);
     native_driver_packet(3,main,0);
+#ifdef WGUI_NATIVE_EVENT_PROOF
+    native_event_checks(main);
+#endif
     native_place(main,SWP_HIDEWINDOW|SWP_NOZORDER,rect);
     native_driver_packet(3,main,0);
     native_driver_packet(2,child,0);

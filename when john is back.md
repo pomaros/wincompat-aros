@@ -1,3 +1,43 @@
+## Native source/driver wake lot91 qualified — connect Wine hardware consumer
+
+Candidatea314e78 /91 patches. HOST8 queue + original MIT FIFO sanitizer/layout/
+AROS compile pass; native-event-evidence.json binds strict actual QEMU USB left/A
+press+release -> Intuition owned port -> FIFO -> Wine queue internal readiness ->
+real Windows NtWaitForSingleObject -> peek/ack. Final runtime PASS_COHERENT_AROS:
+ports/events/forced/errors0, pushed7 acked7 retired0, A/left down/up1. W-CON/font/
+TLS73/clocks/focus/caret/surface/message/window resources preserved. Full91-patch
+replay equal; runtime/editor hashes unchanged. Same c14cc238 frontend/83e5955 DLL,
+same frozen core/SDK/API31; generic OS/Apple/physical hardware untouched.
+
+Important boundary: --wine-native-events is opt-in RAW SOURCE/WAKER only. Matching
+--native-event-proof Windows fixture consumes packets10/11. Ordinary frontend
+pProcessEvents is not connected, and hardware-message translation is not done.
+Do not enable raw mode for normal editor and claim typing. Next implement genuine
+hardware provider121 send_hardware_message,124 accept_hardware_message/get122
+MSG_HARDWARE and Win32u consumer, foreground192/capture195/cursor279 positioning,
+key-state/layout. Check exact layouts/sources. No posted WM_CHAR shortcuts.
+
+Native source code src/input/events.c/h, src/aros/native-input.h; automatic per-
+window IDCMP ports, scalar copy then ReplyMsg, quota1024, owned head peek/ack,
+retirement, independent QS_DRIVER level readiness. Multiple-window event ordering/
+wheel/capture/refresh need qualification. Diagnostic action12 returns scalar
+owned-frame snapshot, never pointers; keep it diagnostic/scoped when promoting
+normal input. Actor clock is collection-time monotonic microseconds.
+
+First test targeted Shell (received a). Independent QMP/screens plus frame state
+show native visible but inactive. Source identifies NULL == WINDOW_BACKMOST:
+repeated ShowWindow(NULL) on geometry calls moved ordinary frames back. Fixed:
+show once with NULL (bound-compatible), verify return, explicitly WindowToFront;
+skip ShowWindow on geometry-only updates. Zero extent/reparent reset shown.
+No guessed HID coordinate or kernel fix. Final genuine editor regression debugger0
+and MATCH all153600 pixels with source disabled confirms presentation unchanged.
+
+All runtime/debug sessions terminal. Diagnostic disks cleaned under locks/no
+consumers; strict disks auto-cleaned; replay worktree removed. No live QEMU/build.
+Full interactive editor/dialogue/input/resize/overlap/clipboard/documents/two
+instances/normal editor close and actual translated x64 goal remains active.
+No question blocks work; preserve qualified SDK/images/DLLs and new receipts.
+
 ## Focus/active lot90 qualified — implement native event producer next
 
 Winea8bca33 /90 patches. Focus193 and active194 publish separate readonly input

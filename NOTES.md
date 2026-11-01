@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-11-01 — Real native USB events wake a Windows Wine waiter
+
+Winea314e78,91 patches adds internal QS_DRIVER readiness and source rearm. Original
+MIT bounded event FIFO/Intuition ports copy+ReplyMsg, channel/HWND/serial peek/ack,
+cleanup and opt-in test supervisor deliver actual QEMU USB click/A down+up to a
+Windows probe waiting through real NtWaitForSingleObject. HOST8 queues and FIFO
+sanitizers/layout/AROS compile pass. Strict coherent final run PASS: pushed7/acked7,
+ports/events/forced/errors0, A/left down/up1 plus full W-CON/font/TLS73/clocks/focus/
+caret/surface/message/window/resource gates. Initial runs targeted Shell; debugger
+screens/public frame snapshot identify repeated ShowWindow(NULL) as back placement.
+Adapter now shows only on transition, checks return and fronts explicitly; zero/
+reparent reset shown state. No core/physical changes. Ordinary editor debugger0
+retains153600-pixel match. Full91 replay matches; inputs rehashed unchanged.
+This is raw source/wake, not Win32 MSG_HARDWARE translation or editor typing.
+Own diagnostics/replay cleaned. Evidence docs/desktop/native-event-evidence.json.
+
 ## 2026-11-01 — Focus/active input state qualified under AROS/QEMU
 
 Winea8bca33,90 patches implements193/194 with canonical own-thread windows,

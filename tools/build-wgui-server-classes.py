@@ -13,9 +13,11 @@ def main():
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
     parser.add_argument('--win32u-dll-proof',action='store_true',help='include genuine Win32u load/export/query/unload probe')
+    parser.add_argument('--native-event-proof',action='store_true',help='experimental raw IDCMP source and Wine queue wake proof; requires QMP input')
     parser.add_argument('--tls-proof',action='store_true',help='ordinary/expansion TLS clear across main and two workers')
     parser.add_argument('--font-file',type=Path,help='embed a licensed real font for GDI metric/glyph checks; requires DLL proof')
     args = parser.parse_args()
+    if args.native_event_proof and not args.win32u_dll_proof:parser.error('native event proof requires DLL proof')
     if args.font_file and not args.win32u_dll_proof:parser.error('font proof requires Win32u DLL proof')
     source, out = args.wine.resolve(), args.out.resolve()
     if out.exists(): parser.error('use a fresh output directory')
@@ -37,7 +39,7 @@ def main():
         nt_exports.write_text(base_nt_exports.read_text()+tls_exports[1].read_text().split('EXPORTS\n')[1])
     assembly = source/'dlls/ntdll/aros/server_packet_arm64.S'
     commands = [
-        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD',*(['-DWGUI_DLL_PROOF'] if args.win32u_dll_proof else []),*(['-DWGUI_TLS_PROOF'] if args.tls_proof else []),*(['-DWGUI_FONT_PROOF'] if args.font_file else []),'-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD',*(['-DWGUI_DLL_PROOF'] if args.win32u_dll_proof else []),*(['-DWGUI_TLS_PROOF'] if args.tls_proof else []),*(['-DWGUI_NATIVE_EVENT_PROOF'] if args.native_event_proof else []),*(['-DWGUI_FONT_PROOF'] if args.font_file else []),'-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'console.d'),
          '-c',str(code),'-o',str(out/'console.obj')],
         [str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/'kernel32.lib')],
@@ -69,7 +71,7 @@ def main():
         commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(font_asm),'-o',str(obj)])
         commands[-2].append(str(obj))
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'win32u_dll_probe':args.win32u_dll_proof,'tls_proof':args.tls_proof,'font_proof':bool(args.font_file),'commands':[]}
+              'wine_headers_commit':actual,'win32u_dll_probe':args.win32u_dll_proof,'tls_proof':args.tls_proof,'native_event_proof':args.native_event_proof,'font_proof':bool(args.font_file),'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)
