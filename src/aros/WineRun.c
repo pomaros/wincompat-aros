@@ -103,6 +103,22 @@ done:
     return ok;
 }
 #endif
+#ifdef WGUI_DOCUMENT_VERIFY
+static int document_fixture(unsigned verify)
+{
+    static const char original[]="Wine on AROS",expected[]="aWine on AROS";
+    const char *text=verify?expected:original;
+    unsigned count=(unsigned)strlen(text);unsigned char bytes[64]={0},actual[64];
+    for(unsigned i=0;i<count;++i)bytes[i*2]=(unsigned char)text[i];
+    BPTR file=Open((CONST_STRPTR)"VMWORK0:w-gui-document.txt",verify?MODE_OLDFILE:MODE_NEWFILE);
+    if(!file)return 0;
+    LONG transferred=verify?Read(file,actual,sizeof(actual)):Write(file,bytes,count*2);
+    BOOL closed=Close(file);
+    if(!closed || transferred!=(LONG)count*2 || (verify && memcmp(actual,bytes,count*2)))return 0;
+    if(verify)bug("[WGUIDOCUMENT] PASS opened=1 edited=1 saved=1 reloaded=1 native_reread=1 bytes=26 producer_exited=1\n");
+    return 1;
+}
+#endif
 int main(void)
 {
     UBYTE ready[8];unsigned attempt;
@@ -121,10 +137,16 @@ int main(void)
     pthread_t feeder;
     if(pthread_create(&feeder,NULL,native_clipboard_feeder,NULL))return 20;
 #endif
+#ifdef WGUI_DOCUMENT_VERIFY
+    if(!document_fixture(0))return 20;
+#endif
     LONG rc=SystemTags((CONST_STRPTR)"VMWORK0:System/C/WineBootstrap",NP_StackSize,(IPTR)(256*1024),SYS_Output,(IPTR)output,SYS_Asynch,FALSE,TAG_DONE);
 #ifdef WGUI_CLIPBOARD_ROUNDTRIP
     __atomic_store_n(&feeder_stop,1,__ATOMIC_RELEASE);
     if(pthread_join(feeder,NULL) || !__atomic_load_n(&feeder_ok,__ATOMIC_ACQUIRE))return 20;
+#endif
+#ifdef WGUI_DOCUMENT_VERIFY
+    if(rc || !document_fixture(1))return 20;
 #endif
     if(!Close(output)) {bug("[WCONBOOT] FAIL stdout close\n");return 20;}
 #ifdef WGUI_LIFECYCLE

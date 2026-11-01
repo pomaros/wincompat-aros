@@ -537,6 +537,31 @@ try:
        bitmap_map=resize_surface_events[-1]['mapping']
        final=dict(resize_surface_events[-1]);final['pixels']='source-surface-0.bgra'
        (out/'surface-flushes.json').write_text(json.dumps([final],indent=2)+'\n')
+      if complete and os.environ.get('AROS_NATIVE_DOCUMENT_PROOF')=='1':
+       def document_key(key,label):
+        native_input('send-key',{'keys':[{'type':'qcode','data':key}],'hold-time':80},label)
+       def document_observe(field,label):
+        for attempt in range(15):
+         raw=read_physical(probe_physical,448)
+         values=struct.unpack_from('<4I',raw,432)
+         if values[field]==1:return raw,values
+         native_input('query-status',{},label+'-'+str(attempt))
+        raise RuntimeError('document action did not complete: '+label)
+       document_key('f4','native-document-open')
+       raw,values=document_observe(0,'native-document-open-completion')
+       assert int.from_bytes(raw[16:20],'little')==12 and raw[20:148].decode('utf-16-le').split('\0')[0]=='Wine on AROS'
+       document_key('home','native-document-home');document_key('a','native-document-edit')
+       raw=read_physical(probe_physical,448)
+       assert int.from_bytes(raw[16:20],'little')==13 and raw[20:148].decode('utf-16-le').split('\0')[0]=='aWine on AROS'
+       document_key('f5','native-document-save');document_observe(1,'native-document-save-completion')
+       native_input('send-key',{'keys':[{'type':'qcode','data':'ctrl'},{'type':'qcode','data':'home'}],'hold-time':80},'native-document-reload-start')
+       native_input('send-key',{'keys':[{'type':'qcode','data':'ctrl'},{'type':'qcode','data':'shift'},{'type':'qcode','data':'end'}],'hold-time':80},'native-document-reload-select')
+       document_key('backspace','native-document-erase-before-reload')
+       assert int.from_bytes(read_physical(probe_physical,448)[16:20],'little')==0
+       document_key('f6','native-document-reload');raw,values=document_observe(2,'native-document-reload-completion')
+       text=raw[20:148].decode('utf-16-le').split('\0')[0];length=int.from_bytes(raw[16:20],'little')
+       assert values==(1,1,1,26) and text=='aWine on AROS' and length==13,(values,text,length)
+       (out/'native-document-proof.json').write_text(json.dumps({'open':values[0],'save':values[1],'reload':values[2],'bytes':values[3],'text':text,'physical_input':True,'empty_before_reload':True},indent=2)+'\n')
       if complete:
        native_input('input-send-event',{'events':[
         {'type':'abs','data':{'axis':'x','value':round(700*32767/1023)}},

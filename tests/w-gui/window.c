@@ -18,15 +18,47 @@ static HANDLE app_font;
 #ifdef WGUI_KEYBOARD_PROOF
 /* Read-only debugger observation of real message dispatch and EDIT WM_GETTEXT.
  * The application never injects a key or fabricates a character. */
-struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; DWORD resize_count; RECT resize_rect; DWORD main_client_width,main_client_height,edit_outer_width,edit_outer_height; DWORD clip_copy,clip_available,clip_sequence,clip_clear,clip_paste,clip_length; WCHAR clip_text[64]; DWORD clip_selection_start,clip_selection_end; };
+struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; DWORD resize_count; RECT resize_rect; DWORD main_client_width,main_client_height,edit_outer_width,edit_outer_height; DWORD clip_copy,clip_available,clip_sequence,clip_clear,clip_paste,clip_length; WCHAR clip_text[64]; DWORD clip_selection_start,clip_selection_end;
+#ifdef WGUI_DOCUMENT_PROOF
+DWORD document_open,document_save,document_reload,document_bytes;
+#endif
+};
 #ifdef WGUI_CLIPBOARD_PROOF
 _Static_assert(offsetof(struct gui_key_probe,clip_copy)==272 && offsetof(struct gui_key_probe,clip_text)==296,"clipboard observer fields");
-_Static_assert(offsetof(struct gui_key_probe,clip_selection_start)==424 && sizeof(struct gui_key_probe)==432,"clipboard observer selection extent");
+_Static_assert(offsetof(struct gui_key_probe,clip_selection_start)==424 && offsetof(struct gui_key_probe,clip_selection_end)==428,"clipboard observer selection extent");
 #endif
 __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
 #endif
 static HWND editor;
 static unsigned paints;
+#ifdef WGUI_DOCUMENT_PROOF
+_Static_assert(offsetof(struct gui_key_probe,document_open)==432 && sizeof(struct gui_key_probe)==448,"document probe extent");
+static void document_load(unsigned reload)
+{
+    WCHAR text[64]={0};DWORD bytes=0;
+    HANDLE file=CreateFileW(L"w-gui-document.txt",GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    if(file==INVALID_HANDLE_VALUE)ExitProcess(21);
+    BOOL read=ReadFile(file,text,sizeof(text)-sizeof(WCHAR),&bytes,NULL);
+    BOOL closed=CloseHandle(file);
+    if(!read || !closed || !bytes || bytes%2 || bytes>=sizeof(text))ExitProcess(22);
+    if(!SetWindowTextW(editor,text))ExitProcess(23);
+    GuiKeyProbeState.length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.text,64);
+    GuiKeyProbeState.document_bytes=bytes;
+    if(reload)++GuiKeyProbeState.document_reload;else ++GuiKeyProbeState.document_open;
+}
+static void document_save(void)
+{
+    WCHAR text[64];DWORD bytes=0;
+    int length=GetWindowTextW(editor,text,64);
+    HANDLE file=CreateFileW(L"w-gui-document.txt",GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
+    if(file==INVALID_HANDLE_VALUE)ExitProcess(24);
+    BOOL written=WriteFile(file,text,(DWORD)length*2,&bytes,NULL);
+    BOOL closed=CloseHandle(file);
+    if(!written || !closed || bytes!=(DWORD)length*2)ExitProcess(25);
+    GuiKeyProbeState.document_bytes=bytes;++GuiKeyProbeState.document_save;
+}
+#endif
+
 #ifdef WGUI_DIALOGUE_PROOF
 static HWND dialogue,main_window;
 static INT_PTR CALLBACK dialogue_proc(HWND window,UINT message,WPARAM wp,LPARAM lp)
@@ -128,6 +160,9 @@ void mainCRTStartup(void)
 #ifdef WGUI_DIALOGUE_PROOF
     main_window=window;
 #endif
+#ifdef WGUI_DOCUMENT_PROOF
+    if(!SetWindowTextW(window,L"Wine ARM64 | F4 Open | F5 Save | F6 Reload"))ExitProcess(26);
+#endif
     ShowWindow(window, SW_SHOW);
     UpdateWindow(window);
     while ((result = GetMessageW(&msg, 0, 0, 0)) > 0)
@@ -161,6 +196,13 @@ void mainCRTStartup(void)
         }
 #endif
         if(dialogue && IsDialogMessageW(dialogue,&msg))continue;
+#endif
+#ifdef WGUI_DOCUMENT_PROOF
+        if(msg.hwnd==editor && msg.message==WM_KEYDOWN) {
+            if(msg.wParam==VK_F4){document_load(0);continue;}
+            if(msg.wParam==VK_F5){document_save();continue;}
+            if(msg.wParam==VK_F6){document_load(1);continue;}
+        }
 #endif
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
@@ -213,6 +255,10 @@ void mainCRTStartup(void)
     static const WCHAR expected_text[]=L"Natif on AROS";
 #else
     static const WCHAR expected_text[]=L"aWine on AROS";
+#endif
+#ifdef WGUI_DOCUMENT_PROOF
+    if(GuiKeyProbeState.document_open!=1 || GuiKeyProbeState.document_save!=1 ||
+       GuiKeyProbeState.document_reload!=1 || GuiKeyProbeState.document_bytes!=26)ExitProcess(27);
 #endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;
