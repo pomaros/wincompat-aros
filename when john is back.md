@@ -2892,3 +2892,22 @@ artifacts/w-xlt-native-pe-regression/result.json HOST_PASS_NOT_EXECUTED
 includes original four-module Wine import graph and native materialization.
 No Windows x64 execution is claimed. Next: actual W-CON regression of the
 changed parser, then hybrid base relocations and runtime initialization.
+
+
+## Classifier W-CON runtime terminal success
+
+Private commit b47462d contains the PE classification/projection implementation
+and sanitized HOST gates. artifacts/w-xlt-classifier-wcon/result.json is
+DIAGNOSTIC_PASS with changed src/pe/image.c in the actual Native coordinator:
+real ARM64 W-CON output68bytes independently reread, file roundtrip, two
+workers100/101 joined with exits0/0, process exit0, no pending services/pages.
+Exact command artifacts/w-xlt-hybrid-classified/wcon-command.json. No VM or
+controller remains live; successful runtime disk retired by supervisor.
+artifacts/w-xlt-hybrid-aros-object/result.json independently compiles the new
+hybrid helper for AROS; this helper is not linked into the W-CON process because
+that native profile does not use hybrid loading. It is not runtime proof of
+hybrid projection. Full goal remains active, no actual Windows x64 execution.
+Next implement hybrid base relocation from the projected relocation directory
+without letting fixups rewrite later metadata; test the real dual-view image,
+then integrate image mapping and CHPE bitmap/thread/context/translator startup.
+Qualified GUI pair and clipboard observations retain their separate receipts.

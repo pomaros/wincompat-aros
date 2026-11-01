@@ -22,5 +22,15 @@
     "Only version1 ARM64X symbol6 dynamic fixups supported; unsupported records refused",
     "Projection is unrelocated unpublished scratch; hybrid base relocation and process admission not implemented",
     "PEB bitmap, TEB CPU area, hybrid syscalls/context and actual translator execution pending"
-  ]
+  ],
+  "aros_compile": "artifacts/w-xlt-hybrid-aros-object/result.json",
+  "aros_wcon_regression": {
+    "receipt": "artifacts/w-xlt-classifier-wcon/result.json",
+    "sha256": "c5305d3a94e03244a9f995db98d3dfa29c690ce6873b8e3f0ad42f42e812e18a",
+    "result": "DIAGNOSTIC_PASS",
+    "stdout_bytes": 68,
+    "workers_joined": 2,
+    "pending_services": 0,
+    "retained_pages": 0
+  }
 }
