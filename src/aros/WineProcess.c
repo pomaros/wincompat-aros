@@ -376,6 +376,18 @@ static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t
     return reserve_view(v,base,size,object);
 }
 
+static uint32_t begin_raw(void *unused,const void *bytes,size_t length,uint64_t *base,uint64_t *size,void **object)
+{
+    (void)unused;
+    if(!length || length>64*1024*1024)return 0xc0000017u;
+    struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
+    v->data=1;v->size=(length+4095)&~UINT64_C(4095);v->base=next_view;
+    if(v->base>UINT64_C(0x300000000)-v->size){free(v);return 0xc0000017u;}
+    v->bytes=calloc(1,v->size);v->protection=malloc(v->size/4096);
+    if(!v->bytes || !v->protection){free(v->bytes);free(v->protection);free(v);return 0xc0000017u;}
+    memcpy(v->bytes,bytes,length);memset(v->protection,1,v->size/4096);
+    return reserve_view(v,base,size,object);
+}
 static uint32_t begin_data(void *unused,const char *file,uint64_t *base,uint64_t *size,void **object)
 {
     (void)unused;char path[96];size_t n=strlen(file);if(n>64)return 0xc0000033u;
@@ -431,7 +443,7 @@ static uint32_t publish_view(void *unused,void *object)
     if(!(v->data?wine_aros_vm_register_readonly(&vm,v->base,v->size):
          wine_aros_vm_register_image(&vm,v->base,v->size,v->protection)))return 0xc0000001u;
     v->registered=1;
-    bug("[WCONPROCESS] %s view published base=%lx bytes=%lu\n",v->data?"NLS":"image",(unsigned long)v->base,(unsigned long)v->size);
+    bug("[WCONPROCESS] %s view published base=%lx bytes=%lu\n",v->data?"data":"image",(unsigned long)v->base,(unsigned long)v->size);
     return 0;
 }
 static int release_view(void *unused,void *object)
@@ -729,7 +741,7 @@ int main(void)
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     CHECK(wine_aros_events_init(&events,&handles));
     sections.files=&files;sections.validate=validate_section;
-    views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data,begin_shared_view};
+    views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data,begin_shared_view,begin_raw};
     views.lcid=0x0409; /* deterministic initial en-US application profile */
     CHECK(wine_aros_registry_init(&registry,&handles));
     CHECK(wine_aros_registry_clock(&registry,NULL,registry_timestamp));

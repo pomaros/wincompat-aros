@@ -39,3 +39,7 @@ NtEnumerateValueKey
 NtAllocateLocallyUniqueId
 NtOpenKey
 NtDeleteValueKey
+NtOpenFile
+NtCreateSection
+NtQuerySection
+NtProtectVirtualMemory

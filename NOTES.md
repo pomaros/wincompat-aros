@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — Readonly file data views qualified
+
+Backend65cb2c7,79 patches: actual read-share3 admission and immutable whole-file
+raw SEC_COMMIT/PAGE_READONLY snapshots, independent of PE validation. Native
+producer zero-pads/stages/publishes real RO MEM_MAPPED storage. Genuine Windows
+17-byte file/section close-lifetime, exact bytes/padding, nonimage query, readonly
+metadata, refused write promotion and unmap/stale checks pass with strict coherent
+QEMU W-CON/resource gates. HOST sanitizers/layout/AROS compile and full79-patch
+replay pass. GUI font-file opens reach genuine NOT_FOUND; next boundary is fonts
+directory read80100000/share3/options4021. Fonts/metrics/glyphs pending; live
+writer coherence/offset/writable mappings unsupported. No OS/SDK change.
+Evidence: wincompat-aros/docs/desktop/readonly-file-evidence.json.
+
 ## 2026-11-01 — Static FreeType binding and new DLL regression
 
 Wine3faced2,78 patches: direct FT bindings and guest NT font mapping compile,

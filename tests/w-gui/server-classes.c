@@ -1195,6 +1195,32 @@ static void module_checks(void)
     if(!FreeLibrary(module))fail(179);
 }
 #endif
+#ifdef WGUI_DLL_PROOF
+static void raw_file_checks(void)
+{
+    static const BYTE bytes[]={0x46,0x4f,0x4e,0x54,0,0xff,0x20,0x03,0x41,0x52,0x4f,0x53,0x19,0,0x80,0x7f,0x01};
+    HANDLE file=CreateFileW(L"C:\\font-section.bin",GENERIC_READ|GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
+    DWORD wrote=0;
+    if(file==INVALID_HANDLE_VALUE || !WriteFile(file,bytes,sizeof(bytes),&wrote,NULL) || wrote!=sizeof(bytes) || !CloseHandle(file))fail(469);
+    WCHAR name[]=L"\\??\\C:\\font-section.bin";UNICODE_STRING path={sizeof(name)-2,sizeof(name),name};
+    OBJECT_ATTRIBUTES attr;IO_STATUS_BLOCK io;InitializeObjectAttributes(&attr,&path,OBJ_CASE_INSENSITIVE,NULL,NULL);
+    if(NtOpenFile(&file,GENERIC_READ|SYNCHRONIZE,&attr,&io,FILE_SHARE_READ|FILE_SHARE_WRITE,FILE_NON_DIRECTORY_FILE|FILE_SYNCHRONOUS_IO_NONALERT))fail(470);
+    HANDLE section=0;
+    if(NtCreateSection(&section,SECTION_MAP_READ|SECTION_QUERY,NULL,NULL,PAGE_READONLY,SEC_COMMIT,file) || NtClose(file))fail(471);
+    SECTION_IMAGE_INFORMATION image;
+    if(NtQuerySection(section,SectionImageInformation,&image,sizeof(image),NULL)!=STATUS_SECTION_NOT_IMAGE)fail(472);
+    void *view=NULL;SIZE_T size=0;
+    if(NtMapViewOfSection(section,(HANDLE)-1,&view,0,0,NULL,&size,ViewShare,0,PAGE_READONLY) || size!=4096 || NtClose(section))fail(473);
+    if(memcmp(view,bytes,sizeof(bytes)))fail(474);
+    for(unsigned i=sizeof(bytes);i<4096;++i)if(((BYTE *)view)[i])fail(475);
+    MEMORY_BASIC_INFORMATION memory;SIZE_T returned=0;
+    if(NtQueryVirtualMemory((HANDLE)-1,view,MemoryBasicInformation,&memory,sizeof(memory),&returned) ||
+       memory.Type!=MEM_MAPPED || memory.Protect!=PAGE_READONLY || memory.RegionSize!=4096)fail(476);
+    void *protect=view;SIZE_T length=4096;ULONG old=0;
+    if(NtProtectVirtualMemory((HANDLE)-1,&protect,&length,PAGE_READWRITE,&old)!=STATUS_SECTION_PROTECTION || memcmp(view,bytes,sizeof(bytes)))fail(477);
+    if(NtUnmapViewOfSection((HANDLE)-1,(BYTE *)view+7) || NtUnmapViewOfSection((HANDLE)-1,view)!=STATUS_NOT_MAPPED_VIEW)fail(478);
+}
+#endif
 void mainCRTStartup(void)
 {
     pthread_rwlockattr_t bad=1;
@@ -1207,5 +1233,9 @@ void mainCRTStartup(void)
 #ifdef WGUI_TLS_PROOF
     tls_init();
 #endif
-    station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_delete_checks();registry_link_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();wcon_mainCRTStartup();
+    station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_delete_checks();registry_link_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();
+#ifdef WGUI_DLL_PROOF
+    raw_file_checks();
+#endif
+    wcon_mainCRTStartup();
 }

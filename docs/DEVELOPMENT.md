@@ -730,3 +730,9 @@ FreeType backend changes use the pinned source build recipe, explicit static
 archive/header inputs and source-bound Win32u compile/link. Keep compile,
 DLL-load regression, GUI font initialization and metric/glyph execution separate.
 [Evidence](desktop/font-backend-evidence.json).
+
+Readonly raw sections are whole-file immutable snapshots, distinct from PE
+images and shared session backings. Windows must verify nonimage query, exact
+bytes/padding, MEM_MAPPED/PAGE_READONLY, denied write protection and mapping
+lifetime after file/section close. Live writer coherence/partial views remain
+unsupported. [Evidence](desktop/readonly-file-evidence.json).

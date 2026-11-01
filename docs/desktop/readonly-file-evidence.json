@@ -1,0 +1,50 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Actual Windows readonly whole-file data snapshots, MEM_MAPPED publication and lifetime; no live file coherence or font metrics",
+  "patch_count": 79,
+  "wine_backend_commit": "65cb2c797fea69764371442fb3045d0edf2aa769",
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host_view": {
+    "receipt": "artifacts/w-gui-font-file-final-host/result.json",
+    "sha256": "57c2fdb27a4a6b5ab3dc80df064ebd861241ddf1b89ae00dd5b05c02199bd476"
+  },
+  "host_file": {
+    "receipt": "artifacts/w-gui-font-file-read-host/result.json",
+    "sha256": "3edef3a60b6ee0a25e9614fe99a92eb8f9f696da04905bf81f81aa970337f6e8"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-font-file-final-pe/result.json",
+    "sha256": "be4f52a39c168ca9a401d07179a3b72c3c3e6929dd0f0851f9f1371dd9cbad38"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-font-file-final-runtime/result.json",
+    "sha256": "4d9cd6a1d5068112dbb404db8ceb37269c380a3ce1ac7a4fe28aa2a6f8d2ee0d"
+  },
+  "checks": [
+    "Read-only open admits actual font loader share3 in addition to share5; real filesystem NOT_FOUND and data reads remain authoritative",
+    "Raw SEC_COMMIT/PAGE_READONLY sections retain immutable whole-file bytes independently of PE validation, with only query/map-read rights; image query reports SECTION_NOT_IMAGE",
+    "Raw view uses separate producer with zero padding, staged copied publication and real readonly MEM_MAPPED VM registration; requested offsets/partial views/writable access unsupported",
+    "HOST ASan/UBSan validates data snapshot/rights/query/lifetime, transfer after handle close and raw shape/protection refusal; prior image/copy/publication/retirement failures remain covered",
+    "Actual Windows creates17-byte binary, readonly share3 opens, section-create and file-close, nonimage query, mapping and section-close, exact bytes/page-padding, RO MEM_MAPPED query, refused RW protection and interior unmap/stale refusal",
+    "Strict coherent QEMU passes fixture, W-CON/file/two joined workers/stdout and all prior resource rundown gates",
+    "79-patch replay equals candidate tree; actual GUI font-file opens return genuine NOT_FOUND, then font directory generic-read/backup-intent open is explicitly unsupported",
+    "Final HOST handles zero-length raw file with STATUS_MAPPED_FILE_SIZE_ZERO and no leaked section/handle; final candidate strict runtime and replay pass"
+  ],
+  "limits": [
+    "Whole-file immutable snapshot only; no coherent updates from concurrent file writers, writable views, offset/partial mapping or file extension semantics",
+    "No font file deployment, font metrics/glyphs or native window/pixels/input yet",
+    "No complete editor/two-instance or translated Windows x64 acceptance"
+  ],
+  "replay": {
+    "receipt": "artifacts/w-gui-font-file-final-host/replay.json",
+    "sha256": "f3ddbaa2861cddfef7bbe7a0f46e06d0b97b3fc1bed89d579163d43374e9d4a5"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-font-file-debug/next-services.json",
+    "sha256": "cf7e8fc3cc28b2ededd8b4c481b9909134f85822272bae18bb9afb849fbb4017",
+    "backend_commit": "ee79fd9760a11f0315592b79439c830294d14d2b",
+    "scope": "Observed before final zero-length status correction; file-admission code unchanged"
+  }
+}

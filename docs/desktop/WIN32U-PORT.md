@@ -242,3 +242,7 @@ full W-CON regression. Genuine GUI startup enters font file loading; readonly
 raw section mapping, font deployment and glyph qualification are pending.
 [Evidence](font-backend-evidence.json). Preserve the qualified earlier DLL and
 select each frontend explicitly in commands; no silent artifact replacement.
+
+Readonly whole-file snapshot sections and MEM_MAPPED views pass actual Windows
+byte/protection/lifetime checks. [Evidence](readonly-file-evidence.json). Font
+deployment, metrics and glyphs remain separate acceptance.

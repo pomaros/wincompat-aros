@@ -3,48 +3,47 @@
 
 # When John is back
 
-## Static FreeType backend linked/loaded; font file profile next
+## Readonly file data views accepted; actual font directory open next
 
-Wine source3faced2,78 patches clean; full identity in font-backend-evidence.json.
-FreeType2.14.3 pin0a0221a1 unchanged/fetch-only, FTL attribution preserved. Static
-FT_* bindings and NT section-based font maps compile without Unix dlopen/fd/mmap.
-New Win32u DLL artifacts/w-gui-freetype-link/win32u.dll SHAedf6371c86d21046eb5c0c5741fb1e19a073bbcd48175ca865d84c8af63ecb71.
-1544 exports; complete PE module/link,78-patch replay and strict coherent AROS
-W-CON/TLS/USER/window/queue/resource regressions PASS. Old DLL394d33a5 remains
-untouched. Source78 changes only Wine freetype.c; no OS/SDK/product changes.
+Wine candidate65cb2c7 (full identity docs/desktop/readonly-file-evidence.json),
+79 patches clean; empty raw files report STATUS_MAPPED_FILE_SIZE_ZERO. Read share3 accepted along with5. Native readonly raw
+SEC_COMMIT/PAGE_READONLY whole-file snapshots retain file bytes independently
+of PE parser; image query SECTION_NOT_IMAGE, query/map-read rights only.
+Separate begin_raw producer zero-pads, stages copying, then registers real RO
+MEM_MAPPED storage. Offsets/partial views/writable mapping/live writer coherence
+unsupported. This is an immutable font/resource profile, not complete Windows
+file-mapping coherence. Existing PE/shared/NLS mappings retain their paths.
 
-Actual GUI with new DLL gets through backend initialization and reaches
-NtOpenFile for \??\C:\windows\fonts\vgasys.fon, desired80100000,share3,
-options60. Backend currently accepts onlyshare5 (file.c read-open admission),
-returns STATUS_NOT_SUPPORTED before real file lookup. This stops debugger before
-metrics; no new glyph/font acceptance. Next implement correct readonly file
-sharing/profile access, install licensed real fonts, and native readonly raw
-SEC_COMMIT/PAGE_READONLY sections/views required by new NT mapper. Current
-section.c accepts only SEC_IMAGE/PAGE_EXECUTE_READ and image parser; do not
-claim it supports font data. File query is also limited to position information.
-Maintain lifecycle, permissions and rundown; validate actual file/memory fonts
-and nonzero GetTextMetrics/outline/glyph pixels before claiming text works.
-Wine Tahoma.ttf is available in pinned fonts/, notices in tahoma.sfd (Larry
-Snyder/Bitstream Vera, LGPL2.1+), and is a candidate controlled real font fixture.
+HOST sanitizers/read-file/view+section/layout/AROS compile and full79-patch
+replay PASS. Genuine Windows creates17-byte binary, opens readonly/share3,
+creates raw section, closes file, verifies nonimage status, maps/closes section,
+checks exact bytes and4096-page zero padding, MEM_MAPPED/PAGE_READONLY,
+denied RW protection, interior unmap and stale-view refusal. Strict coherent
+QEMU passes W-CON/TLS/USER/window/queue/resource gates. New Native begin_raw
+lives in wincompat-aros/WineProcess.c. No core/SDK/product change.
 
-Maintained recipe wine-aros/tools/build-guest-freetype.py builds pinned source
-fresh, validates42 COFF-ARM64 objects, hashes consumed headers/sources/license.
-Optional --freetype-source/--freetype-build inputs on module builder bind archive
-and headers; linker consumes recorded static library automatically. Examples
-wine-aros/docs/AROS-GUEST-WIN32U.md. Recipe output:
-artifacts/w-gui-freetype-reproducible/build/freetype.lib. Compared with original
-Build/w-gui-freetype-arm64: all42 C objects differ only by COFF timestamp, version
-resource identical. Relinking maintained archive yields BYTE-IDENTICAL qualified
-Win32u DLL; receipt artifacts/w-gui-freetype-recipe-link/result.json. No claim of
-bit-identical archives. Preserve both receipt-bound archives and earlier DLLs.
+Actual GUI with preserved Win32uEDF6371C passes read-share3 font-file opens,
+returns real NOT_FOUND for vgasys/courier/etc .fon. Next NtOpenFile directory
+\??\C:\windows\fonts desired80100000 share3 options4021
+(DIRECTORY|SYNCHRONOUS|OPEN_FOR_BACKUP_INTENT), unsupported by existing directory
+profile100020/options21. Exact packet in artifacts/w-gui-after-font-file-debug/
+next-services.json. Next support genuine readonly directory admission without
+bypassing native access; prefix fonts directory may be absent, so genuine
+NOT_FOUND must remain distinct from unsupported. Populate licensed fonts via
+controlled packaging/registry or start a real AddFontMemResourceEx+metrics/glyph
+fixture with pinned Wine Tahoma.ttf; do not fabricate metrics or mask the
+Uniscribe failure. Existing Native file path operations are real DOS locks/opens.
+Directory enumeration is not implemented/qualified; populated directory will
+need NtQueryDirectoryFile. Font deployment/metrics/rendering still pending.
 
-Actual observation artifacts/w-gui-freetype-init-debug/next-services.json;
-inspector computes unique server_packet object text match RVAfc8b0 and verifies
-live bytes, rather than reusing old DLL transport offset. All sessions terminal:
-6416 module build,67879 GUI observation,36384 strict runtime,31027 maintained
-FreeType build,21022 replay. Replay worktree removed; own disposable runtime disks
-can be cleaned under held locks/no consumers. Owning repo integration pending.
-No native window/pixels/input/editor/two-instance or translated x64 acceptance.
+FreeType pin0a0221a1 remains fetch-only. Old DLL394d33a5 and new static FreeType
+DLLedf6371c86d21046eb5c0c5741fb1e19a073bbcd48175ca865d84c8af63ecb71 retained,
+not rebuilt for backend-only lot79. Native source/SDK/image stillD011/API31.
+All sessions terminal:81096 HOST view,78483 HOST read,24784 initial runtime,
+15266 GUI observation,63706 initial replay,28922 final HOST,95652 final runtime,
+81918 final replay. Final proof paths use w-gui-font-file-final-*. Replay worktree removed. Finish private
+integration and clean only own disposable disks under locks/no consumers.
+No native OS window/pixels/input/editor/two-instance or translated x64 acceptance.
 
 ## Hierarchy accepted; next owned Unicode window text
 

@@ -61,5 +61,6 @@
   "recipe_link": {
     "receipt": "artifacts/w-gui-freetype-recipe-link/result.json",
     "sha256": "c1a01d8c51bf6c912a7f273d29db9c5652eba65c3c89a9a9d1f5c36402cb8ca9"
-  }
+  },
+  "readonly_file_followup": "readonly-file-evidence.json"
 }
