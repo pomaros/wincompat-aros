@@ -1,0 +1,44 @@
+{
+  "status": "DIAGNOSTIC_PASS",
+  "scope": "Real Windows ARM64 editor typing and system-close through Wine under AROS/QEMU; full W-APP acceptance is separate",
+  "pe_build": "artifacts/w-gui-lifecycle-pe/result.json",
+  "first_runtime": "artifacts/w-gui-lifecycle-runtime/result.json",
+  "first_runtime_verdict": "FAIL: supervisor timeout; all 24 expected markers occur exactly once",
+  "candidate_runtime": "artifacts/w-gui-lifecycle-qualified/result.json",
+  "limits": [
+    "Not a newly coherent SDK: explicit fixed FAT components over a verified base",
+    "Mouse, secondary dialogue, resize/overlap, clipboard, document I/O and two-instance acceptance pending",
+    "Windows x64 translator execution pending"
+  ],
+  "application": {
+    "pe_sha256": "f49f6a04eecb202743592b372c26190b40ffbb30fe9fdff6470f3e01be550064",
+    "stdout_bytes": 54,
+    "stdout": "[W-GUI] ARM64 typed=1 system_close=1 destroyed=1 PASS\n",
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "runtime": {
+    "verdict": "PASS",
+    "seconds": 107.0,
+    "unique_expected_markers": 24,
+    "all_markers_once": true,
+    "base_coherent": true,
+    "coherent": false
+  },
+  "receipts": {
+    "artifacts/w-gui-lifecycle-qualified/result.json": "d77b04d9b296aec1c79e2ea905e1e2828643d6c0c4f5e1a8d3da6b45583411b9",
+    "artifacts/w-gui-lifecycle-qualified/runtime/verdict.json": "84950cf1a8c70d34e137979555c82e8ee04ff65a97fec6d097bfd2f0720259ef",
+    "artifacts/w-gui-lifecycle-qualified/native-keyboard-proof.json": "708e44398425634066805af7c360e1af6373a9e470e05aa3988fc6c7728ecde4",
+    "artifacts/w-gui-lifecycle-qualified/frontend-location-used.json": "315be331f3ae4d9c33656cca707eb4b004eeb26aab2e94f5b66faf6ca6864d3e",
+    "artifacts/w-gui-lifecycle-pe/result.json": "169e040b3ea42c8530f1a590bc6f06dda22a26c9677b1ff7f4e19c61b179d223",
+    "artifacts/w-gui-lifecycle-runtime/result.json": "be93125ba9edc735cc220af49875dd5b5c40274feebb715a5864db114829cdf1",
+    "artifacts/w-gui-lifecycle-wcon/result.json": "3bb66d12ec19f504b2d0cf6cabb2485b6bdf933476ce9cb6b4167eeca0e164fb"
+  },
+  "wcon_regression": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-gui-lifecycle-wcon/result.json",
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+  }
+}

@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Typed editor lifecycle](docs/desktop/editor-lifecycle-evidence.json): actual Windows ARM64 typing/system-close, independently reread stdout and zero domain resources in a component diagnostic.
+
 - [FAT cache exhaustion diagnosis](docs/desktop/fat-cache-diagnosis.json): all sixteen ranges pinned despite successful allocations; generic core fix integrated, Native before/after and W-CON component diagnostic passed; full GUI teardown pending.
 
 - [Isolated FAT component builder](tools/build-fat-cache-candidate.py): verifies baseline executable sections and relocations before linking the changed handler; [procedure](docs/DEVELOPMENT.md#isolated-filesystem-component-diagnostic).
@@ -130,7 +132,7 @@ same rule. This keeps each change in one authoritative home.
 - [Server transport fixture builder](tools/build-wgui-server-transport.py): fragmented native exchange and explicit missing-provider refusal; [evidence](docs/desktop/server-channel-evidence.json).
 - [Nested callback fixture builder](tools/build-wgui-callbacks.py): genuine ntdll callback dispatcher; [evidence](docs/desktop/callback-evidence.json).
 - [Guest lock fixture builder](tools/build-wgui-locks.py): actual NT primitives, followed by the console workload; [evidence](docs/desktop/guest-profile-evidence.json).
-- [GUI diagnostic PE builder](tools/build-wgui-probe.py): genuine Windows window/edit/message-loop fixture; compilation is not runtime acceptance.
+- [GUI diagnostic PE builder](tools/build-wgui-probe.py): genuine Windows window/edit/message-loop fixture; optional checked lifecycle stdout after physical typing/system-close; [profile procedure](docs/DEVELOPMENT.md#editor-lifecycle-profile). Compilation is not runtime acceptance.
 - [Active desktop and x64 goal](docs/desktop/GOAL.md): W-GUI, W-APP and W-XLT acceptance.
 - [W-AUD capability audit](docs/w1/README.md) and [W-ISO experiment](docs/w1/ISOLATION-EXPERIMENT.md).
 - [W-ISO entry and dispatch audit](docs/isolation/ENTRY-AUDIT.md).

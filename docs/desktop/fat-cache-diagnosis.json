@@ -115,7 +115,7 @@
   "host_test": "artifacts/w-gui-fat-cache-host-final/result.json",
   "resize_regression": "artifacts/w-gui-fat-cache-resize-regression/result.json",
   "native_probe_compile": "artifacts/w-gui-fat-cache-native-probe-final/result.json",
-  "limits": "Component-delta tests over verified frozen base, not a newly coherent full SDK. Product pins and reference images unchanged. Editor typing/rendering/system-close observed; generic domain teardown stops at console-specific worker/stdout assertion and is not qualified.",
+  "limits": "Component-delta tests over verified frozen base, not a newly coherent full SDK. Product pins and reference images unchanged. Full typed-editor/system-close zero-resource lifecycle now passes its explicit GUI profile; broader W-APP acceptance remains separate.",
   "receipts": {
     "artifacts/w-gui-coml2-fat-cache/native-allocation-trace.json": "2a256172c4059c4410b0196b76b032a7c9071630e3ed69278440971465a606fc",
     "artifacts/w-gui-coml2-fat-cache/native-file-inspection.json": "e455cb75c9347f3131cac7f63d8b4abe9acacb87d44e8f3b40077c38e616b5f5",
@@ -138,7 +138,7 @@
     "after": "Native PASS readers=32 bytes=32768 reread=1 cleanup=1 with fixed mounted handler",
     "packaging": "WORK mount loads L:fat-handler from SYS; override both SYS and bundle fat-handler. Bundle-only override does not exercise the changed mounted handler.",
     "wcon": "DIAGNOSTIC_PASS; actual Windows ARM64 console exit0, two joined workers, 68 stdout bytes and zero retained domain resources",
-    "editor": "Physical key reaches EDIT; 153600 pixels match; Alt-F4 dispatches WM_SYSCOMMAND, WM_CLOSE and WM_DESTROY. Native windows/surfaces/input ports drained; full GUI lifecycle acceptance pending."
+    "editor": "Physical key reaches EDIT; 153600 prior snapshot pixels match. Explicit GUI lifecycle profile passes actual typed-text/system-close stdout, independent reread, exit0 and zero retained domain resources; see editor-lifecycle-evidence.json."
   },
   "fixed_handler_sha256": "81bea5c59fc615ced479137391494b8626b0368f9272db53c011aee136240cfe"
 }

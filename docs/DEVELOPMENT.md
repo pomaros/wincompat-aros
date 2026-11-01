@@ -782,3 +782,21 @@ a verified `--coherent` base. Overrides are hashed and classify success as
 `DIAGNOSTIC_PASS`, never coherent qualification. Preserve original SDK/image
 files and product pins. The [FAT evidence](desktop/fat-cache-diagnosis.json)
 binds before/after Native probe, console regression and editor observations.
+
+## Editor lifecycle profile
+
+Build the GUI workload with `build-wgui-probe.py --keyboard-proof
+--lifecycle-proof` and the licensed application font. The application checks the
+retained EDIT text, real key dispatch, system-close/destroy counts and normal
+message-loop termination before writing its exact stdout proof. Source and
+import dependencies are bound by the PE receipt.
+
+Select `restricted-vm-diagnostic.py --wine-gui-lifecycle` with the native keyboard,
+classes, process PE and physical input observer. Enable `AROS_NATIVE_CLOSE=1`;
+omit `AROS_CLOSE_PROBE`, because the application pages are reclaimed at exit.
+Bind the observer to the new PE with `locate-wgui-frontend.py --editor`. A successful
+observer permits the controller to resume all remaining cleanup; the final
+verdict requires independent stdout reread, exit0 and the common zero-resource
+gates. Console-specific worker/output/cache-count fixtures retain their original
+checks outside this explicit profile. Successful editor lifecycle alone does not
+qualify mouse, resize/exposure, clipboard, documents or concurrent applications.

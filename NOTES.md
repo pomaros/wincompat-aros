@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-11-01 — Typed Windows editor exits with zero domain resources
+
+Explicit GUI lifecycle profile passes a fresh locked2CPU AROS/QEMU diagnostic.
+The actual ARM64 PE checks EDIT text, key dispatch, system-close/destroy and
+normal message-loop termination before emitting54 stdout bytes. WineRun rereads
+those exact bytes independently. WineProcess executes every common teardown gate
+and returns0 with no retained domain resources;3Native windows close, surfaces
+and input ports drain without forced cleanup. Console-specific worker/stdout and
+atom-cache counts retain their original checks outside this profile.
+First run retains FAIL(timeout): all24markers occurred once but90s linger
+could not fit a90s total deadline. The GUI-specific150s total permits the same
+observation window and passes. No reference image/SDK/product pins changed.
+W-CON regression passes with its original two-worker/68byte output and every
+resource gate; [evidence](docs/desktop/editor-lifecycle-evidence.json).
+
 ## 2026-11-01 — FAT fix integrated; real editor system-close observed
 
 Generic core main aa04e07229482a1809a4dd2af549e2d55e41e571 is pushed to

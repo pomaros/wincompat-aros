@@ -16,6 +16,9 @@
 #include <aros/debug.h>
 #include <aros/apple/restricted.h>
 #include "../pe/image.h"
+#ifdef WGUI_LIFECYCLE
+#include "../../tests/w-gui/lifecycle-output.h"
+#endif
 #include "virtual.h"
 #include "process.h"
 #include "file.h"
@@ -1098,7 +1101,11 @@ int main(void)
 #endif
     CHECK(!result.status && !result.denied && !result.rejected);
     CHECK(process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status);
+#ifdef WGUI_LIFECYCLE
+    CHECK(!joined_workers && !worker_exits && stdout_binding.bytes==sizeof(WGUI_LIFECYCLE_OUTPUT)-1);
+#else
     CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==68);
+#endif
     CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
 #ifdef WCON_SERVER_TRANSPORT
     wine_aros_server_destroy(&server_channels);
@@ -1114,8 +1121,10 @@ int main(void)
     bug("[WCONMSG] pending=0 bytes=0 PASS\n");
     CHECK(wine_aros_desktops_destroy(&server_desktops));
     CHECK(!server_desktops.head && !server_desktops.live && !server_desktops.bindings && !server_desktops.binding_count && !server_desktops.default_handle);
+#ifndef WGUI_LIFECYCLE
     CHECK(server_atoms.live==23);
-    bug("[WCONPROP] global_atoms=23 PASS\n");
+#endif
+    bug("[WCONPROP] global_atoms=%lu PASS\n",(unsigned long)server_atoms.live);
     bug("[WCONDESKTOP] live=0 bindings=0 default=0 PASS\n");
     CHECK(wine_aros_user_clients_destroy(&server_users));
     CHECK(!server_users.clients && !server_desktops.root_count && !server_users.live);
@@ -1129,7 +1138,10 @@ int main(void)
     /* Builtin user32 classes are process-owned caches. Window users have
      * drained; destroy their owner before requiring the zero-resource state. */
     CHECK(wine_aros_classes_destroy(&server_classes));
-    CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live && server_atoms.user_live==28);
+    CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
+#ifndef WGUI_LIFECYCLE
+    CHECK(server_atoms.user_live==28);
+#endif
     CHECK(wine_aros_shared_destroy(&shared_objects));
     CHECK(!shared_objects.slots && !shared_objects.live && !shared_objects.write);
     bug("[WCONSHARED] live=0 slots=0 PASS\n");
@@ -1174,6 +1186,10 @@ int main(void)
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects &&
           !life.metadata_pages && !life.table_pages && !life.waits && !life.timed_waits && !life.suspended_threads);
     CloseLibrary((struct Library *)UtilityBase);UtilityBase=NULL;
+#ifdef WGUI_LIFECYCLE
+    bug("[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=%lu pending=0 retained_pages=0\n",(unsigned long)(sizeof(WGUI_LIFECYCLE_OUTPUT)-1));
+#else
     bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0\n");
+#endif
     return 0;
 }

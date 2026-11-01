@@ -1,14 +1,16 @@
-## Current continuation — qualify full GUI lifecycle
+## Current continuation — expand interactive GUI beyond clean close
 
-Core main aa04e07229482a1809a4dd2af549e2d55e41e571 integrated/pushed; isolated
-FAT worktree and branch removed. No product pins changed. FAT Native32-reader
-before/after and W-CON component diagnostic pass; editor typing/pixels/Alt-F4
-destruction observed. See docs/desktop/fat-cache-diagnosis.json for hashed receipts.
-All cited VM runs terminal. Full generic GUI cleanup stops at WineProcess.c
-console worker/stdout assertion. Next add explicit GUI lifecycle contract, real
-application stdout proof after normal message-loop termination, independent parent
-reread, and common zero-resource gates; do not relax W-CON. Complete application
-interaction/two instances and actual translated x64 execution remain required.
+Typed Windows ARM64 editor lifecycle DIAGNOSTIC_PASS in
+artifacts/w-gui-lifecycle-qualified/result.json: actual EDIT text, system-close,
+normal message-loop termination,54byte independently reread stdout, exit0 and
+zero retained domain resources.3Native windows close without forced cleanup.
+Evidence docs/desktop/editor-lifecycle-evidence.json. The first lifecycle run
+retains FAIL(timeout), corrected by allowing150s total for90s observation.
+W-CON regression DIAGNOSTIC_PASS in artifacts/w-gui-lifecycle-wcon/result.json.
+Both qualification sessions78377 and77482 are terminal; no live VM run.
+Do not mark full goal complete. Next qualify mouse/focus, resize/overlap/dialogue,
+clipboard/documents/two instances and actual translated x64 console. No product
+pins changed; FAT core main aa04e072 is already integrated.
 
 ### Superseded diagnostic context
 

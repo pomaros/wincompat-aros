@@ -7,6 +7,9 @@
 #include <winbase.h>
 #include <wingdi.h>
 #include <winuser.h>
+#ifdef WGUI_LIFECYCLE
+#include "lifecycle-output.h"
+#endif
 #ifdef WGUI_APP_FONT
 extern const BYTE AppFontData[],AppFontDataEnd[];
 static HANDLE app_font;
@@ -102,6 +105,23 @@ void mainCRTStartup(void)
     }
 #ifdef WGUI_APP_FONT
     if(!RemoveFontMemResourceEx(app_font))ExitProcess(6);
+#endif
+#ifdef WGUI_LIFECYCLE
+    /* Evidence is emitted only after the real message loop has terminated.
+     * Retained WM_CHAR text was read from EDIT before destruction. */
+    static const WCHAR expected_text[]=L"aWine on AROS";
+    static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
+    DWORD written=0;
+    if(result || msg.wParam || GuiKeyProbeState.length!=13 ||
+       !GuiKeyProbeState.keydown || !GuiKeyProbeState.keyup ||
+       GuiKeyProbeState.chars!=1 || GuiKeyProbeState.syscommand!=1 ||
+       GuiKeyProbeState.close!=1 || GuiKeyProbeState.destroy!=1)ExitProcess(7);
+    for(unsigned i=0;i<sizeof(expected_text)/sizeof(expected_text[0]);++i)
+        if(GuiKeyProbeState.text[i]!=expected_text[i])ExitProcess(8);
+    HANDLE output=GetStdHandle(STD_OUTPUT_HANDLE);
+    if(output==INVALID_HANDLE_VALUE || !output ||
+       !WriteFile(output,proof,sizeof(proof)-1,&written,NULL) ||
+       written!=sizeof(proof)-1)ExitProcess(9);
 #endif
     ExitProcess(result < 0 ? 4 : (UINT)msg.wParam);
 }

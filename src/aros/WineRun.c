@@ -5,6 +5,9 @@
 #include <dos/var.h>
 #include <aros/debug.h>
 #include <string.h>
+#ifdef WGUI_LIFECYCLE
+#include "../../tests/w-gui/lifecycle-output.h"
+#endif
 int main(void)
 {
     UBYTE ready[8];unsigned attempt;
@@ -21,7 +24,11 @@ int main(void)
     if(!output) {bug("[WCONBOOT] FAIL stdout open\n");return 20;}
     LONG rc=SystemTags((CONST_STRPTR)"VMWORK0:System/C/WineBootstrap",NP_StackSize,(IPTR)(256*1024),SYS_Output,(IPTR)output,SYS_Asynch,FALSE,TAG_DONE);
     if(!Close(output)) {bug("[WCONBOOT] FAIL stdout close\n");return 20;}
+#ifdef WGUI_LIFECYCLE
+    static const char expected[]=WGUI_LIFECYCLE_OUTPUT;
+#else
     static const char expected[]="[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
+#endif
     char bytes[sizeof(expected)]={0};
     BPTR input=Open(capture,MODE_OLDFILE);
     if(!input) {bug("[WCONBOOT] FAIL stdout reopen\n");return 20;}

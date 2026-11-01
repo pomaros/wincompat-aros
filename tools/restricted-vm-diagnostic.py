@@ -85,10 +85,17 @@ def main():
     p.add_argument('--wine-server-transport', action='store_true', help='enable copied Wine server transactions; no server provider yet')
     p.add_argument('--wine-heap', action='store_true', help='execute real Wine heap create/zero allocation/free; requires virtual backend')
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
+    p.add_argument('--wine-gui-lifecycle',action='store_true',help='strict typed editor/system-close output and generic zero-resource rundown; preserves console profile')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
+    gui_bytes=len(gui_output.encode('ascii'))
+    if a.wine_gui_lifecycle and not (a.wine_process and a.wine_native_keyboard and a.wine_server_classes and a.debugger_script):
+        p.error('--wine-gui-lifecycle requires a process, native keyboard, classes and an input observer')
+    if a.wine_gui_lifecycle and os.environ.get('AROS_CLOSE_PROBE'):
+        p.error('GUI lifecycle cannot inspect application pages after process teardown')
     diagnostic_components={}
     for spec in a.diagnostic_component:
         name,separator,path=spec.partition('=')
@@ -324,6 +331,7 @@ def main():
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
+    if a.wine_gui_lifecycle:inputs += [ROOT/'tests/w-gui/lifecycle-output.h']
     process = None; monitor = None; log = None
     if diagnostic_components:
         result['base_coherent']=True
@@ -490,6 +498,7 @@ def main():
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']
                 if a.wine_shared_session:sources += ['-DWCON_SHARED_SESSION=1']
+            if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),
@@ -528,6 +537,7 @@ def main():
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
             if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
             if a.wine_process: expected=r'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0'
+            if a.wine_gui_lifecycle:expected=rf'\[WGUIPROCESS\] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes={gui_bytes} pending=0 retained_pages=0'
             if a.wine_query: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
         result['callback_proof']=a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
@@ -583,7 +593,7 @@ def main():
             *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
-            '--accel','tcg','--cpus',str(cpus),'--timeout','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90','--gdb',str(port),'--gdb-wait',
+            '--accel','tcg','--cpus',str(cpus),'--timeout','150' if a.wine_gui_lifecycle else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
@@ -591,12 +601,12 @@ def main():
             *(['--linger','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45')] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
-            *(['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else []),
+            *(['--expect',re.escape(gui_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={gui_bytes} verified=1'] if a.wine_gui_lifecycle else (['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else [])),
             *(['--expect',r'\[WCONREG\] pending=0 bytes=0 PASS','--expect',r'\[WCONKUSER\] updates=[1-9][0-9]* readonly=1 closed=1 PASS'] if a.wine_process else []),
             *(['--expect',r'\[WGUIINPUT\] rundown enabled=1 ports=0 events=0 forced=0 errors=0 .* a_down=[1-9][0-9]* a_up=[1-9][0-9]* left_down=[1-9][0-9]* left_up=[1-9][0-9]*'] if a.wine_native_events else []),
             *(['--expect',r'\[WCONLUID\] native_cpus=2 native_ids=8192 joins=2 PASS','--expect',r'\[WCONREGION\] boolean_ops=3 preserved=1 PASS'] if a.wine_server_classes else []),
             *(['--expect',r'\[WCONTLS\] clears=[1-9][0-9]* pending=0 deferred=0 PASS'] if a.wine_tls_proof else []),
-            *(['--expect',r'\[WCONMUTANT\] live=0 names=0 PASS','--expect',r'\[WCONATOM\] pending=0 PASS','--expect',r'\[WCONPROP\] global_atoms=23 PASS','--expect',r'\[WCONQUEUE\] live=0 active=0 PASS','--expect',r'\[WCONMSG\] pending=0 bytes=0 PASS','--expect',r'\[WCONHW\] pending=0 enqueued=[0-9]+ accepted=[0-9]+ discarded=0','--expect',r'\[WCONUSER\] live=0 roots=0 PASS','--expect',r'\[WCONDESKTOP\] live=0 bindings=0 default=0 PASS','--expect',r'\[WCONSHARED\] live=0 slots=0 PASS','--expect',r'\[WCONWINSTA\] live=0 current=0 PASS','--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS','--expect',r'\[WGUIWINDOW\] rundown live=0 forced=0 opened=[0-9]+ closed=[0-9]+','--expect',r'\[WGUISURFACE\] rundown live=0 bytes=0 uploads=0 forced=0 pending=0 commits=[0-9]+','--expect',r'\[WGUIINPUT\] rundown enabled=[01] ports=0 events=0 forced=0 errors=0 pushed=[0-9]+ acked=[0-9]+ retired=[0-9]+'] if a.wine_server_classes else []),
+            *(['--expect',r'\[WCONMUTANT\] live=0 names=0 PASS','--expect',r'\[WCONATOM\] pending=0 PASS','--expect',(r'\[WCONPROP\] global_atoms=[0-9]+ PASS' if a.wine_gui_lifecycle else r'\[WCONPROP\] global_atoms=23 PASS'),'--expect',r'\[WCONQUEUE\] live=0 active=0 PASS','--expect',r'\[WCONMSG\] pending=0 bytes=0 PASS','--expect',r'\[WCONHW\] pending=0 enqueued=[0-9]+ accepted=[0-9]+ discarded=0','--expect',r'\[WCONUSER\] live=0 roots=0 PASS','--expect',r'\[WCONDESKTOP\] live=0 bindings=0 default=0 PASS','--expect',r'\[WCONSHARED\] live=0 slots=0 PASS','--expect',r'\[WCONWINSTA\] live=0 current=0 PASS','--expect',r'\[WCONCLASS\] live=0 poisoned=0 PASS','--expect',r'\[WGUIWINDOW\] rundown live=0 forced=0 opened=[0-9]+ closed=[0-9]+','--expect',r'\[WGUISURFACE\] rundown live=0 bytes=0 uploads=0 forced=0 pending=0 commits=[0-9]+','--expect',r'\[WGUIINPUT\] rundown enabled=[01] ports=0 events=0 forced=0 errors=0 pushed=[0-9]+ acked=[0-9]+ retired=[0-9]+'] if a.wine_server_classes else []),
             *(['--expect',r'\[WCONSESSION\] backing=1327104 closed=1 PASS'] if a.wine_shared_session else []),
             *(['--expect',r'\[ISOVM\] low-address fixed=0x7ffe0000 domains=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 exclusions=4 kernel_exclusions=2 retained_pages=0 PASS'] if a.low_address_proof else []),
             *(['--expect',r'\[ISOVM\] invalid-stack yield=1 collect=1 status=1 drained=3 PASS'] if a.stack_proof else []),
@@ -663,7 +673,9 @@ def main():
                 raise
             (out/'debugger.log').write_text(debug.stdout+debug.stderr)
             result['debugger_exit'] = debug.returncode
-            raise RuntimeError('exploratory debugger session; inspect debugger capture')
+            if not a.wine_gui_lifecycle:raise RuntimeError('exploratory debugger session; inspect debugger capture')
+            if debug.returncode:raise RuntimeError('GUI input observer failed')
+            monitor=module.QMP(endpoint)
         monitor.execute('cont')
         if a.wine_native_events:
             deadline=time.monotonic()+70
@@ -697,17 +709,21 @@ def main():
             raise RuntimeError('runtime verdict or unique serial result mismatch')
         if '['+prefix+'] FAIL' in serial: raise RuntimeError('guest assertion failed')
         if a.wine_process:
-            application='[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS'
-            stdout='[WCONBOOT] stdout bytes=68 verified=1'
+            application=gui_output.rstrip('\n') if a.wine_gui_lifecycle else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS'
+            stdout=f'[WCONBOOT] stdout bytes={gui_bytes if a.wine_gui_lifecycle else 68} verified=1'
             file_preflight='[WCONPROCESS] native DOS open-info created=1 truncated=1 exclusive=2 preserved=1 cleanup=1'
             if any(serial.count(marker)!=1 for marker in (application,stdout,file_preflight)):
                 raise RuntimeError('console output, independent reread or native file preflight missing/duplicated')
             if '[WCONPROCESS] FAIL' in serial or '[WCONPROCESS] unsupported NT service' in serial:
                 raise RuntimeError('Windows controller failure or unsupported service')
-            result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':68,
-                'stdout':application+'\n','file_roundtrip':True,'windows_threads':2,
-                'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
-                'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
+            if a.wine_gui_lifecycle:
+                result['gui_lifecycle_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':gui_bytes,'stdout':gui_output,'process_exit':0,'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
+            else:
+                result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':68,
+                    'stdout':application+'\n','file_roundtrip':True,'windows_threads':2,
+                    'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
+                    'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
+        if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components else 'DIAGNOSTIC_PASS'

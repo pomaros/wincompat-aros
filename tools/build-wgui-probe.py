@@ -12,9 +12,11 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    parser.add_argument('--lifecycle-proof',action='store_true',help='require real typed text and system-close, emit checked stdout after message-loop exit; requires --keyboard-proof')
     parser.add_argument('--keyboard-proof',action='store_true',help='observe real EDIT message dispatch/text through an exported diagnostic state')
     parser.add_argument('--font-file',type=Path,help='embed a licensed font using standard Windows memory-font APIs')
     args = parser.parse_args()
+    if args.lifecycle_proof and not args.keyboard_proof:parser.error('--lifecycle-proof requires --keyboard-proof')
     source, out = args.wine.resolve(), args.out.resolve()
     if out.exists(): parser.error('use a fresh output directory')
     lock = json.loads((ROOT/'sources.lock.json').read_text())
@@ -27,18 +29,20 @@ def main():
     code = ROOT/'tests/w-gui/window.c'
     definitions = [ROOT/'tests/w-gui'/name for name in ['kernel32.def','user32.def']]
     if args.font_file:definitions.append(ROOT/'tests/w-gui/font-gdi32.def')
+    if args.lifecycle_proof:definitions.append(ROOT/'tests/w-gui/kernel32-lifecycle.def')
     if args.keyboard_proof:definitions.append(ROOT/'tests/w-gui/user32-keyboard.def')
     commands = [
         [str(clang),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-I'+str(source/'dlls/win32u'),
          '-MD','-MF',str(out/'user-layout.d'),str(ROOT/'tests/w-gui/user-layout.c')],
-        [str(clang),'--target=aarch64-w64-windows-gnu',*(['-DWGUI_APP_FONT'] if args.font_file else []),*(['-DWGUI_KEYBOARD_PROOF'] if args.keyboard_proof else []),'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu',*(['-DWGUI_APP_FONT'] if args.font_file else []),*(['-DWGUI_KEYBOARD_PROOF'] if args.keyboard_proof else []),*(['-DWGUI_LIFECYCLE'] if args.lifecycle_proof else []),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'window.d'),
          '-c',str(code),'-o',str(out/'window.obj')],
         *[[str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/(exports.stem+'.lib'))] for exports in definitions],
         [str(args.linker),'/machine:arm64','/subsystem:windows','/entry:mainCRTStartup','/nodefaultlib',
          '/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'window.exe'),str(out/'window.obj'),str(out/'kernel32.lib'),str(out/'user32.lib')],
         [str(readobj),'--file-headers','--coff-imports',str(out/'window.exe')]]
+    if args.lifecycle_proof:commands[-2].append(str(out/'kernel32-lifecycle.lib'))
     if args.keyboard_proof:commands[-2].append(str(out/'user32-keyboard.lib'))
     font_inputs=[]
     if args.font_file:
@@ -50,7 +54,7 @@ def main():
         commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(assembly),'-o',str(obj)])
         commands[-2]+=[str(obj),str(out/'font-gdi32.lib')]
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'font_embedded':bool(args.font_file),'keyboard_proof':args.keyboard_proof,'commands':[]}
+              'wine_headers_commit':actual,'font_embedded':bool(args.font_file),'keyboard_proof':args.keyboard_proof,'lifecycle_proof':args.lifecycle_proof,'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)
