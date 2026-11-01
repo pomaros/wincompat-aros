@@ -1,0 +1,69 @@
+{
+  "status": "PASS_COHERENT_AROS_GDI_FONT_MEMORY",
+  "scope": "Actual Windows ARM64 GDI memory font, text metrics and grayscale glyph pixels; no native window presentation",
+  "patch_count": 80,
+  "wine_backend_commit": "438bb24208518c335627a9f4ad14f383cf221bd8",
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "frontend_sha256": "edf6371c86d21046eb5c0c5741fb1e19a073bbcd48175ca865d84c8af63ecb71",
+  "font_sha256": "90f1abad4da0ce03da5d2277ee75a9600ce812d37c90eab76e0838ffa7937e55",
+  "font_notice_sha256": "0c1a3182a3a6b3d444113421121cbacf87322111aff245ee616109bd47479710",
+  "glyph": {
+    "character": "A",
+    "font": "Tahoma",
+    "requested_height": -24,
+    "width": 16,
+    "height": 18,
+    "ink_pixels": 133,
+    "api": "GetGlyphOutlineW/GGO_GRAY8_BITMAP"
+  },
+  "host_directory": {
+    "receipt": "artifacts/w-gui-font-directory-final-host/result.json",
+    "sha256": "ce0040e5179b88b4d8d6a1ec90512922f174a54979692526724ee07d031657ea"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-font-glyph-final-pe/result.json",
+    "sha256": "787660eb553aa58e445122aee0123c24b2454da3f295b345d82394b8a239f69c"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-font-glyph-runtime/result.json",
+    "sha256": "b171f4eb9597c2534712c9faf98f7d673b083d7a536c8f5ec0b4611aab00acd6"
+  },
+  "extraction": {
+    "receipt": "artifacts/w-gui-font-glyph-final-extracted/result.json",
+    "sha256": "2a87af52540f7e83b7c093b1d54f3ab9e4efe418e42f6ad41517749c320cc55d"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-font-glyph-proof/replay.json",
+    "sha256": "2e8abb0f04feb0a00603fa057c40e54e4c6ca8f0f4f5572759057052004ef8d9"
+  },
+  "cleanup_inspection": {
+    "receipt": "artifacts/w-gui-font-native-virtual-debug/native-rundown-inspection.json",
+    "sha256": "0881c3fbe21d3f9c2b1c5ac6d0aebdea8386dd0e0842462757fb023bfc709701"
+  },
+  "native_alias": {
+    "receipt": "artifacts/w-gui-font-native-virtual-debug/native-text-alias.json",
+    "sha256": "3651bc22d0ba33ad503515e309dd83daf4cba94e4770f682aed8566aa1ad34b9"
+  },
+  "initial_failure": {
+    "receipt": "artifacts/w-gui-font-memory-runtime/result.json",
+    "sha256": "25659303b9cf95b2f31394445a27546e2937c0ebdac6ec1a0322330cd153173e"
+  },
+  "cleanup_native_binary_sha256": "04ed4267e89a54da4fafa0efd939eadb15f389800dc2b57b027da1b3a21cc4bf",
+  "checks": [
+    "Genuine NT generic-read font directory opens with backup-intent admission; Native Windows opens/closes actual windows directory and HOST retains all shape/refusal tests",
+    "Actual Windows AddFontMemResourceEx registers pinned Wine Tahoma, creates memory DC and actual font, verifies face/positive TEXTMETRIC and nonzero Unicode A/Omega extent",
+    "Actual GetGlyphOutlineW gray8 buffer has positive geometry/advance and real coverage0..64; real Windows writes PGM rows through native DOS file I/O",
+    "Stopped qualified disk is extracted read-only under profile lock with no consumers; disk SHA unchanged; actual16x18 bitmap has133 ink pixels; raw PGM and1x PNG retained alongside nearest-neighbor preview",
+    "Independent debugger locates native controller through physical text and relocated virtual aliases; pre-fix failure shows14 builtin classes, all windows0,14 shared slots,32 user atoms and no poison",
+    "Controller now destroys drained process-owned builtin class cache before requiring zero classes/shared slots and exact baseline28 user atoms; class destructor still refuses live window users; all original resource gates pass",
+    "Coherent QEMU passes font fixture plus W-CON/TLS/two joined workers/file/stdout/resource rundown; full80-patch replay passes"
+  ],
+  "limits": [
+    "One controlled memory font and Latin glyph; no general script/colour-font/font-directory enumeration qualification",
+    "No native OS window, pixels presented on desktop, physical input, full editor/two instances or translated Windows x64 acceptance"
+  ],
+  "preview": "artifacts/w-gui-font-glyph-final-extracted/font-glyph-zoom.png",
+  "raw_bitmap": "artifacts/w-gui-font-glyph-final-extracted/font-glyph.pgm"
+}

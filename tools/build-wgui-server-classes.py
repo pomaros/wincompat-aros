@@ -14,7 +14,9 @@ def main():
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
     parser.add_argument('--win32u-dll-proof',action='store_true',help='include genuine Win32u load/export/query/unload probe')
     parser.add_argument('--tls-proof',action='store_true',help='ordinary/expansion TLS clear across main and two workers')
+    parser.add_argument('--font-file',type=Path,help='embed a licensed real font for GDI metric/glyph checks; requires DLL proof')
     args = parser.parse_args()
+    if args.font_file and not args.win32u_dll_proof:parser.error('font proof requires Win32u DLL proof')
     source, out = args.wine.resolve(), args.out.resolve()
     if out.exists(): parser.error('use a fresh output directory')
     actual = subprocess.check_output(['git','rev-parse','HEAD'], cwd=source, text=True).strip()
@@ -35,7 +37,7 @@ def main():
         nt_exports.write_text(base_nt_exports.read_text()+tls_exports[1].read_text().split('EXPORTS\n')[1])
     assembly = source/'dlls/ntdll/aros/server_packet_arm64.S'
     commands = [
-        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD',*(['-DWGUI_DLL_PROOF'] if args.win32u_dll_proof else []),*(['-DWGUI_TLS_PROOF'] if args.tls_proof else []),'-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu','-DWINE_AROS_GUEST','-D__WINE_PE_BUILD',*(['-DWGUI_DLL_PROOF'] if args.win32u_dll_proof else []),*(['-DWGUI_TLS_PROOF'] if args.tls_proof else []),*(['-DWGUI_FONT_PROOF'] if args.font_file else []),'-I'+str(adapter),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'console.d'),
          '-c',str(code),'-o',str(out/'console.obj')],
         [str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/'kernel32.lib')],
@@ -56,8 +58,18 @@ def main():
         obj=out/'tls-abi.obj'
         commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(tls_assembly[0]),'-o',str(obj)])
         commands[-2].append(str(obj))
+    font_inputs=[]
+    if args.font_file:
+        font=args.font_file.resolve(strict=True)
+        font_inputs=[font,ROOT/'tests/w-gui/font-memory.h']
+        if font.with_suffix('.sfd').is_file():font_inputs.append(font.with_suffix('.sfd'))
+        font_asm=out/'font-data.S';font_inputs.append(font_asm)
+        font_asm.write_text('.section .rdata,"dr"\n.balign 16\n.global FontProbeData,FontProbeDataEnd\nFontProbeData:\n.incbin '+json.dumps(str(font))+'\nFontProbeDataEnd:\n')
+        obj=out/'font-data.obj'
+        commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(font_asm),'-o',str(obj)])
+        commands[-2].append(str(obj))
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'win32u_dll_probe':args.win32u_dll_proof,'tls_proof':args.tls_proof,'commands':[]}
+              'wine_headers_commit':actual,'win32u_dll_probe':args.win32u_dll_proof,'tls_proof':args.tls_proof,'font_proof':bool(args.font_file),'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -70,7 +82,7 @@ def main():
         required = exports.read_text().split('EXPORTS\n')[1].split() + nt_exports.read_text().split('EXPORTS\n')[1].split()
         for name in required:
             if 'Symbol: '+name+' (' not in report: raise RuntimeError('missing import '+name)
-        inputs = [*extra,*tls_assembly,code,assembly,exports,nt_exports,base_exports,base_nt_exports,*tls_exports,Path(__file__),clang,dlltool,readobj,args.linker]
+        inputs = [*font_inputs,*extra,*tls_assembly,code,assembly,exports,nt_exports,base_exports,base_nt_exports,*tls_exports,Path(__file__),clang,dlltool,readobj,args.linker]
         dependencies = []
         for dep in out.glob('*.d'): dependencies += dep.read_text().replace('\\\n','').split(': ',1)[1].split()
         inputs += [Path(x) for x in dependencies]

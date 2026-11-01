@@ -3,47 +3,58 @@
 
 # When John is back
 
-## Readonly file data views accepted; actual font directory open next
+## Real GDI font metrics and first bitmap accepted
 
-Wine candidate65cb2c7 (full identity docs/desktop/readonly-file-evidence.json),
-79 patches clean; empty raw files report STATUS_MAPPED_FILE_SIZE_ZERO. Read share3 accepted along with5. Native readonly raw
-SEC_COMMIT/PAGE_READONLY whole-file snapshots retain file bytes independently
-of PE parser; image query SECTION_NOT_IMAGE, query/map-read rights only.
-Separate begin_raw producer zero-pads, stages copying, then registers real RO
-MEM_MAPPED storage. Offsets/partial views/writable mapping/live writer coherence
-unsupported. This is an immutable font/resource profile, not complete Windows
-file-mapping coherence. Existing PE/shared/NLS mappings retain their paths.
+Wine438bb24 (full identity docs/desktop/font-glyph-evidence.json),80 patches.
+HOST directory/layout/AROS compile, full80-patch replay and strict coherent QEMU
+PASS with genuine font fixture plus W-CON/TLS/file/two joined workers/stdout and
+all resource gates. Generic-read font directory with backup intent is admitted
+through real native lock/examine/close. Header clarifies raw readonly snapshots.
+No OS/SDK/product change; D011/API31/utility51 and DLLedf6371c retained.
 
-HOST sanitizers/read-file/view+section/layout/AROS compile and full79-patch
-replay PASS. Genuine Windows creates17-byte binary, opens readonly/share3,
-creates raw section, closes file, verifies nonimage status, maps/closes section,
-checks exact bytes and4096-page zero padding, MEM_MAPPED/PAGE_READONLY,
-denied RW protection, interior unmap and stale-view refusal. Strict coherent
-QEMU passes W-CON/TLS/USER/window/queue/resource gates. New Native begin_raw
-lives in wincompat-aros/WineProcess.c. No core/SDK/product change.
+Windows AddFontMemResourceEx registers pinned Wine Tahoma.ttf, selects a real
+24px memory-DC font, verifies face and positive text metrics/A+Omega extent,
+then GetGlyphOutlineW produces gray8 A bitmap16x18,133 ink pixels. Windows writes
+PGM through native DOS file I/O and releases font/resource/DC. Strict PASS with
+--keep-runtime-image; maintained extractor binds font PE manifest to executed
+binary, holds profile lock, refuses live consumers, checks disk SHA before/after
+and extracts raw PGM/1x PNG/nearest-neighbor16x preview. Canonical image:
+artifacts/w-gui-font-glyph-final-extracted/font-glyph-zoom.png. It is a genuine
+Windows GDI raster under AROS, not native desktop presentation.
 
-Actual GUI with preserved Win32uEDF6371C passes read-share3 font-file opens,
-returns real NOT_FOUND for vgasys/courier/etc .fon. Next NtOpenFile directory
-\??\C:\windows\fonts desired80100000 share3 options4021
-(DIRECTORY|SYNCHRONOUS|OPEN_FOR_BACKUP_INTENT), unsupported by existing directory
-profile100020/options21. Exact packet in artifacts/w-gui-after-font-file-debug/
-next-services.json. Next support genuine readonly directory admission without
-bypassing native access; prefix fonts directory may be absent, so genuine
-NOT_FOUND must remain distinct from unsupported. Populate licensed fonts via
-controlled packaging/registry or start a real AddFontMemResourceEx+metrics/glyph
-fixture with pinned Wine Tahoma.ttf; do not fabricate metrics or mask the
-Uniscribe failure. Existing Native file path operations are real DOS locks/opens.
-Directory enumeration is not implemented/qualified; populated directory will
-need NtQueryDirectoryFile. Font deployment/metrics/rendering still pending.
+Native debugger before fix found14 cached builtin user32 classes, all windows0,
+shared_live14/user_atoms32/global_atoms23/poison0 at the premature check. Controller
+now destroys their process owner after window/queue/desktop/users drain, then
+requires zero classes/shared slots and exact original baseline28 user atoms.
+Class destructor still refuses live window users. No counter relaxation. Evidence
+artifacts/w-gui-font-native-virtual-debug/native-rundown-inspection.json. Native
+ELF text located via temporary64MiB physical dumps; MOVW relocations resolve both
+code and globals to private virtual aliases, then GDB reads them in restored
+native context at the failing instruction. Temporary RAM files removed. Earlier
+qSearch unsupported/slow remote scan/physical-vs-virtual attempts retained.
 
-FreeType pin0a0221a1 remains fetch-only. Old DLL394d33a5 and new static FreeType
-DLLedf6371c86d21046eb5c0c5741fb1e19a073bbcd48175ca865d84c8af63ecb71 retained,
-not rebuilt for backend-only lot79. Native source/SDK/image stillD011/API31.
-All sessions terminal:81096 HOST view,78483 HOST read,24784 initial runtime,
-15266 GUI observation,63706 initial replay,28922 final HOST,95652 final runtime,
-81918 final replay. Final proof paths use w-gui-font-file-final-*. Replay worktree removed. Finish private
-integration and clean only own disposable disks under locks/no consumers.
-No native OS window/pixels/input/editor/two-instance or translated x64 acceptance.
+Next: make diagnostic editor self-contained with this font (standard Windows
+memory-font API) or package/register fonts and implement directory enumeration.
+Original GUI executable remains fontless and can still fault on unavailable
+metrics; memory-font proof does not fix every prefix. Then connect real Wine
+software window surfaces to AROS/Intuition under QEMU and actual paint/input.
+No native OS window, physical input, full editor/two instances or translated
+Windows x64 acceptance. Do not mark the full goal complete.
+
+Maintained fixture tools: build-wgui-server-classes.py --font-file (requires DLL
+proof), tests/w-gui/font-memory.h, licensed font/SFD hashes captured. Font bytes
+retain Wine Tahoma notices (Larry Snyder/Bitstream, LGPL2.1+), test wrapper MIT.
+extract-font-glyph.py --profile ... --fixture-manifest .../result.json --out fresh
+uses --keep-runtime-image profile. After extraction, remove only our retained
+runtime disk under lock/no consumers, preserving raw pixels and receipts.
+
+All sessions terminal:48921 initial HOST,38327 initial font run (premature cache
+check FAIL after successful Windows code),72242/15858/92866/12179 diagnostic
+attempts,67782 successful native inspection (exploratory wrapper FAIL expected),
+54182 final strict font/glyph runtime PASS,90829 final HOST,43363 replay. Replay
+worktree removed; reference SDKs/images and both earlier/current DLLs untouched.
+Potential harness improvement: expose native ELF section load maps as debug
+artifacts, avoiding physical scans when inspecting future native failures.
 
 ## Hierarchy accepted; next owned Unicode window text
 

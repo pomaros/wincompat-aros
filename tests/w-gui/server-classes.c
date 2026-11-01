@@ -1205,6 +1205,11 @@ static void raw_file_checks(void)
     WCHAR name[]=L"\\??\\C:\\font-section.bin";UNICODE_STRING path={sizeof(name)-2,sizeof(name),name};
     OBJECT_ATTRIBUTES attr;IO_STATUS_BLOCK io;InitializeObjectAttributes(&attr,&path,OBJ_CASE_INSENSITIVE,NULL,NULL);
     if(NtOpenFile(&file,GENERIC_READ|SYNCHRONIZE,&attr,&io,FILE_SHARE_READ|FILE_SHARE_WRITE,FILE_NON_DIRECTORY_FILE|FILE_SYNCHRONOUS_IO_NONALERT))fail(470);
+    WCHAR folder[]=L"\\??\\C:\\windows";UNICODE_STRING directory={sizeof(folder)-2,sizeof(folder),folder};
+    OBJECT_ATTRIBUTES folder_attr;InitializeObjectAttributes(&folder_attr,&directory,OBJ_CASE_INSENSITIVE,NULL,NULL);
+    HANDLE root;
+    if(NtOpenFile(&root,GENERIC_READ|SYNCHRONIZE,&folder_attr,&io,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                  FILE_DIRECTORY_FILE|FILE_SYNCHRONOUS_IO_NONALERT|FILE_OPEN_FOR_BACKUP_INTENT) || NtClose(root))fail(491);
     HANDLE section=0;
     if(NtCreateSection(&section,SECTION_MAP_READ|SECTION_QUERY,NULL,NULL,PAGE_READONLY,SEC_COMMIT,file) || NtClose(file))fail(471);
     SECTION_IMAGE_INFORMATION image;
@@ -1221,6 +1226,9 @@ static void raw_file_checks(void)
     if(NtUnmapViewOfSection((HANDLE)-1,(BYTE *)view+7) || NtUnmapViewOfSection((HANDLE)-1,view)!=STATUS_NOT_MAPPED_VIEW)fail(478);
 }
 #endif
+#ifdef WGUI_FONT_PROOF
+#include "font-memory.h"
+#endif
 void mainCRTStartup(void)
 {
     pthread_rwlockattr_t bad=1;
@@ -1236,6 +1244,9 @@ void mainCRTStartup(void)
     station_checks();desktop_checks();luid_checks(0);mutant_init();registry_value_checks();registry_delete_checks();registry_link_checks();registry_enumeration_checks();registry_metadata_checks();registry_create_checks();class_checks();
 #ifdef WGUI_DLL_PROOF
     raw_file_checks();
+#ifdef WGUI_FONT_PROOF
+    font_memory_checks();
+#endif
 #endif
     wcon_mainCRTStartup();
 }

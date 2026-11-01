@@ -61,3 +61,11 @@ The font-engine work is based in part on the work of the FreeType Team.
 LICENSE.TXT, docs/FTL.TXT and per-file notices; distribution packaging must
 carry those notices and this attribution with any binary that uses the engine.
 The compiled static archive is a prerequisite, not Wine font/runtime acceptance.
+
+## Wine Tahoma fixture
+
+The controlled font probe embeds the unmodified Tahoma.ttf from pinned Wine.
+The corresponding tahoma.sfd carries Larry Snyder's2004 copyright, the
+Bitstream Vera Sans2003 attribution and LGPL2.1-or-later license notice.
+The builder records both font and source-notice hashes. Font bytes retain their
+upstream notices and are not relicensed by our MIT test wrapper.

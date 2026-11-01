@@ -1025,9 +1025,11 @@ int main(void)
     CHECK(wine_aros_winstations_destroy(&server_winstations));
     CHECK(!server_winstations.live && !server_winstations.head && !server_winstations.current);
     bug("[WCONWINSTA] live=0 current=0 PASS\n");
-    CHECK(!server_classes.live && !shared_objects.poisoned && shared_objects.next_id>=6 && server_atoms.user_live==28);
+    CHECK(!shared_objects.poisoned && shared_objects.next_id>=6);
+    /* Builtin user32 classes are process-owned caches. Window users have
+     * drained; destroy their owner before requiring the zero-resource state. */
     CHECK(wine_aros_classes_destroy(&server_classes));
-    CHECK(!server_classes.classes && !shared_objects.live);
+    CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live && server_atoms.user_live==28);
     CHECK(wine_aros_shared_destroy(&shared_objects));
     CHECK(!shared_objects.slots && !shared_objects.live && !shared_objects.write);
     bug("[WCONSHARED] live=0 slots=0 PASS\n");

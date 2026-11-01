@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — First real GDI glyph and font metrics under AROS
+
+Wine438bb24,80 patches: readonly font-directory backup-intent admission passes
+HOST/native checks. Genuine Windows memory-font probe registers Wine Tahoma,
+verifies face/metrics/Unicode extent and obtains gray8 A glyph16x18/133 ink
+pixels. Windows writes PGM; maintained read-only extractor binds actual PE,
+verifies unchanged stopped disk and saves raw/1x/zoom PNG. Strict coherent QEMU
+W-CON/TLS/thread/file/resource gates and full80-patch replay PASS. Independent
+native debugger identified14 builtin cached user32 classes with no window users
+being checked before owner destruction; cleanup order fixed, all zero-resource
+checks and exact atom baseline retained. No native window/presentation/input or
+full editor/x64 claim. Evidence: wincompat-aros/docs/desktop/font-glyph-evidence.json.
+
 ## 2026-11-01 — Readonly file data views qualified
 
 Backend65cb2c7,79 patches: actual read-share3 admission and immutable whole-file

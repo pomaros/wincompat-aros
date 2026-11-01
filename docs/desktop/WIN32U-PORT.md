@@ -246,3 +246,9 @@ select each frontend explicitly in commands; no silent artifact replacement.
 Readonly whole-file snapshot sections and MEM_MAPPED views pass actual Windows
 byte/protection/lifetime checks. [Evidence](readonly-file-evidence.json). Font
 deployment, metrics and glyphs remain separate acceptance.
+
+A controlled Wine Tahoma memory font passes actual Windows GDI metric, extent
+and grayscale glyph checks under AROS/QEMU. The extracted bitmap is real GDI
+output; native window presentation remains pending. Process-owned builtin
+class caches are destroyed after windows drain, before zero-resource checks.
+[Evidence](font-glyph-evidence.json).

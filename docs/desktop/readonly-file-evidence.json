@@ -46,5 +46,6 @@
     "sha256": "cf7e8fc3cc28b2ededd8b4c481b9909134f85822272bae18bb9afb849fbb4017",
     "backend_commit": "ee79fd9760a11f0315592b79439c830294d14d2b",
     "scope": "Observed before final zero-length status correction; file-admission code unchanged"
-  }
+  },
+  "font_metric_followup": "font-glyph-evidence.json"
 }

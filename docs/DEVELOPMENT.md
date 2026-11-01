@@ -736,3 +736,13 @@ images and shared session backings. Windows must verify nonimage query, exact
 bytes/padding, MEM_MAPPED/PAGE_READONLY, denied write protection and mapping
 lifetime after file/section close. Live writer coherence/partial views remain
 unsupported. [Evidence](desktop/readonly-file-evidence.json).
+
+Use --font-file with the class fixture builder for a licensed real memory-font
+metric/glyph profile; pinned Wine Tahoma records its corresponding source notice.
+--keep-runtime-image on restricted-vm-diagnostic.py retains the isolated runtime
+disk for extraction. After strict PASS and QEMU exit, tools/extract-font-glyph.py
+binds --fixture-manifest to the executed font PE, holds the profile lock, refuses
+live disk consumers, verifies before/after disk
+SHA and preserves raw pixels alongside a scaled preview. Clean our retained disk
+under the same lock after extraction. Preserve reference SDK/images.
+[Font evidence](desktop/font-glyph-evidence.json).

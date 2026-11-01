@@ -53,6 +53,7 @@ def main():
     p.add_argument('--task-list-proof', action='store_true', help='require SMP task-list iteration during 128 native thread lifetimes')
     p.add_argument('--dynamic-table-proof', action='store_true', help='require API v19 sparse mappings with table replenishment')
     p.add_argument('--dynamic-thread-proof', action='store_true', help='require API v18 thirty-two concurrent contexts and held workers')
+    p.add_argument('--keep-runtime-image',action='store_true',help='retain our isolated runtime disk for read-only artifact extraction; caller cleans under its profile lock')
     p.add_argument('--dynamic-domain-proof', action='store_true', help='require API v17 twelve-domain allocation and cleanup')
     p.add_argument('--region-fault-proof', action='store_true', help='require API v16 dynamic-region guard/write fault repair')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
@@ -553,6 +554,7 @@ def main():
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
             '--accel','tcg','--cpus',str(cpus),'--timeout','90','--gdb',str(port),'--gdb-wait',
+            *(['--keep-image'] if a.keep_runtime_image else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
