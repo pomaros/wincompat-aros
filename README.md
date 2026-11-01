@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Layered attributes and first redraw](docs/desktop/layered-evidence.json): actual Windows metadata/paint ownership; alpha/color-key composition unqualified.
+
 - [Posted-message evidence](docs/desktop/posted-message-evidence.json): actual Windows FIFO/peek/remove/filter/quit and purge under AROS/QEMU; complete user32 loop pending.
 
 - [Native window ownership](docs/desktop/NATIVE-WINDOWS.md) and [evidence](docs/desktop/native-window-evidence.json): real Intuition window lifetime through the copied Windows bridge; pixels/input pending.

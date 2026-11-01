@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Layered attributes and first-set repaint qualified
+
+Wine8987e1a,84 patches: owned key/alpha/flags, style/initialization gates and
+first-set staged frame/child redraw; uninitialized layered placement suppresses
+repaint. Shared redraw wrapper also balances NULL-HWND desktop leases. HOST
+13 desktop/4 queue markers and strict coherent Windows metadata/paint plus
+W-CON/font/TLS73/native-window/message/resource gates PASS. Full84-patch replay
+matches. Editor passes275 (expected ordinary-window1400), then placement, and
+reaches163 NONCLIENT|ERASE update-region (debugger0, exploratory FAIL).
+No alpha/color-key composition, native content or full GUI acceptance. Evidence
+wincompat-aros/docs/desktop/layered-evidence.json.
+
 ## 2026-11-01 — Owned Windows posted messages qualified
 
 Wine8240665,83 patches: native FIFO with owned binary payloads, peek/remove,

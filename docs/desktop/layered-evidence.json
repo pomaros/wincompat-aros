@@ -1,0 +1,90 @@
+{
+  "status": "PASS_COHERENT_AROS_LAYERED_METADATA",
+  "scope": "Native HWND layered scalar attributes, initialization/style reset and first-set paint ownership through actual Windows Wine requests; no alpha/color-key composition",
+  "wine_backend_commit": "8987e1a32051db9ffb3f27eae72a6bbf864a631f",
+  "patch_count": 84,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "2cbd80d8cc62ef3f7cdfd7991446c1cb40c1558f946a5f069437774de69a40ad",
+  "frontend_note": "Unchanged qualified patch82 DLL; native service-only Wine change",
+  "host": {
+    "receipt": "artifacts/w-gui-layered-host/result.json",
+    "sha256": "082e5a9835591778468b77ba45f59e34ca22a414cf49eac8fed3234bccc401f5"
+  },
+  "queues": {
+    "receipt": "artifacts/w-gui-layered-queues/result.json",
+    "sha256": "3d793f62d5f02f034ee151d5f5cc74f6edb03e8dfef9ba3caa1cce81324f820b"
+  },
+  "pe_build": {
+    "receipt": "artifacts/w-gui-layered-pe/result.json",
+    "sha256": "b65bf6c31f82c42d879ad5720edff246e493e976cb4ef9f344083a34bb92647d"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-layered-runtime/result.json",
+    "sha256": "43b181760bdf9f8d7aef9f819fcd042ac3512f6d0f197c48744e81a4da4bcd24"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-layered-proof/replay.json",
+    "sha256": "a633cb1b8c5f8ad670020ca8df391fc8cec3296a8635ee5da9afeb46f030deb7"
+  },
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-layered-editor-debug/result.json",
+    "sha256": "7421e00201c5b337fdd239de628a1a65d02dc855bcc4eb455154f7882f8983e9"
+  },
+  "editor_trace": {
+    "receipt": "artifacts/w-gui-layered-editor-debug/server-services.json",
+    "sha256": "cfcc43331ddeee3ffca2f9df0cd3548dbb75f22bb2d0d564c7202909bd0fab88"
+  },
+  "integration_sources": {
+    "src/aros/WineProcess.c": "a906eaebdc60385663d2f87d9045b40b7959597a2d60fa56a731e29c2ea66e5e",
+    "tests/w-gui/server-classes.c": "72a4c1da1aa9b9e9cd9c5aae46e1e7524bdcb6e5259ab6729e897319b81d305f"
+  },
+  "checks": [
+    "HOST sanitizer/layout/AROS compile13 desktop markers; queue regression4 markers",
+    "Actual Windows get/set rejection for ordinary/uninitialized/invalid handles; style enables setter; full key/flags storage",
+    "Actual Windows first setter without LWA_ALPHA initializes0 and publishes QS_PAINT; whole-subtree validation drains paint",
+    "Actual Windows subsequent alpha77 preserved by non-alpha setter with raw flags0x40000001; no additional paint publication",
+    "Actual Windows clear/re-enable WS_EX_LAYERED requires fresh initialization; hidden first setter stores attributes without paint and resets alpha0",
+    "HOST exact main/frame/child pending regions, pre-attribute placement repaint suppression and later show repaint",
+    "HOST coordinate-overflow refusal preserves attributes/pending regions; publication failure fail-stops and cleanup drains",
+    "HOST64 repeated implicit-desktop internal-paint/clear pairs release their desktop lease and teardown passes",
+    "W-CON file/stdout/two joined workers, TLS73, font, native opened1/closed1/forced0, messages0/bytes0 and all resource gates",
+    "Full84-patch replay matches candidate tree; all runtime inputs unchanged"
+  ],
+  "editor_observation": {
+    "layered_query_hwnd": "0x10028",
+    "layered_exchange_status": 0,
+    "layered_reply_status": "0xc0010578 ERROR_INVALID_WINDOW_HANDLE",
+    "interpretation": "Expected ordinary-window uninitialized layered state; Wine continues",
+    "native_placement_callbacks_after_query": [
+      {
+        "hwnd": "0x10028",
+        "status": 0
+      },
+      {
+        "hwnd": "0x10032",
+        "status": 0
+      }
+    ],
+    "next_request": 163,
+    "next_name": "get_update_region",
+    "next_hwnd": "0x10028",
+    "from_child": 0,
+    "flags": 3,
+    "flags_named": [
+      "UPDATE_NONCLIENT",
+      "UPDATE_ERASE"
+    ],
+    "reply_data_capacity": 256,
+    "next_status": "0xc00000bb",
+    "debugger_exit": 0,
+    "outer_verdict": "FAIL exploratory; no GUI acceptance"
+  },
+  "limits": [
+    "Metadata and paint ownership do not qualify alpha/color-key composition, per-pixel layered surfaces or Z-order behavior",
+    "Desktop NULL-HWND lease fix qualified on HOST repeated teardown; Windows fixture does not repeat implicit desktop redraws",
+    "Editor proceeds to nonclient/erase update-region query, not a completed paint cycle or visible-content acceptance",
+    "Software surface flush, WM_PAINT construction/message loop, keyboard/mouse/focus, clipboard/two editor instances remain unqualified",
+    "No generic OS/SDK/product/Apple change and no translated Windows x64 execution"
+  ]
+}

@@ -3,6 +3,43 @@
 
 # When John is back
 
+## Layered metadata integrated; next full update-region163 and paint delivery
+
+Wine8987e1a,84 patches; docs/desktop/layered-evidence.json binds full identities.
+HOST desktop13/queue4 sanitizer/layout/AROS compile PASS; strict QEMU Windows
+layered get/set, alpha/key/flags, first frame/child repaint, later alpha retention,
+style-reset and hidden setter PASS. W-CON/font/TLS73/native window1/1/forced0/
+message0 and all resource gates PASS. Full84-patch replay tree equal, temporary
+replay worktree removed. All runtime input hashes unchanged. Patch82 frontend
+DLL2cbd80d8 retained unchanged; OS/SDK/image D011/API31/utility51 unchanged.
+
+Redraw engine is separated from165 wrapper so layered first-set keeps full
+ALLCHILDREN rules. Wrapper now releases its retained desktop for NULL HWND;
+HOST64 repeated internal-paint/clear pairs and teardown pass. Coordinate-overflow
+before commit preserves metadata/regions; publication failure poisons before
+resume. No alpha/color-key pixel-compositor acceptance. Earlier note about
+color-key point-hit behavior was imprecise: source skip applies to164 update
+window Z-order, not point query153. Audit it when implementing164.
+
+Actual editor debugger:275 HWND0x10028 completes, ordinary-window reply is
+expected c0010578 (uninitialized layered attributes), Wine continues. Native
+placement callbacks for main0x10028 and EDIT0x10032 return0. Next163
+get_update_region HWND0x10028/from_child0/flags3=NONCLIENT|ERASE,256-byte data
+capacity, returns NOT_SUPPORTED. Debugger0/outer exploratory FAIL. Both sessions
+terminal; debug disks removed under profile lock/lsof, cleanup receipt retained.
+No native content or complete paint-cycle acceptance.
+
+Next implement163 with real update selection, screen-coordinate region reply,
+short-reply preservation and paint/nonclient/erase validation. Pinned handlers
+server/window.c2946, flags1737, child traversal1770 and window traversal1807;
+validate_parents/validate_non_client and region-to-screen mapping need auditing.
+UPDATE_NOREGION returns before validation; nonclient-only defers under repainting
+non-clipping ancestors; from_child must be in requested subtree. Then complete
+WM_PAINT construction in get_message (currently explicit unsupported for pending
+paint), genuine Wine software window surfaces/flush to Intuition, and input.
+Preserve original full editor/two-instance/x64 goal; no question requiring John.
+Earlier sections below are historical.
+
 ## Posted-message delivery integrated; next full layered metadata275/276
 
 Wine8240665,83 patches; full hashes docs/desktop/posted-message-evidence.json.

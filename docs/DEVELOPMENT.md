@@ -758,3 +758,5 @@ The redraw regression is recorded in [native paint ownership evidence](desktop/r
 The native-window bridge fixture uses the same ARM64 packet exchange as the Wine driver. Acceptance requires `[WGUIWINDOW] rundown live=0 forced=0` and matching open/close counts, in addition to the console resource gates. See [native ownership](desktop/NATIVE-WINDOWS.md).
 
 Posted-message runs require `[WCONMSG] pending=0 bytes=0 PASS`; payload, overflow, filtering, quit and destruction-purge checks run in the Windows class fixture before the W-CON regression. [Evidence and limits](desktop/posted-message-evidence.json).
+
+The [layered metadata fixture](desktop/layered-evidence.json) checks get/set, initialization/reset, first-set paint and hidden/subsequent updates before the posted-message and W-CON resource gates.
