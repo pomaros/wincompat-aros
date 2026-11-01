@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Legacy keyboard hardware queue](docs/desktop/hardware-keyboard-evidence.json): actual Windows hardware payload/peek/acceptance and input-state lifetime; physical Native event delivery remains separate.
+
 - [Keyboard state services](docs/desktop/keyboard-state-evidence.json): genuine Windows state requests and Wine NtUserSetKeyboardState; physical event translation remains separate.
 
 - [Desktop foreground input](docs/desktop/foreground-evidence.json): actual Windows server selection/shared state and HOST cross-thread/desktop lifetime checks; hardware delivery remains separate.

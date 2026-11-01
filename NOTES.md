@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-01 — Legacy hardware keyboard queue qualified
+
+Wine6037dc8 /94 patches implements keyboard121/get122/accept124 with stable copied
+payload, dynamic focus, explicit acceptance and input-state lifetime. HOST11
+groups/layout/AROS compile,21 publication failures and wrong-node negative control
+pass. Actual Windows wire down/up wake a queue wait, survive repeated PM_REMOVE
+and update key state at acceptance; enqueued2 accepted2 discarded0 pending0.
+Strict W-CON/resource regression PASS. Initial fixture class mismatch corrected
+after stopped-guest inspection. Full94 replay equal; real editor debugger0 and
+MATCH153600 pixels; all inputs unchanged. Own disks/replay cleaned. Native driver
+consumer/scan mapping and interactive typing remain pending.
+[Evidence](docs/desktop/hardware-keyboard-evidence.json).
+
 ## 2026-11-01 — Keyboard state services qualified
 
 Wine3a3b2d5 /93 patches implements190/191 and separate desktop/input state.

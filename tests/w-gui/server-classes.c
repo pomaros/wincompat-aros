@@ -1543,6 +1543,52 @@ static void keyboard_state_checks(void)
     SERVER_START_REQ(get_key_state) {req->async=0;req->key=255;
         if(wine_server_call(req) || reply->state)fail(612);} SERVER_END_REQ;
 }
+static void hardware_keyboard_checks(void)
+{
+    WCHAR name[32]=L"v1!HWKeys-0000000000000000";UINT atom=0;
+    create(name,0x2233440000,&atom,0);
+    UINT win=native_window_create(root_main[0],0,name,WS_OVERLAPPEDWINDOW);
+    native_input_change(FALSE,win,0,0);native_input_change(TRUE,win,0,0);
+    SERVER_START_REQ(set_foreground_window) {req->handle=win;req->internal=1;
+        if(wine_server_call(req))fail(620);} SERVER_END_REQ;
+    HANDLE queue;
+    SERVER_START_REQ(get_msg_queue_handle) {if(wine_server_call(req))fail(621);queue=wine_server_ptr_handle(reply->handle);} SERVER_END_REQ;
+    SERVER_START_REQ(set_queue_mask) {req->wake_mask=QS_KEY;req->changed_mask=QS_KEY;req->poll_events=0;
+        if(wine_server_call(req))fail(622);} SERVER_END_REQ;
+    for(unsigned up=0;up<2;++up) {
+        SERVER_START_REQ(send_hardware_message) {
+            req->win=0;req->flags=0;req->input.kbd.type=INPUT_KEYBOARD;req->input.kbd.vkey='A';req->input.kbd.scan=0x1e;
+            req->input.kbd.flags=up?KEYEVENTF_KEYUP:0;req->input.kbd.time=1234;req->input.kbd.info=0x123456789abcdef0ULL;
+            if(wine_server_call(req) || reply->wait)fail(623);
+        } SERVER_END_REQ;
+        LARGE_INTEGER timeout;timeout.QuadPart=0;
+        if(NtWaitForSingleObject(queue,FALSE,&timeout))fail(624);
+        struct hardware_msg_data data;UINT id=0;
+        for(unsigned peek=0;peek<2;++peek) {
+            SERVER_START_REQ(get_message) {
+                req->flags=PM_REMOVE|PM_QS_INPUT;req->get_win=0;req->get_first=WM_KEYFIRST;req->get_last=WM_KEYLAST;
+                req->hw_id=0;req->wake_mask=QS_KEY;req->changed_mask=QS_KEY;req->internal=0;wine_server_set_reply(req,&data,sizeof(data));
+                if(wine_server_call(req) || reply->type!=MSG_HARDWARE || reply->win!=win || reply->msg!=(up?WM_KEYUP:WM_KEYDOWN) ||
+                   reply->wparam!='A' || reply->lparam!=(up?0xc01e0001u:0x001e0001u) || reply->time!=1234 ||
+                   reply->total!=sizeof(data) || wine_server_reply_size(reply)!=sizeof(data))fail(625);
+            } SERVER_END_REQ;
+            if(data.info!=0x123456789abcdef0ULL || data.size || !data.hw_id || data.source.device!=IMDT_KEYBOARD ||
+               data.source.origin!=IMO_HARDWARE || data.flags!=(up?LLKHF_UP:0))fail(626);
+            if(peek && data.hw_id!=id)fail(627);id=data.hw_id;
+        }
+        SERVER_START_REQ(get_key_state) {req->async=0;req->key='A';
+            if(wine_server_call(req) || !!(reply->state&0x80)!=!!up)fail(628);} SERVER_END_REQ;
+        SERVER_START_REQ(accept_hardware_message) {req->hw_id=id;if(wine_server_call(req))fail(629);} SERVER_END_REQ;
+        SERVER_START_REQ(get_key_state) {req->async=0;req->key='A';
+            if(wine_server_call(req) || !!(reply->state&0x80)==!!up)fail(630);} SERVER_END_REQ;
+    }
+    SERVER_START_REQ(get_message) {
+        req->flags=PM_REMOVE|PM_QS_INPUT;req->get_win=0;req->get_first=WM_KEYFIRST;req->get_last=WM_KEYLAST;
+        req->hw_id=0;req->wake_mask=0;req->changed_mask=0;req->internal=0;
+        if(wine_server_call(req)!=STATUS_PENDING)fail(631);
+    } SERVER_END_REQ;
+    if(NtClose(queue))fail(632);native_window_destroy(win,0);destroy(name,0x2233440000,0);
+}
 static void WINAPI class_exit(UINT code)
 {
     if(!code) {
@@ -1557,7 +1603,7 @@ static void WINAPI class_exit(UINT code)
         if(pthread_rwlock_tryrdlock(&rwlock)!=16 || pthread_rwlock_destroy(&rwlock)!=16)fail(171);
         if(pthread_rwlock_unlock(&rwlock) || pthread_rwlock_destroy(&rwlock))fail(172);
         if(!CloseHandle(readers_ready) || !CloseHandle(readers_release))fail(173);
-        keyboard_state_checks();
+        keyboard_state_checks();hardware_keyboard_checks();
     }
     ExitProcess(code);
 }

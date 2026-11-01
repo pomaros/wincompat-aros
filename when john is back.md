@@ -1,3 +1,36 @@
+## Legacy hardware keyboard lot94 qualified — Native consumer next
+
+Candidate6037dc8 /94 patches; wine-aros7850989 pushed. Server121 keyboard only,
+get122 MSG_HARDWARE and accept124 implement stable48-byte hardware data/source,
+peek/PM_REMOVE retention, continuation, dynamic focus/SYSKEY active fallback,
+modifier/F10/Unicode/repeat/up/extended bits, input keystate lock and acceptance
+state. HOST11 groups/layout/AROS compile, quota4096, retirement and21 publication
+failures pass. Exact-node missing-focus discard handles unassigned IDs; negative
+control reproduces old ID0 wrong-node bug, final source passes. No recursive
+4096-node drop traversal. IDs monotonically assigned at retrieval and never reuse.
+
+Actual Windows wire down/up wake true queue wait, retain ID across two PM_REMOVE
+peeks, and update key state at acceptance: enqueued2 accepted2 discarded0 pending0.
+Strict PASS_COHERENT_AROS + full W-CON/font/TLS73/clocks/caret/foreground/surface/
+message/window/resource gates,exit0 pending0 retained_pages0. Full94 replay equal;
+editor debugger0 and MATCH153600pixels; runtime/editor hashes rechecked unchanged.
+Evidence docs/desktop/hardware-keyboard-evidence.json. Same c14cc frontend/core/SDK.
+Initial Windows fixture used wrong class instance, failed424 before hardware;
+stopped guest registers/instructions inspected, test corrected. Failed receipt
+preserved and disk cleaned. Final strict disks auto-cleaned; editor disks removed
+under lock/no consumers. Replay removed, all sessions terminal. Full goal active.
+
+NEXT: actual dlls/win32u/driver.c aros_user_driver pProcessEvents is still absent.
+Use Native packets10/11 to peek/ack raw events, true Wine activation/hardware
+send_hardware_message path, physical Amiga raw->PC scan mapping and builtin US
+kbdus_tables (see previous source audit). No posted WM_CHAR. Keep opt-in raw
+source disabled for ordinary editor until consumer exists. Native raw source
+currently includes activation/mouse/key events in one FIFO: audit unsupported
+event handling rather than spinning or silently claiming mouse support. Server
+mouse121/capture195/cursor279 position, hooks/raw registration/repeat timers and
+public activation/message delivery remain unqualified. Window wire tests here
+are not physical USB keyboard delivery or interactive editor acceptance.
+
 ## Keyboard state lot93 qualified — hardware queue/consumer next
 
 Candidate3a3b2d5 /93 patches; wine-aros1d44271 pushed. Requests get_key_state190

@@ -322,7 +322,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
         if(!tid || tid>UINT32_MAX)return 0xc000000du;
         status=wine_aros_user_client_execute(&server_users,1,(uint32_t)tid,request,size,reply,capacity,written);
     }
-    else if(op==113 || op==114 || op==116 || op==117 || op==119 || op==120 || op==122 || op==188 || op==190 || op==191 || op==192 || op==193 || op==194 || op==196 || op==197 || op==279)
+    else if(op==113 || op==114 || op==116 || op==117 || op==119 || op==120 || op==121 || op==122 || op==124 || op==188 || op==190 || op==191 || op==192 || op==193 || op==194 || op==196 || op==197 || op==279)
         status=wine_aros_queues_execute(&server_queues,channel,request,size,reply,capacity,written);
     else if((op>=166 && op<=169) || (op>=142 && op<=144) || (op>=146 && op<=149) || (op>=150 && op<=154) || op==155 || (op>=156 && op<=158) || op==160 || op==161 || op==163 || op==165 || op==275 || op==276 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
@@ -1073,8 +1073,11 @@ int main(void)
     CHECK(!server_channels.head && !server_channels.count);
 #ifdef WCON_SERVER_ATOMS
 #ifdef WCON_SERVER_CLASSES
+    bug("[WCONHW] pending=%lu enqueued=%llu accepted=%llu discarded=%llu\n",
+        (unsigned long)server_queues.hardware_messages,(unsigned long long)server_queues.hardware_enqueued,
+        (unsigned long long)server_queues.hardware_accepted,(unsigned long long)server_queues.hardware_discarded);
     CHECK(wine_aros_queues_destroy(&server_queues));
-    CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes);
+    CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes && !server_queues.hardware_messages);
     bug("[WCONQUEUE] live=0 active=0 PASS\n");
     bug("[WCONMSG] pending=0 bytes=0 PASS\n");
     CHECK(wine_aros_desktops_destroy(&server_desktops));

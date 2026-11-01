@@ -93,3 +93,30 @@ also update desktop state and generation. Compound publication failure poisons
 the provider, preventing resumed clients from observing a partial update.
 The hardware queue must update these states at the producer/accept boundaries;
 the state service alone does not qualify translated keystrokes.
+
+## Legacy keyboard hardware queue
+
+The [hardware keyboard evidence](hardware-keyboard-evidence.json) covers the
+native Wine server boundary121/122/124. A legacy keyboard packet updates the
+desktop state, then queues a bounded owned record on the selected input. Hardware
+and injected origins remain distinct. Focus is resolved at retrieval time; an
+input without focus uses its active window and SYSKEY message form. Filters and
+continuation IDs retain messages that the caller skips.
+
+GetMessage with PM_REMOVE still retains legacy hardware until explicit124
+acceptance. The48-byte payload carries copied extra information, stable message
+ID, low-level keyboard flags and device/origin. The queue holds its keyboard
+state lock while keys remain outstanding. Acceptance updates input key state;
+the last acceptance or discard releases the lock and synchronizes desktop state.
+Retirement drains ownership and records discarded messages separately.
+
+The queue admits4096 records across the service. IDs are assigned on successful
+retrieval, are never reused during the service lifetime and fail on32-bit
+exhaustion. Missing-focus traversal removes the exact node, including unassigned
+nodes around a continuation marker. No Native or guest pointer crosses the wire.
+Publication failures poison the provider before another request can resume.
+
+This profile implements legacy keyboard only. Physical Native scancode mapping,
+Win32u driver event consumption, public keyboard message dispatch, input hooks,
+raw-input registration, server repeat timers, pointer input and attachment need
+separate evidence. A server-wire producer is not a physical keyboard event.

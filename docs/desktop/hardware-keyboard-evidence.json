@@ -1,0 +1,75 @@
+{
+  "status": "PASS_COHERENT_AROS_LEGACY_HARDWARE_KEYBOARD_SERVER",
+  "scope": "Actual Windows ARM64 Wine server121/122/124 with retained hardware payload and input-state acceptance. Windows test sends the wire input; it is not physical Native event delivery or public Win32u keyboard dispatch.",
+  "wine_backend_commit": "6037dc8ac0f9e672b72a9220db62d0207f881630",
+  "patch_count": 94,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957",
+  "integration_sources": {
+    "src/aros/WineProcess.c": "a8b59f8d974a717f633a82aa328d8ac6fb6ee0f1c9466e20a69886f72d97f039",
+    "tests/w-gui/server-classes.c": "0c1c723f902256de1a5c9908997c849b4b20f7f49ecb008d153227b6cc6bd2fa",
+    "tools/restricted-vm-diagnostic.py": "33be8a96b517220ea4cb60faa5951f799aa5ef0a3551f790aa35f0bcd290de7d"
+  },
+  "receipts": {
+    "host": {
+      "path": "artifacts/w-gui-hardware-keyboard-host-checked/result.json",
+      "sha256": "5ed0a2665106aedf573bc1720db852e30b97615be85b58067755ca7daab2958f"
+    },
+    "negative_control": {
+      "path": "artifacts/w-gui-hardware-keyboard-proof/negative-control.json",
+      "sha256": "f244f9f809819cac43425894142ca9f85f5e6132528131cc49ce5ea576b54f04"
+    },
+    "pe": {
+      "path": "artifacts/w-gui-hardware-keyboard-final-pe/result.json",
+      "sha256": "eec879c87dae49535feb1555e43e5bc0a92b7a31d70d32e50288a0b88dd68abf"
+    },
+    "runtime": {
+      "path": "artifacts/w-gui-hardware-keyboard-runtime-final/result.json",
+      "sha256": "1353fbb5e4400d87c875d80b331ed6085fcc111a1b98dec9a76a131fbb5d718c"
+    },
+    "hardware_counts": {
+      "path": "artifacts/w-gui-hardware-keyboard-proof/hardware-counts.json",
+      "sha256": "98a4f5dae2d1aa5d63b3f2a2c1aecf15b5d2f2b25b10f46f8b2f5eb3acf6494a"
+    },
+    "replay": {
+      "path": "artifacts/w-gui-hardware-keyboard-proof/replay.json",
+      "sha256": "496ffc2ec03bd86d3a10c0c4c7d69e1e34425eea3a7778c43131af243b100560"
+    },
+    "editor_diagnostic": {
+      "path": "artifacts/w-gui-hardware-keyboard-editor-regression/result.json",
+      "sha256": "f33053b0ab397b4bde0d5d83ad69194f5bfc234fc4b65acf13a3b25cda875547"
+    },
+    "editor_pixels": {
+      "path": "artifacts/w-gui-hardware-keyboard-editor-comparison/result.json",
+      "sha256": "0fee756c882e3805600050b62913ddd6852a23f37426fae31f90571c4bc3115d"
+    },
+    "input_recheck": {
+      "path": "artifacts/w-gui-hardware-keyboard-proof/all-inputs-unchanged.json",
+      "sha256": "264d19ace3b3369b0e4795f73342f70acf661f5aad5629d14988c91cf8ea0e8f"
+    }
+  },
+  "checks": [
+    "HOST11 sanitizer groups, pinned real Windows wire/payload/source constants and AROS object compilation",
+    "Stable IDs across peek/PM_REMOVE, continuation and filtering, foreign-input accept isolation, dynamic focus and SYSKEY active fallback",
+    "Keyboard modifier/SYSKEY/F10, Unicode, repeat/up/extended bits and genuine hardware versus injected source identity",
+    "Input keyboard state remains locked while pending; acceptance updates state and final acceptance unlocks/synchronizes",
+    "Quota4096, input retirement,21 old/new publication failures and exact-node drop around unassigned-ID continuation",
+    "HOST negative control reproduces incorrect ID-based missing-focus removal; final provider passes that case",
+    "Actual Windows A down/up wake a real NtWaitForSingleObject queue handle, remain through two PM_REMOVE retrievals with stable48-byte payload, and update key state only after124 acceptance",
+    "Strict coherent AROS enqueued2 accepted2 discarded0 pending0, plus W-CON two joined workers/file/stdout/font/TLS73/clocks/caret/foreground/message/window/surface resource gates,exit0 pending0 retained_pages0",
+    "Full94 replay tree equal; runtime/editor input hashes rechecked unchanged",
+    "Independent editor diagnostic debugger_exit0, MATCH all153600 pixels; diagnostic outer FAIL is expected and not normal close acceptance"
+  ],
+  "limits": [
+    "No Win32u pProcessEvents Native source consumer or Amiga-to-PC physical scan mapping in this lot",
+    "Public GetMessage/TranslateMessage/DispatchMessage keyboard control delivery and interactive editor typing remain unqualified",
+    "Mouse/pointer, capture/position, raw-input registration, low-level hooks, server repeat timers and input attachment remain separate capabilities",
+    "Single Windows process profile; cross-process input desktop switching/permissions unqualified",
+    "Hardware IDs do not wrap/reuse: exhaustion returns allocation failure",
+    "Full editor/dialogue/resize/overlap/clipboard/documents/two-instance/normal close and actual translated x64 objective remains active"
+  ],
+  "failed_attempts": [
+    "Initial hardware-keyboard runtime stopped at fixture fail424 before hardware input: class instance disagreed with native_window_create helper; stopped registers/instructions inspected, fixture corrected. Receipt and cleanup retained."
+  ]
+}
