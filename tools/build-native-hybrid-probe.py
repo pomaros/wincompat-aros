@@ -19,6 +19,8 @@ imports=json.loads(imports_receipt.read_text());assert imports['result']=='HOST_
 for path,digest in {**imports['inputs'],**imports['outputs']}.items():assert sha(Path(path))==digest,path
 assert imports['inputs'][str(hybrid)]==sha(hybrid) and imports['inputs'][str(translator)]==sha(translator)
 graph=imports['ec_graph']
+bitmap_oracle=a.imports_proof.resolve()/'bitmap-2.bin'
+assert str(bitmap_oracle) in imports['outputs']
 
 metadata=json.loads((build/'vm-build-environment.json').read_text())
 revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
@@ -37,17 +39,18 @@ header.write_text('/* Generated from independent LLVM targets and qualified HOST
 
 with header.open('a') as f:
  f.write('#define EC_ORACLE_IMPORTS '+str(len(graph['iat']))+'\n#define EC_ORACLE_ENTRIES '+str(len(graph['entries']))+'\n')
+ f.write('#define EC_BITMAP_LIMIT UINT64_C('+hex(graph['bitmap_limit'])+')\n')
  f.write('#define EC_NTDLL_BASE UINT64_C('+hex(graph['ntdll_base'])+')\n#define EC_TRANSLATOR_BASE UINT64_C('+hex(graph['translator_base'])+')\n')
  f.write('static const struct {uint32_t rva;uint64_t value;} ECOracleIAT[]={\n'+''.join('{0x%x,UINT64_C(0x%x)},\n'%(x['rva'],x['value']) for x in graph['iat'])+'};\n')
  f.write('static const struct {const char *name;uint32_t source,target;} ECOracleEntries[]={\n'+''.join('{%s,0x%x,0x%x},\n'%(json.dumps(x['name']),x['source'],x['target']) for x in graph['entries'])+'};\n')
 payload=out/'hybrid-payload.S'
 assert '"' not in str(hybrid) and '\n' not in str(hybrid)
 assert '"' not in str(translator) and '\n' not in str(translator)
-payload.write_text('/* SPDX-License-Identifier: MIT; Copyright (c) 2026 John Knipper */\n.section .rodata\n.balign 16\n.global RawHybrid,RawHybridEnd,RawTranslator,RawTranslatorEnd\nRawHybrid:\n.incbin "'+str(hybrid)+'"\nRawHybridEnd:\n.balign 16\nRawTranslator:\n.incbin "'+str(translator)+'"\nRawTranslatorEnd:\n')
+payload.write_text('/* SPDX-License-Identifier: MIT; Copyright (c) 2026 John Knipper */\n.section .rodata\n.balign 16\n.global RawHybrid,RawHybridEnd,RawTranslator,RawTranslatorEnd,RawECBitmap,RawECBitmapEnd\nRawHybrid:\n.incbin "'+str(hybrid)+'"\nRawHybridEnd:\n.balign 16\nRawTranslator:\n.incbin "'+str(translator)+'"\nRawTranslatorEnd:\n.balign 16\nRawECBitmap:\n.incbin "'+str(bitmap_oracle)+'"\nRawECBitmapEnd:\n')
 sources=[ROOT/'tests/native/hybrid-loader.c',ROOT/'src/pe/image.c',ROOT/'src/pe/hybrid.c',payload]
 common=[str(cross),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie','-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(ROOT/'src/pe'),'-I'+str(out)]
 libraries=['stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
-files=[Path(__file__).resolve(),hybrid,translator,imports_receipt,proof/'result.json',header,payload,cross,sdk/'lib/startup.o',cross.parents[1]/'lib/generic/libclang_rt.builtins-aarch64.a',*[sdk/'lib'/('lib'+name+'.a') for name in libraries]]
+files=[Path(__file__).resolve(),hybrid,translator,bitmap_oracle,imports_receipt,proof/'result.json',header,payload,cross,sdk/'lib/startup.o',cross.parents[1]/'lib/generic/libclang_rt.builtins-aarch64.a',*[sdk/'lib'/('lib'+name+'.a') for name in libraries]]
 r={'result':'FAIL','scope':__doc__,'source_commit':revision,'sdk_metadata':metadata,'commands':[]}
 try:
  objects=[]

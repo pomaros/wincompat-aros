@@ -6,7 +6,7 @@
 #include <string.h>
 #include "image.h"
 #include "hybrid-oracle.h"
-extern const unsigned char RawHybrid[],RawHybridEnd[],RawTranslator[],RawTranslatorEnd[];
+extern const unsigned char RawHybrid[],RawHybridEnd[],RawTranslator[],RawTranslatorEnd[],RawECBitmap[],RawECBitmapEnd[];
 #define CHECK(x) do {if(!(x)){printf("[HYBRIDNATIVE] FAIL line=%u\n",(unsigned)__LINE__);return 1;}}while(0)
 static uint64_t read64(const unsigned char *p)
 { uint64_t value=0;for(unsigned i=0;i<8;++i)value|=(uint64_t)p[i]<<(i*8);return value; }
@@ -62,7 +62,13 @@ int main(void)
         CHECK(source==ECOracleEntries[i].source);
         CHECK(wcon_pe_arm64ec_redirect(&graph_pe[1],translator,graph_pe[1].image_size,EC_TRANSLATOR_BASE,source,&target)==WCON_PE_OK && target==ECOracleEntries[i].target);
     }
-    free(translator);free(scratch);free(image);free(original);
-    printf("[HYBRIDNATIVE] PASS projection=1 relocations=%u bases=2 unchanged_bytes=1 imports=%u entry_checks=%u auxiliary_iat_preserved=1 buffers_freed=4 windows_executed=0\n",(unsigned)HYBRID_ORACLE_COUNT,(unsigned)EC_ORACLE_IMPORTS,(unsigned)EC_ORACLE_ENTRIES);
+    size_t bitmap_bytes=0;
+    CHECK(wcon_pe_arm64ec_bitmap(modules,2,EC_BITMAP_LIMIT,NULL,0,&bitmap_bytes)==WCON_PE_CAPACITY);
+    CHECK(bitmap_bytes==(size_t)(RawECBitmapEnd-RawECBitmap));
+    void *bitmap=malloc(bitmap_bytes);CHECK(bitmap);
+    CHECK(wcon_pe_arm64ec_bitmap(modules,2,EC_BITMAP_LIMIT,bitmap,bitmap_bytes,&bitmap_bytes)==WCON_PE_OK);
+    CHECK(!memcmp(bitmap,RawECBitmap,bitmap_bytes));
+    free(bitmap);free(translator);free(scratch);free(image);free(original);
+    printf("[HYBRIDNATIVE] PASS projection=1 relocations=%u bases=2 unchanged_bytes=1 imports=%u entry_checks=%u auxiliary_iat_preserved=1 bitmap=1 buffers_freed=5 windows_executed=0\n",(unsigned)HYBRID_ORACLE_COUNT,(unsigned)EC_ORACLE_IMPORTS,(unsigned)EC_ORACLE_ENTRIES);
     return 0;
 }

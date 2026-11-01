@@ -66,6 +66,12 @@ struct wcon_pe_module {
     size_t capacity;
     uint64_t base;
 };
+/* Build a dense Windows EC bitmap: one bit per 4KiB virtual page, bit1 only
+ * for CHPE code-map kind1. Unmarked x64/native/padding pages stay zero.
+ * address_limit is exclusive/page aligned. Validate all inputs before writing;
+ * needed permits a sized retry. Inputs and output must be independently owned. */
+int wcon_pe_arm64ec_bitmap(const struct wcon_pe_module *,size_t,uint64_t,
+    void *,size_t,size_t *needed);
 struct wcon_pe_fixup { size_t module; uint32_t rva; uint64_t value; };
 /* Caller owns an unpublished graph and scratch space. Resolve every eager
  * import before writing any IAT slot. Failure leaves images and used unchanged;

@@ -27,7 +27,7 @@ r={'result':'FAIL','scope':__doc__,'inputs':inputs,'windows_executed':False,'ora
 with (out/'profile.lock').open('w') as lock:
  fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
  try:
-  marker=r'\[HYBRIDNATIVE\] PASS projection=1 relocations='+str(build['oracle_targets'])+r' bases=2 unchanged_bytes=1 imports='+str(build['oracle_imports'])+' entry_checks='+str(build['entry_checks'])+r' auxiliary_iat_preserved=1 buffers_freed=4 windows_executed=0'
+  marker=r'\[HYBRIDNATIVE\] PASS projection=1 relocations='+str(build['oracle_targets'])+r' bases=2 unchanged_bytes=1 imports='+str(build['oracle_imports'])+' entry_checks='+str(build['entry_checks'])+r' auxiliary_iat_preserved=1 bitmap=1 buffers_freed=5 windows_executed=0'
   cmd=[str(harness),str(runtime),'--image',str(resources/'System.img'),'--firmware',str(resources/'edk2-aarch64-code.fd'),'--accel','tcg','--cpus','2','--timeout','90','--gdb',str(port),'--gdb-wait','--file','System/C/hybrid-loader-probe='+str(probe/'hybrid-loader-probe'),'--run','VMWORK0:System/C/hybrid-loader-probe','--expect',marker]
   r['argv']=cmd;(out/'command.json').write_text(json.dumps(cmd,indent=2)+'\n')
   with (out/'harness.log').open('w') as log:
@@ -50,7 +50,7 @@ with (out/'profile.lock').open('w') as lock:
   assert exit_code==0 and verdict['result']=='PASS'
   serial=(runtime/'serial.log').read_text(errors='replace')
   command_output=(runtime/'run-0.log').read_text(errors='replace')
-  expected='[HYBRIDNATIVE] PASS projection=1 relocations='+str(build['oracle_targets'])+' bases=2 unchanged_bytes=1 imports='+str(build['oracle_imports'])+' entry_checks='+str(build['entry_checks'])+' auxiliary_iat_preserved=1 buffers_freed=4 windows_executed=0'
+  expected='[HYBRIDNATIVE] PASS projection=1 relocations='+str(build['oracle_targets'])+' bases=2 unchanged_bytes=1 imports='+str(build['oracle_imports'])+' entry_checks='+str(build['entry_checks'])+' auxiliary_iat_preserved=1 bitmap=1 buffers_freed=5 windows_executed=0'
   assert command_output.strip()==expected,'Native command output differs from the exact expected proof'
   assert '[HYBRIDNATIVE] FAIL' not in serial
   r['independent_command_output']=command_output

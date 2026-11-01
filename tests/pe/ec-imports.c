@@ -18,7 +18,7 @@ static unsigned char *load(const char *name,size_t *bytes)
 }
 int main(int argc,char **argv)
 {
-    assert(argc==4);size_t sizes[2],needed=0;unsigned expected=(unsigned)strtoul(argv[3],NULL,10);assert(expected);
+    assert(argc==5);size_t sizes[2],needed=0;unsigned expected=(unsigned)strtoul(argv[3],NULL,10);assert(expected);
     unsigned char *files[2]={load(argv[1],&sizes[0]),load(argv[2],&sizes[1])};
     struct wcon_pe source,pe[2],sentinel;
     assert(wcon_pe_open_machine(files[0],sizes[0],WCON_PE_ARM64X,&source)==WCON_PE_OK);
@@ -66,10 +66,28 @@ int main(int argc,char **argv)
     uint32_t entry;
     assert(wcon_pe_arm64ec_redirect(&pe[1],image[1],pe[1].image_size,bases[1],pe[1].entry,&entry)==WCON_PE_OK);
     printf("ENTRY %x %x\n",pe[1].entry,entry);
+    size_t bitmap_bytes=0;
+    assert(wcon_pe_arm64ec_bitmap(modules,2,UINT64_C(0x500000000),NULL,0,&bitmap_bytes)==WCON_PE_CAPACITY && bitmap_bytes);
+    unsigned char *bitmap=malloc(bitmap_bytes);assert(bitmap);memset(bitmap,0xa5,bitmap_bytes);
+    assert(wcon_pe_arm64ec_bitmap(modules,2,UINT64_C(0x500000000),bitmap,bitmap_bytes-1,&bitmap_bytes)==WCON_PE_CAPACITY);
+    for(size_t i=0;i<bitmap_bytes;++i)assert(bitmap[i]==0xa5);
+    assert(wcon_pe_arm64ec_bitmap(modules,2,UINT64_C(0x500000000),image[0],bitmap_bytes,&bitmap_bytes)==WCON_PE_OVERLAP);
+    assert(wcon_pe_arm64ec_bitmap(modules,2,UINT64_C(0x100000000),bitmap,bitmap_bytes,&bitmap_bytes)==WCON_PE_RANGE);
+    assert(wcon_pe_arm64ec_bitmap(modules,2,UINT64_C(0x500000001),bitmap,bitmap_bytes,&bitmap_bytes)==WCON_PE_RANGE);
+    for(size_t i=0;i<655360;++i)assert(bitmap[i]==0xa5);
+    for(unsigned phase=0;phase<3;++phase) {
+        unsigned active=2-phase;
+        assert(wcon_pe_arm64ec_bitmap(modules,active,UINT64_C(0x500000000),bitmap,655360,&bitmap_bytes)==WCON_PE_OK);
+        char path[4096];int n=snprintf(path,sizeof(path),"%s/bitmap-%u.bin",argv[4],active);assert(n>0 && (size_t)n<sizeof(path));
+        FILE *f=fopen(path,"wb");assert(f);assert(fwrite(bitmap,1,bitmap_bytes,f)==bitmap_bytes && !fclose(f));
+    }
+    memset(bitmap,0xa5,bitmap_bytes);
     uint32_t cfg=pe[1].directories[10][0];size_t metadata=(size_t)(get64(image[1]+cfg+200)-bases[1]);
     uint32_t version=get32(image[1]+metadata);put32(image[1]+metadata,99);
     struct wcon_pe_ec_metadata unchanged;memset(&meta,0x55,sizeof(meta));unchanged=meta;
     assert(wcon_pe_arm64ec_metadata(&pe[1],image[1],pe[1].image_size,bases[1],&meta)==WCON_PE_FORMAT && !memcmp(&meta,&unchanged,sizeof(meta)));
+    assert(wcon_pe_arm64ec_bitmap(modules,2,UINT64_C(0x500000000),bitmap,bitmap_bytes,&bitmap_bytes)==WCON_PE_FORMAT);
+    for(size_t i=0;i<bitmap_bytes;++i)assert(bitmap[i]==0xa5);
     put32(image[1]+metadata,version);
     assert(wcon_pe_arm64ec_metadata(&pe[1],image[1],pe[1].image_size,bases[1],&meta)==WCON_PE_OK);
     uint32_t count=get32(image[1]+metadata+52);put32(image[1]+metadata+52,UINT32_MAX);
@@ -83,6 +101,6 @@ int main(int argc,char **argv)
     uint32_t code_length=get32(image[1]+meta.code_map+4);put32(image[1]+meta.code_map+4,UINT32_MAX);
     assert(wcon_pe_arm64ec_metadata(&pe[1],image[1],pe[1].image_size,bases[1],&meta)==WCON_PE_RANGE);put32(image[1]+meta.code_map+4,code_length);
     puts("PASS actual hybrid imports: missing dependency/small plan atomic refusal, auxiliary IAT retained, native entry redirections, malformed metadata refused (not executed)");
-    free(fixups);for(unsigned i=0;i<2;++i){free(before[i]);free(image[i]);free(files[i]);}
+    free(bitmap);free(fixups);for(unsigned i=0;i<2;++i){free(before[i]);free(image[i]);free(files[i]);}
     return 0;
 }

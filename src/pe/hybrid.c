@@ -221,3 +221,48 @@ int wcon_pe_arm64ec_redirect(const struct wcon_pe *p,const void *storage,size_t 
     }
     *out=target;return WCON_PE_OK;
 }
+
+int wcon_pe_arm64ec_bitmap(const struct wcon_pe_module *modules,size_t count,
+    uint64_t limit,void *storage,size_t capacity,size_t *needed)
+{
+    if(!needed || (!modules && count) || !limit || (limit&4095) || count>SIZE_MAX/sizeof(*modules))return WCON_PE_RANGE;
+    uint64_t bytes=((limit>>12)+7)/8;
+    if(bytes>SIZE_MAX)return WCON_PE_RANGE;
+    *needed=(size_t)bytes;
+    if(storage && overlap(storage,(size_t)bytes,modules,count*sizeof(*modules)))return WCON_PE_OVERLAP;
+    for(size_t i=0;i<count;++i) {
+        const struct wcon_pe_module *m=modules+i;const struct wcon_pe *p=m->pe;
+        if(!p || !m->image || m->capacity<p->image_size || (m->base&65535) ||
+           m->base>limit || p->image_size>limit-m->base)return WCON_PE_RANGE;
+        if(p->machine!=WCON_PE_ARM64EC && p->machine!=WCON_PE_AMD64 && p->machine!=WCON_PE_ARM64)return WCON_PE_ARCH;
+        for(size_t j=0;j<i;++j) {
+            const struct wcon_pe_module *n=modules+j;
+            if(m->base<n->base+n->pe->image_size && n->base<m->base+p->image_size)return WCON_PE_OVERLAP;
+        }
+        if(storage && (overlap(storage,(size_t)bytes,m->image,p->image_size) ||
+           overlap(storage,(size_t)bytes,p,sizeof(*p)) || overlap(storage,(size_t)bytes,p->file,p->file_size)))return WCON_PE_OVERLAP;
+        if(p->machine==WCON_PE_ARM64EC) {
+            struct wcon_pe_ec_metadata meta;
+            int result=wcon_pe_arm64ec_metadata(p,m->image,m->capacity,m->base,&meta);if(result)return result;
+        }
+    }
+    if(!storage || capacity<(size_t)bytes)return WCON_PE_CAPACITY;
+    unsigned char *bitmap=storage;memset(bitmap,0,(size_t)bytes);
+    for(size_t i=0;i<count;++i) {
+        const struct wcon_pe_module *m=modules+i;const struct wcon_pe *p=m->pe;
+        if(p->machine!=WCON_PE_ARM64EC)continue;
+        /* The complete metadata was validated above. Inputs are immutable and
+         * disjoint from the bitmap during this unpublished construction. */
+        const unsigned char *cfg=m->image+p->directories[10][0];
+        const unsigned char *meta=m->image+(size_t)(read64(cfg+200)-m->base);
+        uint32_t map=read32(meta+4),ranges=read32(meta+8);
+        for(uint32_t j=0;j<ranges;++j) {
+            const unsigned char *entry=m->image+map+j*8;
+            uint32_t start=read32(entry),length=read32(entry+4);
+            if((start&3)!=1)continue;
+            uint64_t first=(m->base+(start&~3u))>>12,last=(m->base+(start&~3u)+length-1)>>12;
+            for(uint64_t page=first;page<=last;++page)bitmap[page>>3]|=(unsigned char)(1u<<(page&7));
+        }
+    }
+    return WCON_PE_OK;
+}
