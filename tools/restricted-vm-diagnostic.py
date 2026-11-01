@@ -307,8 +307,10 @@ def main():
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
     if a.debugger_script:
-        inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py']
+        inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py']
         if os.environ.get('AROS_NATIVE_LAYOUT'):inputs += [Path(os.environ['AROS_NATIVE_LAYOUT']).resolve(strict=True)]
+        for key in ['AROS_NATIVE_MEMORY_LAYOUT']:
+            if os.environ.get(key):inputs += [Path(os.environ[key]).resolve(strict=True)]
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())

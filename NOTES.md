@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-11-01 — Native file refusal is not global RAM exhaustion
+
+Independent Native open_file entry/return binds the actual loaded WineBootstrap
+ELF using physical signature/relocations and startup frames. coml2.dll returns
+c0000017 while64 valid Exec headers already contain714693696free bytes, unchanged
+before/after. The list has more than64 headers: this is a lower bound, not a
+complete total. Exec name validated as exec.library. First fixed-alias retry
+missed after loader placement changed; physical locator found the current alias
+in32MiB RAM scan and native frames independently confirmed it. No extra logs or
+speculative DOS/kernel/RAM change. Next trace should distinguish DOS path dispatch,
+filehandle allocation and FAT pool allocation. Observer-only source change;
+full GUI close and x64 execution remain unqualified.
+[Diagnosis](docs/desktop/native-file-allocation-diagnosis.json).
+
 ## 2026-11-01 — Native roots and Windows path metadata
 
 Candidate6f4a073 /97patches adds valid cached native-root WND_DESKTOP recognition

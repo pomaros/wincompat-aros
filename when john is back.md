@@ -1,3 +1,27 @@
+## Current continuation — Native coml2 allocation inspection
+
+No live QEMU; session83489 terminal, exploratory debugger1 by deliberate stop.
+Private lot96/97 integrated Wineb217dec/wincompatbb2dcbf; candidate6f4a073,97patches.
+Latest independent Native proof artifacts/w-gui-coml2-native-located/native-file-inspection.json:
+open_file windows/system32/coml2.dll returnsc0000017;64 Exec headers have at least
+714693696free bytes before/after. exec.library identity validated; no global RAM
+exhaustion. Next inspect DOS path dispatch, DOS filehandle AllocVec and FAT
+AllocVecPooled refusal; don't raise VM RAM or patch OS speculatively.
+New native_file_inspection.py dynamically scans stopped physical RAM in32MiB
+chunks, derives loaded alias from MOVW relocations, then validates startup frames
+and main signature through existing Native helper. Actual32MiB scan found text;
+old alias hint was unreliable on a prior run and is no longer used. Temporary RAM
+copies removed. Memory metadata offsets from exact SDK in
+artifacts/w-gui-native-file-layout/layout.json. Old proof free_total fields are
+sampled lower bounds (64headers); source renamedfree_sampled_lower_bound.
+New debug env AROS_NATIVE_FILE_INSPECT=1, AROS_NATIVE_MEMORY_LAYOUT=layout.json,
+AROS_NATIVE_LAYOUT retains existing input/layer SDK offsets. Last receipt
+artifacts/w-gui-native-keyboard-proof/coml2-native-located-command.json uses old
+truthy flag/path value; the observer no longer reads that path. Evidence
+native-file-allocation-diagnosis.json. No runtime changes; strict W-CON remains
+qualified. Generated failed-profile copies cleaned under locks/lsof; newest
+Native proof profile retained for inspection. Full GUI/x64 objective active.
+
 ## Current continuation — Native roots and path attributes
 
 Lot96/97 source candidate6f4a073; full97 replay, HOST metadata/layout/AROS and

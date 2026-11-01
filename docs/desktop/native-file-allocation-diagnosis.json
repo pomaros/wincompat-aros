@@ -1,0 +1,19 @@
+{
+  "scope": "Independent Native file-provider allocation failure diagnosis; not a Windows execution acceptance run",
+  "path": "windows/system32/coml2.dll",
+  "native_return_status": "0xc0000017",
+  "free_bytes_lower_bound_before": 714693696,
+  "free_bytes_lower_bound_after": 714693696,
+  "sampled_headers": 64,
+  "complete_memlist": false,
+  "interpretation": "64 valid sampled Exec headers already show >714MB free. No global RAM exhaustion established; trace Native DOS/provider allocator next. Do not increase VM RAM speculatively.",
+  "binding": "Physical main signature plus relocated instruction addresses locate Native executable; live startup frames and ELF main signature independently confirm the alias and globals. Exec name exec.library.",
+  "limits": "First locator reused an old alias and timed out on a later run; replaced by physical locator. Initial64-header assertion was too small; existing free_total fields in this retained receipt mean a lower bound, not an exact system total. Tool fields renamed accordingly. No DOS/kernel runtime change.",
+  "receipts": {
+    "artifacts/w-gui-coml2-native-located/native-file-inspection.json": "dce4b4f9d902df5974c845f3f1305952ad926e7a20140469f2012aaa392e1477",
+    "artifacts/w-gui-coml2-native-located/native-text-location.json": "6342fff9b6da8b3bccd051e6095d634fa8027ab2ae25fa6e27c87ec865ce3888",
+    "artifacts/w-gui-coml2-native-located/result.json": "d17341a1341e57de9b352b94b7d34edab678b74aab2095e113a21f689b2d3de6",
+    "artifacts/w-gui-native-file-layout/layout.json": "d0f4952a0376ffa4b90a662556ec697900aec0d54e13725a50df56ba2946dd7c"
+  },
+  "sampled_regions_nonoverlapping": true
+}

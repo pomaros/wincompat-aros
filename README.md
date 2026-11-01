@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Native file allocation diagnosis](docs/desktop/native-file-allocation-diagnosis.json): independent provider entry/return and Exec memory sample; [read-only observer](tools/native_file_inspection.py) binds the loaded ELF dynamically.
+
 - [Windows path metadata](docs/desktop/file-attributes-evidence.json): actual DOS and Windows directory/file/missing-path checks, W-CON regression; GUI allocation failure separate.
 
 - [First physical key delivered through Wine to EDIT](docs/desktop/native-keyboard-consumer-evidence.json): exploratory AROS/QEMU proof; [frontend locator](tools/locate-wgui-frontend.py) and [read-only Native inspection helper](tools/native_input_inspection.py) bind debugger observations to actual binaries. Full interactive lifecycle remains separate.

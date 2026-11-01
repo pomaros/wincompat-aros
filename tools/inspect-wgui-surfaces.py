@@ -389,6 +389,10 @@ try:
     if item['service'] in (0x33,0x55,0x3d):
      raw=memory(item['args'][0 if item['service']==0x3d else 2],48);us=memory(int.from_bytes(raw[16:24],'little'),16)
      item['file_name']=memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le')
+    if item['service']==0x33 and item.get('file_name')=='\\??\\C:\\windows\\system32\\coml2.dll' and os.environ.get('AROS_NATIVE_FILE_INSPECT'):
+     from native_file_inspection import inspect_native_file
+     observed=inspect_native_file(out,memory,reg,cmd,run_to,os.environ['AROS_NATIVE_LAYOUT'],os.environ['AROS_NATIVE_MEMORY_LAYOUT'])
+     raise RuntimeError(('native file inspected',observed['status'],observed['before']['free_sampled_lower_bound'],observed['after']['free_sampled_lower_bound']))
     if item['service']==0x60:
      us=memory(item['args'][1],16);length=int.from_bytes(us[:2],'little');buffer=int.from_bytes(us[8:16],'little')
      item['value']={'name':memory(buffer,length).decode('utf-16-le'),'type':item['args'][3],'length':item['args'][5],'data':memory(item['args'][4],item['args'][5]).hex()}
