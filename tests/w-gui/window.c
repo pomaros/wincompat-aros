@@ -209,7 +209,11 @@ void mainCRTStartup(void)
 #ifdef WGUI_LIFECYCLE
     /* Evidence is emitted only after the real message loop has terminated.
      * Retained WM_CHAR text was read from EDIT before destruction. */
+#ifdef WGUI_NATIVE_CLIPBOARD_PROOF
+    static const WCHAR expected_text[]=L"Natif on AROS";
+#else
     static const WCHAR expected_text[]=L"aWine on AROS";
+#endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;
 #ifdef WGUI_CLIPBOARD_PROOF

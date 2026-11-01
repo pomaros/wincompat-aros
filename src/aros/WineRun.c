@@ -6,6 +6,7 @@
 #include <aros/debug.h>
 #include <string.h>
 #include <stdint.h>
+#include <stdlib.h>
 #ifdef WGUI_LIFECYCLE
 #include "../../tests/w-gui/lifecycle-output.h"
 #endif
@@ -14,9 +15,65 @@
 #include <exec/io.h>
 #include <devices/clipboard.h>
 #include "../clipboard/text.h"
+#ifdef WGUI_CLIPBOARD_ROUNDTRIP
+#include <pthread.h>
+#include "../clipboard/worker.h"
+static unsigned feeder_stop,feeder_ok;
+static void *native_clipboard_feeder(void *unused)
+{
+    (void)unused;
+    static const unsigned char original[]={ 'a',0,'W',0,'i',0,'n',0,'e',0,' ',0,'o',0,'n',0,' ',0,'A',0,'R',0,'O',0,'S',0,0,0 };
+    static const unsigned char replacement[]={ 'N',0,'a',0,'t',0,'i',0,'f',0,' ',0,'o',0,'n',0,' ',0,'A',0,'R',0,'O',0,'S',0,0,0 };
+    struct pc_worker *worker=pc_worker_create("VMWORK0:System/Devs/clipboard.device",0);
+    struct pc_worker_result r;uint64_t job=0;unsigned exporting=0,done=0;
+    if(!worker)return NULL;
+    for(unsigned attempt=0;attempt<4000 && !done;++attempt) {
+        if(pc_worker_poll(worker,&r))break;
+        if(__atomic_load_n(&feeder_stop,__ATOMIC_ACQUIRE)) {
+            if(job)pc_worker_cancel(worker,job);
+            break;
+        }
+        if(r.state==PCW_COMPLETE) {
+            unsigned char *data=r.bytes?malloc(r.bytes):NULL;
+            if(r.bytes && !data)break;
+            if(pc_worker_collect(worker,job,data,r.bytes,&r)){free(data);break;}
+            job=0;
+            if(exporting) {
+                if(r.status==PCW_OK && r.committed) {
+                    bug("[WGUICLIPFEED] published=1 text=Natif_on_AROS native_version=%ld\n",(long)r.version);
+                    __atomic_store_n(&feeder_ok,1,__ATOMIC_RELEASE);
+                }
+                free(data);done=1;continue;
+            }
+            if(r.status==PCW_OK && r.bytes==sizeof(original) && !memcmp(data,original,sizeof(original)))exporting=1;
+            else if(r.status!=PCW_OK && r.status!=PCW_TEXT){free(data);break;}
+            free(data);
+            if(pc_worker_poll(worker,&r))break;
+        }
+        if(r.state==PCW_IDLE && pc_worker_submit(worker,exporting?PCW_EXPORT:PCW_IMPORT,
+            exporting?replacement:NULL,exporting?sizeof(replacement):0,&job))break;
+        Delay(1);
+    }
+    if(job)pc_worker_cancel(worker,job);
+    pc_worker_stop(worker);
+    for(unsigned attempt=0;attempt<500;++attempt) {
+        if(pc_worker_poll(worker,&r))return NULL;
+        if(r.state==PCW_STOPPED) {
+            if(r.ports || r.requests || r.devices || pc_worker_join(worker)){__atomic_store_n(&feeder_ok,0,__ATOMIC_RELEASE);return NULL;}
+            bug("[WGUICLIPFEED] joined=1 ports=0 requests=0 devices=0\n");return NULL;
+        }
+        Delay(1);
+    }
+    __atomic_store_n(&feeder_ok,0,__ATOMIC_RELEASE);return NULL;
+}
+#endif
 static int verify_native_clipboard(void)
 {
+    #ifdef WGUI_CLIPBOARD_ROUNDTRIP
+    static const char expected[]="Natif on AROS";
+#else
     static const char expected[]="aWine on AROS";
+#endif
     struct MsgPort *port=CreateMsgPort();
     struct IOClipReq *io=port?(struct IOClipReq *)CreateIORequest(port,sizeof(*io)):NULL;
     unsigned char raw[256],decoded[128];size_t used=0,bytes=0;int opened=0,eof=0,ok=0;
@@ -60,7 +117,15 @@ int main(void)
     CONST_STRPTR capture=(CONST_STRPTR)"VMWORK0:w-con-stdout.txt";
     BPTR output=Open(capture,MODE_NEWFILE);
     if(!output) {bug("[WCONBOOT] FAIL stdout open\n");return 20;}
+#ifdef WGUI_CLIPBOARD_ROUNDTRIP
+    pthread_t feeder;
+    if(pthread_create(&feeder,NULL,native_clipboard_feeder,NULL))return 20;
+#endif
     LONG rc=SystemTags((CONST_STRPTR)"VMWORK0:System/C/WineBootstrap",NP_StackSize,(IPTR)(256*1024),SYS_Output,(IPTR)output,SYS_Asynch,FALSE,TAG_DONE);
+#ifdef WGUI_CLIPBOARD_ROUNDTRIP
+    __atomic_store_n(&feeder_stop,1,__ATOMIC_RELEASE);
+    if(pthread_join(feeder,NULL) || !__atomic_load_n(&feeder_ok,__ATOMIC_ACQUIRE))return 20;
+#endif
     if(!Close(output)) {bug("[WCONBOOT] FAIL stdout close\n");return 20;}
 #ifdef WGUI_LIFECYCLE
     static const char expected[]=WGUI_LIFECYCLE_OUTPUT;

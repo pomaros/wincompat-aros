@@ -475,13 +475,19 @@ try:
        clipboard_proof['text']=raw_clip[296:424].decode('utf-16-le').split('\0')[0];clipboard_proof['physical_observation']=True
        (out/'native-clipboard-copy-proof.json').write_text(json.dumps(clipboard_proof,indent=2)+'\n')
        assert clipboard_proof['copy']==1 and clipboard_proof['available'] and clipboard_proof['sequence'],clipboard_proof
+       if os.environ.get('AROS_NATIVE_CLIPBOARD_ROUNDTRIP')=='1':
+        for attempt in range(30):
+         serial=(out/'runtime/serial.log').read_text(errors='replace')
+         if '[WGUICLIPFEED] published=1 text=Natif_on_AROS' in serial:break
+         native_input('query-status',{},'native-clipboard-native-publication-'+str(attempt))
+        else:raise RuntimeError('independent Native publication did not arrive')
        native_input('send-key',{'keys':[{'type':'qcode','data':'delete'}],'hold-time':80},'native-clipboard-clear')
        raw_clip=read_physical(probe_physical,424);assert int.from_bytes(raw_clip[284:288],'little')==1
        native_input('send-key',{'keys':[{'type':'qcode','data':'ctrl'},{'type':'qcode','data':'v'}],'hold-time':80},'native-clipboard-paste')
        raw_clip=read_physical(probe_physical,424);values=struct.unpack_from('<6I',raw_clip,272)
        clipboard_proof=dict(zip(['copy','available','sequence','clear','paste','length'],values));clipboard_proof['text']=raw_clip[296:424].decode('utf-16-le').split('\0')[0]
        (out/'native-clipboard-paste-proof.json').write_text(json.dumps(clipboard_proof,indent=2)+'\n')
-       assert clipboard_proof['clear']==clipboard_proof['paste']==1 and clipboard_proof['length']==13 and clipboard_proof['text']=='aWine on AROS',clipboard_proof
+       assert clipboard_proof['clear']==clipboard_proof['paste']==1 and clipboard_proof['length']==13 and clipboard_proof['text']==('Natif on AROS' if os.environ.get('AROS_NATIVE_CLIPBOARD_ROUNDTRIP')=='1' else 'aWine on AROS'),clipboard_proof
       if complete and os.environ.get('AROS_NATIVE_DIALOGUE_PROOF')=='1':
        native_input('send-key',{'keys':[{'type':'qcode','data':'f2'}],'hold-time':80},'native-dialogue-open')
        for attempt in range(12):

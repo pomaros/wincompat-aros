@@ -87,6 +87,7 @@ def main():
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
+    p.add_argument('--wine-clipboard-roundtrip',action='store_true',help='independent Native publication during real EDIT session')
     p.add_argument('--wine-clipboard-native-proof',action='store_true',help='strict GUI fixture Native unit0 reread after Windows producer exits')
     p.add_argument('--wine-clipboard-library',type=Path,help='resident shared clipboard library with matching build receipt; requires server classes')
     p.add_argument('--wine-native-pointer',action='store_true',help='enable Native movement/buttons for the real Wine mouse consumer; requires keyboard profile')
@@ -105,6 +106,7 @@ def main():
     if a.wine_clipboard_device and not a.wine_clipboard_library:p.error('clipboard device requires resident clipboard library')
     if a.wine_clipboard_native_proof and not (a.wine_clipboard_device and a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1'):
         p.error('Native clipboard reread requires the strict clipboard GUI fixture and device')
+    if a.wine_clipboard_roundtrip and not (a.wine_clipboard_native_proof and os.environ.get('AROS_NATIVE_CLIPBOARD_ROUNDTRIP')=='1'):p.error('roundtrip requires Native verification and matching observer mode')
     if a.wine_clipboard_library and not a.wine_server_classes:p.error('--wine-clipboard-library requires --wine-server-classes')
     if a.wine_native_pointer and not a.wine_native_keyboard:p.error('--wine-native-pointer requires --wine-native-keyboard')
     diagnostic_components={}
@@ -535,6 +537,7 @@ def main():
             if clipboard_library:sources += [str(wine_virtual.parent/'server_clipboard.c'),'-iquote',str(ROOT/'src/clipboard'),'-DWCON_CLIPBOARD_LIBRARY="VMWORK0:System/Libs/pomclipboard.library"']
             if clipboard_device and name=='WineBootstrap':sources += [str(ROOT/'src/clipboard/worker.c'),str(ROOT/'src/clipboard/text.c'),'-DWCON_CLIPBOARD_DEVICE="VMWORK0:System/Devs/clipboard.device"']
             if a.wine_clipboard_native_proof and name=='WineRun':sources += [str(ROOT/'src/clipboard/text.c'),'-DWGUI_CLIPBOARD_NATIVE_VERIFY']
+            if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
@@ -636,6 +639,7 @@ def main():
             '--file','System/C/'+runner+'='+str(out/runner),
             *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS'] if clipboard_library else []),
             *(['--file','System/Devs/clipboard.device='+str(clipboard_device),'--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),
+            *(['--expect',r'\[WGUICLIPFEED\] published=1 text=Natif_on_AROS native_version=[1-9][0-9]*','--expect',r'\[WGUICLIPFEED\] joined=1 ports=0 requests=0 devices=0','--expect',r'\[WGUICLIPWORKER\].* imports=1 held=0'] if a.wine_clipboard_roundtrip else []),
             *(['--expect',r'\[WGUICLIPNATIVE\] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0'] if a.wine_clipboard_native_proof else []),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
             *(['--linger','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))] if smp else []),
@@ -766,7 +770,7 @@ def main():
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
-        if a.wine_clipboard_native_proof:result['clipboard_native_checks']={'unit':0,'text_bytes':13,'text':'aWine on AROS','independent_after_producer_exit':True,'exports':1,'queued':0,'active':0,'joined':1,'ports':0,'requests':0,'devices':0}
+        if a.wine_clipboard_native_proof:result['clipboard_native_checks']={'unit':0,'text_bytes':13,'text':'Natif on AROS' if a.wine_clipboard_roundtrip else 'aWine on AROS','independent_after_producer_exit':True,'exports':1,'queued':0,'active':0,'joined':1,'ports':0,'requests':0,'devices':0}
         result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components and not clipboard_device else 'DIAGNOSTIC_PASS'
     except Exception as e:
         result['error'] = str(e)
