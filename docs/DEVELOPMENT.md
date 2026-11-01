@@ -1259,3 +1259,14 @@ Keep W-CON/TLS as the library regression. [Evidence](desktop/sent-message-eviden
 records exact receipts, including the rejected host-ENOSPC run and fresh successful
 rerun. [Source audit](desktop/sent-message-source-audit.json) and
 [transport contract](desktop/SENT-MESSAGES.md) define the pending Wine adapter.
+
+## Trusted queue activity primitive
+
+Run tools/test-user-queue-activity.py with a fresh --out and optional paired
+--sdk/--cross arguments. Sanitized HOST tests cover the strict five-second hung
+threshold for a signaled queue, canonical WINDOW owner/thread lookup, invalid
+clock samples, bounded capacity and client/thread retirement. AROS object output
+is compilation only. [Evidence](desktop/queue-activity-evidence.json) separates
+this primitive from resident publication and actual Wine abort-if-hung delivery.
+Native coordinators must publish the real queue access time and signal state;
+Windows request fields cannot supply either value.

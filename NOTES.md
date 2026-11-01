@@ -3,6 +3,14 @@
 
 # Journal
 
+## 2026-11-01 — Trusted queue activity registry primitive
+
+The original MIT bounded registry tracks Native-published access/signaled state
+by client/thread and resolves hung queries through the current canonical WINDOW.
+Sanitized threshold/ownership/time/capacity/rundown tests and AROS compilation
+pass. [Evidence](docs/desktop/queue-activity-evidence.json) records limits: resident
+binding, real queue snapshot publication and Wine abort-if-hung remain pending.
+
 ## 2026-11-01 — Real copied Windows interprocess send and reply
 
 The paired ARM64 editors pass real SendMessageTimeoutW to alpha's WindowProc

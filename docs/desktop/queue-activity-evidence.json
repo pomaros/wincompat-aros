@@ -1,0 +1,27 @@
+{
+  "scope": "Original trusted Native queue activity registry primitive",
+  "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "receipt": "artifacts/w-user-queue-activity-host/result.json",
+  "receipt_sha256": "541ba25690eae12b4c24d34dc5f5c490e3519c8b8c589980b0f769d5f9929066",
+  "checks": [
+    "Canonical WINDOW query resolves current client/thread",
+    "Signaled queue becomes hung only strictly after five seconds",
+    "Unsignaled queue is not hung",
+    "Reject future/backward access timestamps and invalid signal flags",
+    "Client detach and thread retirement remove activity",
+    "Bounded capacity refuses overflow and supports reuse"
+  ],
+  "source_semantics": {
+    "file": "Wine server/queue.c",
+    "functions": [
+      "is_queue_hung",
+      "get_queue_status"
+    ],
+    "qualification": "Source inspection; Native resident binding and Wine runtime pending"
+  },
+  "limits": [
+    "Not resident AROS execution",
+    "Not wired to Wine queue snapshots",
+    "No SMTO_ABORTIFHUNG or cross-instance clipboard acceptance"
+  ]
+}

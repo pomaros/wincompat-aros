@@ -1,3 +1,14 @@
+## Queue activity primitive follow-up
+
+Original MIT src/user/queue-activity.[ch] and sanitizer test/tool added.
+artifacts/w-user-queue-activity-host/result.json:
+HOST_PASS_AROS_OBJECT_NOT_EXECUTED. Canonical current WINDOW owner/TID query,
+strict signaled-and-access-age>5s semantics, invalid timestamps, bounded256,
+thread/client cleanup pass. Not resident or Wine-wired yet.
+Next connect service-owned activity state, admit publish/query operations,
+publish actual Wine queue payload access time and signal expression from Native,
+then enable trusted sent_ops.hung. Preserve the existing real send pair baseline.
+
 ## Latest terminal result and next action
 
 Session94351 terminal: artifacts/w-sent-live-pair-accepted/result.json is
