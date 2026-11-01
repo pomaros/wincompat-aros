@@ -16,10 +16,14 @@
 #include <aros/debug.h>
 #ifdef WCON_DOMAIN_HEADER
 #include WCON_DOMAIN_HEADER
+#ifndef WCON_RESTRICTED_API
 #define WCON_RESTRICTED_API 32
+#endif
 #else
 #include <aros/apple/restricted.h>
+#ifndef WCON_RESTRICTED_API
 #define WCON_RESTRICTED_API 31
+#endif
 #endif
 #include "../pe/image.h"
 #include "session.h"
@@ -1358,7 +1362,7 @@ int main(int argc,char **argv)
             if(!deferred_head)deferred_tail=&deferred_head;
             work=held->work;free(held);
         } else if(!
-#ifdef WCON_DOMAIN_HEADER
+#if WCON_RESTRICTED_API >= 32
             api->take_domain(domain,&work)
 #else
             api->take(&work)

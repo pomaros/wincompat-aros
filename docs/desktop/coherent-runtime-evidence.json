@@ -1,0 +1,250 @@
+{
+  "scope": "Complete source-built SDK and declared reservation profile qualification",
+  "status": "COHERENT_TECHNICAL_PROFILE_PASS_INTERACTIVE_DEMO_PENDING",
+  "core_source": "537e7f8f9465d8e67a12d2a7b428ada366a3404f",
+  "sdk": "/Users/jkn/Source/aros-project/Build/wincompat-gui-coherent-candidate",
+  "distribution": "artifacts/w-final-coherent-distribution/result.json",
+  "build": "artifacts/w-gui-coherent-preparation/build-resumed-result.json",
+  "wcon": {
+    "result": "PASS_COHERENT_AROS",
+    "coherent": true,
+    "receipt": "artifacts/w-final-wcon-qualified/result.json",
+    "sha256": "54278c85621ea2f594a1c1b952d613c656f31ec47263b928dd7461020ed38ae6",
+    "supervisor": {
+      "result": "PASS",
+      "failures": [],
+      "seconds": 62.5
+    },
+    "console": {
+      "pe_sha256": "ebe8c6bf1a2da6d6793ee6cee469ec7dc05ed80c958fadf4e93664f111b9a9fe",
+      "stdout_bytes": 68,
+      "machine": "ARM64",
+      "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 2,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0
+    },
+    "sent_rundown": {
+      "processes": 1,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "native_restricted_api": 32,
+    "clipboard_device": {
+      "path": "/Users/jkn/Source/aros-project/Build/wincompat-gui-coherent-candidate/bin/apple-aarch64/AROS/Devs/clipboard.device",
+      "sha256": "f8e9546ee0fcb9fb8db7d2fadc159c99f0ffa0f33ced95095dcb1d06e78955b9",
+      "kind": "coherent_distribution"
+    },
+    "qualification_profile": {
+      "stage2_memory_mib": 512,
+      "previous_memory_bytes": 134217728,
+      "payloads_unchanged": true,
+      "before_sha256": "4ecf22a0948814892e047162259bea945ce4ac2e6910e3b8383b0bcac09c20b0",
+      "bundle_sha256": "0a364838dbe8dd7e44369b020cdd619819bce8fdf4eb6629da725d53c412d361",
+      "receipt": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-final-coherent-distribution/qualification-profile/profile.json",
+      "receipt_sha256": "64c65f4d886d6c82db8d339bd284d886f3bea9bc7b9ce869c1b91463d7f580c1"
+    },
+    "tls": {
+      "clears": 73,
+      "pending": 0,
+      "deferred": 0
+    }
+  },
+  "limits": [
+    "The supplied editor is an instrumented qualification workload; its free interactive demo mode is not yet delivered",
+    "Actually blocked Windows receiver and broader input/capture/clipboard formats remain separate",
+    "Full W-CPU and games are separate"
+  ],
+  "combined_gui": {
+    "result": "PASS_COHERENT_AROS",
+    "receipt": "artifacts/w-final-combined-pair-qualified/result.json",
+    "sha256": "6209693a44951bb0fc2fabb03475ae3309d2aa0a744fc280efd6361168792622",
+    "supervisor": {
+      "result": "PASS",
+      "seconds": 218.8,
+      "failures": []
+    },
+    "sent_rundown": {
+      "processes": 2,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "pixels": {
+      "receipt": "artifacts/w-final-combined-pair-pixels-qualified/result.json",
+      "sha256": "89343e8ed2da14a817d14fce316c87ad981a25c5aa80b0ee8005889986828c81",
+      "result": "MATCH"
+    },
+    "desktop": {
+      "alpha": {
+        "dialogue": [
+          1,
+          1,
+          1
+        ],
+        "resize_cases": 3,
+        "visible_overlap_pixels": 28240,
+        "uncover_mismatches": 0,
+        "proof": "artifacts/w-final-combined-pair-qualified/alpha-desktop-proof.json"
+      },
+      "beta": {
+        "dialogue": [
+          1,
+          1,
+          1
+        ],
+        "resize_cases": 3,
+        "visible_overlap_pixels": 71336,
+        "uncover_mismatches": 0,
+        "proof": "artifacts/w-final-combined-pair-qualified/beta-desktop-proof.json"
+      }
+    }
+  },
+  "x64": {
+    "result": "PASS_COHERENT_AROS",
+    "receipt": "artifacts/w-final-x64-accepted/result.json",
+    "sha256": "ed03220ad7f1c3104fff3a6bdd385ad7482aee68667a49d5ce0e46823a5d4a4d",
+    "supervisor": {
+      "result": "PASS",
+      "seconds": 62.5,
+      "failures": []
+    },
+    "sent_rundown": {
+      "processes": 1,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "console": {
+      "pe_sha256": "6456de9472cc639fce07d5e671eb684f7ad6306e3ee493d0cdf3dadb32c6ae04",
+      "stdout_bytes": 66,
+      "machine": "AMD64",
+      "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 2,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0
+    },
+    "translator_sha256": "d2c07fafc318bfe756c811b5e70e34e9b3c8ec0f1139fd9374c68f3b4af88c8a",
+    "translator_source": "e86a766cbe1e147fd90ff8248e2bf9beb007ff8e"
+  },
+  "native_clipboard": {
+    "result": "PASS_COHERENT_AROS",
+    "receipt": "artifacts/w-final-native-clipboard-accepted/result.json",
+    "sha256": "765856d299db0b0f2734c71af96d7d58fca685861f6d720f34e1ff3e8a5b9fa1",
+    "supervisor": {
+      "result": "PASS",
+      "seconds": 147.7,
+      "failures": []
+    },
+    "sent_rundown": {
+      "processes": 1,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "paste": {
+      "copy": 1,
+      "available": 1,
+      "sequence": 2,
+      "clear": 1,
+      "paste": 1,
+      "length": 13,
+      "text": "Natif on AROS"
+    },
+    "native_checks": {
+      "unit": 0,
+      "text_bytes": 13,
+      "text": "Natif on AROS",
+      "independent_after_producer_exit": true,
+      "exports": 1,
+      "queued": 0,
+      "active": 0,
+      "joined": 1,
+      "ports": 0,
+      "requests": 0,
+      "devices": 0
+    }
+  },
+  "native_focus": {
+    "result": "PASS_COHERENT_AROS",
+    "receipt": "artifacts/w-final-native-focus-accepted/result.json",
+    "sha256": "796283c9af6b4b947a3d9458e64e92a086d1c47f911a186db2de832da33619c0",
+    "supervisor": {
+      "result": "PASS",
+      "seconds": 147.7,
+      "failures": []
+    },
+    "sent_rundown": {
+      "processes": 1,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "focus": {
+      "before": [
+        1,
+        2,
+        65586,
+        65576,
+        65576,
+        3
+      ],
+      "lost": [
+        2,
+        2,
+        0,
+        0,
+        0,
+        4
+      ],
+      "restored": [
+        2,
+        3,
+        65586,
+        65576,
+        65576,
+        5
+      ],
+      "physical_clicks": true,
+      "text_preserved": true
+    },
+    "focus_fixture_scope": "Independent Native CPU-window focus loss/return, dialogue, documents and clipboard"
+  },
+  "targeted_host_checks": {
+    "w-final-sent-host": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-final-sent-host/result.json",
+      "sha256": "a3500d2bf2363d04c09cd914910180d6f1142ba1607b55348382a2254e9249a1",
+      "source_commit": "392a92c8f077abfe828e9c34fda5d81c2ebb1505"
+    },
+    "w-final-queues-host": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-final-queues-host/result.json",
+      "sha256": "9d4309194212b2d9e0e4f152e2d465ccb7ecd53ce78ea4640335332d2094b5d5",
+      "source_commit": "392a92c8f077abfe828e9c34fda5d81c2ebb1505"
+    }
+  }
+}

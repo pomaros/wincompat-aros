@@ -115,8 +115,8 @@ static INT_PTR CALLBACK dialogue_proc(HWND window,UINT message,WPARAM wp,LPARAM 
     (void)lp;
     if(message==WM_INITDIALOG){++GuiKeyProbeState.dialog_created;return TRUE;}
     if(message==WM_COMMAND && LOWORD(wp)==IDOK && HIWORD(wp)==BN_CLICKED) {
-        ++GuiKeyProbeState.dialog_command;
-        DestroyWindow(window);SetForegroundWindow(main_window);SetFocus(editor);return TRUE;
+        DestroyWindow(window);SetForegroundWindow(main_window);SetFocus(editor);
+        ++GuiKeyProbeState.dialog_command;return TRUE;
     }
     if(message==WM_CLOSE){DestroyWindow(window);return TRUE;}
     if(message==WM_DESTROY){++GuiKeyProbeState.dialog_destroy;dialogue=0;return TRUE;}
@@ -145,9 +145,12 @@ static void open_dialogue(HWND owner)
     template_word(data,&n,0xffff);template_word(data,&n,0x80);template_text(data,&n,L"Close");template_word(data,&n,0);
     dialogue=CreateDialogIndirectParamW(GetModuleHandleW(0),(const DLGTEMPLATE *)data,owner,dialogue_proc,0);
     if(!dialogue)ExitProcess(11);
-    if(!GetWindowRect(dialogue,(RECT *)&GuiKeyProbeState.dialog_rect) ||
-       !GetWindowRect(GetDlgItem(dialogue,IDOK),(RECT *)&GuiKeyProbeState.button_rect))ExitProcess(12);
+    RECT dialogue_rect,button_rect;
+    if(!GetWindowRect(dialogue,&dialogue_rect) ||
+       !GetWindowRect(GetDlgItem(dialogue,IDOK),&button_rect))ExitProcess(12);
     UpdateWindow(dialogue);
+    /* Publish observation only after creation and the explicit first redraw. */
+    GuiKeyProbeState.dialog_rect=dialogue_rect;GuiKeyProbeState.button_rect=button_rect;
 }
 #endif
 #ifdef WGUI_PAIR_CLIPBOARD_PROOF
@@ -331,12 +334,21 @@ void mainCRTStartup(void)
         if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F3) {
             static const int widths[]={640,360,480},heights[]={400,240,320};
             unsigned step=GuiKeyProbeState.resize_count%3;RECT main_client,edit_rect,outer;WCHAR text[64];
-            if(!MoveWindow(window,80,60,widths[step],heights[step],TRUE))ExitProcess(14);
+            int resize_x=80,resize_y=60;
+#ifdef WGUI_PAIR_PROOF
+            /* Keep the largest beta window visible while covering alpha's edge.
+             * The following shrink restores the original paired position. */
+            resize_x=pair_beta?(step==0?360:520):20;resize_y=pair_beta?200:60;
+#endif
+            if(!MoveWindow(window,resize_x,resize_y,widths[step],heights[step],TRUE))ExitProcess(14);
             UpdateWindow(window);
             if(!GetWindowRect(window,&outer) || outer.right-outer.left!=widths[step] || outer.bottom-outer.top!=heights[step] ||
                !GetClientRect(window,&main_client) || !GetWindowRect(editor,&edit_rect) ||
                edit_rect.right-edit_rect.left!=main_client.right-16 || edit_rect.bottom-edit_rect.top!=main_client.bottom-16)ExitProcess(15);
-            static const WCHAR expected[]=L"aWine on AROS";
+            WCHAR expected[]=L"aWine on AROS";
+#ifdef WGUI_PAIR_PROOF
+            if(pair_beta)expected[0]='b';
+#endif
             if(GetWindowTextW(editor,text,64)!=13)ExitProcess(16);
             for(unsigned i=0;i<sizeof(expected)/sizeof(expected[0]);++i)if(text[i]!=expected[i])ExitProcess(16);
             GuiKeyProbeState.resize_rect=outer;

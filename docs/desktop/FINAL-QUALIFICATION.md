@@ -3,8 +3,12 @@
 
 # Combined desktop qualification
 
-The full goal requires one reproducible application/runtime cohort. Component
-passes establish individual behaviors; they do not establish this final gate.
+The [coherent technical cohort](coherent-runtime-evidence.json) passes ARM64
+console, combined paired GUI, x64 console, Native clipboard and Native focus
+profiles. A free interactive demo remains a separate delivery requirement: the
+qualification editor enforces expected actions and text. The full goal requires
+one reproducible application/runtime cohort and usable operation outside those
+script assertions.
 No product CORE.lock or reference image changes follow from preparing it.
 
 | Requirement | Existing evidence | Final qualification needed |
@@ -29,11 +33,24 @@ the already integrated FAT open-file cache correction, clipboard posted-read
 cancellation and domain-specific restricted work selection. Build the SMP SDK
 with the maintained pomaros-vm configure/build/distribution tools and an explicit
 experimental source lock; keep product pins intact. Package with
-`tools/package-restricted-candidate.py --smp` and use the strict diagnostic driver
-in coherent mode without kernel/FAT/device substitutions. Build integration
+`tools/package-restricted-candidate.py --smp --loader-reservation 512` using the
+[declared qualification profile](COHERENT-PROFILE.md), then use the strict diagnostic driver
+in coherent mode with `--wine-native-api 32` and `--wine-native-clipboard`, without
+kernel/FAT/device substitutions. Build integration
 libraries and Native probes against that same SDK and frozen source.
 
 Retain the previous component/reference cohorts until the replacement has a
 terminal receipt. Preserve translator pin/license and distinguish the first
 x64 console from complete W-CPU exceptions, atomics, SIMD, JIT/callback and thread
 qualification. Games and Battle.net are outside this acceptance.
+
+## Interactive delivery gap
+
+The qualification fixture deliberately rejects a different resize text, missing
+script counters or an unexpected closing sequence. Its64-WCHAR document buffer
+also needs an explicit visible limit before normal use. A demo mode must retain
+actual Wine APIs and AROS services while permitting ordinary editing, resize,
+save/reload (including empty documents) and clean close without mandatory test
+steps. Keep strict qualification mode and its accepted binary unchanged. Bound
+and show the supported document size; reject oversized input without silently
+truncating a file. This requirement follows the goal's usable-editor outcome.

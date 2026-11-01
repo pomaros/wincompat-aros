@@ -3,6 +3,7 @@
 """Independent RSP/QMP observation of two actual Windows editor domains."""
 import hashlib,json,os,re,socket,struct,subprocess,sys,time,xml.etree.ElementTree as ET
 from pathlib import Path
+from png_image import read_png
 assert __debug__
 out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 location=json.loads(Path(os.environ['AROS_WIN32U_LOCATION']).read_text());maps={};live=set();actions=[];armed=False
@@ -14,6 +15,8 @@ foreign_checks=[]
 sent_checks=[]
 clipboard_proof=os.environ.get("AROS_PAIR_CLIPBOARD_PROOF")=="1"
 assert not clipboard_proof or sent_proof
+desktop_proof=os.environ.get("AROS_PAIR_DESKTOP_PROOF")=="1"
+assert not desktop_proof or clipboard_proof
 
 def receive():
  while True:
@@ -62,6 +65,9 @@ def read_probe(name):
  if identity_proof:state['identity']=struct.unpack_from('<6I',raw,472)
  if sent_proof:state['sent']=struct.unpack_from('<4I2Q',raw,496)
  if clipboard_proof:state['clipboard_owner']=struct.unpack_from('<2I',raw,528)
+ if desktop_proof:
+  state['dialogue']=struct.unpack_from('<3I',raw,192);state['dialogue_rect']=struct.unpack_from('<4i',raw,204);state['button_rect']=struct.unpack_from('<4i',raw,220)
+  state['resize_count']=struct.unpack_from('<I',raw,236)[0];state['resize_rect']=struct.unpack_from('<4i',raw,240);state['metrics']=struct.unpack_from('<4I',raw,256)
  return state
 def input_event(command,args,label,seconds=.5):
  assert cmd('Hc-1')=='OK';send('vCont;c')
@@ -107,6 +113,57 @@ def save_reload(name,count,expected):
   if state['document'][2]==count:break
   tick(name+'-reload-wait-'+str(attempt))
  assert state['document']==(1,count,count,26) and state['text']==expected,state
+
+def desktop(name):
+ expected=read_probe(name)['text'];px,py=(20,60) if name=='alpha' else (520,200)
+ def shot(label):
+  input_event('input-send-event',{'events':[{'type':'abs','data':{'axis':'x','value':round(1010*32767/1023)}},{'type':'abs','data':{'axis':'y','value':round(740*32767/767)}}]},name+'-'+label+'-park-pointer')
+  path=out/(name+'-'+label+'.png');qcall('screendump',{'filename':str(path.resolve()),'format':'png'});return path
+ def pixels(path,rect):
+  width,height,rgb=read_png(path);x0,y0,x1,y1=rect
+  assert 0<=x0<x1<=width and 0<=y0<y1<=height
+  return b''.join(rgb[(y*width+x0)*3:(y*width+x1)*3] for y in range(y0,y1))
+ def difference(a,b,rect):
+  left,right=pixels(a,rect),pixels(b,rect)
+  return sum(left[i:i+3]!=right[i:i+3] for i in range(0,len(left),3))
+ before=shot('dialogue-before');key('f2',name+'-dialogue-open')
+ for attempt in range(20):
+  state=read_probe(name)
+  if state['dialogue']==(1,0,0) and state['dialogue_rect'][2]>state['dialogue_rect'][0] and state['button_rect'][2]>state['button_rect'][0] and state['button_rect'][3]>state['button_rect'][1]:break
+  tick(name+'-dialogue-open-wait-'+str(attempt))
+ assert state['dialogue']==(1,0,0) and state['dialogue_rect'][2]>state['dialogue_rect'][0] and state['button_rect'][2]>state['button_rect'][0] and state['button_rect'][3]>state['button_rect'][1],state
+ opened=shot('dialogue-open');rect=state['dialogue_rect'];button=state['button_rect']
+ overlap=(max(px+8,rect[0]),max(py+32,rect[1]),min(px+472,rect[2],1024),min(py+312,rect[3],768))
+ obscured=difference(before,opened,overlap);assert obscured>=200,('dialogue must visibly cover parent',obscured,overlap)
+ x,y=(button[0]+button[2])//2,(button[1]+button[3])//2
+ assert 0<=x<1024 and 0<=y<768
+ input_event('input-send-event',{'events':[{'type':'abs','data':{'axis':'x','value':round(x*32767/1023)}},{'type':'abs','data':{'axis':'y','value':round(y*32767/767)}}]},name+'-dialogue-close-position')
+ for down in (True,False):input_event('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':down}}]},name+'-dialogue-close-'+str(down))
+ for attempt in range(20):
+  state=read_probe(name)
+  if state['dialogue']==(1,1,1):break
+  tick(name+'-dialogue-close-wait-'+str(attempt))
+ assert state['dialogue']==(1,1,1) and state['text']==expected,state
+ closed=shot('dialogue-closed');uncovered=difference(before,closed,overlap)
+ assert uncovered<=32,('parent pixels must return after uncover; allow one caret',uncovered)
+ resize=[]
+ for count,(width,height) in enumerate([(640,400),(360,240),(480,320)],1):
+  key('f3',name+'-resize-'+str(count))
+  for attempt in range(20):
+   state=read_probe(name)
+   if state['resize_count']==count:break
+   tick(name+'-resize-wait-'+str(count)+'-'+str(attempt))
+  r=state['resize_rect'];m=state['metrics']
+  rx=360 if name=='beta' and count==1 else px
+  assert state['resize_count']==count and r==(rx,py,rx+width,py+height),state
+  assert m[2]==m[0]-16 and m[3]==m[1]-16 and state['text']==expected,state
+  image=shot('resize-'+str(count));resize.append({'state':state,'image':str(image)})
+  if count==2:
+   exposure=(px+500,py+50,px+600,py+200) if name=='alpha' else (460,250,500,350)
+   assert difference(closed,Path(resize[0]['image']),exposure)>=200
+   assert difference(closed,image,exposure)==0,('desktop/peer pixels must return after shrink',exposure)
+ proof={'dialogue':state['dialogue'],'visible_overlap_pixels':obscured,'uncover_mismatches':uncovered,'caret_tolerance_pixels':32,'overlap_rect':overlap,'resize':resize,'physical_input':True,'independent_qemu_framebuffer':True}
+ (out/(name+'-desktop-proof.json')).write_text(json.dumps(proof,indent=2)+'\n')
 
 def foreign_identity(handle,count,pid,tid):
  before=read_probe('beta')['text']
@@ -204,7 +261,9 @@ try:
    input_event('input-send-event',{'events':[{'type':'abs','data':{'axis':'x','value':round(x*32767/1023)}},{'type':'abs','data':{'axis':'y','value':round(y*32767/767)}}]},'initial-alpha-position')
    for down in (True,False):input_event('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':down}}]},'initial-alpha-click')
   else:click(name)
- document('alpha','a');alpha=read_probe('alpha');assert read_probe('beta')['text']=='Wine on AROS'
+ document('alpha','a');
+ if desktop_proof:desktop('alpha')
+ alpha=read_probe('alpha');assert read_probe('beta')['text']=='Wine on AROS'
  if identity_proof:
   click('beta');foreign_identity(alpha['focus'][3],1,maps['alpha']['process_id'],maps['alpha']['thread_id'])
  if sent_proof:foreign_sent(alpha['focus'][3],1,1)
@@ -220,6 +279,7 @@ try:
  else:
   click('beta');assert read_probe('beta')['text']=='Wine on AROS'
  document('beta','b');assert read_probe('alpha')['text']==alpha['text']
+ if desktop_proof:desktop('beta')
  if clipboard_proof:
   key('home','beta-copy-start',('ctrl',));key('end','beta-copy-select',('ctrl','shift'));key('c','beta-copy-ownership',('ctrl',))
   for attempt in range(20):

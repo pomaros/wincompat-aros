@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-11-01 — Complete source-built technical Windows cohort passes
+
+Canonical core537e7f8f builds the complete SMP distribution. Declared512MiB
+packaging preserves component payloads and records the reservation before final
+disk construction. Native API32 and packaged clipboard device need no component
+substitution. Coherent ARM64 W-CON/TLS, complete paired editor/dialogue/six-resize/
+redraw/documents/bidirectional clipboard, pinned real x64 console, Native clipboard
+roundtrip and Native focus loss/return all pass strict supervisors. Queue/sent
+sanitizer/layout/AROS-object checks also pass against the selected source/SDK.
+[Evidence](docs/desktop/coherent-runtime-evidence.json). An early observer read
+WM_INITDIALOG before geometry publication; debugger/state/image inspection led
+to completion-based fixture observation, with failed evidence retained. Pixel
+comparison uses matching alpha/beta strings and excludes only a proven inverted
+caret column. APFS dedup keeps identical bytes and metadata; validated references
+and product pins remain unchanged.
+
+The goal remains active: the qualification editor enforces scripted text/counters
+and is not a free manual demo. [Interactive delivery gap](docs/desktop/FINAL-QUALIFICATION.md#interactive-delivery-gap)
+requires ordinary edits/resizes/save/reload/close and an explicit document bound.
+
 ## 2026-11-01 — Bidirectional clipboard refresh passes
 
 After beta becomes the clipboard owner and alpha receives WM_DESTROYCLIPBOARD,

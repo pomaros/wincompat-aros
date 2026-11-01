@@ -13,6 +13,7 @@ def main():
     p.add_argument('--efi',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True)
     p.add_argument('--smp',action='store_true',help='bounded two-CPU QEMU qualification distribution')
+    p.add_argument('--loader-reservation',type=int,choices=[128,256,384,512],default=128,help='declared qualification profile MiB, applied before final disk/provenance assembly')
     a=p.parse_args();build=a.build.resolve();efi=a.efi.resolve(strict=True);out=a.out.resolve()
     if out.exists():p.error('fresh output directory required')
     if (build/'DEVELOPMENT-DELTA.json').exists():p.error('coherent SDK required')
@@ -27,6 +28,9 @@ def main():
     tools=BASE/'pomaros-vm/tools';firmware=Path('/opt/homebrew/share/qemu/edk2-aarch64-code.fd')
     inputs=[efi,firmware,build/'vm-build-environment.json',Path(__file__).resolve()]
     inputs += sorted(tools.glob('*.py'))
+    if a.loader_reservation!=128:
+        import qualification_profile
+        inputs += qualification_profile.inputs()
     inputs += sorted(x for x in (build/'bin/apple-aarch64/AROS').rglob('*') if x.is_file())
     hashes={str(x):sha(x) for x in inputs}
     out.mkdir(parents=True);result={'result':'FAIL','source_revision':revision,'inputs':hashes,'commands':[]}
@@ -43,6 +47,8 @@ def main():
                     r=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT)
                 result['commands'].append({'argv':cmd,'exit':r.returncode})
                 if r.returncode:raise RuntimeError(f'packaging step {i} failed')
+                if i==0 and a.loader_reservation!=128:
+                    result['qualification_profile']=qualification_profile.prepare(esp,out/'qualification-profile',a.loader_reservation)
             guest=json.loads((esp/'provenance.json').read_text())
             if guest['source_revision']!=revision:raise RuntimeError('packaged source mismatch')
             if not guest.get('distribution') or not (esp/'WORK/System/C').is_dir():

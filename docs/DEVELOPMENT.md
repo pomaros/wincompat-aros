@@ -1278,3 +1278,22 @@ survivor documents and ordinary zero-resource/supervisor gates. This responsive
 case does not establish refusal of an actually hung Windows message procedure;
 that needs a distinct workload with queued signaled work and more than five
 seconds without message access, measured from Native state.
+
+## Complete SDK desktop qualification
+
+Follow the [declared memory/API/device profile](desktop/COHERENT-PROFILE.md) and
+[full requirement matrix](desktop/FINAL-QUALIFICATION.md). The pair observer's
+AROS_PAIR_DESKTOP_PROOF=1 adds genuine dialogue open/button/close and three resize
+cycles in each editor to the bidirectional clipboard/document/sent-message pair.
+Its independent framebuffer checks require visible overlap, restored parent
+pixels after uncover and restored desktop/peer pixels after alpha shrinks.
+Pointer parking excludes the cursor; at most32 changed pixels allow one caret.
+The shared PNG decoder is a frozen input of observation and pixel comparison.
+PE construction and HOST PNG checks do not establish runtime acceptance.
+
+Run tools/check-combined-desktop-pixels.py against a terminal coherent paired
+capture and an accepted matching alpha/beta reference screenshot. It checks
+both full text patches in the initial and six resized windows and the central
+button text patches. Only a contiguous1x14 fully inverted caret column may differ;
+other glyph pixels must match. Initial checker/reference mistakes and the early
+WM_INITDIALOG observation failure are preserved alongside their diagnosed runs.

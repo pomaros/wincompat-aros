@@ -89,6 +89,8 @@ def main():
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
     p.add_argument('--wine-loader-memory',type=int,choices=[128,256,384,512],help='diagnostic-only stage-two reservation MiB; original image/pins preserved')
+    p.add_argument('--wine-native-api',type=int,choices=[31,32],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override')
+    p.add_argument('--wine-native-clipboard',action='store_true',help='use the exact clipboard device already supplied by the coherent SDK/distribution')
     p.add_argument('--wine-domain-work',type=Path,help='receipted API32 kernel build; select owned-domain work with matching header')
     p.add_argument('--wine-pair',action='store_true',help='two simultaneous session-qualified Windows document instances')
     p.add_argument('--wine-session',help='bounded lowercase session identity passed through Native launcher to Windows parameters')
@@ -107,14 +109,16 @@ def main():
     gui_bytes=len(gui_output.encode('ascii'))
     console_output='[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n'
     console_bytes=len(console_output.encode('ascii'))
+    if a.wine_native_api!=31 and not a.wine_process:p.error('Native API selection requires a Windows process profile')
     if a.wine_arm64ec and (not a.wine_process or a.wine_gui_lifecycle or a.wine_pair):p.error('ARM64EC requires a console process and excludes ARM64 GUI/pair profiles')
     if a.wine_gui_lifecycle and not (a.wine_process and a.wine_native_keyboard and a.wine_server_classes and a.debugger_script):
         p.error('--wine-gui-lifecycle requires a process, native keyboard, classes and an input observer')
     if a.wine_gui_lifecycle and os.environ.get('AROS_CLOSE_PROBE'):
         p.error('GUI lifecycle cannot inspect application pages after process teardown')
     if bool(a.wine_clipboard_device)!=bool(a.wine_clipboard_device_receipt):p.error('clipboard device and receipt must be supplied together')
+    if a.wine_native_clipboard and (not a.coherent or not a.wine_clipboard_library or a.wine_clipboard_device):p.error('packaged Native clipboard requires coherent distribution/library and excludes component override')
     if a.wine_clipboard_device and not a.wine_clipboard_library:p.error('clipboard device requires resident clipboard library')
-    if a.wine_clipboard_native_proof and not (a.wine_clipboard_device and a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1'):
+    if a.wine_clipboard_native_proof and not ((a.wine_clipboard_device or a.wine_native_clipboard) and a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1'):
         p.error('Native clipboard reread requires the strict clipboard GUI fixture and device')
     if a.wine_loader_memory and not a.wine_domain_work:p.error('loader memory diagnostic requires the explicit domain-work kernel profile')
     if a.wine_pair and (not a.wine_document or a.wine_session or a.wine_clipboard_native_proof):p.error('pair requires documents and its own session/observer profile')
@@ -291,6 +295,18 @@ def main():
             if sha(Path(path)) != digest: p.error('packaged input changed: '+path)
     elif sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
         p.error('rebuilt component identities differ from the diagnostic receipt')
+    qualification_profile=provenance['guest'].get('qualification_profile')
+    if qualification_profile:
+        profile_receipt=Path(qualification_profile['receipt']).resolve(strict=True)
+        if sha(profile_receipt)!=qualification_profile['receipt_sha256']:
+            p.error('qualification profile receipt differs from packaged provenance')
+        profile_data=json.loads(profile_receipt.read_text())
+        if profile_data.get('result')!='PROFILE_PACKAGED_NOT_EXECUTED' or not profile_data.get('payloads_unchanged') or profile_data.get('stage2_memory_mib') not in (128,256,384,512):
+            p.error('unsupported packaged qualification profile')
+        for key in ('stage2_memory_mib','previous_memory_bytes','payloads_unchanged','before_sha256','bundle_sha256'):
+            if profile_data[key]!=qualification_profile[key]:p.error('qualification profile metadata mismatch: '+key)
+        if qualification_profile['bundle_sha256']!=provenance['guest']['bundle_sha256']:
+            p.error('qualification profile bundle identity mismatch')
     paired = {}
     if smp and not a.coherent:
         for name, relative, key in [('exec.library','boot/apple/Libs/exec.library','exec_sha256'),
@@ -310,6 +326,7 @@ def main():
         'production_source_commit':revision,
         'base_image_commit':provenance['guest']['source_revision'], 'kernel_override':None if a.coherent else str(kernel), 'stage2_override':None if a.coherent else str(stage2),
         'sdk_core_commit':meta['source_revision'], 'sdk_metadata':meta, 'development_delta':delta, 'accel':'tcg', 'cpus':cpus}
+    if qualification_profile:result['qualification_profile']=qualification_profile
     if a.remote_retire_proof:
         result['scope'] = 'two-CPU native remote retirement prerequisite; restricted SMP not exercised'
     if a.smp_restricted:
@@ -357,7 +374,7 @@ def main():
     else: inputs += [delta_path]
     inputs += list(diagnostic_components.values())
     if a.debugger_script:
-        inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py']
+        inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py',ROOT/'tools/png_image.py']
         if os.environ.get('AROS_NATIVE_LAYOUT'):inputs += [Path(os.environ['AROS_NATIVE_LAYOUT']).resolve(strict=True)]
         for key in ['AROS_NATIVE_MEMORY_LAYOUT','AROS_NATIVE_FAT_ELF','AROS_EC_REFERENCE_IMAGE']:
             if os.environ.get(key):inputs += [Path(os.environ[key]).resolve(strict=True)]
@@ -390,6 +407,21 @@ def main():
     if a.wine_loader_memory:
         import loader_budget
         inputs += loader_budget.inputs()
+    if a.wine_native_clipboard:
+        clipboard_device=sdk.parent/'Devs/clipboard.device'
+        manifest=provenance['guest']['distribution_files'].get('Devs/clipboard.device')
+        if manifest!={'bytes':clipboard_device.stat().st_size,'sha256':sha(clipboard_device)}:
+            raise RuntimeError('packaged Native clipboard differs from selected coherent SDK')
+        inputs += [clipboard_device,*[ROOT/'src/clipboard'/x for x in ['worker.c','worker.h','text.c','text.h']]]
+        result['clipboard_device']={'path':str(clipboard_device),'sha256':sha(clipboard_device),'kind':'coherent_distribution'}
+    native_api=32 if a.wine_domain_work else a.wine_native_api
+    if native_api==32 and not a.wine_domain_work:
+        api_source=core/'arch/aarch64-apple/kernel/restricted.c'
+        api_header=sdk/'include/aros/apple/restricted.h'
+        if not re.search(r'AROSRestrictedAPI\s*=\s*\{32\s*,',api_source.read_text()) or 'take_domain' not in api_header.read_text():
+            raise RuntimeError('selected source/SDK does not supply Native API32')
+        inputs += [api_source,api_header]
+    result['native_restricted_api']=native_api
     domain_header=None
     if a.wine_domain_work:
         if not a.wine_process or not a.coherent:raise RuntimeError('domain work requires a process and verified base')
@@ -586,6 +618,7 @@ def main():
             if a.wine_clipboard_native_proof and name=='WineRun':sources += [str(ROOT/'src/clipboard/text.c'),'-DWGUI_CLIPBOARD_NATIVE_VERIFY']
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
+            if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:
                 sources += ['-DWCON_ARM64EC']
@@ -702,7 +735,8 @@ def main():
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
             *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS','--expect',r'\[WCONSENT\] threads=0 sending=0 receiving=0 PASS'] if clipboard_library else []),
-            *(['--file','System/Devs/clipboard.device='+str(clipboard_device),'--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),
+            *(['--file','System/Devs/clipboard.device='+str(clipboard_device)] if clipboard_device and not a.wine_native_clipboard else []),
+            *(['--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),
             *(['--expect',r'\[WGUIPAIR\] PASS launched=2 joined=2 alpha_exit=0 beta_exit=0','--expect',r'\[WGUIPAIR\] resources=0 pending=0 pages=0 domains=0 shared=0','--expect',r'\[WGUISESSION\] PASS name=alpha document_verified=1','--expect',r'\[WGUISESSION\] PASS name=beta document_verified=1'] if a.wine_pair else []),
             *(['--expect',r'\[WGUISESSION\] PASS name='+a.wine_session+r' document_verified=1 stdout=VMWORK0:w-con-stdout-'+a.wine_session+r'\.txt'] if a.wine_session else []),
             *(['--expect',r'\[WGUIDOCUMENT\] PASS opened=1 edited=1 saved=1 reloaded=1 native_reread=1 bytes=26 producer_exited=1'] if a.wine_document else []),
@@ -846,7 +880,7 @@ def main():
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         if a.wine_clipboard_native_proof:result['clipboard_native_checks']={'unit':0,'text_bytes':13,'text':'Natif on AROS' if a.wine_clipboard_roundtrip else 'aWine on AROS','independent_after_producer_exit':True,'exports':1,'queued':0,'active':0,'joined':1,'ports':0,'requests':0,'devices':0}
-        result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components and not clipboard_device and not a.wine_loader_memory else 'DIAGNOSTIC_PASS'
+        result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components and (not clipboard_device or a.wine_native_clipboard) and not a.wine_loader_memory else 'DIAGNOSTIC_PASS'
     except Exception as e:
         result['error'] = str(e)
         # The underlying harness captures a stopped guest on semantic failure.
