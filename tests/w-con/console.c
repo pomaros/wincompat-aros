@@ -78,6 +78,12 @@ static void exceptions(void)
 #else
 #define PROBE_EXCEPTION_OUTPUT ""
 #endif
+#ifdef PROBE_CPU
+#include "cpu.h"
+#define PROBE_CPU_OUTPUT " cpu=1 simd=0x0000"
+#else
+#define PROBE_CPU_OUTPUT ""
+#endif
 void mainCRTStartup(void)
 {
     DWORD count, exits[2];
@@ -108,7 +114,14 @@ void mainCRTStartup(void)
 #ifdef PROBE_EXCEPTIONS
     exceptions();
 #endif
-    static const char passed[] = "[" PROBE_ID "] " PROBE_ARCH " file=roundtrip threads=2 synchronized=1 joined=2" PROBE_EXCEPTION_OUTPUT " PASS\n";
+    static char passed[] = "[" PROBE_ID "] " PROBE_ARCH " file=roundtrip threads=2 synchronized=1 joined=2" PROBE_EXCEPTION_OUTPUT PROBE_CPU_OUTPUT " PASS\n";
+#ifdef PROBE_CPU
+    {
+        unsigned mask = cpu_workload();
+        char *digits = passed + sizeof(passed) - 1 - sizeof(" PASS\n") + 1 - 4;
+        for (int i = 0; i < 4; ++i) digits[i] = "0123456789abcdef"[(mask >> (12 - 4 * i)) & 15];
+    }
+#endif
     if (!WriteFile(output, passed, sizeof(passed)-1, &count, NULL) || count != sizeof(passed)-1) fail(30);
     ExitProcess(0);
 }

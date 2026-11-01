@@ -1,0 +1,54 @@
+{
+ "status": "BOX64EC_PATCHED_DLL_BUILD_PASS_NOT_EXECUTED",
+ "source_commit": "e86a766cbe1e147fd90ff8248e2bf9beb007ff8e",
+ "source_authored_changes": true,
+ "downstream": {
+  "repository": "../box64-aros",
+  "series": "patches/series",
+  "patches": {
+   "0001-emu-64-bit-builtins-and-shifts-for-llp64.patch": "66af0277c51a2766bae9b042d2607eb0fd43fbf93bb92f5861293e66a54915f2"
+  },
+  "source_tree_commit": "feed1d0a3c255cc290fe766a4c87d6ac978d90a8",
+  "source_tree": "1825d8ac20e8ac3c3903ebfdb2106d6bce226d01"
+ },
+ "toolchain": {
+  "release": "20261020",
+  "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261020/llvm-mingw-20261020-ucrt-macos-universal.tar.xz",
+  "sha256": "e9c13e4ede38e715003ffc674d4d00a1088df8235439d1f0c16188ff0704c17e",
+  "scope": "Local cross-toolchain only; not an AROS runtime"
+ },
+ "commands": [
+  "cmake -S Build/w-xlt-box64-source -B Build/w-cpu-box64ec-build -DNOBOX64=ON -DARM64EC=ON -DARM64=ON -DARM_DYNAREC=OFF -DCMAKE_BUILD_TYPE=Release",
+  "cmake --build Build/w-cpu-box64ec-build --target box64ec --parallel 6"
+ ],
+ "binary": {
+  "path": "/Users/jkn/Source/aros-project/Build/w-cpu-box64ec-build/box64ec-prefix/src/box64ec-build/box64ec.dll",
+  "sha256": "2264cb5f123aa984d5b9e593b805df85391a0d336dd4f5506466e57754037045",
+  "bytes": 569344
+ },
+ "exports": [
+  "BTCpu64IsProcessorFeaturePresent",
+  "BeginSimulation",
+  "DispatchJump",
+  "ExitToX64",
+  "ProcessInit",
+  "ResetToConsistentState",
+  "RetToEntryThunk",
+  "ThreadInit",
+  "ThreadTerm",
+  "UpdateProcessorInformation"
+ ],
+ "import_libraries": [
+  "ntdll.dll"
+ ],
+ "import_count": 72,
+ "reference": {
+  "evidence": "docs/desktop/box64ec-build-evidence.json",
+  "sha256": "d2c07fafc318bfe756c811b5e70e34e9b3c8ec0f1139fd9374c68f3b4af88c8a",
+  "role": "Unpatched DLL bound to the accepted W-XLT receipts"
+ },
+ "limits": [
+  "Build identity only; runtime qualification is in the W-CPU evidence.",
+  "No upstream submission."
+ ]
+}

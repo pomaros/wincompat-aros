@@ -1312,3 +1312,15 @@ fixture is `tools/build-wcon-probe.py --exceptions` (ARM64 or x64), run with
 `av=1 brk=1` in its output and declares no user32 class cache.
 [Evidence](desktop/exception-evidence.json) records the accepted ARM64 run,
 the W-CON regression and the diagnosed x64 continuation gap.
+
+## W-CPU workload
+
+Build `tools/build-wcon-probe.py --cpu --machine x64|arm64` (implies
+`--exceptions`; adds ntdll qsort and the memory imports). Run with
+`--wine-exceptions --wine-cpu MASK`, where MASK is the four-digit hex set the
+fixture prints (`0000` on ARM64, `1fff` for the patched Box64EC). x64 runs with
+a patched translator pass `--box64ec-evidence` naming the evidence that binds
+its DLL hash, here `docs/desktop/box64ec-patched-build-evidence.json`; the
+default evidence stays bound to the accepted W-XLT receipts. The controller
+joins eight Windows threads for this workload.
+[Evidence](desktop/cpu-evidence.json).

@@ -27,6 +27,10 @@
 #endif
 /* The accepted ARM64 console loads user32 and owns its class caches; the
  * minimal kernel32-only fixtures (exceptions) declare their absence. */
+/* Windows threads the console joins besides its main thread. */
+#ifndef WCON_CONSOLE_THREADS
+#define WCON_CONSOLE_THREADS 2
+#endif
 #ifndef WCON_CONSOLE_CLASSES
 #define WCON_CONSOLE_CLASSES 1
 #endif
@@ -1031,7 +1035,8 @@ static void create_kuser(void)
     uint64_t us=wait_clock(NULL),utc;CHECK(us!=UINT64_MAX && registry_timestamp(NULL,&utc));
     kuser_backing=api->create_shared(WINE_AROS_KUSER_SIZE);CHECK(kuser_backing);
     const struct wine_aros_kuser_ops ops={&kuser_backing,write_kuser};
-    CHECK(wine_aros_kuser_init(&kuser,&ops,system_info.basic[56],__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),le32(system_info.basic+12),us,utc));
+    CHECK(wine_aros_kuser_init(&kuser,&ops,system_info.basic[56],__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),le32(system_info.basic+12),us,utc,
+        (uint64_t)KrnGetSystemAttr(KATTR_HWCap),(uint64_t)KrnGetSystemAttr(KATTR_HWCap2)));
     CHECK(api->reserve_memory(domain,WINE_AROS_KUSER_BASE,WINE_AROS_KUSER_SIZE));
     CHECK(api->attach_shared(domain,WINE_AROS_KUSER_BASE,kuser_backing));
     CHECK(api->commit_shared(domain,WINE_AROS_KUSER_BASE,1));
@@ -1203,6 +1208,12 @@ int main(int argc,char **argv)
     uint64_t ldr=symbol(&pe[0],regions[0].bytes,"LdrInitializeThunk",5);
 #if WCON_RESTRICTED_API>=33
     uint64_t exception_dispatcher=symbol(&pe[0],regions[0].bytes,"KiUserExceptionDispatcher",5);
+#ifdef WCON_ARM64EC
+    /* NtContinue to x64 code re-enters the emulator through this dispatcher. */
+    uint64_t emulation_dispatcher=symbol(&pe[0],regions[0].bytes,"KiUserEmulationDispatcher",5);
+#else
+    uint64_t emulation_dispatcher=0;
+#endif
 #endif
     uint64_t start=symbol(&pe[0],regions[0].bytes,"RtlUserThreadStart",5);
     tls.threads=&threads;
@@ -1418,7 +1429,7 @@ int main(int argc,char **argv)
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif
 #if WCON_RESTRICTED_API>=33
-            reply[17]=exception_dispatcher;
+            reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;
 #endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
@@ -1433,7 +1444,7 @@ int main(int argc,char **argv)
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif
 #if WCON_RESTRICTED_API>=33
-            reply[17]=exception_dispatcher;
+            reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;
 #endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
         } else if(words[0]==21) {
@@ -1585,6 +1596,14 @@ int main(int argc,char **argv)
                 } else { memset(work.bytes,0,256);memcpy(work.bytes,&status,8); }
                 if(!registry_chunk)bug("[WCONPROCESS] named service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
                 CHECK(complete_work(&work));
+            } else if(words[1]==0x93 && words[2]==1) {
+                /* NtFlushInstructionCache. Code reaches execution only through a
+                 * W^X protection transition, and the kernel's executable
+                 * publication already cleans data and invalidates instruction
+                 * caches on every CPU. The current process needs no further work;
+                 * other process handles are not provided by this controller. */
+                uint32_t status=(words[4]==UINT64_MAX)?0u:0xc0000008u;
+                memset(work.bytes,0,256);memcpy(work.bytes,&status,4);CHECK(complete_work(&work));
             } else if(words[1]==0x89 && words[2]==1) {
                 /* NtCreateUserProcess is not provided by this process-local
                  * controller. Return an actual capability failure so Wine can
@@ -1617,7 +1636,7 @@ int main(int argc,char **argv)
 #ifdef WGUI_LIFECYCLE
     CHECK(!joined_workers && !worker_exits && stdout_binding.bytes==sizeof(WGUI_LIFECYCLE_OUTPUT)-1);
 #else
-    CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==WCON_CONSOLE_BYTES);
+    CHECK(joined_workers==WCON_CONSOLE_THREADS && !worker_exits && stdout_binding.bytes==WCON_CONSOLE_BYTES);
 #endif
     CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
 #ifdef WCON_SERVER_TRANSPORT
@@ -1758,9 +1777,9 @@ int main(int argc,char **argv)
     bug("[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=%lu pending=0 retained_pages=0\n",(unsigned long)(sizeof(WGUI_LIFECYCLE_OUTPUT)-1));
 #else
 #ifdef WCON_ARM64EC
-    bug("[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_BYTES);
+    bug("[WXLTPROCESS] PASS windows_x64=1 threads_joined=%u exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_THREADS,(unsigned)WCON_CONSOLE_BYTES);
 #else
-    bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_BYTES);
+    bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=%u exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_THREADS,(unsigned)WCON_CONSOLE_BYTES);
 #endif
 #endif
     return 0;

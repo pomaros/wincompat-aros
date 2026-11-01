@@ -3,6 +3,34 @@
 
 # Journal
 
+## 2026-11-01 — W-CPU core: one x64 program checks the CPU contract
+
+The console fixture gains a W-CPU workload (`build-wcon-probe.py --cpu`):
+four threads contend on fetch-add, a CAS spinlock guarding plain data, a
+64-bit add and a 16-byte CAS pair; generated code is written, made
+executable, flushed, run, rewritten and run again under W^X; ntdll's qsort
+calls back into the program; every SIMD and bit-manipulation extension that
+CPUID and XCR0 advertise runs against known values; 64-bit rotates use counts
+above and below 32; two threads check their own vector state against scalar
+sums. The same source builds for ARM64 as a control.
+
+It found three gaps. NtFlushInstructionCache was not served: the controller
+now answers it for the current process, since code only becomes executable
+through a W^X transition whose kernel publication cleans and invalidates the
+caches. ARM64 ProcessorFeatures in user shared data was all zero: Wine patch
+0124 fills it from the kernel's KATTR_HWCap words (NEON, CRC32, LSE, crypto,
+dot product, LRCPC, SVE) as Wine's Unix side does. And Box64EC computed wrong
+64-bit results under LLP64, where `long` is 32 bits: POPCNT and LZCNT with
+REX.W counted only the low half, and ROL/ROR/RORX built masks with `1L << n`.
+The new local box64-aros queue fixes them (patch 0001); the unpatched DLL
+fails the fixture with POPCNT, the patched one passes with SIMD mask 0x1fff
+(SSE2 to SSE4.2, POPCNT, LZCNT, AVX, AVX2, FMA, BMI1/2, AES, PCLMUL). The
+accepted x64 console, the x64 and ARM64 exception consoles and the accepted
+W-CON console pass on the patched translator and controller. Both queues
+replay to their development trees (Box64 needs `git am --keep-cr`).
+[Evidence](docs/desktop/cpu-evidence.json). x87, AVX-512, dynarec and
+memory-ordering litmus tests remain W-CPU work.
+
 ## 2026-11-01 — x64 exceptions continue through Box64EC
 
 The x64 exception console now passes: av=1 brk=1 through Box64EC on the API33

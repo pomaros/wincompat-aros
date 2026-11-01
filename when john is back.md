@@ -89,3 +89,12 @@ artifacts/build-cleanup-20261101/. Build87GiB→22GiB; xsysinfo-upstream-compat
 retained PE/Win32u/Box64EC hashes match, demo --check passes. No VM/build process
 from this cleanup remains. xSysInfo retains archive/SDK/source/logs/screenshots
 and extracted guest application/startup files; see its RETENTION.md.
+
+## Box64 downstream queue (2026-11-01)
+
+The W-CPU workload found LLP64 width bugs in Box64EC (POPCNT/LZCNT with
+REX.W, 64-bit ROL/ROR/RORX). The fix lives in a new local patch queue,
+`../box64-aros` (one patch, replay verified); it has no remote yet.
+Questions: create the private origin `pomaros/box64-aros`? And may the patch
+go upstream to ptitSeb/box64? It is generic (any LLP64 build), small, and
+carries its own reproduction. Nothing was created or submitted.

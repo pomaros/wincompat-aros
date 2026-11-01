@@ -91,6 +91,7 @@ def main():
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
     p.add_argument('--wine-loader-memory',type=int,choices=[128,256,384,512],help='diagnostic-only stage-two reservation MiB; original image/pins preserved')
     p.add_argument('--wine-native-api',type=int,choices=[31,32,33],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override;33 requires a receipted --kernel-delta and registers the exception entry')
+    p.add_argument('--wine-cpu',metavar='MASK',help='console fixture built with --cpu: W-CPU workload; MASK is the four-digit hex SIMD set the pinned translator advertises and the fixture verifies (0000 on ARM64)')
     p.add_argument('--wine-exceptions',action='store_true',help='console fixture built with --exceptions: vectored access-violation and breakpoint continuation; requires Native API33')
     p.add_argument('--wine-native-clipboard',action='store_true',help='use the exact clipboard device already supplied by the coherent SDK/distribution')
     p.add_argument('--wine-domain-work',type=Path,help='receipted API32 kernel build; select owned-domain work with matching header')
@@ -105,13 +106,15 @@ def main():
     p.add_argument('--wine-gui-lifecycle',action='store_true',help='strict typed editor/system-close output and generic zero-resource rundown; preserves console profile')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     p.add_argument('--wine-arm64ec',action='store_true',help='explicit hybrid Wine/Box64EC x64 console profile; no ARM64 fallback')
+    p.add_argument('--box64ec-evidence',type=Path,default=ROOT/'docs/desktop/box64ec-build-evidence.json',help='build evidence binding the box64ec.dll hash to the pinned upstream source (and downstream queue)')
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
     gui_bytes=len(gui_output.encode('ascii'))
-    console_output=('[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2')+(' av=1 brk=1' if a.wine_exceptions else '')+' PASS\n'
+    console_output=('[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2')+(' av=1 brk=1' if a.wine_exceptions else '')+(f' cpu=1 simd=0x{a.wine_cpu}' if a.wine_cpu is not None else '')+' PASS\n'
     console_bytes=len(console_output.encode('ascii'))
+    console_threads=2+(6 if a.wine_cpu is not None else 0)
     if a.wine_native_api!=31 and not a.wine_process:p.error('Native API selection requires a Windows process profile')
     if a.wine_arm64ec and (not a.wine_process or a.wine_gui_lifecycle or a.wine_pair):p.error('ARM64EC requires a console process and excludes ARM64 GUI/pair profiles')
     if a.wine_gui_lifecycle and not (a.wine_process and a.wine_native_keyboard and a.wine_server_classes and a.debugger_script):
@@ -126,6 +129,7 @@ def main():
     if a.wine_loader_memory and not a.wine_domain_work:p.error('loader memory diagnostic requires the explicit domain-work kernel profile')
     if a.exception_proof and not a.kernel_delta:p.error('--exception-proof requires a receipted --kernel-delta supplying API33')
     if a.wine_native_api==33 and not (a.kernel_delta and a.wine_process):p.error('Native API33 requires a receipted --kernel-delta and a Windows process')
+    if a.wine_cpu is not None and (not a.wine_exceptions or not re.fullmatch('[0-9a-f]{4}',a.wine_cpu)):p.error('--wine-cpu requires --wine-exceptions and a four-digit lowercase hex mask')
     if a.wine_exceptions and (a.wine_native_api!=33 or a.wine_gui_lifecycle or a.wine_pair):p.error('--wine-exceptions requires Native API33 and the console process profile')
     if a.kernel_delta and (a.wine_domain_work or not a.coherent):p.error('--kernel-delta requires a verified coherent base and excludes --wine-domain-work')
     if a.wine_pair and (not a.wine_document or a.wine_session or a.wine_clipboard_native_proof):p.error('pair requires documents and its own session/observer profile')
@@ -162,7 +166,7 @@ def main():
         if module.read_bytes()[:2]!=b'MZ':p.error('system DLL must be a PE file')
         wine_modules[name]=module
     if a.wine_arm64ec:
-        interpreter=json.loads((ROOT/'docs/desktop/box64ec-build-evidence.json').read_text())
+        interpreter=json.loads(a.box64ec_evidence.resolve(strict=True).read_text())
         pinned=next(x for x in json.loads((ROOT/'sources.lock.json').read_text())['sources'] if x['name']=='box64')
         if interpreter['source_commit']!=pinned['commit'] or 'box64ec.dll' not in wine_modules or sha(wine_modules['box64ec.dll'])!=interpreter['binary']['sha256']:p.error('ARM64EC requires the pinned Box64EC build')
 
@@ -360,7 +364,7 @@ def main():
     inputs += list(paired.values())+list(wine_modules.values())+list(wine_data.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
-    if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',ROOT/'docs/desktop/box64ec-build-evidence.json']
+    if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',a.box64ec_evidence.resolve()]
     if a.wine_arm64ec and a.debugger_script:inputs += [ROOT/'tools/inspect-wgui-pair.py']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
     if a.wine_virtual: inputs += [wine_virtual,wine_virtual.parent/'virtual.h']
@@ -633,7 +637,7 @@ def main():
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
             if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
             if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
-            if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0']
+            if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
             if a.wine_exceptions and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:
@@ -679,8 +683,8 @@ def main():
             if wine_dispatcher: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0'
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
             if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
-            if a.wine_process: expected=rf'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
-            if a.wine_arm64ec:expected=rf'\[WXLTPROCESS\] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
+            if a.wine_process: expected=rf'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined={console_threads} exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
+            if a.wine_arm64ec:expected=rf'\[WXLTPROCESS\] PASS windows_x64=1 threads_joined={console_threads} exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
             if a.wine_gui_lifecycle:expected=rf'\[WGUIPROCESS\] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes={gui_bytes} pending=0 retained_pages=0'
             if a.wine_query: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
         result['service_proof']=a.service_proof or a.callback_proof or a.fault_proof or a.lifetime_proof or a.retirement_proof or a.owner_proof
@@ -890,10 +894,11 @@ def main():
                 result['gui_lifecycle_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':gui_bytes,'stdout':gui_output,'process_exit':0,'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
             else:
                 result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':console_bytes,'machine':'AMD64' if a.wine_arm64ec else 'ARM64',
-                    'stdout':application+'\n','file_roundtrip':True,'windows_threads':2,
+                    'stdout':application+'\n','file_roundtrip':True,'windows_threads':console_threads,
                     'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
                     'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
                 if a.wine_exceptions:result['console_checks'].update({'access_violation_continued':1,'breakpoint_continued':1,'native_api':33})
+                if a.wine_cpu is not None:result['console_checks'].update({'cpu_workload':{'atomic_threads':4,'iterations_per_thread':20000,'jit_rewrites':2,'qsort_callback':1,'vector_threads':2,'simd_mask':'0x'+a.wine_cpu}})
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
         if a.wine_arm64ec:result['scope']='Actual Windows x64 console through pinned Box64EC/Wine on AROS; broader W-CPU criteria separate'
         result['guest_result'] = matches[0]

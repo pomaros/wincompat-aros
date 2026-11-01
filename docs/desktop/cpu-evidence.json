@@ -1,0 +1,119 @@
+{
+ "result": "W_CPU_CORE_X64_AND_ARM64_AROS_QEMU_DIAGNOSTIC_PASS",
+ "scope": "One genuine Windows console per architecture checks atomics under four-thread contention (fetch-add, CAS spinlock over plain data, 64-bit add, 16-byte CAS), W^X generated code written/executed/rewritten/re-executed after FlushInstructionCache, an ntdll qsort callback into the program, every advertised SIMD/bit-manipulation extension against known values, 64-bit rotates by counts above and below 32, two threads checking per-thread vector state, plus the exception and console workloads. x64 runs through the patched Box64EC interpreter.",
+ "core_commit": "12316fc48c29561ec37253d592c5e7492676501e",
+ "kernel_delta": "artifacts/w-exc-kernel (API33, unchanged since W-EXC)",
+ "wine_backend_commit": "28de60334d1fbfa93e5f388c20da67652fbd543a",
+ "wine_patches": [
+  "0124-ntdll-aros-native-processor-features.patch"
+ ],
+ "wine_queue_replay": {
+  "patch_count": 124,
+  "tree": "af064e0fc735e6bffeca4ded48e9ba023e0b75ed",
+  "development_tree_matches": true
+ },
+ "translator": {
+  "build_evidence": "docs/desktop/box64ec-patched-build-evidence.json",
+  "sha256": "2264cb5f123aa984d5b9e593b805df85391a0d336dd4f5506466e57754037045",
+  "downstream_queue": "../box64-aros (local; private origin pending)",
+  "patches": [
+   "0001-emu-64-bit-builtins-and-shifts-for-llp64.patch"
+  ],
+  "queue_replay": {
+   "command": "git am --keep-cr",
+   "tree": "1825d8ac20e8ac3c3903ebfdb2106d6bce226d01",
+   "development_tree_matches": true
+  }
+ },
+ "controller": [
+  "NtFlushInstructionCache served for the current process: code becomes executable only through a W^X transition whose kernel publication cleans and invalidates caches",
+  "kuser ProcessorFeatures from KATTR_HWCap/HWCap2",
+  "joined thread count parametrized (8 for the CPU workload)"
+ ],
+ "x64": {
+  "receipt": "artifacts/w-cpu-x64/result.json",
+  "receipt_sha256": "c1db059a5a23230a4a505953355edd3a9a63b72d9cca1ad18638d5e0a74f2e95",
+  "result": "DIAGNOSTIC_PASS",
+  "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=8 exit=0 stdout_bytes=95 pending=0 retained_pages=0",
+  "error": null,
+  "pe": "artifacts/w-cpu-x64-pe/console.exe",
+  "pe_sha256": "f1d1938adb92a16dba74407448b193835b1e849dffb204774d209c56d1d1d976",
+  "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 simd=0x1fff PASS\n",
+  "simd_mask": {
+   "0x1fff": [
+    "SSE2",
+    "SSSE3",
+    "SSE4.1",
+    "SSE4.2 (CRC32C, PCMPISTRI)",
+    "POPCNT",
+    "AVX",
+    "AVX2",
+    "FMA (single rounding)",
+    "BMI1",
+    "BMI2 (PDEP/PEXT/BZHI/MULX/RORX)",
+    "AES",
+    "PCLMUL",
+    "LZCNT"
+   ]
+  },
+  "cpuid_consistency": "SSE2, SSE4.1 and AVX advertisement matches IsProcessorFeaturePresent"
+ },
+ "x64_unpatched_negative_control": {
+  "receipt": "artifacts/w-cpu-x64-unpatched/result.json",
+  "receipt_sha256": "041a1b01a3fe8da81fa78265764f8f30ead000256fcf32c2ec28ab9d541d3f6d",
+  "result": "FAIL",
+  "guest_result": null,
+  "error": "GUI input observer failed",
+  "observed_exit": "0x8c (POPCNT 64-bit counted only the low 32 bits)",
+  "dll_sha256": "d2c07fafc318bfe756c811b5e70e34e9b3c8ec0f1139fd9374c68f3b4af88c8a"
+ },
+ "arm64_control": {
+  "receipt": "artifacts/w-cpu-arm64/result.json",
+  "receipt_sha256": "a68e414cd1bd1b660693967cf238ab5b0bf9dfb1c94caad3eb80357aa2548e09",
+  "result": "DIAGNOSTIC_PASS",
+  "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=8 exit=0 stdout_bytes=97 pending=0 retained_pages=0",
+  "error": null,
+  "pe": "artifacts/w-cpu-arm64-pe/console.exe",
+  "pe_sha256": "95596027ff0f70c6cec43f30ffd45530ba822693e4aa03866df57b41a7bfc157",
+  "neon_advertised": true
+ },
+ "regressions": {
+  "accepted_x64_console_patched_translator": {
+   "receipt": "artifacts/w-cpu-xlt-regression/result.json",
+   "receipt_sha256": "8e54f52f7307e0a192277988e0fffd531d0fd27ba28b5b61b80f81cb37029f56",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+   "error": null
+  },
+  "x64_exceptions_patched_translator": {
+   "receipt": "artifacts/w-cpu-x64-exceptions/result.json",
+   "receipt_sha256": "c30459ecd42e3ef98df834091c186fd089dcfb1a4d6b41fa07bd7bfbc7d699dd",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=77 pending=0 retained_pages=0",
+   "error": null
+  },
+  "arm64_exceptions": {
+   "receipt": "artifacts/w-exc-wcon/result.json",
+   "receipt_sha256": "c761d16ee36ffe7be737c9c8ab571ef1bcab7a8aa2dfa25696c2deedab7c5473",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=79 pending=0 retained_pages=0",
+   "error": null
+  },
+  "accepted_w_con_tls": {
+   "receipt": "artifacts/w-exc-wcon-regression/result.json",
+   "receipt_sha256": "96545499739f78c311342c14c0c7802104799601dd850958d6572abc84b7fa18",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0",
+   "error": null
+  }
+ },
+ "host": {
+  "kuser": "wine-aros tools/test-kuser.py HOST_PASS_AROS_OBJECT_NOT_EXECUTED, including mandatory FP/ASIMD and the AES+PMULL crypto rule"
+ },
+ "limits": [
+  "Interpreter only (no dynarec): JIT invalidation is exercised at the OS boundary, not as translated-code cache invalidation",
+  "x87, AVX-512, SHA, RDRAND and 32-bit (WoW64) code not covered",
+  "Atomics are checked for totals and pair consistency, not for memory-ordering litmus outcomes",
+  "AROS/QEMU two-CPU TCG; no M1 run"
+ ]
+}
