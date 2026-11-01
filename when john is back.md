@@ -2911,3 +2911,38 @@ Next implement hybrid base relocation from the projected relocation directory
 without letting fixups rewrite later metadata; test the real dual-view image,
 then integrate image mapping and CHPE bitmap/thread/context/translator startup.
 Qualified GUI pair and clipboard observations retain their separate receipts.
+
+
+## Hybrid base relocation executes under AROS/QEMU
+
+Implementation ddbfcdf adds wcon_pe_materialize_arm64ec: projects v1 ARM64X,
+validates projected headers/directories, snapshots projected DIR64 table into
+separate caller-sized scratch and relocates at an explicit aligned base. A
+relocation cannot rewrite the records still being parsed. Storage remains
+unpublished and non-executable; no imports/process/translator startup yet.
+artifacts/w-xlt-hybrid-relocation-qualified/result.json
+HOST_HYBRID_RELOCATION_PASS_NOT_EXECUTED compares whole images against886
+independently LLVM-enumerated targets at0x200000000 and0x100000000. Synthetic
+cases cover higher/lower deltas, scratch sizing/alias refusal, malformed records
+and a relocation rewriting the next relocation record. Hashed mapped outputs
+and independent target list are retained for the Native oracle.
+
+tools/build-native-hybrid-probe.py uses the frozen source/SDK d011 cohort and
+those verified HOST outputs; artifacts/w-xlt-hybrid-native-probe/result.json
+NATIVE_HYBRID_PROBE_COMPILED_NOT_EXECUTED binds all compile/link inputs and
+the embedded genuine hybrid ntdll. Native C tests compare every original target
+value against the oracle, every relocated target against its expected delta,
+and every byte outside target ranges against the original projection.
+artifacts/w-xlt-hybrid-native-qualified/result.json
+AROS_QEMU_HYBRID_LOADER_PASS_NOT_WINDOWS_EXECUTION, strict runtime PASS16.1s,
+886relocations/two bases/unchanged bytes/three buffers freed. Debugger preflight
+passed before guest resume, profile fresh/locked, no live process remains.
+Initial w-xlt-hybrid-native-runtime wrapper FAIL incorrectly searched serial
+for printf output; run-0.log and underlying supervisor had passed. Wrapper was
+corrected and the complete test rerun in a fresh profile. Do not relabel the
+initial failure. Supervisor retired both successful guest disks.
+Evidence docs/desktop/hybrid-relocation-evidence.json. Prior actual W-CON
+regression remains separate; its code path does not call the new helper.
+Next integrate hybrid image mapping/import redirection, PEB EcCodeBitMap, TEB
+CPU area/emulator stack and full context/syscall boundary, then pinned Box64EC
+startup and actual x64 console. Full goal active; no Windows x64 code executed.

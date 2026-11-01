@@ -204,5 +204,8 @@ ARM64X files can carry the ARM64 tag, and ARM64EC files the AMD64 tag; inspector
 labels are not a substitute for the actual header. The [projection gate](desktop/hybrid-projection-evidence.json)
 checks both raw files and independent native/alternate exports. Dynamic fixups
 apply only to unpublished unrelocated scratch storage, with explicit refusal
-of unsupported table versions or record types. Base relocation and process
-initialization require their own hybrid runtime gate.
+of unsupported table versions or record types. Base relocation snapshots the projected relocation table before applying any
+DIR64 writes, so writes to image metadata cannot alter later records. The
+[Native loader gate](desktop/hybrid-relocation-evidence.json) checks all target
+values and unchanged bytes under AROS/QEMU at two load addresses. Hybrid process
+initialization and actual translator execution have separate acceptance.

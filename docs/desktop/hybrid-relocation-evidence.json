@@ -1,0 +1,33 @@
+{
+  "status": "AROS_QEMU_HYBRID_LOADER_PASS_NOT_WINDOWS_EXECUTION",
+  "implementation_commit": "ddbfcdf",
+  "scope": "Actual Native AROS execution of owned hybrid image projection/base relocation; no Windows or translator code executed",
+  "host_receipt": "artifacts/w-xlt-hybrid-relocation-qualified/result.json",
+  "host_receipt_sha256": "1b46d83ff0394c8259cbef61dede6c34bbd4f5bef3b5139ae6a826423d2e52a1",
+  "native_build_receipt": "artifacts/w-xlt-hybrid-native-probe/result.json",
+  "native_runtime_receipt": "artifacts/w-xlt-hybrid-native-qualified/result.json",
+  "native_runtime_receipt_sha256": "efb4c3daee0163b3b748accebbeb7b9156662850df01477a74cc1c6dc655b510",
+  "runtime_command": "artifacts/w-xlt-hybrid-native-qualified/command.json",
+  "independent_targets": 886,
+  "bases": [
+    8589934592,
+    4294967296
+  ],
+  "whole_image_host_comparison": true,
+  "native_unchanged_bytes_and_all_targets": true,
+  "native_buffers_freed": 3,
+  "debugger_ready_before_guest": true,
+  "runtime_seconds": 16.1,
+  "regression": "artifacts/w-xlt-classifier-wcon/result.json",
+  "acceptance_history": [
+    "Initial Native wrapper FAIL searched serial instead of captured Native command output; underlying guest verdict and run-0.log PASS",
+    "Corrected wrapper reran in a fresh locked profile; exact command output and strict supervisor verdict both PASS"
+  ],
+  "limitations": [
+    "Native image bytes stay in non-executable scratch storage; no Windows instruction is entered",
+    "Only explicit v1 ARM64X symbol6 projection and DIR64 base relocations supported",
+    "Imports, code bitmap, CHPE CPU area, hybrid context/syscall boundary and translator startup require integration",
+    "No actual translated Windows x64 acceptance; no GUI pair clipboard change",
+    "No product pin or reference SDK/image modified"
+  ]
+}

@@ -71,3 +71,28 @@ The projection helper returns unpublished unrelocated scratch bytes only.
 Apply the matching hybrid base relocations and complete bitmap, CPU-area,
 context and syscall initialization before admitting a hybrid process. Preserve
 the qualified plain ARM64 SDK and runtime images during this work.
+
+
+## Native loader mechanism gate
+
+The hybrid HOST gate also enumerates base relocation targets independently
+through LLVM, then compares entire images at higher and lower load addresses.
+It retains hashed preferred/relocated image bytes and the independent target
+list. `wcon_pe_materialize_arm64ec` projects into a fresh unpublished buffer,
+validates projected headers/directories and snapshots relocation metadata into
+separate caller-sized scratch before applying DIR64 writes. Unsupported records
+and overlapping scratch/file/image buffers are refused.
+
+Build a Native probe with `tools/build-native-hybrid-probe.py`, passing explicit
+`--build`, matching frozen `--source`, `--cross`, `--hybrid`, successful
+`--host-proof` directory and fresh `--out`. The builder verifies HOST inputs
+and outputs, derives an oracle from LLVM's target list and preferred image,
+and records the exact AROS compile/link closure. It does not execute Wine.
+
+Run `tools/run-native-hybrid-probe.py --probe /ABS/PROBE --resources
+/ABS/MATCHING/Resources --out /FRESH/RESULT`. The runner validates source/SDK/image
+cohort and hashes, locks a fresh profile, starts bounded TCG with an independently
+checked stopped-debugger preflight, then checks the exact captured Native command
+output and strict supervisor verdict. [Native evidence](hybrid-relocation-evidence.json)
+proves the helper's execution only. No projected Windows code or translator
+instruction is entered by this probe.
