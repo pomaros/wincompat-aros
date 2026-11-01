@@ -3,6 +3,31 @@
 
 # When John is back
 
+## Initial rectangle query accepted; next visible regions and placement
+
+Candidate ad13708e17121b323bc16be34ff19d80a8ad7eb0 clean,70 patches.
+HOST/layout/AROS compile,70-patch replay, queue regression, PE and strict QEMU
+PASS: docs/desktop/window-rects-evidence.json. Nonzero rectangle transforms,
+parent origins, RTL, negative DPI and overflow are HOST Native-state coverage.
+Actual Windows only checks genuine empty initial records in all spaces/DPI and
+invalid/stale queries. Native geometry-owner API is not a server155 provider.
+Signed64 symmetric rounding/overflow refusal deliberately avoids wrapped math.
+No nonzero Wine placement/presentation/editor/two-instance/x64 qualification.
+
+Actual GUI now reads main rectangles and reaches server161 get_visible_region,
+window0x10028,flags0,reply extra capacity256. Boundary artifacts/w-gui-after-window-rects-debug/window-rects-boundary.json.
+Next implement real region/clipping ownership and visible-region serialization,
+then server155 position/link/z-order/exposure/paint invalidation coherently.
+Inspect pinned server/window.c get_visible_region/get_top_clipping_window and
+server/region.c; empty initial replies alone must not substitute real clipping.
+Native OS software presentation/messages/input remain required after these.
+
+All sessions terminal: HOST10379,queue67264,replay61153,strict66523,GUI62676.
+Commands artifacts/w-gui-window-rects-pe/runtime-command.json and debug-command.json.
+Own temporary disks, replay worktree and /tmp/wine-window-rects cleaned after
+locks/consumer checks; accepted source/SDK/image/final binaries/receipts retained.
+Product pins/M1/GPU/Apple unchanged. Full goal stays active.
+
 ## Window metadata accepted; next geometry/position operations
 
 Candidate e85e8508d668a07c1492699df2581f9697d8e4fe clean,69 patches.

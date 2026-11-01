@@ -1,0 +1,47 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Genuine Windows initial rectangle queries; nonzero coordinates/RTL/DPI verified on HOST Native geometry state only",
+  "wine_backend_commit": "ad13708e17121b323bc16be34ff19d80a8ad7eb0",
+  "patch_count": 70,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-window-rects-host/result.json",
+    "sha256": "2a49de9b6d3f258dcffc9e3ef1ad11b3245fae29b432d1a93f073d5ad242a458"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-window-rects-host/replay.json",
+    "sha256": "86258fac52ec6f3a306ae9beec91019aa5acf9d7374a74c4d461372d8fab52d5"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-window-rects-queue-regression/result.json",
+    "sha256": "6b7620660468bdecf22f10604144f1c3faf327889d7c9f2c41d855cece73467c"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-window-rects-pe/result.json",
+    "sha256": "62264ac3e0faa9938b2758be0df9113303f40a666763fa76dabf5f95c9fc0dcb"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-window-rects-runtime/result.json",
+    "sha256": "c06749f2ee73e235e75625a95f1877b0c37ef77b7b385f597b0bd43446e7ea5b"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-window-rects-debug/window-rects-boundary.json",
+    "sha256": "d63fb7487b1a0e3b97e7214086a012099114819006dd73f31463a939e2d1c166"
+  },
+  "checks": [
+    "Native rectangles start empty; geometry-owner API copies validated actual state without guest pointer retention",
+    "HOST sanitizers verify nonzero parent/client/window/screen transforms, RTL, negative96-to144 DPI, monitor-default DPI, invalid update preservation and overflow refusal",
+    "Signed64 intermediate arithmetic stages complete replies before copying; no partially returned geometry on overflow",
+    "Pinned layouts/AROS compilation,70-patch replay, queue regression, PE and coherent QEMU pass",
+    "Actual Windows queries true initial empty rectangles in all four coordinate spaces,96/144/default DPI, invalid relative/handle and stale generation after destruction",
+    "Independent genuine GUI reads its main window rectangles successfully then requests get_visible_region161 for HWND0x10028,flags0",
+    "Original W-CON and previous lifecycle/resource gates drain"
+  ],
+  "limits": [
+    "Nonzero Wine-driven position is not executed; server155 placement/linking/exposure/invalidation remains unsupported",
+    "Native geometry setter is exercised on HOST only; actual Windows acceptance is initial-state queries",
+    "No native clipping/paint/pixels, interactive editor, two-instance or translated x64 acceptance"
+  ]
+}

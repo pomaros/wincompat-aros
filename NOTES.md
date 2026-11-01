@@ -3,6 +3,19 @@
 
 # Journal
 
+## Initial rectangle queries qualified; GUI reaches visible-region calculation
+
+Patch0070 adds owned empty-initial rectangle state and server156 coordinate/DPI
+queries. Native geometry-owner API supports subsequent placement integration;
+HOST tests populate it for nonzero parent/client/window/screen transforms, RTL,
+negative96-to144 DPI, monitor defaults and checked overflow. Actual Windows
+checks genuine initial empty rectangles, invalid/stale queries and all spaces.
+Layouts/AROS compile,70-patch replay, queue regression, PE and coherent QEMU pass;
+W-CON/prior gates drain. Actual GUI then requests get_visible_region161 for
+main HWND0x10028,flags0. No nonzero Wine-driven placement or native pixels claim;
+server155 linking/exposure/paint invalidation remains separate. Signed64 math
+intentionally avoids wrapped coordinates. OS/product pins are unchanged.
+
 ## Window metadata qualified; main window requests screen rectangles
 
 Patch0069 implements real get/init/set window information: style/exstyle,

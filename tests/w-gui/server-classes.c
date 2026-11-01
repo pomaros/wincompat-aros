@@ -389,6 +389,15 @@ static UINT64 native_window_set(UINT handle,int offset,UINT size,UINT64 value,NT
     } SERVER_END_REQ;
     return old;
 }
+static void native_window_rectangles(UINT handle,UINT relative,UINT dpi,NTSTATUS expected)
+{
+    SERVER_START_REQ(get_window_rectangles) {
+        req->handle=handle;req->relative=relative;req->dpi=dpi;
+        if(wine_server_call(req)!=expected)fail(436);
+        if(!expected && (reply->window.left || reply->window.top || reply->window.right || reply->window.bottom ||
+            reply->client.left || reply->client.top || reply->client.right || reply->client.bottom))fail(437);
+    } SERVER_END_REQ;
+}
 static void native_window_metadata(UINT handle)
 {
     SERVER_START_REQ(init_window_info) {
@@ -415,6 +424,11 @@ static void native_window_checks(const void *view)
     struct obj_locator cls=create(name,0x2233440000,&atom,0);
     UINT main=native_window_create(root_main[0],0,name,WS_OVERLAPPEDWINDOW);
     native_window_metadata(main);
+    for(unsigned relative=0;relative<4;++relative) {
+        native_window_rectangles(main,relative,96,0);native_window_rectangles(main,relative,144,0);
+    }
+    native_window_rectangles(main,3,0,0);native_window_rectangles(main,4,96,STATUS_INVALID_PARAMETER);
+    native_window_rectangles(0,3,96,0xc0010578u);
     UINT child=native_window_create(main,0,name,WS_CHILD);
     UINT owned=native_window_create(root_main[0],main,name,WS_POPUP);
     const struct user_entry *entry=(const struct user_entry *)view+(((main&0xffff)-FIRST_USER_HANDLE)/2);
@@ -426,6 +440,7 @@ static void native_window_checks(const void *view)
     destroy(name,0x2233440000,0xc0010000u|1412);
     native_window_destroy(main,0);
     if(entry->uniq&0xffff)fail(427);
+    native_window_rectangles(main,3,96,0xc0010578u);
     native_window_destroy(child,0xc0010578u);native_window_destroy(main,0xc0010578u);
     native_window_destroy(owned,0);destroy(name,0x2233440000,0);
 }

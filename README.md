@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Window rectangle queries](docs/desktop/window-rects-evidence.json): actual initial-state reads and HOST coordinate/DPI semantics.
 - [Window metadata](docs/desktop/window-info-evidence.json): genuine Windows styles, private data and partial extra-byte accesses.
 - [Ordinary window lifecycle](docs/desktop/window-lifecycle-evidence.json): actual Windows parent/owner ownership and application main HWND allocation.
 - [Client USER identities](docs/desktop/client-user-evidence.json): real Windows allocation/free, shared identities and process rundown.

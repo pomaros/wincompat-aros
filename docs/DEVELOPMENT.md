@@ -670,3 +670,10 @@ Preserve exact scalar widths, previous values, unaligned extra-byte accesses,
 size/index failures and pending nonclient paint. Windows checks actual get/set
 results before destroying its windows. [Evidence](desktop/window-info-evidence.json)
 keeps scalar metadata separate from geometry, paint delivery and presentation.
+
+
+Rectangle-query qualification adds server156. HOST populates the trusted native
+geometry API for nonzero transforms/RTL/DPI and overflow tests; Windows reads
+true empty initial records. Keep these evidence scopes distinct. Native geometry
+storage alone does not implement server155 placement/linking/exposure. Preserve
+queue/lifecycle regressions. [Evidence](desktop/window-rects-evidence.json).
