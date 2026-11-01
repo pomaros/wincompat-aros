@@ -1420,9 +1420,11 @@ int main(int argc,char **argv)
     bug("[WCONKUSER] updates=%lu readonly=1 closed=1 PASS\n",(unsigned long)kuser.updates);
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);
+#ifndef WCON_PAIR_PROCESS
     struct AROSRestrictedLifetime life;api->lifetime(&life);
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects &&
           !life.metadata_pages && !life.table_pages && !life.waits && !life.timed_waits && !life.suspended_threads);
+#endif
     CloseLibrary((struct Library *)UtilityBase);UtilityBase=NULL;
 #ifdef WGUI_LIFECYCLE
     bug("[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=%lu pending=0 retained_pages=0\n",(unsigned long)(sizeof(WGUI_LIFECYCLE_OUTPUT)-1));

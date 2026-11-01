@@ -9,6 +9,14 @@
 #include "session.h"
 #ifdef WGUI_PAIR_VERIFY
 #include <pthread.h>
+#include <proto/exec.h>
+#include <proto/kernel.h>
+#ifdef WCON_DOMAIN_HEADER
+#include WCON_DOMAIN_HEADER
+#else
+#include <aros/apple/restricted.h>
+#endif
+APTR KernelBase;
 #endif
 #include <stdlib.h>
 #ifdef WGUI_LIFECYCLE
@@ -142,6 +150,14 @@ static int pair_run(void)
     for(unsigned i=0;i<2;++i)if(pthread_create(&threads[i],NULL,pair_run_child,&children[i]))return 20;
     for(unsigned i=0;i<2;++i)if(pthread_join(threads[i],NULL))return 20;
     if(children[0].rc || children[1].rc)return 20;
+    KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");if(!KernelBase)return 20;
+    intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);if(!pointer || pointer==-1)return 20;
+    const struct AROSRestrictedAPI *api=(const void *)pointer;
+    if(api->size!=sizeof(*api))return 20;
+    struct AROSRestrictedLifetime life;api->lifetime(&life);
+    if(life.live || life.pending || life.pages || life.domains || life.shared_objects ||
+       life.metadata_pages || life.table_pages || life.waits || life.timed_waits || life.suspended_threads)return 20;
+    bug("[WGUIPAIR] resources=0 pending=0 pages=0 domains=0 shared=0\n");
     bug("[WGUIPAIR] PASS launched=2 joined=2 alpha_exit=0 beta_exit=0\n");return 0;
 }
 #endif

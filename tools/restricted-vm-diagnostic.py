@@ -558,7 +558,8 @@ def main():
             if a.wine_clipboard_native_proof and name=='WineRun':sources += [str(ROOT/'src/clipboard/text.c'),'-DWGUI_CLIPBOARD_NATIVE_VERIFY']
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
-            if domain_header and name=='WineBootstrap':sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
+            if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
+            if a.wine_pair and name=='WineBootstrap':sources += ['-DWCON_PAIR_PROCESS']
             if a.wine_pair and name=='WineRun':sources += ['-DWGUI_PAIR_VERIFY','-isystem',str(sdk/'include/aros/posixc')]
             if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
@@ -661,7 +662,7 @@ def main():
             '--file','System/C/'+runner+'='+str(out/runner),
             *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS'] if clipboard_library else []),
             *(['--file','System/Devs/clipboard.device='+str(clipboard_device),'--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),
-            *(['--expect',r'\[WGUIPAIR\] PASS launched=2 joined=2 alpha_exit=0 beta_exit=0','--expect',r'\[WGUISESSION\] PASS name=alpha document_verified=1','--expect',r'\[WGUISESSION\] PASS name=beta document_verified=1'] if a.wine_pair else []),
+            *(['--expect',r'\[WGUIPAIR\] PASS launched=2 joined=2 alpha_exit=0 beta_exit=0','--expect',r'\[WGUIPAIR\] resources=0 pending=0 pages=0 domains=0 shared=0','--expect',r'\[WGUISESSION\] PASS name=alpha document_verified=1','--expect',r'\[WGUISESSION\] PASS name=beta document_verified=1'] if a.wine_pair else []),
             *(['--expect',r'\[WGUISESSION\] PASS name='+a.wine_session+r' document_verified=1 stdout=VMWORK0:w-con-stdout-'+a.wine_session+r'\.txt'] if a.wine_session else []),
             *(['--expect',r'\[WGUIDOCUMENT\] PASS opened=1 edited=1 saved=1 reloaded=1 native_reread=1 bytes=26 producer_exited=1'] if a.wine_document else []),
             *(['--expect',r'\[WGUICLIPFEED\] published=1 text=Natif_on_AROS native_version=[1-9][0-9]*','--expect',r'\[WGUICLIPFEED\] joined=1 ports=0 requests=0 devices=0','--expect',r'\[WGUICLIPWORKER\].* imports=1 held=0'] if a.wine_clipboard_roundtrip else []),
