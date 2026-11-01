@@ -17,6 +17,14 @@ for i in range(u32(directory+24)):
 cfg=u32(optional+192);meta=struct.unpack_from('<Q',image,cfg+200)[0]-base
 redirects={u32(u32(meta+16)+i*8):u32(u32(meta+16)+i*8+4) for i in range(u32(meta+52))}
 address=lambda name:base+redirects.get(exports[name],exports[name])
+def stack_bytes(address):
+ data=bytearray()
+ for offset in range(0,512,16):
+  try:chunk=memory(address+offset,16)
+  except ValueError:break
+  if len(chunk)!=16:break
+  data.extend(chunk)
+ return bytes(data)
 ldr=address('LdrInitializeThunk');terminate=address('NtTerminateProcess');allocate=address('NtAllocateVirtualMemory');section=address('NtCreateSection');thread_context=0x240001358;read_file=address('NtReadFile');query_object=address('NtQueryObject');armed=set();entered=False
 try:
  cmd('qSupported:multiprocess+;qXfer:features:read+')
@@ -52,7 +60,7 @@ try:
    state.update(allocation_type=reg('x4'),protection=reg('x5'),base_pointer=reg('x1'),size_pointer=reg('x3'))
    if state['protection']==0x40:
     state['requested_base']=u64(state['base_pointer']);state['requested_size']=u64(state['size_pointer'])
-    state['stack']=memory(state['sp'],512).hex()
+    state['stack']=stack_bytes(state['sp']).hex()
     (out/'ec-rwx-allocation.json').write_text(json.dumps(state,indent=2)+'\n')
     assert cmd(f'z1,{allocate:x},4')=='OK';armed.remove(allocate)
    else:
@@ -61,7 +69,7 @@ try:
   if state['pc']==section:
    state.update(access=reg('x1'),attributes=reg('x2'),size_pointer=reg('x3'),protection=reg('x4'),section_flags=reg('x5'),file=reg('x6'))
    if not state['file'] and state['section_flags']==0x8000000:
-    state['requested_size']=u64(state['size_pointer']);state['stack']=memory(state['sp'],512).hex()
+    state['requested_size']=u64(state['size_pointer']);state['stack']=stack_bytes(state['sp']).hex()
     (out/'ec-anonymous-section.json').write_text(json.dumps(state,indent=2)+'\n')
     assert cmd(f'z1,{section:x},4')=='OK';armed.remove(section)
    else:
@@ -92,7 +100,7 @@ try:
    assert cmd(f'z1,{query_object:x},4')=='OK';armed.remove(query_object)
    assert cmd('s').startswith('T');continue
   if state['pc']==terminate:
-   state['status']=hex(state['x1']&0xffffffff);state['stack']=memory(state['sp'],512).hex();state['entered_loader']=entered
+   state['status']=hex(state['x1']&0xffffffff);state['stack']=stack_bytes(state['sp']).hex();state['entered_loader']=entered
    (out/'ec-loader-termination.json').write_text(json.dumps(state,indent=2)+'\n')
    assert entered and not (state['x1']&0xffffffff),'real hybrid process terminates with '+state['status']
    break

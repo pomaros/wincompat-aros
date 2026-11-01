@@ -13,8 +13,12 @@ The demanding end-to-end target is [Diablo IV through Battle.net](docs/DIABLO-IV
 through genuine Wine11.0, verifies file I/O and two synchronized/joined workers,
 writes independently checked stdout and exits0 with zero domain resources.
 See the [runtime evidence](docs/console/runtime-evidence.json) and
-[requirement audit](docs/console/ACCEPTANCE-AUDIT.md). This qualifies one console
-profile; GUI, x86/x64 translation and games are later milestones.
+[requirement audit](docs/console/ACCEPTANCE-AUDIT.md).
+**The first Windows x64 console also passes under AROS/QEMU through pinned
+Box64EC and Wine:** checked stdout/file, two joined workers and clean exit.
+[W-XLT acceptance](docs/desktop/X64-ACCEPTANCE.md) is a component diagnostic;
+complete GUI, coherent distribution, broader CPU compatibility and games have
+separate acceptance gates.
 
 ## Repository ownership
 

@@ -1363,6 +1363,8 @@ int main(int argc,char **argv)
                 wine_aros_exit_dispatch(&process_exit,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x53 && words[2]==1) {
                 wine_aros_thread_terminate_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==0x10 && words[2]==1) {
+                wine_aros_thread_object_query_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x25 && words[2]==1) {
                 wine_aros_thread_query_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x85 && words[2]==18) {
@@ -1534,7 +1536,14 @@ int main(int argc,char **argv)
     CHECK(wine_aros_winstations_destroy(&server_winstations));
     CHECK(!server_winstations.live && !server_winstations.head && !server_winstations.current);
     bug("[WCONWINSTA] live=0 current=0 PASS\n");
-    CHECK(!shared_objects.poisoned && shared_objects.next_id>=6);
+    CHECK(!shared_objects.poisoned);
+#ifdef WCON_ARM64EC
+    /* The pinned x64 graph imports kernel32/kernelbase/ntdll only. No user32
+     * class cache is created by this console; require its exact absence. */
+    CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
+#else
+    CHECK(shared_objects.next_id>=6);
+#endif
     /* Builtin user32 classes are process-owned caches. Window users have
      * drained; destroy their owner before requiring the zero-resource state. */
     CHECK(wine_aros_classes_destroy(&server_classes));

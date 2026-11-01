@@ -1,0 +1,118 @@
+{
+  "result": "FIRST_WINDOWS_X64_CONSOLE_AROS_QEMU_DIAGNOSTIC_PASS",
+  "scope": "Actual Windows x64 console through pinned Box64EC/Wine on AROS; broader W-CPU criteria separate",
+  "receipt": "artifacts/w-xlt-console-accepted/result.json",
+  "receipt_sha256": "0133ce124a269d1ecb8c50eb21e085aa402074e55a525ffc4e3270d1726c2bc9",
+  "serial_sha256": "06402b7343241b225dfd857eadc3c9a0e4db1ef9bd0be3c22761290a74793dec",
+  "supervisor": {
+    "result": "PASS",
+    "failures": [],
+    "seconds": 62.6,
+    "accel": "tcg",
+    "cpus": 2,
+    "preflight_ready": true,
+    "debugger_exit": 0
+  },
+  "console": {
+    "pe_sha256": "6456de9472cc639fce07d5e671eb684f7ad6306e3ee493d0cdf3dadb32c6ae04",
+    "stdout_bytes": 66,
+    "machine": "AMD64",
+    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+    "file_roundtrip": true,
+    "windows_threads": 2,
+    "worker_values": [
+      100,
+      101
+    ],
+    "worker_exit_codes": [
+      0,
+      0
+    ],
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "independent_native_file": {
+    "path": "VMWORK0:w-con-roundtrip.txt",
+    "bytes": 32,
+    "content": "PomAROS Wine x64 file roundtrip\n",
+    "verified_after_windows_exit": true
+  },
+  "translator": {
+    "source_commit": "e86a766cbe1e147fd90ff8248e2bf9beb007ff8e",
+    "source_modified": false,
+    "path": "/Users/jkn/Source/aros-project/Build/w-xlt-box64ec-build/box64ec-prefix/src/box64ec-build/box64ec.dll",
+    "sha256": "d2c07fafc318bfe756c811b5e70e34e9b3c8ec0f1139fd9374c68f3b4af88c8a"
+  },
+  "wine": {
+    "metadata": {
+      "version": "11.0",
+      "build": "wine-11.0-aros-32b9ca40109c",
+      "backend_commit": "32b9ca40109c0adc63fcc0a37905aa577bfafce3"
+    },
+    "ntdll_sha256": "65126c716311cbcf6256fdb3ef1c5a69b7a3e417500473104089bd2aa8782d58",
+    "system_dlls": {
+      "kernel32.dll": {
+        "path": "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernel32/aarch64-windows/kernel32.dll",
+        "sha256": "67e7541659516349678ff7f2a801c6ab5070a2cb8bd1bc24cf6d47769370b1b8"
+      },
+      "kernelbase.dll": {
+        "path": "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/kernelbase/aarch64-windows/kernelbase.dll",
+        "sha256": "a0c29743cf4a3a65a8191356911dee75766c9528cb17653c9c7d7180fe4f6d93"
+      },
+      "box64ec.dll": {
+        "path": "/Users/jkn/Source/aros-project/Build/w-xlt-box64ec-build/box64ec-prefix/src/box64ec-build/box64ec.dll",
+        "sha256": "d2c07fafc318bfe756c811b5e70e34e9b3c8ec0f1139fd9374c68f3b4af88c8a"
+      }
+    },
+    "queue_patches": 113,
+    "queue_tree": "f4476c519d748b822c2ac2a68e766f5829cfc255"
+  },
+  "base": {
+    "sdk_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+    "domain_work": {
+      "version": 32,
+      "receipt_sha256": "c74eb74b9a1cfaa4dcba1998cfd4b00beb86fcf2695917cf1d5de642d3a8d902",
+      "kernel_sha256": "22cb6b2f070d624dadec535b49e360b6acbcbf85b204e1e238bcc7e6261f6ecc",
+      "header_sha256": "eac22a02da5efdabe17e086c88d07786d385f69b71bb942eb4759ee8798b7a36",
+      "core_commit": "e0feaf8890a0859b04c66274a32b14b82d013813"
+    },
+    "components": {
+      "SYS": {
+        "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-fat-cache-build/SYS-fixed.img",
+        "sha256": "805e051fb328263ef9d3e592608b02a31d5c1536a1c32c375d5da519984b4f64"
+      },
+      "fat-handler": {
+        "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-fat-cache-build/fat-handler-fixed",
+        "sha256": "81bea5c59fc615ced479137391494b8626b0368f9272db53c011aee136240cfe"
+      },
+      "kernel.resource": {
+        "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-pair-api-kernel-trap/kernel-candidate.resource",
+        "sha256": "22cb6b2f070d624dadec535b49e360b6acbcbf85b204e1e238bcc7e6261f6ecc"
+      }
+    },
+    "coherent": false,
+    "scope": "Frozen base SDK/image with explicit component deltas; not coherent full distribution qualification"
+  },
+  "frozen_inputs_checked": 19727,
+  "commands": "artifacts/w-xlt-ec-import-graph/console-accepted-command.json",
+  "limits": [
+    "First pinned x64 console only; full W-CPU exceptions/atomics/SIMD/JIT/callback/TLS qualification separate.",
+    "Minimal x64 fixture does not exercise optional positive TLS-clear scenario; mandatory transaction drain passes.",
+    "Interactive ARM64 GUI component evidence and pending coherent/pair clipboard work are separate; full goal remains active."
+  ],
+  "wcon_regression": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-xlt-thread-object-wcon-accepted/result.json",
+    "sha256": "0c7f10324aefe4bd54cc72f1dac78a0d0f56303e7be9bf349b70993d08c9f43e",
+    "stdout_bytes": 68,
+    "threads_joined": 2,
+    "exit": 0,
+    "pending": 0,
+    "retained_pages": 0,
+    "tls_clear_transactions": 73,
+    "tls_pending": 0,
+    "tls_deferred": 0
+  }
+}

@@ -217,6 +217,17 @@ int main(int argc,char **argv)
 #ifdef WGUI_CLIPBOARD_NATIVE_VERIFY
     if(rc || !verify_native_clipboard()) {bug("[WCONBOOT] FAIL Native clipboard verification\n");return 20;}
 #endif
+#ifdef WCON_ARM64EC
+    static const char expected_file[]="PomAROS Wine x64 file roundtrip\n";
+    char file_bytes[sizeof(expected_file)]={0};
+    BPTR file_input=Open((CONST_STRPTR)"VMWORK0:w-con-roundtrip.txt",MODE_OLDFILE);
+    if(!file_input || rc) {if(file_input)Close(file_input);bug("[WXLTFILE] FAIL open or command status\n");return 20;}
+    LONG file_n=Read(file_input,file_bytes,sizeof(file_bytes));BOOL file_closed=Close(file_input);
+    if(!file_closed || file_n!=sizeof(expected_file)-1 || memcmp(file_bytes,expected_file,sizeof(expected_file)-1)) {
+        bug("[WXLTFILE] FAIL bytes=%ld\n",(long)file_n);return 20;
+    }
+    bug("[WXLTFILE] bytes=%ld verified=1\n",(long)file_n);
+#endif
     bug("%s",bytes);
 #ifdef WGUI_DOCUMENT_VERIFY
     if(*session)bug("[WGUISESSION] PASS name=%s document_verified=1 stdout=%s\n",session,capture);

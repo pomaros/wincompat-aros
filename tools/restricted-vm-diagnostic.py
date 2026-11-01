@@ -706,6 +706,7 @@ def main():
             *(['--linger','200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45')))] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner+(' pair' if a.wine_pair else (' '+a.wine_session if a.wine_session else '')),
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
+            *(['--expect',r'\[WXLTFILE\] bytes=32 verified=1'] if a.wine_arm64ec else []),
             *(['--expect',re.escape(gui_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={gui_bytes} verified=1'] if a.wine_gui_lifecycle else (['--expect',re.escape(console_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={console_bytes} verified=1'] if a.wine_process else [])),
             *(['--expect',r'\[WCONREG\] pending=0 bytes=0 PASS','--expect',r'\[WCONKUSER\] updates=[1-9][0-9]* readonly=1 closed=1 PASS'] if a.wine_process else []),
             *(['--expect',r'\[WGUIINPUT\] rundown enabled=1 ports=0 events=0 forced=0 errors=0 .* a_down=[1-9][0-9]* a_up=[1-9][0-9]* left_down=[1-9][0-9]* left_up=[1-9][0-9]*'] if a.wine_native_events else []),
@@ -815,6 +816,7 @@ def main():
         if '['+prefix+'] FAIL' in serial: raise RuntimeError('guest assertion failed')
         if a.wine_process:
             application=gui_output.rstrip('\n') if a.wine_gui_lifecycle else console_output.rstrip('\n')
+            if a.wine_arm64ec and serial.count('[WXLTFILE] bytes=32 verified=1')!=1:raise RuntimeError('missing independent Native x64 file verification')
             stdout=f'[WCONBOOT] stdout bytes={gui_bytes if a.wine_gui_lifecycle else console_bytes} verified=1'
             file_preflight='[WCONPROCESS] native DOS open-info created=1 truncated=1 exclusive=2 preserved=1 cleanup=1'
             if any(serial.count(marker)!=(2 if a.wine_pair else 1) for marker in (application,stdout,file_preflight)):

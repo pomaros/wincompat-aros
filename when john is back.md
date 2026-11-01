@@ -3204,3 +3204,74 @@ receipts; pinned inputs and debugger evidence preserved. No new worktrees or
 translator changes. Full goal active, including coherent GUI and pair clipboard.
 
 Wine queue112 integrated/pushed private main1267a3d; source6644a427 clean.
+
+
+## Object query and full x64 termination iteration
+
+Wine clean32b9ca40 adds scoped NtQueryObject ObjectBasicInformation for actual
+thread registry objects, stored rights/counts and trusted self pseudo-handle.
+Pinned layout56/CreateTime48 verified; first layout fixture typo CreationTime
+failed, fresh w-xlt-thread-object-layout-qualified PASS HOST/assembly/AROS.
+Full113-patch replay exact treef4476c519d748b822c2ac2a68e766f5829cfc255.
+Queue113 integrated/pushed wine-aros main708cf1d.
+
+Debugger artifacts/w-xlt-thread-object-boundary/ec-thread-object-query.json
+confirms Box64EC ThreadTerm querying self(-2),class0,56bytes from a real child.
+With provider, actual workers terminate and Windows stdout is emitted. First
+w-xlt-thread-object-startup failed observer stack read beyond mapped top at
+NtTerminateProcess; observer now reads at most512 bytes in checked16-byte
+chunks. w-xlt-console-observed captures real NtTerminateProcess status0 and
+Native process success, but old ARM64-specific shared-ID minimum rejected x64
+profile. X64 module graph has no user32; require exact absence of program class
+cache/shared slots. Intermediate w-xlt-console-runtime-qualified wrongly checked
+zero user atoms before destruction: provider always seeds28; restored standard
+pre-teardown28 invariant and final zero checks. This was acceptance-code error,
+not translator failure. Pre-QMP ENOSPC attempt w-xlt-console-qualified separate.
+
+Native WineRun additionally reopens VM volume w-con-roundtrip.txt after Windows
+exits and requires exact32-byte 'PomAROS Wine x64 file roundtrip\n'. Strict driver
+requires unique WXLTFILE32 marker alongside exact66-byte stdout, worker joins,
+exit0 and all existing resource checks. Corrected run w-xlt-console-acceptance
+underway; inspect live/result before restarting. Command receipt
+artifacts/w-xlt-ec-import-graph/console-acceptance-command.json.
+Still needs terminal x64 verdict, fresh W-CON regression after patch113, docs
+acceptance audit/integration. Full goal active, including coherent GUI/pair
+clipboard and separate complete W-CPU criteria. No translator/core/hardware edits.
+
+
+Latest w-xlt-console-acceptance reached full Native WXLTPROCESS PASS, actual
+stdout66, independent Native file32 and exit0/no residual pages or requests.
+Supervisor FAIL only inherited optional --wine-tls-proof positive-clear gate:
+this original13-import x64 console has no dynamic TLS allocation/free scenario,
+reports clears0/pending0/deferred0. Fresh w-xlt-console-accepted removes only
+that optional proof flag; mandatory Native TLS drain and ARM64 TLS regression
+remain intact. The actual fixture/translator/binaries and x64 goal acceptance
+are unchanged. Do not label the preceding supervisor FAIL as qualified.
+Inspect w-xlt-console-accepted terminal result before any restart. Command
+artifacts/w-xlt-ec-import-graph/console-accepted-command.json.
+
+
+## W-XLT accepted; full goal stays active
+
+artifacts/w-xlt-console-accepted/result.json is terminal DIAGNOSTIC_PASS.
+Strict runtime/verdict PASS/no failures, debugger exit0; actual AMD64 fixture
+SHA6456de94…6ae04 through unmodified pinned Box64EC e86a766c; stdout66 independently
+reread, Native file32 independently reread after Windows exit, two synchronized
+workers100/101 joined with exits0/0, process exit0, zero pending/pages and all
+Native global counters. Mandatory TLS drain0, optional unexercised x64 TLS-clear
+scenario not claimed. SDK/base diagnostic deltas explicit, not coherent distro.
+Acceptance audit docs/desktop/X64-ACCEPTANCE.md; bound identities/receipts in
+docs/desktop/x64-runtime-evidence.json. Roadmap W-XLT ACCEPTED diagnostic.
+
+Fresh ARM64 regression artifacts/w-xlt-thread-object-wcon-accepted/result.json
+DIAGNOSTIC_PASS: stdout68/file/two workers/exit0/zero counters; --wine-tls-proof
+retained and73 clear transactions drained. First retry failed pre-QMP for disk
+space; terminal owned copies/bundles/bundle-parts retired with lock/lsof/hash
+manifests. No VM/build/controller remains live. No new worktrees/branches.
+
+Next continue the original GUI/application goal: pair clipboard ownership issue
+(docs/desktop/clipboard-pair-evidence.json), then coherent combined editor batch
+and requirement audit. Existing pair survivor/focus/document/clipboard component
+evidence remains separate. Full W-CPU exceptions/atomics/SIMD/callback/JIT/TLS
+qualification and games are NOT accepted by this first x64 console. No need to
+change Box64, create a translator fork or touch hardware/product pins.

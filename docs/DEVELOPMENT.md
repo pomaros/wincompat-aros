@@ -1122,3 +1122,22 @@ A handle closed during an accepted read does not revoke the lease. Writes keep
 the separate explicit128-byte limit. The [streamed-read evidence](desktop/streamed-read-evidence.json)
 covers the debugger-confirmed loader boundary, HOST/assembly/AROS checks, actual
 hybrid startup progress and the plain ARM64 W-CON runtime regression separately.
+
+
+## Translated console acceptance
+
+The x64 console profile requires the pinned AMD64 PE and Box64EC DLL, matching
+hybrid system DLLs, exact66-byte stdout, two synchronized workers with values
+100/101 joined with zero exits, process exit0 and no retained service/domain
+resources. WineRun independently reopens the32-byte file on the Native volume
+after Windows exits. The strict supervisor requires the unique WXLTFILE marker.
+
+ThreadTerm queries use actual process-owned thread object access/counts. The
+headless x64 fixture imports no user32: its pre-teardown class/shared cache must
+be absent, while the Native provider's28 initial user atoms remain until atom
+destruction. Final resource zero checks apply to both architectures. The optional
+--wine-tls-proof requires positive process-wide TLS clear activity and belongs
+to an exercised TLS scenario; it is retained in the ARM64 regression. It does
+not apply to the minimal x64 fixture, whose pending TLS transactions must drain.
+Observer termination stacks are captured in bounded16-byte chunks; inaccessible
+stack suffixes are omitted rather than causing a false runtime rejection.

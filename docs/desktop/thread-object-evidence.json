@@ -1,0 +1,98 @@
+{
+  "scope": "Actual thread object access query and translated x64 termination; final runtime qualification separate",
+  "wine_commit": "32b9ca40109c0adc63fcc0a37905aa577bfafce3",
+  "patches": 113,
+  "tree": "f4476c519d748b822c2ac2a68e766f5829cfc255",
+  "baseline": {
+    "receipt": "artifacts/w-xlt-thread-object-boundary/ec-thread-object-query.json",
+    "sha256": "9122c4114497ac9eec1560442f83d531c03d09d1854badb989d93300c00c534a",
+    "capture": {
+      "pc": 8590736916,
+      "sp": 4295896832,
+      "x0": 18446744073709551614,
+      "x1": 0,
+      "x2": 4295896856,
+      "x3": 56,
+      "x16": 14064404923811824501,
+      "x18": 8606908416,
+      "x30": 9663681624,
+      "cpsr": 2147483712,
+      "handle": 18446744073709551614,
+      "information_class": 0,
+      "buffer": 4295896856,
+      "length": 56,
+      "return_length_pointer": 0,
+      "entry_signature": "080280d2e9031eaa900400b010ae47f9"
+    }
+  },
+  "tests": {
+    "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+    "receipt": "artifacts/w-xlt-thread-object-layout-qualified/result.json",
+    "sha256": "24a72ee3aa4f5837aef46d26e2ac1d395ea9f6c64b18311733a8ef1ea68c2a72"
+  },
+  "runs": {
+    "w-xlt-thread-object-startup": {
+      "result": "FAIL",
+      "receipt_sha256": "6e29e34d8ba5846438b3c0fb681215e2e47ca6eb4f61e049ee6a2447a314c9ee"
+    },
+    "w-xlt-console-observed": {
+      "result": "FAIL",
+      "receipt_sha256": "3c945193657138ca3e1d03c496bb15c14f499d1d3a34066a759bae985099cc19",
+      "termination": {
+        "pc": 8590746100,
+        "sp": 4295241232,
+        "x0": 0,
+        "x1": 0,
+        "x2": 256,
+        "x3": 0,
+        "x16": 14064404923811824501,
+        "x18": 8606711808,
+        "x30": 8590585432,
+        "cpsr": 2147483712,
+        "status": "0x0",
+        "stack": "10300004020000004c840d4002000000d0f80e40020000002cf149400200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d02f040001000000d812000402000000000000000000000000000000000000000000000000000000660000000000000000000000000000000000000000000000000000000000000000000000420000004c00000000000000500000000000000000000000000000000000000000000000506f6d41524f532057696e65207836342066696c6520726f756e64747269700a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008cf30e400200000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0430e400200000010830c0002000000000000000000000000000000000000000000000000000000",
+        "entered_loader": true
+      }
+    },
+    "w-xlt-console-qualified": {
+      "result": "FAIL",
+      "receipt_sha256": "a6986d38de7e72cfc8d7ab357708599b74c3bd25ee339ed487c673beb25c01a0"
+    }
+  },
+  "findings": [
+    "Independent debugger captures Box64EC current-thread ObjectBasicInformation query56bytes.",
+    "Thread rights and handle/reference counts derive from Native process-owned thread records; foreign/stale/type-mismatched handles and invalid outputs refused.",
+    "Actual x64 workers terminate and main reaches NtTerminateProcess0. First observer fails its own out-of-range512-byte stack read; bounded chunk capture corrects this.",
+    "Next run captures successful termination but Native acceptance rejects ARM64-specific startup class-cache minimum. X64 graph imports no user32; x64 acceptance requires exact absence of classes/shared slots, with the28 provider-seeded user atoms retained until normal atom teardown instead, retaining all zero-resource checks.",
+    "Independent Native32-byte file reread and exact66-byte stdout are mandatory for final x64 acceptance.",
+    "ENOSPC pre-QMP attempt is not a guest failure. Terminal copied images/bundles retired after lock/lsof/hash checks; reference inputs preserved."
+  ],
+  "acceptance_correction": "An intermediate assertion incorrectly required zero user atoms before teardown; source server_atoms.c unconditionally seeds28. Corrected x64 check requires no program-created class cache/shared slots and preserves the standard28-atom pre-teardown invariant and all final zero checks.",
+  "inherited_tls_gate_failure": {
+    "directory": "artifacts/w-xlt-console-acceptance",
+    "verdict": "FAIL",
+    "failures": [
+      "expect '\\\\[WCONTLS\\\\] clears=[1-9][0-9]* pending=0 deferred=0 PASS' did not match"
+    ],
+    "observations": [
+      "WXLTPROCESS PASS x64 exit0 stdout66 pending0 pages0",
+      "WXLTFILE bytes32 verified1",
+      "WCONTLS clears0 pending0 deferred0"
+    ],
+    "scope_correction": "The first x64 console fixture does not allocate/free dynamic TLS slots; an inherited optional --wine-tls-proof flag required positive process-wide clear activity. Fresh x64 acceptance omits that optional scenario; mandatory TLS drain remains checked by Native provider, ARM64 TLS regression retains the flag. No W-CPU TLS qualification claimed."
+  },
+  "accepted_runtime": "docs/desktop/x64-runtime-evidence.json",
+  "wcon_regression": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-xlt-thread-object-wcon-accepted/result.json",
+    "sha256": "0c7f10324aefe4bd54cc72f1dac78a0d0f56303e7be9bf349b70993d08c9f43e",
+    "stdout_bytes": 68,
+    "threads_joined": 2,
+    "exit": 0,
+    "pending": 0,
+    "retained_pages": 0,
+    "tls_clear_transactions": 73,
+    "tls_pending": 0,
+    "tls_deferred": 0
+  }
+}
