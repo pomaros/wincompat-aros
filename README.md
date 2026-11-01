@@ -37,6 +37,7 @@ same rule. This keeps each change in one authoritative home.
 - [Plan](docs/PLAN.md): architecture, boundaries and decisions requiring proof.
 - [Roadmap](docs/ROADMAP.md): dependency order, acceptance criteria and status.
 - [Win32u port boundary](docs/desktop/WIN32U-PORT.md) and [native user32 initialization tables](docs/desktop/user-init-evidence.json).
+- [Self-contained editor font initialization](docs/desktop/editor-font-evidence.json): actual editor advances to redraw request165; no GUI acceptance.
 - [Actual GDI font metrics and glyph pixels](docs/desktop/font-glyph-evidence.json): Wine Tahoma under AROS/QEMU, extracted bitmap and clean process rundown.
 - [Glyph extractor](tools/extract-font-glyph.py): read-only extraction from a stopped qualified disk.
 - [Readonly file data views](docs/desktop/readonly-file-evidence.json): actual Windows binary mapping, protection and handle lifetime.

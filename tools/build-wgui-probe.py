@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    parser.add_argument('--font-file',type=Path,help='embed a licensed font using standard Windows memory-font APIs')
     args = parser.parse_args()
     source, out = args.wine.resolve(), args.out.resolve()
     if out.exists(): parser.error('use a fresh output directory')
@@ -24,19 +25,29 @@ def main():
     clang, dlltool, readobj = [args.llvm_bin/name for name in ['clang','llvm-dlltool','llvm-readobj']]
     code = ROOT/'tests/w-gui/window.c'
     definitions = [ROOT/'tests/w-gui'/name for name in ['kernel32.def','user32.def']]
+    if args.font_file:definitions.append(ROOT/'tests/w-gui/font-gdi32.def')
     commands = [
         [str(clang),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-I'+str(source/'dlls/win32u'),
          '-MD','-MF',str(out/'user-layout.d'),str(ROOT/'tests/w-gui/user-layout.c')],
-        [str(clang),'--target=aarch64-w64-windows-gnu','-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu',*(['-DWGUI_APP_FONT'] if args.font_file else []),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'window.d'),
          '-c',str(code),'-o',str(out/'window.obj')],
         *[[str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/(exports.stem+'.lib'))] for exports in definitions],
         [str(args.linker),'/machine:arm64','/subsystem:windows','/entry:mainCRTStartup','/nodefaultlib',
          '/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'window.exe'),str(out/'window.obj'),str(out/'kernel32.lib'),str(out/'user32.lib')],
         [str(readobj),'--file-headers','--coff-imports',str(out/'window.exe')]]
+    font_inputs=[]
+    if args.font_file:
+        font=args.font_file.resolve(strict=True);font_inputs.append(font)
+        if font.with_suffix('.sfd').is_file():font_inputs.append(font.with_suffix('.sfd'))
+        assembly=out/'app-font.S';font_inputs.append(assembly)
+        assembly.write_text('.section .rdata,"dr"\n.balign 16\n.global AppFontData,AppFontDataEnd\nAppFontData:\n.incbin '+json.dumps(str(font))+'\nAppFontDataEnd:\n')
+        obj=out/'app-font.obj'
+        commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(assembly),'-o',str(obj)])
+        commands[-2]+=[str(obj),str(out/'font-gdi32.lib')]
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'commands':[]}
+              'wine_headers_commit':actual,'font_embedded':bool(args.font_file),'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -49,7 +60,7 @@ def main():
         required = [name for exports in definitions for name in exports.read_text().split('EXPORTS\n')[1].split()]
         for name in required:
             if 'Symbol: '+name+' (' not in report: raise RuntimeError('missing import '+name)
-        inputs = [code,ROOT/'tests/w-gui/user-layout.c',*definitions,Path(__file__),clang,dlltool,readobj,args.linker]
+        inputs = [*font_inputs,code,ROOT/'tests/w-gui/user-layout.c',*definitions,Path(__file__),clang,dlltool,readobj,args.linker]
         dependencies = (out/'window.d').read_text().replace('\\\n','').split(': ',1)[1].split()
         inputs += [Path(x) for x in dependencies]
         layout_dependencies = (out/'user-layout.d').read_text().replace('\\\n','').split(': ',1)[1].split()

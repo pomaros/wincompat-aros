@@ -7,6 +7,10 @@
 #include <winbase.h>
 #include <wingdi.h>
 #include <winuser.h>
+#ifdef WGUI_APP_FONT
+extern const BYTE AppFontData[],AppFontDataEnd[];
+static HANDLE app_font;
+#endif
 static HWND editor;
 static unsigned paints;
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
@@ -51,6 +55,11 @@ void mainCRTStartup(void)
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wc.lpszClassName = L"PomAROSWineDiagnostic";
     if (!RegisterClassW(&wc)) ExitProcess(1);
+#ifdef WGUI_APP_FONT
+    DWORD fonts=0;
+    app_font=AddFontMemResourceEx((void *)AppFontData,AppFontDataEnd-AppFontData,NULL,&fonts);
+    if(!app_font || !fonts)ExitProcess(5);
+#endif
     window = CreateWindowExW(0, wc.lpszClassName, L"Wine ARM64 — document probe",
                             WS_OVERLAPPEDWINDOW, 80, 60, 480, 320,
                             0, 0, wc.hInstance, 0);
@@ -62,5 +71,8 @@ void mainCRTStartup(void)
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+#ifdef WGUI_APP_FONT
+    if(!RemoveFontMemResourceEx(app_font))ExitProcess(6);
+#endif
     ExitProcess(result < 0 ? 4 : (UINT)msg.wParam);
 }

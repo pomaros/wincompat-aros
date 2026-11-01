@@ -1,0 +1,48 @@
+{
+  "status": "EDITOR_FONT_INITIALIZATION_OBSERVED_NOT_GUI_ACCEPTED",
+  "scope": "Actual Windows editor embeds/registers pinned Wine Tahoma through standard GDI APIs and advances to redraw request165",
+  "wine_patch_count": 80,
+  "font_api": "AddFontMemResourceEx/RemoveFontMemResourceEx",
+  "next_request": {
+    "opcode": 165,
+    "name": "redraw_window",
+    "hwnd": "0x20030",
+    "flags": 5,
+    "flags_named": [
+      "RDW_INVALIDATE",
+      "RDW_ERASE"
+    ],
+    "client_rect": [
+      1,
+      1,
+      435,
+      17
+    ],
+    "status": "STATUS_NOT_SUPPORTED"
+  },
+  "checks": [
+    "Windows ARM64 GUI PE compiles against the pinned baseline headers; font and corresponding source notice captured as build inputs",
+    "Actual AROS/QEMU debugger sees editor proceed beyond previous font-measurement fault and issue a real redraw request for its child EDIT window",
+    "Existing frontend transport breakpoint independently matches current Win32u DLL bytes"
+  ],
+  "limits": [
+    "Exploratory debugger result is FAIL by design; no GUI acceptance or successful process teardown claimed",
+    "No native OS window/presentation/input or complete editor/two instances/x64 acceptance"
+  ],
+  "pe": {
+    "receipt": "artifacts/w-gui-editor-font-pe/result.json",
+    "sha256": "333cc1a2e8fe39e25a9f8c26819ecdb03f949eab72fbf86f30f0461d47c62792"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-editor-font-debug/result.json",
+    "sha256": "60764661c5f2547e2a9559ff97fca7e685610825959732aeb1c8db92e6266a3b"
+  },
+  "services": {
+    "receipt": "artifacts/w-gui-editor-font-debug/server-services.json",
+    "sha256": "c3ce37129928cd2cb9219c0a5d209c2e84e650ff6e35d91b9da826e0c6cb4ff7"
+  },
+  "nt_services": {
+    "receipt": "artifacts/w-gui-editor-font-debug/next-services.json",
+    "sha256": "7aa5f5d3690c96c51de948b765c428b1a8792793c729f0d465f5e9707b896f3d"
+  }
+}

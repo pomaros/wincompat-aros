@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-11-01 — Editor supplies a real font and reaches redraw
+
+The standard Windows GUI diagnostic optionally embeds Wine Tahoma with
+AddFontMemResourceEx; baseline headers stay pinned, font/SFD notices recorded.
+PE compiles and actual AROS/QEMU editor proceeds past its previous font fault
+to redraw_window165, INVALIDATE|ERASE for EDIT HWND0x20030, rect[1,1,435,17].
+Native redraw provider remains unsupported; no GUI acceptance or presentation.
+[Observation](docs/desktop/editor-font-evidence.json).
+
 ## 2026-11-01 — First real GDI glyph and font metrics under AROS
 
 Wine438bb24,80 patches: readonly font-directory backup-intent admission passes

@@ -252,3 +252,8 @@ and grayscale glyph checks under AROS/QEMU. The extracted bitmap is real GDI
 output; native window presentation remains pending. Process-owned builtin
 class caches are destroyed after windows drain, before zero-resource checks.
 [Evidence](font-glyph-evidence.json).
+
+The editor diagnostic can embed a licensed font through standard Windows
+memory-font APIs. With pinned Wine Tahoma it advances to redraw_window165,
+INVALIDATE|ERASE with client rectangle[1,1,435,17] for the EDIT child.
+[Observation](editor-font-evidence.json). Native presentation remains pending.

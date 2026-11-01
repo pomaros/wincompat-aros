@@ -3,6 +3,29 @@
 
 # When John is back
 
+## Editor now carries its font; next full redraw165
+
+Original Windows editor tests/w-gui/window.c uses optional standard memory-font
+APIs. tools/build-wgui-probe.py --font-file embeds pinned Tahoma with source
+notice hashes and retains the baseline-header pin. No backend/kernel change.
+PE artifacts/w-gui-editor-font-pe/window.exe. Actual QEMU observation reaches
+redraw_window165 HWND0x20030 flags5=INVALIDATE|ERASE, client rect[1,1,435,17].
+No earlier ScriptString_pSize fault observed; no GUI acceptance. Scope/receipts:
+docs/desktop/editor-font-evidence.json. Debug session99784 terminal, inspector
+exit0/outer exploratory FAIL expected. Editor still lacks native presentation.
+
+Next implement165 in native desktop backend with owned pending regions/paint
+queue accounting; don't fake visible invalidation. Pinned server/window.c
+redraw_window handler3056, recursive helper1653, crop helper1455 and visible
+rectangle1430. Hidden ancestor: successful no-op before parsing region, matching
+Wine; observed request occurs during initial child creation. Visible requests
+need real invalidate/validate, erase/nonclient/internal flags, descendant rules,
+client/window/RTL/DPI transforms and publication/rundown. Existing region algebra,
+paint_bounds, placement staging and QS_PAINT producer are reusable. Complete
+visible semantics/meaningful tests rather than only swallowing hidden requests.
+After that continue actual editor and software-surface/native presenter work.
+GUI title/text/geometry are authoritative Wine data; no mock UI.
+
 ## Real GDI font metrics and first bitmap accepted
 
 Wine438bb24 (full identity docs/desktop/font-glyph-evidence.json),80 patches.

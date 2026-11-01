@@ -746,3 +746,9 @@ live disk consumers, verifies before/after disk
 SHA and preserves raw pixels alongside a scaled preview. Clean our retained disk
 under the same lock after extraction. Preserve reference SDK/images.
 [Font evidence](desktop/font-glyph-evidence.json).
+
+The GUI probe builder accepts --font-file while keeping its baseline-header pin.
+It embeds the unmodified font and records the corresponding SFD notice when
+available. This is an application-supplied Windows font, separate from system
+font deployment/directory enumeration. Debug actual editor initialization with
+the selected frontend DLL; [latest observation](desktop/editor-font-evidence.json).
