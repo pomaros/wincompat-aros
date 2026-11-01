@@ -99,3 +99,15 @@ bundles were retired or identically cloned only after actual profile.lock/lsof/
 hash checks, with manifests. Coherent accepted reference bundles/disks/SDKs remain.
 Historical narrative and source audits live in NOTES.md and linked evidence;
 this handover replaces obsolete live-session notices.
+
+## Upstream assertion subset preparation
+
+`tools/build-wine-rect-subset.py` builds source-exact Wine user32 uitools
+SubtractRect/EqualRect/IsRectEmpty/SetRect functions ahead of the accepted paired
+GUI workload. All 36 assertions execute via a fail-fast adapter (exit240 on
+assertion failure,241 on wrong assertion count); this is not the full winetest
+runner. Generated source preserves LGPL notice, upstream source SHA is recorded.
+`artifacts/w-upstream-rect-subset-pe/subset-result.json` reports compilation PASS
+only. No guest run yet. Next: fresh frontend locator against new PE/current
+win32u map, then replay paired coherent command with new PE/locator/output.
+Never reuse the accepted PE locator, and do not infer execution from compilation.
