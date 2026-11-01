@@ -116,9 +116,13 @@ owner pair uses exact canonical validation against its expected client and
 WINDOW type; alias resolution cannot replace that check.
 
 The [source audit](foreign-user-query-audit.json) records the direct Win32u
-metadata read and the required fresh-query boundary. A generated Wine request
-and guest Win32u foreign lookup are integration steps; the Native resolution
-operation alone does not implement them or route Windows messages.
+metadata read and the required fresh-query boundary. The generated get_user_handle_info request
+and WINE_AROS_GUEST Win32u path resolve foreign/missing entries afresh through
+the Native service. Returned temporary entries contain scalar PID/TID/type and
+generation with zero private locators; they are not cached into the local table.
+[Query evidence](foreign-user-query-evidence.json) separates HOST foreign checks,
+actual Windows wire assertions and the actual paired-editor metadata gate.
+This identity path does not deliver Windows messages.
 
 ## Acceptance
 

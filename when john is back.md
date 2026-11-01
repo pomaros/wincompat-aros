@@ -1,3 +1,34 @@
+## Latest continuation — actual foreign Windows identities qualified
+
+Wine queue116/source918debb72d76bf804a8a65f7be3716b16c42146d integrated on private
+wine-aros main91faebf. Generated get_user_handle_info306, standard server handler,
+Native service query and WINE_AROS_GUEST foreign/missing-entry lookup. No cached
+foreign entry or private locator exposure. Source clean. HOST USER/desktop/queues
+and116 replay tree3f9fdfa5318774895e11991c57767a67f86cca92 pass. New Win32u module/link
+artifacts/w-user-query-module and -link; map-relink.json proves identical DLL bytes.
+New advanced PE w-user-query-wcon-pe passes23 query assertions and ordinary
+ARM64 W-CON/TLS/file/two-worker/73-clear/68-stdout/zero-resource gates.
+
+Actual two-editor foreign API gate PASS: w-user-query-pair-accepted, strict217.3s.
+New PE w-user-query-pair-pe uses physical F8/save, hex handle and F7/real API/restore.
+Beta queries alpha HWND65592 => PID16391/TID16392; same HWND after alpha close =>0/0.
+Both real documents/Native rereads/survivor and zero global resources pass.
+Evidence docs/desktop/foreign-user-query-evidence.json. Sessions75336,50585,55189
+terminal. No live VM; generated bundle copies retired with lock/lsof/hash receipts.
+No new worktrees, generic OS/Apple/product-pin changes. Historical refs retained.
+
+Next copied synchronous message transport for the real clipboard owner:
+clipboard_window still refuses foreign mapping deliberately. Fresh scalar identity
+now works, but WM_DESTROYCLIPBOARD must reach the owning Windows thread and complete
+with cancellation/timeout/destruction/detach semantics. Do not alias a local HWND,
+clear owner, or silently skip that notification. Audit send_message/get_message/
+reply_message protocol and Wine queue wait ownership before implementing broker.
+Full foreign attributes are not qualified. x64 previous allocation cohort passed;
+query cohort has not yet been x64-regressed. Full goal ACTIVE; coherent combined
+GUI qualification is still required.
+
+### Earlier continuation context
+
 ## Latest continuation — fresh identity resolution substrate qualified
 
 Previous USER allocation cohort now also passes real x64 regression:

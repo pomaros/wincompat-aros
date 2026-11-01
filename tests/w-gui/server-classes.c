@@ -983,6 +983,17 @@ static void cursor_checks(const void *view,UINT icon,UINT menu)
     cursor_call(SET_CURSOR_HANDLE|SET_CURSOR_COUNT,0,-1,0,icon,1);
     cursor_call(0,0,0,0,0,0);
 }
+static void user_identity_check(UINT alias,UINT canonical,UINT type,NTSTATUS expected)
+{
+    SERVER_START_REQ(get_user_handle_info) {
+        req->handle=alias;req->type=type;
+        if(wine_server_call(req)!=expected)fail(720);
+        if(!expected && (reply->handle!=canonical || reply->type!=type ||
+            reply->pid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueProcess ||
+            reply->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread))fail(721);
+        if(expected && (reply->handle || reply->pid || reply->tid || reply->type))fail(722);
+    } SERVER_END_REQ;
+}
 static void client_user_checks(const void *view)
 {
     const USHORT types[]={NTUSER_OBJ_MENU,NTUSER_OBJ_ICON,NTUSER_OBJ_WINPOS,NTUSER_OBJ_ACCEL,NTUSER_OBJ_IMC};
@@ -995,13 +1006,20 @@ static void client_user_checks(const void *view)
            entry->tid!=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread ||
            entry->uniq!=(types[i]|((UINT64)(handles[i]>>16)<<16)))fail(419);
         for(unsigned j=0;j<i;++j)if(handles[i]==handles[j])fail(420);
+        user_identity_check(handles[i],handles[i],types[i],0);
+        user_identity_check((handles[i]&0xffff)|1,handles[i],types[i],0);
+        user_identity_check(handles[i]|0xffff0000,handles[i],types[i],0);
+        user_identity_check(handles[i],0,NTUSER_OBJ_WINDOW,STATUS_INVALID_HANDLE);
     }
     cursor_checks(view,handles[1],handles[0]);
     client_free(NTUSER_OBJ_MENU,handles[1],STATUS_INVALID_HANDLE);
     client_free(NTUSER_OBJ_ICON,handles[1]|1,0);
+    user_identity_check(handles[1],0,NTUSER_OBJ_ICON,STATUS_INVALID_HANDLE);
     client_free(NTUSER_OBJ_ICON,handles[1],STATUS_INVALID_HANDLE);
     UINT next=client_alloc(NTUSER_OBJ_ICON,0);
     if(next==handles[1])fail(421);
+    user_identity_check(handles[1],0,NTUSER_OBJ_ICON,STATUS_INVALID_HANDLE);
+    user_identity_check(next,next,NTUSER_OBJ_ICON,0);
     client_free(NTUSER_OBJ_ICON,handles[1],STATUS_INVALID_HANDLE);
     client_free(NTUSER_OBJ_ICON,next,0);
     for(unsigned i=0;i<5;++i)if(i!=1)client_free(types[i],handles[i],0);

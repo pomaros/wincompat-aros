@@ -1221,3 +1221,22 @@ retain separate canonical PU_QUERY/release refusal of aliases. Build both the
 library and probe after this contract changes; old source-bound receipts must
 not be relabelled as the new resolver. [Evidence](desktop/user-resolution-evidence.json)
 separates this Native gate from Wine foreign-query integration.
+
+
+## Fresh Windows foreign identity gate
+
+Build the advanced server-classes fixture against the query-enabled Wine source:
+its23 get_user_handle_info assertions cover five client object types, complete,
+truncated/odd/wildcard aliases, wrong types and stale generations. Preserve the
+W-CON/TLS/file/thread/stdout/rundown gates.
+
+Build the paired editor with --foreign-identity-proof plus pair/session/focus/
+document/pointer/lifecycle/keyboard proof options. Bind a fresh inspection locator
+to its exact PE and the matching Win32u DLL/map. Enable AROS_PAIR_IDENTITY_PROOF=1
+for the pair observer. Physical F8 snapshots actual EDIT text, physical hex input
+supplies the peer HWND, and F7 calls real GetWindowThreadProcessId then restores
+that captured text. Require exact peer PID/TID while alpha lives and zero for the
+same complete HWND after alpha exits. The application itself requires both query
+states before beta's lifecycle stdout; document/survivor and zero-resource checks
+are retained. [Query evidence](desktop/foreign-user-query-evidence.json) distinguishes
+this from clipboard-owner message delivery, which has its own pending gate.

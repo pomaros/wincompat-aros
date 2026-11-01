@@ -1,0 +1,254 @@
+{
+  "scope": "Fresh foreign Windows USER identity queries and stale-generation refusal in two real ARM64 editors; clipboard-owner messages and full foreign attributes separate",
+  "wine_source": {
+    "version": "11.0",
+    "build": "wine-11.0-aros-918debb72d76",
+    "backend_commit": "918debb72d76bf804a8a65f7be3716b16c42146d"
+  },
+  "patch": 116,
+  "request_opcode": 306,
+  "direct_query_assertions": 23,
+  "runtime": {
+    "result": "DIAGNOSTIC_PASS",
+    "coherent": false,
+    "receipt": "artifacts/w-user-query-direct-accepted/result.json",
+    "supervisor": "artifacts/w-user-query-direct-accepted/runtime/verdict.json",
+    "command": "artifacts/w-user-query-wcon-pe/runtime-command.json",
+    "tls_clears": 73
+  },
+  "pair": {
+    "result": "DIAGNOSTIC_PASS",
+    "coherent": false,
+    "receipt": "artifacts/w-user-query-pair-accepted/result.json",
+    "supervisor": "artifacts/w-user-query-pair-accepted/runtime/verdict.json",
+    "command": "artifacts/w-user-query-pair-pe/runtime-command.json",
+    "proof": {
+      "result": "ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR",
+      "domains": {
+        "beta": {
+          "command_line": "C:\\console.exe beta",
+          "process_id": 16389,
+          "thread_id": 16390,
+          "teb": 8606711808,
+          "peb": 8606777344,
+          "base": 8657043456,
+          "probe": 8657203200,
+          "physical": 1548275712,
+          "cpu": 0,
+          "entry_signature": "ff4306d100e4006ff35313a9280100b0f55b14a9f76315a9f96b16a9fb7317a9"
+        },
+        "alpha": {
+          "command_line": "C:\\console.exe alpha",
+          "process_id": 16391,
+          "thread_id": 16392,
+          "teb": 8606711808,
+          "peb": 8606777344,
+          "base": 8657043456,
+          "probe": 8657203200,
+          "physical": 1553383424,
+          "cpu": 0,
+          "entry_signature": "ff4306d100e4006ff35313a9280100b0f55b14a9f76315a9f96b16a9fb7317a9"
+        }
+      },
+      "canonical_windows": {
+        "alpha": {
+          "edit": 65606,
+          "main": 65592
+        },
+        "beta": {
+          "edit": 65604,
+          "main": 65584
+        }
+      },
+      "foreign_identity": [
+        {
+          "state": {
+            "text": "Wine on AROS",
+            "length": 12,
+            "document": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "focus": [
+              1,
+              2,
+              65604,
+              65584,
+              65584,
+              3
+            ],
+            "clipboard": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "clipboard_text": "",
+            "selection": [
+              0,
+              12
+            ],
+            "identity": [
+              1,
+              65592,
+              16391,
+              16392,
+              16391,
+              16392
+            ]
+          },
+          "expected_pid": 16391,
+          "expected_tid": 16392,
+          "canonical_handle": 65592,
+          "physical_key_input": true
+        },
+        {
+          "state": {
+            "text": "bWine on AROS",
+            "length": 13,
+            "document": [
+              1,
+              1,
+              1,
+              26
+            ],
+            "focus": [
+              2,
+              3,
+              65604,
+              65584,
+              65584,
+              5
+            ],
+            "clipboard": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "clipboard_text": "",
+            "selection": [
+              0,
+              13
+            ],
+            "identity": [
+              2,
+              65592,
+              0,
+              0,
+              16391,
+              16392
+            ]
+          },
+          "expected_pid": 0,
+          "expected_tid": 0,
+          "canonical_handle": 65592,
+          "physical_key_input": true
+        }
+      ],
+      "alpha_saved": {
+        "text": "aWine on AROS",
+        "length": 13,
+        "document": [
+          1,
+          1,
+          1,
+          26
+        ],
+        "focus": [
+          1,
+          2,
+          65606,
+          65592,
+          65592,
+          3
+        ],
+        "clipboard": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "clipboard_text": "",
+        "selection": [
+          0,
+          13
+        ],
+        "identity": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "beta_after_peer_exit": {
+        "text": "cWine on AROS",
+        "length": 13,
+        "document": [
+          1,
+          2,
+          2,
+          26
+        ],
+        "focus": [
+          2,
+          3,
+          65604,
+          65584,
+          65584,
+          5
+        ],
+        "clipboard": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "clipboard_text": "",
+        "selection": [
+          0,
+          13
+        ],
+        "identity": [
+          2,
+          65592,
+          0,
+          0,
+          16391,
+          16392
+        ]
+      },
+      "physical_input": true,
+      "separate_documents": true,
+      "retired_mappings_not_read": true
+    }
+  },
+  "receipts": {
+    "artifacts/w-user-query-direct-accepted/result.json": "fb8949c935e85cf352e98b1356397a61539dac17e3870c69d83f0dcef301c12d",
+    "artifacts/w-user-query-direct-accepted/runtime/verdict.json": "b81ab524d21d7ece2383215f46e2503387c2ce5464054156ecf6093ce74d6b3f",
+    "artifacts/w-user-query-queue-replay/result.json": "5b73cebe8a0920208bc52a2c811eae4ee6f6a81b2c762c30aa9e6e0e23c09797",
+    "artifacts/w-user-query-module/result.json": "520e3ad0d9ce3e1c45283d7fc2dc2e5aec136eeee556cdfa41ea21dd8944711e",
+    "artifacts/w-user-query-link/result.json": "c572b30ad3a4dabd31f272b66d57f6bc2de2b949501b5527dc2e2605341ca37c",
+    "artifacts/w-user-query-link/map-relink.json": "75a35be06f5bc540977e8601b3ee88c6c67d1fb650ca4f8fafa499090fdc4e42",
+    "artifacts/w-user-query-pair-pe/inspection-location.json": "8df8038c8dec7a3eca221ba91f655b78593651da3d485dbb3c6020cbf549b528",
+    "artifacts/w-user-query-user-handles-qualified/result.json": "2d401840a6087c10936034c3f5eae7ab81104c44b0c4f5010bdb6bfdf0b704b7",
+    "artifacts/w-user-query-desktop-qualified/result.json": "664ef7d880a8d815d7a374f95a664f8c9aed0e4f3608a728229367776c64a217",
+    "artifacts/w-user-query-queues-qualified/result.json": "80e321cbd53f827367231a68b549e753f2916ebd03f98687da332d628ff911a8",
+    "artifacts/w-user-query-pair-accepted/result.json": "ca678f7fc18e4aad235ac85886a1de440a0227cdb0035f637e1583ed4bf3aa0c",
+    "artifacts/w-user-query-pair-accepted/runtime/verdict.json": "9626ffe26af12e4cd69f6c5ec91a6b31b926fbf5843e7be00873ffc5c6d17ce9",
+    "artifacts/w-user-query-pair-accepted/pair-proof.json": "418cd6beca3e8ebe267eef5c763914e6b79748f194dd11eb255f3da25a4c72a4",
+    "artifacts/w-user-query-pair-accepted/pair-foreign-identity.json": "62b7b79f8c7449fddfe044566e2091c4c6e0bf5478f2a76cc6d45f309922509b"
+  }
+}

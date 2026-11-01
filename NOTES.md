@@ -3,6 +3,28 @@
 
 # Journal
 
+## Actual foreign Windows identity and stale refusal
+
+Wine queue116/source918debb7 adds generated get_user_handle_info306, a matching
+ordinary server handler, Native canonical provider query and fresh guest Win32u
+foreign/missing-entry lookup. Copied entries contain PID/TID/type/generation with
+zero private locators. HOST USER/desktop/queues and116-patch replay pass. Full
+Win32u objects/DLL link pass; map relink with the same DLL basename reproduces
+identical bytes for the independent locator. Actual advanced ARM64 W-CON/TLS
+and23 direct Windows query assertions pass with file/two workers/73 clears and
+zero resources. Existing validated PE/DLL references were preserved.
+
+Actual two-editor QEMU gate passes: physical F8 snapshots EDIT, physical hex
+input supplies alpha HWND65592 and F7 calls real GetWindowThreadProcessId in beta.
+It returns alpha PID16391/TID16392; after alpha exit the same canonical handle
+returns0/0. Text restoration uses the app's captured actual EDIT text; no debugger
+write or fabricated service identity. Independent documents, Native rereads and
+survivor editing remain intact. Strict supervisor217.3sec PASS, both exit0 and
+all process/global resource counters zero. [Evidence](docs/desktop/foreign-user-query-evidence.json).
+Full foreign attributes and copied synchronous clipboard-owner messages remain
+separate gates. The foreign clipboard mapper remains refused until ownership
+notification semantics are implemented. No core/Apple/product pin changes.
+
 ## Fresh foreign identity boundary and x64 regression
 
 The last integrated allocation cohort also passes actual x64 console execution

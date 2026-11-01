@@ -23,6 +23,9 @@ struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DW
 DWORD document_open,document_save,document_reload,document_bytes;
 #ifdef WGUI_FOCUS_PROOF
 DWORD deactivated,activated,focus_snapshot,active_snapshot,foreground_snapshot,focus_snapshots;
+#ifdef WGUI_FOREIGN_IDENTITY_PROOF
+DWORD identity_queries,identity_handle,identity_pid,identity_tid,identity_first_pid,identity_first_tid;
+#endif
 #endif
 #endif
 };
@@ -31,6 +34,11 @@ _Static_assert(offsetof(struct gui_key_probe,clip_copy)==272 && offsetof(struct 
 _Static_assert(offsetof(struct gui_key_probe,clip_selection_start)==424 && offsetof(struct gui_key_probe,clip_selection_end)==428,"clipboard observer selection extent");
 #endif
 __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549};
+#endif
+#ifdef WGUI_FOREIGN_IDENTITY_PROOF
+_Static_assert(offsetof(struct gui_key_probe,identity_queries)==472,"identity probe extent");
+static WCHAR identity_restore[64];
+static unsigned identity_ready;
 #endif
 static HWND editor;
 static unsigned paints;
@@ -225,6 +233,30 @@ void mainCRTStartup(void)
     UpdateWindow(window);
     while ((result = GetMessageW(&msg, 0, 0, 0)) > 0)
     {
+#ifdef WGUI_FOREIGN_IDENTITY_PROOF
+        if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F8) {
+            GetWindowTextW(editor,identity_restore,64);identity_ready=1;continue;
+        }
+        if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F7) {
+            WCHAR digits[64];UINT handle=0;unsigned n=GetWindowTextW(editor,digits,64);
+            if(!identity_ready || !n || n>8)ExitProcess(31);
+            for(unsigned i=0;i<n;++i) {
+                unsigned digit=digits[i]>='0' && digits[i]<='9'?digits[i]-'0':
+                    digits[i]>='a' && digits[i]<='f'?digits[i]-'a'+10:16;
+                if(digit>=16)ExitProcess(31);handle=(handle<<4)|digit;
+            }
+            DWORD pid=0,tid=GetWindowThreadProcessId((HWND)(ULONG_PTR)handle,&pid);
+            GuiKeyProbeState.identity_handle=handle;GuiKeyProbeState.identity_pid=pid;
+            GuiKeyProbeState.identity_tid=tid;
+            if(!GuiKeyProbeState.identity_queries) {
+                GuiKeyProbeState.identity_first_pid=pid;GuiKeyProbeState.identity_first_tid=tid;
+            }
+            ++GuiKeyProbeState.identity_queries;
+            if(!SetWindowTextW(editor,identity_restore))ExitProcess(32);
+            GuiKeyProbeState.length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.text,64);
+            identity_ready=0;continue;
+        }
+#endif
 #ifdef WGUI_KEYBOARD_PROOF
         if(msg.message==WM_SYSKEYDOWN) {
             ++GuiKeyProbeState.sysdown;
@@ -339,6 +371,11 @@ void mainCRTStartup(void)
 #endif
 #ifdef WGUI_FOCUS_PROOF
     if(!GuiKeyProbeState.deactivated || GuiKeyProbeState.activated<2 || !GuiKeyProbeState.focus_snapshots)ExitProcess(30);
+#endif
+#ifdef WGUI_FOREIGN_IDENTITY_PROOF
+    if(pair_beta && (GuiKeyProbeState.identity_queries!=2 ||
+        !GuiKeyProbeState.identity_first_pid || !GuiKeyProbeState.identity_first_tid ||
+        GuiKeyProbeState.identity_pid || GuiKeyProbeState.identity_tid))ExitProcess(33);
 #endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;

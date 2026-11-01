@@ -198,6 +198,17 @@ static uint32_t user_identity_release(void *opaque,uint32_t handle)
         AROS_LCA(struct PomUserRequest *,&r,A0),struct Library *,clipboard_library,6,PomClipboard);
     return status==PU_OK?0:0xc0000008u;
 }
+static uint32_t user_identity_query(void *opaque,uint32_t handle,uint16_t type,struct wine_aros_user_identity *identity)
+{
+    (void)opaque;
+    struct PomUserRequest r={0};r.size=sizeof(r);r.operation=PU_RESOLVE;
+    r.client=server_clipboard.client;r.handle=handle;
+    ULONG status=AROS_LC1(ULONG,PomUserRequest,
+        AROS_LCA(struct PomUserRequest *,&r,A0),struct Library *,clipboard_library,6,PomClipboard);
+    if(status!=PU_OK || (type && type!=r.identity.type))return 0xc0000008u;
+    *identity=(struct wine_aros_user_identity){r.handle,r.identity.pid,r.identity.tid,r.identity.type};
+    return 0;
+}
 static uint32_t clipboard_window(void *opaque,uint64_t owner,uint32_t window,uint32_t *mapped)
 {
     struct wine_aros_root_info info;
@@ -490,7 +501,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     (void)unused;
     uint32_t op=size>=4?le32(request):UINT32_MAX;
     uint32_t status;
-    if(op==277 || op==278) {
+    if(op==277 || op==278 || op==WINE_AROS_USER_QUERY) {
         struct wine_aros_thread *t=wine_aros_thread_by_channel(&threads,channel);
         if(!t)return 0xc000000bu;
         uint64_t tid=wine_aros_thread_id(t);
@@ -1232,7 +1243,7 @@ int main(int argc,char **argv)
     CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_objects));
     CHECK(wine_aros_desktops_init(&server_desktops,&server_winstations,&shared_objects,&threads));
 #ifdef WCON_CLIPBOARD_LIBRARY
-    const struct wine_aros_user_ops user_ops={NULL,user_identity_allocate,user_identity_release};
+    const struct wine_aros_user_ops user_ops={NULL,user_identity_allocate,user_identity_release,user_identity_query};
     CHECK(wine_aros_users_init(&server_users,&shared_objects,&user_ops));
 #else
     /* GUI identities require the shared resident service. */

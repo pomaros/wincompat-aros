@@ -7,6 +7,8 @@ assert __debug__
 out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 location=json.loads(Path(os.environ['AROS_WIN32U_LOCATION']).read_text());maps={};live=set();actions=[];armed=False
 q=None
+identity_proof=os.environ.get("AROS_PAIR_IDENTITY_PROOF")=="1"
+foreign_checks=[]
 
 def receive():
  while True:
@@ -48,10 +50,12 @@ def physical(address):
 def read_probe(name):
  assert name in live,'never read a retired process'
  assert cmd('Qqemu.PhyMemMode:1')=='OK'
- try:raw=memory(maps[name]['physical'],472)
+ try:raw=memory(maps[name]['physical'],496 if identity_proof else 472)
  finally:assert cmd('Qqemu.PhyMemMode:0')=='OK'
  assert int.from_bytes(raw[:4],'little')==0x57475549
- return {'text':raw[20:148].decode('utf-16-le').split('\0')[0],'length':int.from_bytes(raw[16:20],'little'),'document':struct.unpack_from('<4I',raw,432),'focus':struct.unpack_from('<6I',raw,448),'clipboard':struct.unpack_from('<6I',raw,272),'clipboard_text':raw[296:424].decode('utf-16-le').split('\0')[0],'selection':struct.unpack_from('<2I',raw,424)}
+ state={'text':raw[20:148].decode('utf-16-le').split('\0')[0],'length':int.from_bytes(raw[16:20],'little'),'document':struct.unpack_from('<4I',raw,432),'focus':struct.unpack_from('<6I',raw,448),'clipboard':struct.unpack_from('<6I',raw,272),'clipboard_text':raw[296:424].decode('utf-16-le').split('\0')[0],'selection':struct.unpack_from('<2I',raw,424)}
+ if identity_proof:state['identity']=struct.unpack_from('<6I',raw,472)
+ return state
 def input_event(command,args,label,seconds=.5):
  assert cmd('Hc-1')=='OK';send('vCont;c')
  assert qcall('query-status')['running'];reply=qcall(command,args)
@@ -96,6 +100,20 @@ def save_reload(name,count,expected):
   if state['document'][2]==count:break
   tick(name+'-reload-wait-'+str(attempt))
  assert state['document']==(1,count,count,26) and state['text']==expected,state
+
+def foreign_identity(handle,count,pid,tid):
+ before=read_probe('beta')['text']
+ key('f8','beta-identity-save-'+str(count))
+ key('home','beta-identity-start-'+str(count),('ctrl',))
+ key('end','beta-identity-select-'+str(count),('ctrl','shift'))
+ key('backspace','beta-identity-clear-'+str(count))
+ for i,char in enumerate(format(handle,'x')):key(char,'beta-identity-digit-'+str(count)+'-'+str(i))
+ key('f7','beta-identity-query-'+str(count))
+ state=read_probe('beta')
+ assert state['identity'][:4]==(count,handle,pid,tid),state
+ assert state['text']==before,('identity diagnostic must restore actual EDIT text',state)
+ foreign_checks.append({'state':state,'expected_pid':pid,'expected_tid':tid,'canonical_handle':handle,'physical_key_input':True})
+ (out/'pair-foreign-identity.json').write_text(json.dumps(foreign_checks,indent=2)+'\n')
 
 def wait_marker(marker,label):
  for attempt in range(30):
@@ -161,6 +179,8 @@ try:
    for down in (True,False):input_event('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':down}}]},'initial-alpha-click')
   else:click(name)
  document('alpha','a');alpha=read_probe('alpha');assert read_probe('beta')['text']=='Wine on AROS'
+ if identity_proof:
+  click('beta');foreign_identity(alpha['focus'][3],1,maps['alpha']['process_id'],maps['alpha']['thread_id'])
  if os.environ.get('AROS_PAIR_CLIPBOARD_PROOF')=='1':
   key('home','alpha-copy-start',('ctrl',));key('end','alpha-copy-select',('ctrl','shift'));key('c','alpha-copy',('ctrl',))
   copied=read_probe('alpha');assert copied['clipboard'][0:2]==(1,1) and copied['clipboard_text']=='aWine on AROS' and copied['selection']==(0,13),copied
@@ -183,11 +203,12 @@ try:
  live.remove('alpha');key('f4','alpha-close',('alt',));wait_marker('[WGUISESSION] PASS name=alpha','alpha-exit')
  assert '[WGUISESSION] PASS name=beta' not in (out/'runtime/serial.log').read_text(errors='replace')
  click('beta');assert read_probe('beta')['text']=='bWine on AROS'
+ if identity_proof:foreign_identity(alpha['focus'][3],2,0,0)
  key('home','beta-survivor-home');key('delete','beta-survivor-remove');key('c','beta-survivor-edit');assert read_probe('beta')['text']=='cWine on AROS'
  save_reload('beta',2,'cWine on AROS');survivor=read_probe('beta')
  qcall('screendump',{'filename':str((out/'pair-survivor.png').resolve()),'format':'png'})
  live.remove('beta');key('f4','beta-close',('alt',));wait_marker('[WGUIPAIR] PASS launched=2 joined=2','pair-exit')
- (out/'pair-proof.json').write_text(json.dumps({'result':'ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR','domains':maps,'canonical_windows':canonical_windows,'alpha_saved':alpha,'beta_after_peer_exit':survivor,'physical_input':True,'separate_documents':True,'retired_mappings_not_read':True},indent=2)+'\n')
+ (out/'pair-proof.json').write_text(json.dumps({'result':'ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR','domains':maps,'canonical_windows':canonical_windows,'foreign_identity':foreign_checks,'alpha_saved':alpha,'beta_after_peer_exit':survivor,'physical_input':True,'separate_documents':True,'retired_mappings_not_read':True},indent=2)+'\n')
  print('ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR',flush=True)
 except Exception:
  try:(out/'pair-failure.json').write_text(json.dumps({'maps':maps,'live':sorted(live),'registers':qcall('human-monitor-command',{'command-line':'info registers'})},indent=2)+'\n')

@@ -38,6 +38,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Actual foreign Windows identity lookup](docs/desktop/foreign-user-query-evidence.json): beta reads alpha’s real PID/TID and rejects the same HWND after alpha exits; clipboard messages remain separate.
+
 - [Resident canonical USER service](docs/desktop/resident-user-evidence.json): Native QEMU ownership, generation, client-detach and zero-live gates; [Wine allocation/publication](docs/desktop/shared-user-allocation-evidence.json) has its own runtime gates; foreign-window routing remains separate.
 
 - [Shared Windows identities and clipboard-owner routing](docs/desktop/USER-IDENTITY.md): [distinct process PIDs and paired-editor regressions](docs/desktop/process-identity-evidence.json) pass; [global thread identities](docs/desktop/thread-identity-evidence.json) also pass the paired-editor gate; global HWND/lifetime and foreign-message routing have separate gates.
