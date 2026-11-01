@@ -87,6 +87,7 @@ def main():
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
+    p.add_argument('--wine-session',help='bounded lowercase session identity passed through Native launcher to Windows parameters')
     p.add_argument('--wine-document',action='store_true',help='strict physical editor document roundtrip and independent Native verification')
     p.add_argument('--wine-clipboard-roundtrip',action='store_true',help='independent Native publication during real EDIT session')
     p.add_argument('--wine-clipboard-native-proof',action='store_true',help='strict GUI fixture Native unit0 reread after Windows producer exits')
@@ -107,6 +108,7 @@ def main():
     if a.wine_clipboard_device and not a.wine_clipboard_library:p.error('clipboard device requires resident clipboard library')
     if a.wine_clipboard_native_proof and not (a.wine_clipboard_device and a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1'):
         p.error('Native clipboard reread requires the strict clipboard GUI fixture and device')
+    if a.wine_session and (not a.wine_document or not re.fullmatch('[a-z]{1,32}',a.wine_session)):p.error('session requires document fixture and1..32 lowercase letters')
     if a.wine_document and not (a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_DOCUMENT_PROOF')=='1' and not a.wine_clipboard_roundtrip):p.error('document fixture requires strict GUI observer and separate inbound clipboard profile')
     if a.wine_clipboard_roundtrip and not (a.wine_clipboard_native_proof and os.environ.get('AROS_NATIVE_CLIPBOARD_ROUNDTRIP')=='1'):p.error('roundtrip requires Native verification and matching observer mode')
     if a.wine_clipboard_library and not a.wine_server_classes:p.error('--wine-clipboard-library requires --wine-server-classes')
@@ -327,7 +329,7 @@ def main():
         inputs += [ROOT/'tests/w-con/wine-layout.c']
         inputs += sorted(x for x in wine_include.rglob('*') if x.is_file())
     if a.wine_process:
-        inputs += [wine_process,source/'WineProcess.c',*([source/'native-window.h',source/'native-surface.h',source/'native-input.h',ROOT/'src/surface/store.c',ROOT/'src/surface/store.h',ROOT/'src/input/events.c',ROOT/'src/input/events.h'] if a.wine_server_classes else []),source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
+        inputs += [wine_process,source/'WineProcess.c',source/'session.h',*([source/'native-window.h',source/'native-surface.h',source/'native-input.h',ROOT/'src/surface/store.c',ROOT/'src/surface/store.h',ROOT/'src/input/events.c',ROOT/'src/input/events.h'] if a.wine_server_classes else []),source/'process-payload.S',wine_virtual.parent/'process.c',wine_virtual.parent/'process.h',wine_virtual.parent/'tests/process-layout.c',wine_virtual.parent/'file.c',wine_virtual.parent/'file.h',wine_virtual.parent/'tests/file-layout.c']
     if a.wine_process:
         inputs += [wine_virtual.parent/x for x in ['object.c','object.h','name.c','name.h','registry.c','registry.h','tests/registry-layout.c','system.c','system.h','tests/system-layout.c','token.c','token.h','tests/token-layout.c','namespace.c','namespace.h','tests/namespace-layout.c','image_info.c','image_info.h','tests/image-info-layout.c','section.c','section.h','view.c','view.h','tests/nls-layout.c','context.c','context.h','tests/context-layout.c','event.c','event.h','tests/event-layout.c','thread.c','thread.h','tests/thread-layout.c','tls.c','tls.h','tests/tls-layout.c','wait.c','wait.h','waitable.h','tests/wait-layout.c','exit.c','exit.h','realtime.c','realtime.h','kuser.c','kuser.h','tests/kuser-layout.c','luid.c','luid.h','tests/luid-layout.c']]
         if a.wine_server_transport:inputs += [wine_virtual.parent/x for x in ['server_channel.c','server_channel.h']]
@@ -642,12 +644,13 @@ def main():
             '--file','System/C/'+runner+'='+str(out/runner),
             *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS'] if clipboard_library else []),
             *(['--file','System/Devs/clipboard.device='+str(clipboard_device),'--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),
+            *(['--expect',r'\[WGUISESSION\] PASS name='+a.wine_session+r' document_verified=1 stdout=VMWORK0:w-con-stdout-'+a.wine_session+r'\.txt'] if a.wine_session else []),
             *(['--expect',r'\[WGUIDOCUMENT\] PASS opened=1 edited=1 saved=1 reloaded=1 native_reread=1 bytes=26 producer_exited=1'] if a.wine_document else []),
             *(['--expect',r'\[WGUICLIPFEED\] published=1 text=Natif_on_AROS native_version=[1-9][0-9]*','--expect',r'\[WGUICLIPFEED\] joined=1 ports=0 requests=0 devices=0','--expect',r'\[WGUICLIPWORKER\].* imports=1 held=0'] if a.wine_clipboard_roundtrip else []),
             *(['--expect',r'\[WGUICLIPNATIVE\] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0'] if a.wine_clipboard_native_proof else []),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
             *(['--linger','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))] if smp else []),
-            '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
+            '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner+(' '+a.wine_session if a.wine_session else ''),
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',re.escape(gui_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={gui_bytes} verified=1'] if a.wine_gui_lifecycle else (['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else [])),
             *(['--expect',r'\[WCONREG\] pending=0 bytes=0 PASS','--expect',r'\[WCONKUSER\] updates=[1-9][0-9]* readonly=1 closed=1 PASS'] if a.wine_process else []),

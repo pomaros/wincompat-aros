@@ -6,6 +6,7 @@
 #include <aros/debug.h>
 #include <string.h>
 #include <stdint.h>
+#include "session.h"
 #include <stdlib.h>
 #ifdef WGUI_LIFECYCLE
 #include "../../tests/w-gui/lifecycle-output.h"
@@ -104,13 +105,14 @@ done:
 }
 #endif
 #ifdef WGUI_DOCUMENT_VERIFY
-static int document_fixture(unsigned verify)
+static int document_fixture(unsigned verify,const char *session)
 {
     static const char original[]="Wine on AROS",expected[]="aWine on AROS";
     const char *text=verify?expected:original;
     unsigned count=(unsigned)strlen(text);unsigned char bytes[64]={0},actual[64];
     for(unsigned i=0;i<count;++i)bytes[i*2]=(unsigned char)text[i];
-    BPTR file=Open((CONST_STRPTR)"VMWORK0:w-gui-document.txt",verify?MODE_OLDFILE:MODE_NEWFILE);
+    char path[96];if(!pom_session_file(path,sizeof(path),"VMWORK0:w-gui-document",session,".txt"))return 0;
+    BPTR file=Open((CONST_STRPTR)path,verify?MODE_OLDFILE:MODE_NEWFILE);
     if(!file)return 0;
     LONG transferred=verify?Read(file,actual,sizeof(actual)):Write(file,bytes,count*2);
     BOOL closed=Close(file);
@@ -119,8 +121,9 @@ static int document_fixture(unsigned verify)
     return 1;
 }
 #endif
-int main(void)
+int main(int argc,char **argv)
 {
+    const char *session=pom_session(argc,argv);if(!session)return 20;
     UBYTE ready[8];unsigned attempt;
     for(attempt=0;attempt<200;++attempt) {
         if(GetVar((CONST_STRPTR)"Sys/DesktopAccepted",ready,sizeof(ready),GVF_GLOBAL_ONLY)>0) break;
@@ -130,23 +133,26 @@ int main(void)
     Delay(500);
     /* Synchronous SYS_Output leaves ownership here. Read the closed output file
      * independently after the Windows process returns, not its request buffer. */
-    CONST_STRPTR capture=(CONST_STRPTR)"VMWORK0:w-con-stdout.txt";
-    BPTR output=Open(capture,MODE_NEWFILE);
+    char capture[96],command[96];
+    if(!pom_session_file(capture,sizeof(capture),"VMWORK0:w-con-stdout",session,".txt"))return 20;
+    int command_bytes=snprintf(command,sizeof(command),"VMWORK0:System/C/WineBootstrap%s%s",*session?" ":"",session);
+    if(command_bytes<0 || (size_t)command_bytes>=sizeof(command))return 20;
+    BPTR output=Open((CONST_STRPTR)capture,MODE_NEWFILE);
     if(!output) {bug("[WCONBOOT] FAIL stdout open\n");return 20;}
 #ifdef WGUI_CLIPBOARD_ROUNDTRIP
     pthread_t feeder;
     if(pthread_create(&feeder,NULL,native_clipboard_feeder,NULL))return 20;
 #endif
 #ifdef WGUI_DOCUMENT_VERIFY
-    if(!document_fixture(0))return 20;
+    if(!document_fixture(0,session))return 20;
 #endif
-    LONG rc=SystemTags((CONST_STRPTR)"VMWORK0:System/C/WineBootstrap",NP_StackSize,(IPTR)(256*1024),SYS_Output,(IPTR)output,SYS_Asynch,FALSE,TAG_DONE);
+    LONG rc=SystemTags((CONST_STRPTR)command,NP_StackSize,(IPTR)(256*1024),SYS_Output,(IPTR)output,SYS_Asynch,FALSE,TAG_DONE);
 #ifdef WGUI_CLIPBOARD_ROUNDTRIP
     __atomic_store_n(&feeder_stop,1,__ATOMIC_RELEASE);
     if(pthread_join(feeder,NULL) || !__atomic_load_n(&feeder_ok,__ATOMIC_ACQUIRE))return 20;
 #endif
 #ifdef WGUI_DOCUMENT_VERIFY
-    if(rc || !document_fixture(1))return 20;
+    if(rc || !document_fixture(1,session))return 20;
 #endif
     if(!Close(output)) {bug("[WCONBOOT] FAIL stdout close\n");return 20;}
 #ifdef WGUI_LIFECYCLE
@@ -155,7 +161,7 @@ int main(void)
     static const char expected[]="[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
 #endif
     char bytes[sizeof(expected)]={0};
-    BPTR input=Open(capture,MODE_OLDFILE);
+    BPTR input=Open((CONST_STRPTR)capture,MODE_OLDFILE);
     if(!input) {bug("[WCONBOOT] FAIL stdout reopen\n");return 20;}
     LONG n=Read(input,bytes,sizeof(bytes));BOOL closed=Close(input);
     if(!closed || n!=sizeof(expected)-1 || memcmp(bytes,expected,sizeof(expected)-1)) {
@@ -165,6 +171,9 @@ int main(void)
     if(rc || !verify_native_clipboard()) {bug("[WCONBOOT] FAIL Native clipboard verification\n");return 20;}
 #endif
     bug("%s",bytes);
+#ifdef WGUI_DOCUMENT_VERIFY
+    if(*session)bug("[WGUISESSION] PASS name=%s document_verified=1 stdout=%s\n",session,capture);
+#endif
     bug("[WCONBOOT] stdout bytes=%ld verified=1\n",(long)n);
     bug("[WCONBOOT] observed-command-rc=%ld\n",(long)rc);return rc;
 }

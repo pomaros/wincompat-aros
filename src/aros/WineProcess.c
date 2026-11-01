@@ -16,6 +16,7 @@
 #include <aros/debug.h>
 #include <aros/apple/restricted.h>
 #include "../pe/image.h"
+#include "session.h"
 #ifdef WGUI_LIFECYCLE
 #include "../../tests/w-gui/lifecycle-output.h"
 #endif
@@ -394,9 +395,9 @@ static uint32_t same_file(void *unused,uint64_t first,uint64_t second)
 }
 /* Native provider check, separate from Windows execution. The harness supplies
  * a fresh isolated VMWORK0; no validated image or external volume is changed. */
-static void check_open_info(void)
+static void check_open_info(const char *session)
 {
-    static const char path[]="VMWORK0:w-con-open-info-probe.tmp";
+    char path[96];CHECK(pom_session_file(path,sizeof(path),"VMWORK0:w-con-open-info-probe",session,".tmp"));
     static const char data[]="native open outcome";
     char buffer[sizeof(data)];struct FileInfoBlock stat;ULONG info=99,other=99;
     BPTR file=OpenWithInfo((CONST_STRPTR)path,MODE_NEWFILE,&info);
@@ -901,12 +902,13 @@ static void luid_native_proof(void)
     bug("[WCONLUID] native_cpus=2 native_ids=8192 joins=2 PASS\n");
 }
 #endif
-int main(void)
+int main(int argc,char **argv)
 {
+    const char *session=pom_session(argc,argv);if(!session)return 20;
     UtilityBase=(struct UtilityBase *)OpenLibrary((CONST_STRPTR)"utility.library",51);CHECK(UtilityBase);
     CHECK(DOSBase->dl_lib.lib_Version>50 ||
           (DOSBase->dl_lib.lib_Version==50 && DOSBase->dl_lib.lib_Revision>=88));
-    check_open_info();
+    check_open_info(session);
     struct wine_aros_file_basic native_attributes;
     CHECK(!query_attributes(NULL,"",&native_attributes) && (native_attributes.attributes&0x10));
     CHECK(!query_attributes(NULL,"windows/system32/locale.nls",&native_attributes) &&
@@ -963,7 +965,13 @@ int main(void)
     params.stdout_handle=stdout_handle;
     params.environment=env;params.environment_units=2;
     params.strings[WINE_AROS_IMAGE_PATH]=(struct wine_aros_string){image,sizeof(image)/2};
-    params.strings[WINE_AROS_COMMAND_LINE]=params.strings[WINE_AROS_IMAGE_PATH];
+    uint16_t command_line[64];size_t command_units=sizeof(image)/2;
+    memcpy(command_line,image,sizeof(image));
+    if(*session) {
+        command_line[command_units++]=' ';
+        for(const char *p=session;*p;++p)command_line[command_units++]=(unsigned char)*p;
+    }
+    params.strings[WINE_AROS_COMMAND_LINE]=(struct wine_aros_string){command_line,command_units};
     params.strings[WINE_AROS_CURRENT_DIRECTORY]=(struct wine_aros_string){directory,sizeof(directory)/2};
     params.strings[WINE_AROS_DLL_PATH]=(struct wine_aros_string){dlls,sizeof(dlls)/2};
     size_t param_bytes=wine_aros_params_size(&params);CHECK(param_bytes);

@@ -33,10 +33,26 @@ static HWND editor;
 static unsigned paints;
 #ifdef WGUI_DOCUMENT_PROOF
 _Static_assert(offsetof(struct gui_key_probe,document_open)==432 && sizeof(struct gui_key_probe)==448,"document probe extent");
+static WCHAR document_path[80]=L"w-gui-document.txt";
+#ifdef WGUI_SESSION_PROOF
+static void document_session(void)
+{
+    const WCHAR *command=GetCommandLineW();
+    static const WCHAR prefix[]=L"C:\\console.exe ",base[]=L"w-gui-document-",suffix[]=L".txt";
+    unsigned i=0,n=0;
+    for(;prefix[i];++i)if(command[i]!=prefix[i])ExitProcess(28);
+    const WCHAR *name=command+i;
+    while(name[n]){if(name[n]<'a' || name[n]>'z' || n>=32)ExitProcess(28);++n;}
+    if(!n)ExitProcess(28);
+    unsigned at=0;for(i=0;base[i];++i)document_path[at++]=base[i];
+    for(i=0;i<n;++i)document_path[at++]=name[i];
+    for(i=0;suffix[i];++i)document_path[at++]=suffix[i];document_path[at]=0;
+}
+#endif
 static void document_load(unsigned reload)
 {
     WCHAR text[64]={0};DWORD bytes=0;
-    HANDLE file=CreateFileW(L"w-gui-document.txt",GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    HANDLE file=CreateFileW(document_path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
     if(file==INVALID_HANDLE_VALUE)ExitProcess(21);
     BOOL read=ReadFile(file,text,sizeof(text)-sizeof(WCHAR),&bytes,NULL);
     BOOL closed=CloseHandle(file);
@@ -50,7 +66,7 @@ static void document_save(void)
 {
     WCHAR text[64];DWORD bytes=0;
     int length=GetWindowTextW(editor,text,64);
-    HANDLE file=CreateFileW(L"w-gui-document.txt",GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
+    HANDLE file=CreateFileW(document_path,GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
     if(file==INVALID_HANDLE_VALUE)ExitProcess(24);
     BOOL written=WriteFile(file,text,(DWORD)length*2,&bytes,NULL);
     BOOL closed=CloseHandle(file);
@@ -143,6 +159,9 @@ void mainCRTStartup(void)
     MSG msg;
     HWND window;
     int result;
+#ifdef WGUI_SESSION_PROOF
+    document_session();
+#endif
     wc.lpfnWndProc = window_proc;
     wc.hInstance = GetModuleHandleW(0);
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
