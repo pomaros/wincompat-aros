@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Native clipboard Unicode conversion](docs/desktop/clipboard-text-evidence.json): UTF8/legacy framing, exact Unicode and independent native text import pass on clipboard.device; asynchronous Wine synchronization remains pending.
+
 - [Actual Windows EDIT copy/paste](docs/desktop/clipboard-copy-paste-evidence.json): physical Ctrl+C/Delete/Ctrl+V restores exact text with clean rundown; cross-instance and Native device exchange remain separate.
 
 - [Resident clipboard service runtime](docs/desktop/clipboard-service-evidence.json): Native client contention, persistent copied contents and explicit retirement pass QEMU; [Wine protocol adapter runs against the Native service](docs/desktop/clipboard-protocol-evidence.json); [Windows EDIT copy/delete/paste passes](docs/desktop/clipboard-copy-paste-evidence.json); Native device and cross-instance integration remain pending.

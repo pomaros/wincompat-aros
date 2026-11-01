@@ -3,6 +3,24 @@
 
 # Journal
 
+## Unicode text codec on the Native clipboard device
+
+Added original MIT allocation-free UTF16LE/FTXT codec with standard UTF8 chunk
+preference and counted Latin1 CHRS fallback. Unicode scalars/surrogates, framing,
+padding and bounds validate before output. CRLF/CR/LF normalization, unknown
+CSET refusal, empty text, chunk order, overlap and partial-output negative cases
+pass HOST ASan/UBSan plus20000 deterministic payloads. Actual clipboard.device
+unit1 gate passes16.1s: Unicode accent/Euro/emoji and independent legacy Native
+fixture decoded by three joined readers, malformed UTF8 refused, version changes
+on publish, no write-version change on reads, unit cleared and ports/requests/
+device opens zero. Evidence: docs/desktop/clipboard-text-evidence.json.
+
+This is Native device/codec execution, not automatic Wine synchronization.
+Existing provider-enabled W-CON19178 inputs remain identical; no new W-CON run.
+Canonical source audit: delayed CBD_POST read can wait and AbortIO is a no-op.
+Next worker lifetime/cancellation design and controlled delayed-post reproduction
+before a generic device fix; no speculative kernel/driver change in this lot.
+
 ## Actual Windows EDIT copy/delete/paste and W-CON regression
 
 WineProcess opens the shared resident library, qualifies HWNDs, routes real Wine

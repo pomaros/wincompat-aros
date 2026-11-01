@@ -1,0 +1,56 @@
+{
+  "result": "NATIVE_CLIPBOARD_TEXT_AROS_QEMU_PASS",
+  "scope": "Original Unicode/IFF codec executed on actual clipboard.device unit1 with joined Native readers; not Wine/device synchronization",
+  "receipts": {
+    "artifacts/w-clp-text-runtime/result.json": "9a4f7d99c403f8be8205b3d60945d7f3448ffb7987da56c8f09e4892cc4bf5a3",
+    "artifacts/w-clp-text-runtime/runtime/verdict.json": "922648c9055d14747a035e1321994edb7ef953000b06961bf60ac60bd1276967",
+    "artifacts/w-clp-text-runtime/runtime/run-0.log": "9b9e6d60e5d9eaa34bf5bb9f9101eaec642f45fe66fd5d27cb72b0337707420d",
+    "artifacts/w-clp-text-sanitized-final/result.json": "d150f8538dc67186c9a876df34045d0fd7e2e72a08624cb08622e332c389c0d8",
+    "artifacts/w-clp-text-linked/result.json": "5899dd1adb1d891eaa70d08c2cd7a8ce3bdc2a68951fe0beb1450a7b23888e79",
+    "artifacts/w-clp-text-runtime/wcon-reference.json": "51df09c03a4e39b219cd84eb082b604b7783d19ffa32e926afa29b020e32468f"
+  },
+  "source_hashes": {
+    "src/clipboard/text.c": "9ee30f2e5d616e8711552af180dfb48374ec59995e53c127745323a5a09879a7",
+    "src/clipboard/text.h": "d9b624bae17471a2647fa9bb340acd3c6b928ea52cafa7abe8987c167ea99670",
+    "tests/clipboard/text.c": "99c906a2a6a30d09c593110191e851ebc0dc2b04dcf1acb89465d537a59840b4",
+    "tests/native/clipboard-text.c": "8ae20689a6c9d8335a7f39a12a597a28b0e2862d9f3c556933f2680531e87cda",
+    "tools/test-clipboard-text.py": "f6b54b4dc619765e74c9655c4eee265f1d49f04085adf9e5df494cc50369b445",
+    "tools/build-native-clipboard-text.py": "22770611f4afed8cb50ab204ceda850702ae52a4823fc25aa902527688c46111",
+    "tools/run-native-clipboard-text.py": "d17d641491e7e11959fa76564106f665519c65e4ea44aa6dc684d37327f0e1fa"
+  },
+  "source_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "native_observations": {
+    "unicode_full_utf8_roundtrip": true,
+    "independent_native_latin1_fixture_import": true,
+    "malformed_utf8_refused_without_partial_output": true,
+    "independent_joined_reader_tasks": 3,
+    "legacy_substitutions_explicit": 2,
+    "device_version_changes_on_publish": true,
+    "read_keeps_write_version": true,
+    "unit1_cleared": true,
+    "ports_final": 0,
+    "requests_final": 0,
+    "device_opens_final": 0
+  },
+  "host_observations": [
+    "ASan/UBSan deterministic20000 payload corpus",
+    "Strict UTF16 surrogate and UTF8 scalar validation",
+    "IFF framing/length/padding bounds and chunk-order preference",
+    "Legacy CSET0 and refusal of unsupported declarations",
+    "CRLF/CR/LF normalization and split-chunk newline",
+    "Empty text, small destinations, no partial output and overlapping buffers refused"
+  ],
+  "specifications": [
+    "https://wiki.amigaos.net/wiki/UTF8_IFF_UTF-8_Unicode_Text",
+    "https://wiki.amigaos.net/wiki/CSET_IFF_Text_Character_Set",
+    "https://wiki.amigaos.net/wiki/FTXT_IFF_Formatted_Text"
+  ],
+  "limitations": [
+    "No clipboard.device worker/queue or Wine export/import hook yet",
+    "Legacy CHRS-only applications cannot display arbitrary Unicode; substitutions are counted, full UTF8 remains available",
+    "Unknown nonzero CSET without UTF8 and formatted text control sequences refused",
+    "Caller must keep input immutable during a conversion",
+    "Delayed Native CBD_POST cancellation and forced worker retirement unqualified",
+    "No new W-CON execution; existing provider-enabled W-CON inputs unchanged"
+  ]
+}

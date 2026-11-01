@@ -81,8 +81,8 @@ The [Native runtime gate](clipboard-service-evidence.json) opens the same librar
 from independent Native tasks, checks contention, publication after the last
 library close and publisher detach, stale-client refusal and lock release on
 detach. The publisher process itself stays alive during this test; its client
-identity and library reference are retired. Forced task-death recovery, asynchronous device workers,
-Native encoding conversion and the Wine protocol adapter require further work.
+identity and library reference are retired. Forced task-death recovery and asynchronous device workers require separate
+qualification; Native text conversion and the Wine adapter have dedicated gates.
 
 
 The provider exposes copied format listing/enumeration, per-format sequence
@@ -115,3 +115,37 @@ precede process stdout. Alt-F4, independent stdout reread and zero-resource
 domain/window/input rundown are mandatory. Same-process Wine cache reuse is valid
 when the per-format sequence matches. Cross-instance byte retrieval, Native
 device synchronization and the remaining clipboard semantics require other gates.
+
+
+## Native text representation
+
+The original allocation-free codec uses UTF16LE with a terminal NUL at the Windows
+boundary and FORM FTXT with separate CHRS/UTF8 chunks at the Native boundary.
+The [registered UTF8 chunk](https://wiki.amigaos.net/wiki/UTF8_IFF_UTF-8_Unicode_Text)
+allows legacy and Unicode representations together; Unicode readers select UTF8
+chunks regardless of their position. Export preserves all Unicode in UTF8 and
+counts substitutions in the Latin1 CHRS representation. Legacy CHRS-only gadgets
+cannot display arbitrary Unicode; this is not evidence that they understand UTF8.
+The [CSET definition](https://wiki.amigaos.net/wiki/CSET_IFF_Text_Character_Set)
+identifies codeset0 as the standard Latin1 character set. Import accepts this
+profile, selects full Unicode where supplied and refuses unknown declared
+legacy encodings instead of guessing.
+
+Conversion validates IFF bounds/padding, strict Unicode scalar encodings and
+surrogate pairs before writing output. It normalizes Windows CRLF/CR to Native
+LF and Native newline sequences to Windows CRLF. Text formatting controls are
+unsupported; truncated frames, malformed text, overlapping buffers and short
+destinations cannot publish partial output. Inputs must stay immutable during a
+call; the asynchronous bridge must own its copied input and output buffers.
+
+The [text gate](clipboard-text-evidence.json) separates sanitized HOST checks
+from actual Native clipboard.device execution. Three independent joined readers
+cover full Unicode, an independently constructed legacy Native stream and an
+invalid UTF8 stream. Unit1 is cleared and owned device resources close normally.
+The codec is not yet consumed by WineProcess or a device worker.
+
+The canonical clipboard.device CMD_READ may wait for a CBD_POST owner while its
+AbortIO implementation performs no cancellation. Worker shutdown must account
+for that behavior; a successful immediate-data fixture does not prove bounded
+cancellation of delayed rendering. Any required generic device change belongs in
+aros-core, after a controlled Native reproduction and debugger observation.

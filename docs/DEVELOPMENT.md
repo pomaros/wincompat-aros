@@ -940,3 +940,17 @@ runtime. `AROS_NATIVE_CLIPBOARD_TRACE=1` separately enables diagnostic packets;
 each trace iteration restores its short receive timeout after run_to resets it.
 The final acceptance run disables that trace. Reproduce with the exact argv/env
 in `artifacts/w-gui-clipboard-provider-pe/acceptance-command.json`.
+
+
+## Native clipboard text conversion
+
+`tools/test-clipboard-text.py --out FRESH_HOST_OUTPUT` runs the strict framing,
+Unicode and negative corpus under HOST ASan/UBSan. Build the actual Native gate
+with `tools/build-native-clipboard-text.py --build SDK --source CLEAN_SOURCE
+--cross CLANG --out FRESH_NATIVE_BUILD`. Run it through
+`tools/run-native-clipboard-text.py --probe NATIVE_BUILD --resources RESOURCES
+--device SDK_DEVICE --out FRESH_NATIVE_RUN`. The runner validates build inputs,
+source/package cohort and binary hashes, holds its profile lock throughout the
+bounded two-CPU TCG gate and records the strict harness verdict. Unit1 fixtures
+are cleared; production unit0 and delayed CBD_POST behavior are separate work.
+A Native text gate does not replace the real Windows EDIT clipboard gate.

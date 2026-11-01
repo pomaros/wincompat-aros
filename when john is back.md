@@ -2459,3 +2459,24 @@ AROS_NATIVE_CLIPBOARD_PROOF. Trace idle timeout reset corrected; final acceptanc
 trace-disabled. All startup/trace failures retained with retired image receipts.
 Next Native clipboard synchronization and cross-instance sharing, then document
 open/save/reread and remaining GUI/x64 criteria. No product pins changed.
+
+
+Native clipboard text codec is implemented and qualified independently:
+artifacts/w-clp-text-runtime/result.json NATIVE_TEXT_AROS_QEMU_PASS, strict
+verdict PASS16.1s; session94970 terminal, runtime image auto-removed. Unicode
+accent/Euro/emoji, separate Native Latin1 fixture and malformed UTF8 use actual
+unit1 and3 joined readers; ports/requests/device opens0. HOST ASan/UBSan corpus
+passes in artifacts/w-clp-text-sanitized-final. W-CON19178 hashes unchanged.
+Native build artifacts/w-clp-text-linked; build-text-native was a terminal
+unused-variable compilation failure, logs retained. No Wine hook or worker yet.
+
+Design point for next worker: clipboard.device CMD_READ waits on delayed CBD_POST
+and abortio() explicitly does nothing. Do not promise cancellation via AbortIO.
+Recommend a controlled delayed-poster/reader/cancellation fixture, debugger
+observation of the actual waiter, then a generic cancellable device operation in
+aros-core if required. A persistent resident service is an alternative but must
+not retain a departed client's job, buffers or callback. Routine immediate-data
+worker plumbing can proceed without a user decision; delayed cancellation stays
+an explicit acceptance requirement. CHRS-only gadgets see counted substitutions
+for Euro/emoji; full Unicode remains in UTF8. No claim about Native gadget
+Unicode support or full primary-unit clipboard interoperability.
