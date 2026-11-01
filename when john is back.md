@@ -1,3 +1,42 @@
+## Current continuation — FAT transfer pins, core fix awaiting Native test
+
+No live run; allocation trace session21552 and FAT-cache trace session36307 both
+terminal exploratory debugger1 by intentional stop. Actual FAT Cache_GetBlock:
+16ranges, free-list empty, use_counts[1,1,1,1,1,1,1,1,1,1,8,1,1,1,1,1], NULLreturn.
+All traced AllocVec/AllocVecPooled/AllocDosObject calls succeeded. Native Open
+returns0 after valid DOS filehandle allocation. This explains coml2.dll refusal.
+Evidence docs/desktop/fat-cache-diagnosis.json; raw trace
+artifacts/w-gui-coml2-fat-cache/native-allocation-trace.json. FAT ELF live bytes
+bound at LockFile pool-return0x37e8 and Cache_GetBlock; source/private SDK layout
+compiled in artifacts/w-gui-native-file-layout/fat-allocation-layout.json.
+
+Core fix LOCAL COMMITTED fc30d9aafa8af651b0826c7027c44708c6572cb5 on
+work/w-gui-fat-cache, sparse worktree ../Build/w-gui-fat-cache-core from canonical
+aros-core main64fd7804ff. Main core checkout untouched/clean; no public push or
+product pin change. OpRead/OpWrite release cache borrow even on failure/zero
+progress and before metadata. Positions retained; dirty state belongs to cache.
+HOST actual operations PASS with32 handles/4 modeled ranges, read/write-removal
+controls fail correctly. Existing resize regression PASS. Core Native
+cache-open-files.c test and current ops compiled against the pinned SDK, NOT
+executed/new handler NOT linked. ops compile emits5 existing pointer-sign warnings.
+Native probe artifact w-gui-fat-cache-native-probe-build/cache-open-files; command
+receipt there uses selected SDK startup/libs, source under core worktree.
+
+Next: build/link isolated fat-handler from core candidate without modifying the
+validated SDK/reference handler; then old/new Native many-open-files and real
+editor + W-CON qualification. No source goal shrink. Existing fat-handler remains
+SHAe1362fc99c2ae1255895cc2461a19a817824f1350b9e89cba64b17820b2559ab.
+Baseline object directory: Build/wincompat-gui-unique-id-candidate/bin/apple-aarch64/
+gen/rom/filesys/fat/fat/ (all objects, fat_start.o,fat_end.o). Native handler is
+ET_REL with no undefined symbols, linked via collect-aros wrapper. New ops.o in
+artifacts/w-gui-fat-cache-build/; actual build recipe still needs binding.
+System make is3.81 and refused; gmake full target dry-run timed out30s in the
+crosstools dependency graph. No gmake/mmake remains alive; no SDK binary changed.
+Use a focused component build/isolated link, not a full kernel rebuild. Keep
+cache-open-files Native test on a disposable16-range FAT volume and require
+[FATCACHE] PASS readers=32 bytes=32768 reread=1 cleanup=1. SDK compilation is not
+acceptance. Generic core fixes belong to core; no Apple hardware source touched.
+
 ## Current continuation — Native coml2 allocation inspection
 
 No live QEMU; session83489 terminal, exploratory debugger1 by deliberate stop.

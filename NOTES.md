@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-11-01 — FAT cache exhaustion identified independently
+
+Live DOS/Exec trace shows successful allocations and filehandle construction.
+The frozen FAT handler is instruction-bound from its LockFile call; Cache_GetBlock
+sees16 ranges, empty free list, all use_counts positive, then returns NULL. This
+explains false NO_MEMORY with714MB globally available. Core candidate releases
+file data borrows after each read/write, including errors and before metadata.
+HOST actual transfer-body checks with32 handles over4 modeled ranges pass, as do
+compiling read/write-removal negative controls and resize regression. Native DOS
+32-open-file probe compiled; new core ops AROS object compiled. Handler link and
+actual old/new Native/editor/W-CON qualification remain pending. Core sparse
+worktree is intentional ongoing work, not a second source owner or product pin.
+[Diagnosis](docs/desktop/fat-cache-diagnosis.json).
+
 ## 2026-11-01 — Native file refusal is not global RAM exhaustion
 
 Independent Native open_file entry/return binds the actual loaded WineBootstrap

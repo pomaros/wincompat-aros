@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 """Read-only, ELF-bound inspection of a Native file-provider call."""
-import hashlib,json,re,struct,subprocess,socket,shutil
+import hashlib,json,re,struct,subprocess,socket,shutil,os,time
 from pathlib import Path
 from native_input_inspection import capture_native_input
 
@@ -51,7 +51,7 @@ def locate_native_text(out,data,symbols):
     assert len({x['text_base'] for x in candidates})==1,receipt
     return candidates[0]['text_base']
 
-def inspect_native_file(out,memory,reg,cmd,run_to,input_layout,memory_layout):
+def inspect_native_file(out,memory,reg,cmd,run_to,input_layout,memory_layout,run_any):
     elf=out/'WineBootstrap';data=elf.read_bytes()
     nm=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-nm','-n',str(elf)],text=True)
     symbols={n:int(v,16) for v,k,n in re.findall(r'^([0-9a-f]+) ([A-Za-z]) (\S+)$',nm,re.M)}
@@ -66,7 +66,7 @@ def inspect_native_file(out,memory,reg,cmd,run_to,input_layout,memory_layout):
     while 0x40000000<=fp<0x80000000 and not fp&15 and fp not in seen and len(frames)<32:
         seen.add(fp);previous,lr=struct.unpack('<QQ',memory(fp,16));frames.append({'fp':fp,'lr':lr});fp=previous
     core['frames']=frames
-    native=capture_native_input(out,memory,[core],input_layout)
+    native=capture_native_input(out,memory,[core],input_layout,extra_globals=('DOSBase',))
     assert native['text_base']==hint and core['pc']==target
     offsets=json.loads(Path(memory_layout).read_text())['offsets']
     def u64(p):return int.from_bytes(memory(p,8),'little')
@@ -84,7 +84,60 @@ def inspect_native_file(out,memory,reg,cmd,run_to,input_layout,memory_layout):
         return {'execbase':execbase,'exec_name':memory(name,64).split(b'\0')[0].decode(errors='replace') if name else '', 'raw_header':memory(execbase,96).hex(),'raw_memlist':memory(head,32).hex(),'terminated_at':p,'complete_memlist':bool(p and headers and len(headers)<64),'headers':headers,'free_sampled_lower_bound':sum(x['free'] for x in headers)}
     proof={'scope':'Independent Native open_file entry/return, no guest calls or memory writes','elf_sha256':hashlib.sha256(data).hexdigest(),'layout_sha256':hashlib.sha256(Path(memory_layout).read_bytes()).hexdigest(),'validated_text_base':hint,'target':target,'entry':core,'relative_path':memory(core['x1'],128).split(b'\0')[0].decode(),'native_state':native,'before':snapshot()}
     (out/'native-file-inspection.json').write_text(json.dumps(proof,indent=2)+'\n')
-    run_to(core['x30'])
+    if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1':
+        execbase=u64(native['globals']['SysBase']);dosbase=u64(native['globals']['DOSBase'])
+        assert memory(u64(dosbase+24),32).split(b'\0')[0]==b'dos.library'
+        slots=json.loads(Path(memory_layout).read_text())['vectors']
+        points={u64((execbase if lib=='exec' else dosbase)+offset):name for name,lib,offset in slots}
+        assert all(address and memory(address,4) for address in points)
+        fat_path=os.environ.get('AROS_NATIVE_FAT_ELF');fat_bound=False
+        if fat_path:
+            fat=Path(fat_path).read_bytes();shoff=struct.unpack_from('<Q',fat,40)[0];size,count,names_index=struct.unpack_from('<HHH',fat,58)
+            sections=[struct.unpack_from('<IIQQQQIIQQ',fat,shoff+i*size) for i in range(count)];names=sections[names_index];names=fat[names[4]:names[4]+names[5]]
+            section=next(x for x in sections if names[x[0]:].split(b'\0')[0]==b'.text');fat_text=fat[section[4]:section[4]+section[5]]
+            nm=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-nm','-n',fat_path],text=True);fat_symbols={n:int(v,16) for v,k,n in re.findall(r'^([0-9a-f]+) ([A-Za-z]) (\S+)$',nm,re.M)}
+        def cache_state(pointer):
+            offsets=json.loads(Path(memory_layout).read_text())['fat_offsets'];count=int.from_bytes(memory(pointer+offsets['count'],4),'little');assert 0<count<=512
+            blocks=u64(pointer+offsets['blocks']);rows=[]
+            for i in range(count):
+                b=u64(blocks+i*8);rows.append({'address':b,'use_count':int.from_bytes(memory(b+offsets['use_count'],4),'little'),'state':int.from_bytes(memory(b+offsets['state'],2),'little'),'number':int.from_bytes(memory(b+offsets['number'],4),'little')})
+            free_head=u64(pointer+offsets['free_list'])
+            return {'cache':pointer,'block_count':count,'free_list_empty':free_head==pointer+offsets['free_list']+8,'blocks':rows}
+        events=[];pending=[];deadline=time.monotonic()+15
+        for _ in range(256):
+            pc,stop=run_any(set(points)|{x['caller'] for x in pending}|{core['x30']})
+            if pc==core['x30']:break
+            if pc in points:
+                event={'kind':'entry','name':points[pc],'pc':pc,'caller':reg('x30'),'sp':reg('sp'),'args':[reg('x'+str(i)) for i in range(4)]}
+                if event['name']=='AllocVecPooled' and 0x40000000<=event['args'][0]<0x80000000:
+                    event['pool_header']=memory(event['args'][0],128).hex()
+                if fat_path and not fat_bound and event['name']=='AllocVecPooled' and event['args'][1]==136:
+                    # This exact frozen handler returns from its136-byte LockFile
+                    # allocation at0x37e8. Both call instruction and cache code
+                    # must match before interpreting a derived loaded address.
+                    base=event['caller']-0x37e8
+                    try:
+                        match=memory(base+0x37d0,28)==fat_text[0x37d0:0x37ec] and memory(base+fat_symbols['Cache_GetBlock'],32)==fat_text[fat_symbols['Cache_GetBlock']:fat_symbols['Cache_GetBlock']+32]
+                    except Exception:match=False
+                    if match:
+                        points[base+fat_symbols['Cache_GetBlock']]='Cache_GetBlock';fat_bound=True
+                        proof['fat_binding']={'text_base':base,'elf_sha256':hashlib.sha256(fat).hexdigest(),'path':fat_path,'validated_call_return':event['caller']}
+                if event['name']=='Cache_GetBlock':event['cache_state']=cache_state(event['args'][0])
+                pending.append(event);events.append(event)
+            else:
+                previous=next((x for x in reversed(pending) if x['caller']==pc and x['sp']==reg('sp')),None)
+                if not previous:
+                    events.append({'kind':'bounded-stop','pc':pc,'stop':stop});break
+                events.append({'kind':'return','name':previous['name'],'caller':pc,'sp':reg('sp'),'result':reg('x0')});pending.remove(previous)
+            (out/'native-allocation-trace.json').write_text(json.dumps(events,indent=2)+'\n')
+            if time.monotonic()>deadline:break
+            assert cmd('s').startswith('T')
+        (out/'native-allocation-trace.json').write_text(json.dumps(events,indent=2)+'\n')
+        if reg('pc')!=core['x30']:
+            proof['result']='BOUNDED_NATIVE_ALLOCATION_TRACE';proof['trace_events']=len(events)
+            (out/'native-file-inspection.json').write_text(json.dumps(proof,indent=2)+'\n')
+            raise RuntimeError(('bounded native allocation trace',len(events)))
+    else:run_to(core['x30'])
     proof['status']=reg('x0')&0xffffffff;proof['after']=snapshot()
     proof['result']='INDEPENDENT_NATIVE_FILE_RETURN'
     (out/'native-file-inspection.json').write_text(json.dumps(proof,indent=2)+'\n')

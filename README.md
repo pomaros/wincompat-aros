@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [FAT cache exhaustion diagnosis](docs/desktop/fat-cache-diagnosis.json): all sixteen ranges pinned despite successful allocations; generic core fix awaits Native qualification.
+
 - [Native file allocation diagnosis](docs/desktop/native-file-allocation-diagnosis.json): independent provider entry/return and Exec memory sample; [read-only observer](tools/native_file_inspection.py) binds the loaded ELF dynamically.
 
 - [Windows path metadata](docs/desktop/file-attributes-evidence.json): actual DOS and Windows directory/file/missing-path checks, W-CON regression; GUI allocation failure separate.

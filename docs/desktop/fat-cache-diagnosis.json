@@ -1,0 +1,127 @@
+{
+  "scope": "Independent FAT cache exhaustion diagnosis; Native handler fix not yet executed",
+  "cause": "Sixteen-range cache has empty free list and every range pinned; Cache_GetBlock returns NULL although every traced allocation succeeds and >714MB global memory is free. File-transfer borrows survive idle handles.",
+  "cache": {
+    "cache": 1075203600,
+    "block_count": 16,
+    "free_list_empty": true,
+    "blocks": [
+      {
+        "address": 1075620352,
+        "use_count": 1,
+        "state": 1,
+        "number": 305088
+      },
+      {
+        "address": 1075636816,
+        "use_count": 1,
+        "state": 1,
+        "number": 328384
+      },
+      {
+        "address": 1075653280,
+        "use_count": 1,
+        "state": 1,
+        "number": 249824
+      },
+      {
+        "address": 1075669744,
+        "use_count": 1,
+        "state": 1,
+        "number": 334912
+      },
+      {
+        "address": 1075686208,
+        "use_count": 1,
+        "state": 1,
+        "number": 297376
+      },
+      {
+        "address": 1075702672,
+        "use_count": 1,
+        "state": 1,
+        "number": 293504
+      },
+      {
+        "address": 1075719136,
+        "use_count": 1,
+        "state": 1,
+        "number": 316096
+      },
+      {
+        "address": 1075735600,
+        "use_count": 1,
+        "state": 1,
+        "number": 351936
+      },
+      {
+        "address": 1075752064,
+        "use_count": 1,
+        "state": 1,
+        "number": 355648
+      },
+      {
+        "address": 1075768528,
+        "use_count": 1,
+        "state": 1,
+        "number": 342208
+      },
+      {
+        "address": 1075784992,
+        "use_count": 8,
+        "state": 1,
+        "number": 131168
+      },
+      {
+        "address": 1075801456,
+        "use_count": 1,
+        "state": 1,
+        "number": 346176
+      },
+      {
+        "address": 1075817920,
+        "use_count": 1,
+        "state": 1,
+        "number": 284928
+      },
+      {
+        "address": 1077936144,
+        "use_count": 1,
+        "state": 1,
+        "number": 321472
+      },
+      {
+        "address": 1077952608,
+        "use_count": 1,
+        "state": 1,
+        "number": 324416
+      },
+      {
+        "address": 1077969072,
+        "use_count": 1,
+        "state": 1,
+        "number": 326336
+      }
+    ]
+  },
+  "null_cache_return": {
+    "kind": "return",
+    "name": "Cache_GetBlock",
+    "caller": 70368744320524,
+    "sp": 1075500448,
+    "result": 0
+  },
+  "core_candidate": "fc30d9aafa8af651b0826c7027c44708c6572cb5",
+  "host_test": "artifacts/w-gui-fat-cache-host-final/result.json",
+  "resize_regression": "artifacts/w-gui-fat-cache-resize-regression/result.json",
+  "native_probe_compile": "artifacts/w-gui-fat-cache-native-probe-build/result.json",
+  "limits": "OpRead/OpWrite fix HOST-checked and AROS object compiled. Native probe compiled. Handler link, Native old/new regression, editor and W-CON with changed handler are pending. No source/product pin updated.",
+  "receipts": {
+    "artifacts/w-gui-coml2-fat-cache/native-allocation-trace.json": "2a256172c4059c4410b0196b76b032a7c9071630e3ed69278440971465a606fc",
+    "artifacts/w-gui-coml2-fat-cache/native-file-inspection.json": "e455cb75c9347f3131cac7f63d8b4abe9acacb87d44e8f3b40077c38e616b5f5",
+    "artifacts/w-gui-coml2-fat-cache/result.json": "5e3a2476b038c711d83c94d5940b8ecce0aa4d5a7674e75c45957aadb8965900"
+  },
+  "core_branch": "work/w-gui-fat-cache",
+  "core_worktree": "Build/w-gui-fat-cache-core (sparse worktree of canonical aros-core)",
+  "reference_handler_unchanged_sha256": "e1362fc99c2ae1255895cc2461a19a817824f1350b9e89cba64b17820b2559ab"
+}

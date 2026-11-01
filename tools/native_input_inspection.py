@@ -4,7 +4,7 @@
 import hashlib,json,re,struct,subprocess
 from pathlib import Path
 
-def capture_native_input(out,memory,cores,layout_path):
+def capture_native_input(out,memory,cores,layout_path,extra_globals=()):
  elf=out/'WineBootstrap';data=elf.read_bytes();offsets=json.loads(Path(layout_path).read_text())['offsets']
  shoff=struct.unpack_from('<Q',data,40)[0];entry,n,strings=struct.unpack_from('<HHH',data,58)
  sections=[struct.unpack_from('<IIQQQQIIQQ',data,shoff+i*entry) for i in range(n)]
@@ -27,7 +27,7 @@ def capture_native_input(out,memory,cores,layout_path):
  relocs=relocs.split('.rela.text {',1)[1].split('\n  }',1)[0]
  entries=[(int(o,16),int(g),s,int(a,16)) for o,g,s,a in re.findall(r'0x([0-9A-F]+) R_AARCH64_MOVW_UABS_G([0-3])(?:_NC)? (\S+) 0x([0-9A-F]+)',relocs)]
  globals={}
- for name in ['native_windows','native_events','server_queues','waits','IntuitionBase','SysBase']:
+ for name in ['native_windows','native_events','server_queues','waits','IntuitionBase','SysBase',*extra_globals]:
   by_register={}
   for offset,group,symbol,addend in entries:
    if symbol==name and addend==0 or symbol=='.bss' and addend==symbols[name]:

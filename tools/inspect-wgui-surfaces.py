@@ -71,6 +71,17 @@ try:
   assert reg('pc')==address,(stop,hex(reg('pc')),hex(address))
   assert cmd(f'z1,{address:x},4')=='OK'
   return stop
+ def run_native_any(addresses):
+  for address in addresses:assert cmd(f'Z1,{address:x},4')=='OK'
+  assert cmd('Hc-1')=='OK';s.settimeout(5)
+  try:stop=cmd('c')
+  except TimeoutError:
+   s.sendall(b'\x03');s.settimeout(10);stop=recv()
+  finally:
+   for address in addresses:assert cmd(f'z1,{address:x},4')=='OK'
+   s.settimeout(60)
+  if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
+  return reg('pc'),stop
  def u64(p):return int.from_bytes(memory(p,8),'little')
  def find_module(teb):
   peb=u64(teb+0x60);ldr=u64(peb+0x18)
@@ -391,7 +402,7 @@ try:
      item['file_name']=memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le')
     if item['service']==0x33 and item.get('file_name')=='\\??\\C:\\windows\\system32\\coml2.dll' and os.environ.get('AROS_NATIVE_FILE_INSPECT'):
      from native_file_inspection import inspect_native_file
-     observed=inspect_native_file(out,memory,reg,cmd,run_to,os.environ['AROS_NATIVE_LAYOUT'],os.environ['AROS_NATIVE_MEMORY_LAYOUT'])
+     observed=inspect_native_file(out,memory,reg,cmd,run_to,os.environ['AROS_NATIVE_LAYOUT'],os.environ['AROS_NATIVE_MEMORY_LAYOUT'],run_native_any)
      raise RuntimeError(('native file inspected',observed['status'],observed['before']['free_sampled_lower_bound'],observed['after']['free_sampled_lower_bound']))
     if item['service']==0x60:
      us=memory(item['args'][1],16);length=int.from_bytes(us[:2],'little');buffer=int.from_bytes(us[8:16],'little')
