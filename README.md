@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Actual Windows document open/edit/save/reload](docs/desktop/document-evidence.json): physical F4/F5/F6, real Wine file APIs, empty EDIT before reload and independent Native byte verification after exit.
+
 - [Actual Native-to-Windows EDIT paste](docs/desktop/clipboard-inbound-evidence.json): independent Native publication changes the real Windows editor through physical Ctrl+V, with cache invalidation, no export feedback and clean worker/process teardown.
 
 - [Transactional Native import and origin guard](docs/desktop/clipboard-import-evidence.json): real Native data reach the shared service, stale deliveries are refused and the Wine adapter suppresses feedback; [actual editor refresh passes](docs/desktop/clipboard-inbound-evidence.json); simultaneous Windows-instance arbitration remains separate.

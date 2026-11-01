@@ -1042,3 +1042,20 @@ observer waits boundedly for its real publication marker before physical paste;
 EDIT and the independent post-exit Native reader both require the replacement.
 Require exactly one import and one export, joined workers with zero task-owned
 resources, the ordinary strict process verdict and a terminal supervisor pass.
+
+
+## Windows document workflow
+
+Build the GUI PE with `--document-proof` alongside ordinary clipboard, pointer,
+lifecycle and keyboard proof options. It adds F4 Open, F5 Save and F6 Reload
+for w-gui-document.txt. Regenerate its inspection locator. Enable the strict
+runtime `--wine-document` and observer `AROS_NATIVE_DOCUMENT_PROOF=1`. WineRun
+creates a 24-byte UTF-16LE fixture in the fresh profile before Windows starts.
+The observer opens it, types a character, saves, selects/erases the control and
+reloads. It requires actual counters and exact text, including an empty control
+before reload. WineRun independently reads and compares all26saved bytes after
+the Windows process exits. Require the WGUIDOCUMENT marker and the full bounded
+supervisor/process/resource verdict, then compare the captured surface/display.
+[Evidence](desktop/document-evidence.json) records the diagnosed admission failure,
+patch106 HOST/layout/AROS checks and the actual successful Windows workload.
+No arbitrary filename, encoding or large-document support is implied.

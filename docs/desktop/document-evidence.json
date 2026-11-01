@@ -1,0 +1,94 @@
+{
+  "result": "ACTUAL_WINDOWS_ARM64_DOCUMENT_ROUNDTRIP_AROS_QEMU_PASS",
+  "scope": "Actual Windows CreateFileW/ReadFile/WriteFile and EDIT with physical F4 open, typing, F5 save, erase and F6 reload; independent Native byte reread after Windows exit",
+  "source_commit": "8604205",
+  "wine_source_commit": "c8760d5f3a931f911d5036d95e619883dfec96d6",
+  "source_sha256": {
+    "src/aros/WineRun.c": "5cdafca70fbb83c3fcee7ab06303ce82224c06685cb3b536aae8dce946f81fdc",
+    "tests/w-gui/window.c": "72646bb2776bc254dcf882319c972e74e7e814663dd3c0057dbefa3b3bbef045",
+    "tests/w-gui/kernel32-document.def": "54b6a786ef961b581b4b256cd06f9642bb9e383e5759bd67f096fd53f161f620",
+    "tests/w-gui/user32-document.def": "9ac005e5ca49042c1ea5d638783aa16523b5f0b973b119ce449f85fa3360f2cc",
+    "tools/build-wgui-probe.py": "c504ee29b4a3174a57dbc54c5080276bf36954d1d36cb1c6690bf052069cad36",
+    "tools/restricted-vm-diagnostic.py": "3ff5e02e4d7ea6ed0d64ee94b213b28c7d927d1afcaf7c584d344ca3c348f0b1",
+    "tools/inspect-wgui-surfaces.py": "16fb4153ed6649f803da1c98f1d91e6e77f0bd803f32b4b993aa2b581a13a9d3"
+  },
+  "receipts": {
+    "artifacts/w-gui-document-qualified/result.json": {
+      "sha256": "eaa2a60bd478d47a2ccf84a860cf7f849c5de0394d1bdd31de5a787598c3f5f4",
+      "result": "DIAGNOSTIC_PASS"
+    },
+    "artifacts/w-gui-document-pixels/result.json": {
+      "sha256": "52bb0aac0f817ba0db2174668e96ab514667ad1a15409fe90ee223e51e1f3ed4",
+      "result": "MATCH"
+    },
+    "artifacts/w-gui-document-pe/result.json": {
+      "sha256": "188b9c2b11caf7a9747b2b6f2878e82e5baf7abc0b1c49b291fd9657d6769204",
+      "result": "PE_BUILD_PASS_NOT_EXECUTED"
+    },
+    "artifacts/w-gui-document-pe/qualified-command.json": {
+      "sha256": "fd7a013e00bd42a83b33b7a9feee42e9cea96c1f78afeab82847e46b7e7eab86",
+      "result": null
+    },
+    "artifacts/w-gui-document-file-access/result.json": {
+      "sha256": "36e2d8ec2c3cd40c9dd127043dc7ab00f4c21215d5dfd08ceba072ebbcd60816",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "artifacts/w-gui-document-file-access/replay.json": {
+      "sha256": "f1585ea2201de217362096d4fca5363b71138f44a8b55dad47dfc0836ff68bb8",
+      "result": "FULL_PATCH_SERIES_TREE_MATCH"
+    },
+    "artifacts/w-gui-document-file-io/result.json": {
+      "sha256": "fe0b42d5ad89ad2305ec066318dc1469c72bee02a65f50c9b47e2ebc9bf63780",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED"
+    },
+    "artifacts/w-gui-document-runtime/result.json": {
+      "sha256": "9c6fd4c87e6dbbabec160c25271689dd768f128d707a3bffb32ac839c44d1fec",
+      "result": "FAIL"
+    },
+    "artifacts/w-gui-document-wcon/result.json": {
+      "sha256": "c3952a65e1a4a46370cdddee71555205645d6abe97dca6e67df096813ba046ea",
+      "result": "DIAGNOSTIC_PASS",
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+    }
+  },
+  "document": {
+    "open": 1,
+    "save": 1,
+    "reload": 1,
+    "bytes": 26,
+    "text": "aWine on AROS",
+    "physical_input": true,
+    "empty_before_reload": true
+  },
+  "seed": {
+    "text": "Wine on AROS",
+    "encoding": "UTF-16LE without BOM or NUL",
+    "bytes": 24
+  },
+  "saved": {
+    "text": "aWine on AROS",
+    "encoding": "UTF-16LE without BOM or NUL",
+    "bytes": 26
+  },
+  "markers": [
+    "[WGUICLIPWORKER] exports=1 native_version=1 queued=0 active=0 joined=1 ports=0 requests=0 devices=0 imports=0 held=0",
+    "[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=54 pending=0 retained_pages=0",
+    "[WGUIDOCUMENT] PASS opened=1 edited=1 saved=1 reloaded=1 native_reread=1 bytes=26 producer_exited=1",
+    "[WGUICLIPNATIVE] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0"
+  ],
+  "pixels": {
+    "compared": 153600,
+    "mismatched": 0
+  },
+  "screenshot": "artifacts/w-gui-document-qualified/editor-screen.png",
+  "diagnosed_boundary": {
+    "profile": "artifacts/w-gui-document-runtime",
+    "cause": "NtCreateFile0x55 read-only desired access0x80100080 refused by prior create-only admission",
+    "evidence": "Strict failure, independent debugger snapshots/register capture and returned NOT_SUPPORTED before patch106"
+  },
+  "limits": [
+    "Fixed fixture filename, bounded small UTF-16LE document; no file picker, arbitrary encoding or large file qualification.",
+    "Concurrent Windows instances, focus transitions between applications and global clipboard arbitration remain separate.",
+    "Translated Windows x64 execution remains incomplete."
+  ]
+}

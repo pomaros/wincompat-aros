@@ -2615,3 +2615,31 @@ artifacts/w-clp-inbound-wcon/result.json DIAGNOSTIC_PASS, exact68byte stdout,
 file roundtrip, both joined workers and zero retained domain resources.
 Both new profiles are terminal; disposable image copies retired automatically.
 No QEMU/build remains running; private integration push includes this lot.
+
+
+## Actual document workflow qualified — W-DOC
+
+Wincompat source8604205 and Wine candidatec8760d5 (patch106) qualify actual
+ARM64 Windows F4 Open, physical typing, F5 Save, empty EDIT, F6 Reload and
+independent exact Native byte comparison after Windows exits. The fixture
+changes a real24byte UTF-16LE document into26bytes.
+artifacts/w-gui-document-qualified/result.json DIAGNOSTIC_PASS;
+artifacts/w-gui-document-pixels/result.json MATCH153600pixels, zero errors.
+artifacts/w-gui-document-wcon/result.json DIAGNOSTIC_PASS with exact stdout,
+file roundtrip, two joined workers and zero retained domain resources.
+
+The first document run failed at genuine NtCreateFile read-only admission.
+Independent debugger snapshots and returned NOT_SUPPORTED are preserved in
+artifacts/w-gui-document-runtime; no kernel workaround was needed. Patch106
+adds read-only FILE_OPEN/share-read, write-only overwrite and denied write-only
+reads. HOST sanitizers/layout/AROS file tests and106-patch replay pass.
+The failed profile's disposable image/bundle copies were retired only after
+terminal-result, lock and lsof checks; receipt and all program/debugger artifacts
+remain. Qualified references are intact. No VM/build remains running.
+
+W-DOC is a fixed small UTF-16LE fixture, not a general file picker/editor release.
+The full goal remains active: next qualify two simultaneous real Windows
+instances with distinct documents, focus transitions and one remaining usable
+after the other closes. Cross-instance clipboard owner/export arbitration,
+remaining GUI acceptance and actual translated Windows x64 execution stay open.
+See docs/desktop/document-evidence.json and the roadmap.

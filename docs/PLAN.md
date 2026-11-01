@@ -165,3 +165,10 @@ actual EDIT paste, client-cache invalidation, no feedback publication and joined
 Native workers; [runtime evidence](desktop/clipboard-inbound-evidence.json)
 records that gate. Concurrent Windows instances require their own sharing and
 independence evidence.
+
+
+W-DOC isolates document persistence from the broader W-APP gate: physical open,
+edit, save, erase and reload use real Windows file/control APIs, with exact
+Native byte verification after process exit. The [qualified fixture](desktop/document-evidence.json)
+is bounded and uses a fixed UTF-16LE document; multiple independent documents
+and simultaneous Windows instances require separate acceptance.
