@@ -3,6 +3,7 @@
 #ifndef POM_CLIPBOARD_SERVICE_H
 #define POM_CLIPBOARD_SERVICE_H
 #include <stdint.h>
+#include "../user/request.h"
 /* Native copied-byte contract, independent of Wine wire layouts. */
 enum PomClipOp { PC_ATTACH=1, PC_DETACH, PC_OPEN, PC_CLOSE, PC_EMPTY,
                  PC_PUT, PC_GET, PC_QUERY, PC_FORMATS, PC_ENUM, PC_EXTERNAL };

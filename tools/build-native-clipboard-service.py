@@ -33,10 +33,10 @@ try:
         run([tools / 'genmodule', '-c', code / 'pomclipboard.conf', '-d', out,
              operation, 'pomclipboard', 'library'])
     common = [cross, '--target=aarch64-unknown-aros', '-O2', '-Wall', '-Wextra',
-              '-Werror', '-mcmodel=large', '-fno-pic', '-fno-pie',
-              '-isystem', sdk / 'include', '-I' + str(code), '-I' + str(out)]
+              '-Werror', '-mcmodel=large', '-ffreestanding', '-fno-pic', '-fno-pie',
+              '-isystem', sdk / 'include/aros/stdc', '-isystem', sdk / 'include', '-I' + str(code), '-I' + str(out)]
     objects = []
-    for src in (code / 'service.c', out / 'pomclipboard_start.c', out / 'pomclipboard_end.c'):
+    for src in (code / 'service.c', ROOT / 'src/user/identity.c', out / 'pomclipboard_start.c', out / 'pomclipboard_end.c'):
         obj = out / (src.stem + '.o')
         # Generator output has unused ABI parameters and a partial Resident initializer.
         flags = [] if src.parent == code else ['-Wno-unused-parameter', '-Wno-missing-field-initializers']

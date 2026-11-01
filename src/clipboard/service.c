@@ -48,6 +48,7 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
     case PC_DETACH: {
         struct PCClient *removed = *client;
         *client = removed->next;
+        pu_detach(&base->users, r->client);
         FreeVec(removed);
         base->client_count--;
         if (base->open_client == r->client)
@@ -191,6 +192,50 @@ AROS_LH1(ULONG, PomClipboardRequest,
     request->open_window = base->open_window;
     request->open_thread = base->open_thread;
     request->source = base->source;
+    ReleaseSemaphore(&base->lock);
+    return status;
+    AROS_LIBFUNC_EXIT
+}
+
+/* USER and clipboard identities share client admission and the resident lock.
+ * The service owns the allocator storage; no client heap survives a call. */
+AROS_LH1(ULONG, PomUserRequest,
+    AROS_LHA(struct PomUserRequest *, request, A0),
+    struct PomClipboardBase *, base, 6, PomClipboard)
+{
+    AROS_LIBFUNC_INIT
+    ULONG status = PU_INVALID;
+    struct PCClient *client;
+    if (!request || request->size != sizeof(*request) || request->reserved)
+        return PU_INVALID;
+    ObtainSemaphore(&base->lock);
+    for (client = base->clients; client; client = client->next)
+        if (client->id == request->client) break;
+    if (!client) goto done;
+    switch (request->operation) {
+    case PU_ALLOCATE:
+        if (!request->pid || !request->tid || !request->type) break;
+        if (client->pid && client->pid != request->pid) { status = PU_DENIED; break; }
+        if (!base->users.entries) {
+            struct PUIdentity *entries = AllocVec(PU_MAX * sizeof(*entries), MEMF_PUBLIC | MEMF_CLEAR);
+            if (!entries) { status = PU_LIMIT; break; }
+            if (!pu_init(&base->users, entries, PU_MAX)) {
+                FreeVec(entries); goto done;
+            }
+        }
+        status = pu_allocate(&base->users, client->id, request->pid,
+                             request->tid, request->type, &request->handle);
+        if (status == PU_OK) client->pid = request->pid;
+        break;
+    case PU_QUERY:
+        status = pu_query(&base->users, request->handle, &request->identity);
+        break;
+    case PU_RELEASE:
+        status = pu_release(&base->users, client->id, request->handle);
+        break;
+    }
+    if (status == PU_OK) request->live = base->users.live;
+done:
     ReleaseSemaphore(&base->lock);
     return status;
     AROS_LIBFUNC_EXIT

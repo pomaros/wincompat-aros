@@ -10,6 +10,7 @@ static const char *path;
 static struct Library *published_base;
 static struct Task *parent_task;
 static UQUAD publisher, published_sequence;
+static ULONG publisher_window, retired_child_window;
 static const unsigned char payload[] = { 'A',0,'R',0,'O',0,'S',0,0xac,0x20,0,0 };
 struct child { int mode, ok; struct Task *task; UQUAD id; };
 static ULONG request(struct Library *base, struct PomClipRequest *r, ULONG op)
@@ -18,6 +19,45 @@ static ULONG request(struct Library *base, struct PomClipRequest *r, ULONG op)
     if (!r->thread) r->thread = 1;
     return AROS_LC1(ULONG, PomClipboardRequest,
         AROS_LCA(struct PomClipRequest *, r, A0), struct Library *, base, 5, PomClipboard);
+}
+static ULONG user_request(struct Library *base, struct PomUserRequest *r, ULONG op)
+{
+    r->size = sizeof(*r); r->operation = op;
+    return AROS_LC1(ULONG, PomUserRequest,
+        AROS_LCA(struct PomUserRequest *, r, A0), struct Library *, base, 6, PomClipboard);
+}
+static int user_checks(struct Library *base, UQUAD client, int mode)
+{
+    struct PomUserRequest u = {0};
+    u.client = client; u.handle = publisher_window;
+    if (user_request(base, &u, PU_QUERY) != (mode ? PU_NOT_FOUND : PU_OK)) return 0;
+    if (!mode && (u.identity.client != publisher || u.identity.pid != 101 || u.identity.tid != 1001)) return 0;
+    if (mode) {
+        u.handle = retired_child_window;
+        if (user_request(base, &u, PU_QUERY) != PU_NOT_FOUND) return 0;
+    } else if (user_request(base, &u, PU_RELEASE) != PU_DENIED) return 0;
+    u.pid = 102 + mode; u.tid = 1002 + mode; u.type = 1;
+    if (user_request(base, &u, PU_ALLOCATE) != PU_OK || u.handle == publisher_window) return 0;
+    ULONG first = u.handle;
+    u.pid++;
+    if (user_request(base, &u, PU_ALLOCATE) != PU_DENIED || u.handle != first) return 0;
+    u.pid--;
+    if (user_request(base, &u, PU_RELEASE) != PU_OK) return 0;
+    if (user_request(base, &u, PU_QUERY) != PU_NOT_FOUND) return 0;
+    if (user_request(base, &u, PU_ALLOCATE) != PU_OK || u.handle == first) return 0;
+    ULONG second = u.handle;
+    u.handle = first;
+    if (user_request(base, &u, PU_QUERY) != PU_NOT_FOUND) return 0;
+    u.handle = second;
+    if (user_request(base, &u, PU_QUERY) != PU_OK || u.identity.client != client) return 0;
+    if (!mode) retired_child_window = second;
+    else {
+        /* Earlier detachments leave only our identity. Release it and require
+         * the authoritative registry live count to reach zero. */
+        if (u.live != 1 || user_request(base, &u, PU_RELEASE) != PU_OK || u.live) return 0;
+    }
+    /* First child leaves second live: PC_DETACH must revoke it. */
+    return 1;
 }
 static void *child(void *arg)
 {
@@ -30,6 +70,7 @@ static void *child(void *arg)
     if (!base || base != published_base || proof->task == parent_task) goto done;
     if (request(base, &r, PC_ATTACH) != PC_OK || !r.client || r.client == publisher) goto done;
     attached = 1; proof->id = r.client; r.window = 42;
+    if (!user_checks(base, r.client, proof->mode)) goto done;
     if (proof->mode == 0) {
         if (request(base, &r, PC_OPEN) != PC_BUSY) goto done;
     } else {
@@ -80,6 +121,11 @@ int main(int argc, char **argv)
     phase = "attach";
     if (request(base, &r, PC_ATTACH) != PC_OK || !r.client || r.client_count != 1) goto done;
     attached = 1; publisher = r.client; r.window = 42;
+    phase = "user-allocate";
+    struct PomUserRequest u = {0};
+    u.client = publisher; u.pid = 101; u.tid = 1001; u.type = 1;
+    if (user_request(base, &u, PU_ALLOCATE) != PU_OK || u.live != 1) goto done;
+    publisher_window = u.handle;
     phase = "publish";
     if (request(base, &r, PC_OPEN) != PC_OK || request(base, &r, PC_EMPTY) != PC_OK) goto done;
     r.format = 13; r.bytes = (APTR)payload; r.length = sizeof(payload);
@@ -110,7 +156,7 @@ done:
         if (attached) request(base, &r, PC_DETACH);
         CloseLibrary(base);
     }
-    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0");
+    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0");
     else printf("[WCLIPSERVICE] FAIL phase=%s\n", phase);
     return result;
 }

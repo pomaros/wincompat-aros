@@ -3,6 +3,27 @@
 
 # Journal
 
+## Resident canonical USER service
+
+Bound the original scalar registry to pomclipboard.library vector6 under its
+resident semaphore and PC_ATTACH/PC_DETACH lifetime. Library-owned lazy storage
+retains generation tombstones across final CloseLibrary; live identities drain.
+First allocation binds the attached client to a PID; switching that PID and
+foreign release are refused. Query returns copied owner metadata only.
+
+Native three-client/two-worker execution passes the strict bounded QEMU gate,
+including stale generations, client detach invalidation and zero live identities,
+alongside existing clipboard persistence/contention. HOST sanitizer and AROS
+object checks pass. Initial library link exposed a libc memset dependency;
+registry initialization uses explicit entries and freestanding compilation, and
+the final library links without adding a client CRT dependency.
+Actual advanced ARM64 W-CON/TLS also passes with the new resident library:
+68-byte stdout, file roundtrip, two joined workers,73 clears and zero pending
+TLS/domain resources. This is a component diagnostic, not a coherent distro.
+[Evidence](docs/desktop/resident-user-evidence.json) records receipts and limits.
+Wine allocation/table publication, foreign HWND lookup and synchronous message
+routing are separate pending integration steps, not implied by this Native pass.
+
 ## Canonical USER registry primitive
 
 Added original MIT scalar-only registry in src/user for the shared Native owner.

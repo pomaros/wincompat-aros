@@ -73,6 +73,29 @@ exhaustion and the last representable index under HOST ASan/UBSan, with optional
 AROS object compilation. This is distinct from resident-service execution,
 process-local Wine table publication and routed Windows message acceptance.
 
+## Resident admission and ownership
+
+The Native pomclipboard.library exposes PomUserRequest at vector6 under the
+same semaphore as client admission and clipboard ownership. PC_ATTACH issues a
+client identity; PC_DETACH revokes its canonical USER entries. First allocation
+binds that client to its Windows PID; subsequent allocations cannot switch PID.
+Trusted Native coordinators resolve the thread identity before requesting work.
+The library is not an untrusted Windows-call entry point.
+
+The resident service owns and lazily allocates the full bounded registry. Its
+storage and generation tombstones persist across last-client closure, preventing
+handle resurrection on reopen. Client-owned identities drain separately from
+this deliberately resident allocator storage. Query copies scalar metadata to
+an attached client; release requires the allocating client. Failed calls do not
+replace handle/identity outputs. No service request invokes a private callback.
+
+Wine allocation must request canonical identities before publishing its local
+USER table and release them if publication fails. Revoke local publication before
+retiring canonical ownership on destruction. Foreign table entries must carry
+correct PID/type/generation without local object pointers or private locators.
+This publication/rollback integration is a separate acceptance gate from the
+Native service protocol.
+
 ## Acceptance
 
 The pair observer reads actual TEB client IDs and requires two distinct nonzero

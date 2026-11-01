@@ -1,12 +1,11 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 John Knipper */
 #include "identity.h"
-#include <string.h>
 int pu_init(struct PURegistry *r, struct PUIdentity *entries, size_t capacity)
 {
     if (!r || r->entries || r->capacity || r->live || !entries ||
         !capacity || capacity > PU_MAX) return 0;
-    memset(entries, 0, capacity * sizeof(*entries));
+    for (size_t i = 0; i < capacity; ++i) entries[i] = (struct PUIdentity){0};
     r->entries = entries;
     r->capacity = capacity;
     return 1;

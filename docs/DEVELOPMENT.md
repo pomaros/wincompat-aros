@@ -1176,3 +1176,17 @@ hashes, commands and actual exits, runs ASan/UBSan ownership and exhaustion chec
 and compiles the same registry to an AROS object. Its result is explicitly
 HOST_PASS_AROS_OBJECT_NOT_EXECUTED. This gate cannot qualify a resident broker,
 foreign HWND publication, message delivery or cross-instance clipboard.
+
+
+## Resident USER identity gate
+
+Build the library with build-native-clipboard-service.py and the probe with
+build-native-clipboard-service-probe.py using the same frozen SDK/source and
+cross compiler. run-native-clipboard-service.py revalidates both receipts and
+runs the fresh locked, bounded two-CPU TCG profile. The probe uses vector6
+from three attached clients on parent/worker tasks, checks canonical metadata,
+foreign-release and PID-change refusal, generation reuse, detach invalidation
+and an authoritative final zero-live count, alongside clipboard contention and
+persistent contents. This is Native resident-service execution, not Windows
+cross-instance lookup or clipboard acceptance. The resident registry allocation
+intentionally survives client closure; its entries must not remain live.

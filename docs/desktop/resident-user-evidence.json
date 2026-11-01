@@ -1,0 +1,30 @@
+{
+  "result": "NATIVE_SHARED_USER_REGISTRY_AROS_QEMU_PASS",
+  "scope": "Resident Native scalar ownership/generation service, three clients and two joined worker tasks; no Wine USER allocator or foreign HWND routing integration",
+  "receipt": "artifacts/w-user-resident-zero-accepted/result.json",
+  "supervisor": "artifacts/w-user-resident-zero-accepted/runtime/verdict.json",
+  "marker": "[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0",
+  "library": "artifacts/w-user-resident-library-final/result.json",
+  "probe": "artifacts/w-user-resident-probe-zero/result.json",
+  "host": "artifacts/w-user-resident-core-qualified/result.json",
+  "inputs": {
+    "artifacts/w-user-resident-zero-accepted/result.json": "5a391e88c6ca2bb3c301affd3acd0894f35c4c72f9fcb7be090ed24c7b7d93a4",
+    "artifacts/w-user-resident-zero-accepted/runtime/verdict.json": "b5336c0fc4355761c6f00f0e01b7463a53adebd8136a2bd2fd91608d047581f0",
+    "artifacts/w-user-resident-zero-accepted/runtime/run-0.log": "4a26dd1669d503384d1d23c81e5594303b33bf8f8d40085b09887126f037fe98",
+    "artifacts/w-user-resident-library-final/result.json": "16437998240280ba590fa6e34ada1efcade47c16a8e393629857c5e658e6bc5a",
+    "artifacts/w-user-resident-probe-zero/result.json": "8c87baf509c75dfe1eaf1b1ccb1b5a6618f7a4d29134951a9a0071eb5bcc8267",
+    "artifacts/w-user-resident-core-qualified/result.json": "671961354b92e219d935948171e10ce134b5f0a194dc5103c9e3b51c78fa5ee6",
+    "artifacts/w-user-resident-wcon-accepted/result.json": "81224a57ee4ec30309cf8772b35e2dee99147a6fe053f3f470d32f8eb2f08188",
+    "artifacts/w-user-resident-wcon-accepted/runtime/verdict.json": "097a088630cc7a58dd9cba353ca0109029b7c0c068c16ea7737a36bffa5c0175"
+  },
+  "wcon_regression": {
+    "result": "DIAGNOSTIC_PASS",
+    "coherent": false,
+    "receipt": "artifacts/w-user-resident-wcon-accepted/result.json",
+    "supervisor": "artifacts/w-user-resident-wcon-accepted/runtime/verdict.json",
+    "command": "artifacts/w-user-resident-probe-zero/wcon-command.json",
+    "tls_clears": 73,
+    "pending": 0,
+    "deferred": 0
+  }
+}

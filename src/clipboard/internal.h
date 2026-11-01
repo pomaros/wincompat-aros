@@ -5,13 +5,14 @@
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
 #include "service.h"
-struct PCClient { struct PCClient *next; UQUAD id; };
+struct PCClient { struct PCClient *next; UQUAD id; ULONG pid; };
 struct PCFormat { struct PCFormat *next; ULONG format, length; UQUAD sequence; UBYTE bytes[]; };
 struct PomClipboardBase {
     struct Library library;
     struct SignalSemaphore lock;
     struct PCClient *clients;
     struct PCFormat *formats;
+    struct PURegistry users;
     UQUAD next_client, sequence, open_client, open_window, open_thread, owner_client, owner_window;
     ULONG client_count, byte_count, source;
 };

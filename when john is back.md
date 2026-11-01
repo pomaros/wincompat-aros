@@ -1,3 +1,27 @@
+## Latest continuation — resident USER service passes Native and W-CON
+
+pomclipboard.library vector6 owns canonical USER registry under its semaphore;
+PC_ATTACH/DETACH admit/revoke clients; first allocation binds PID. No stored
+private pointers/callbacks. Library/tombstone storage deliberately stays resident.
+Native three-client/two-worker test passes foreign-release/PID-change refusal,
+generation/stale checks, detach invalidation and authoritative users_left0.
+Evidence docs/desktop/resident-user-evidence.json; artifacts/w-user-resident-zero-accepted.
+New library artifacts/w-user-resident-library-final/pomclipboard.library also
+passes advanced ARM64 W-CON/TLS: artifacts/w-user-resident-wcon-accepted,73 clears,
+68 stdout, file/two joined workers, zero resource counters. Component diagnostics.
+Sessions94405,73278,34878 terminal; no live VM. Generated bundles retired with
+lock/lsof/hash manifests; original images, binaries, SDK and logs retained.
+
+Next Wine allocation/publication integration: server_user.c currently assigns
+process-local index/generation. Replace with explicit Native provider allocation
+and rollback/release contract; keep private owners locally. Canonical indices
+must publish correct local USER table metadata. Do not implement foreign clipboard
+mapping by aliasing numeric local HWNDs or clearing owners. Foreign metadata and
+owned copied-message completion/cancellation remain required after allocation.
+No Wine/core/Apple/product-pin changes in this lot. Full goal ACTIVE.
+
+### Earlier continuation context
+
 ## Latest continuation — canonical USER registry primitive
 
 Original src/user/identity.[ch] and tools/test-user-identity.py are HOST sanitized
