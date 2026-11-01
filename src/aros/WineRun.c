@@ -7,6 +7,9 @@
 #include <string.h>
 #include <stdint.h>
 #include "session.h"
+#ifdef WGUI_PAIR_VERIFY
+#include <pthread.h>
+#endif
 #include <stdlib.h>
 #ifdef WGUI_LIFECYCLE
 #include "../../tests/w-gui/lifecycle-output.h"
@@ -109,6 +112,9 @@ static int document_fixture(unsigned verify,const char *session)
 {
     static const char original[]="Wine on AROS",expected[]="aWine on AROS";
     const char *text=verify?expected:original;
+#ifdef WGUI_PAIR_VERIFY
+    if(verify && !strcmp(session,"beta"))text="cWine on AROS";
+#endif
     unsigned count=(unsigned)strlen(text);unsigned char bytes[64]={0},actual[64];
     for(unsigned i=0;i<count;++i)bytes[i*2]=(unsigned char)text[i];
     char path[96];if(!pom_session_file(path,sizeof(path),"VMWORK0:w-gui-document",session,".txt"))return 0;
@@ -121,9 +127,30 @@ static int document_fixture(unsigned verify,const char *session)
     return 1;
 }
 #endif
+#ifdef WGUI_PAIR_VERIFY
+struct pair_child {const char *name;LONG rc;};
+static void *pair_run_child(void *opaque)
+{
+    struct pair_child *child=opaque;char command[96];
+    snprintf(command,sizeof(command),"VMWORK0:System/C/WineRun %s",child->name);
+    child->rc=SystemTags((CONST_STRPTR)command,NP_StackSize,(IPTR)(256*1024),SYS_Asynch,FALSE,TAG_DONE);
+    return NULL;
+}
+static int pair_run(void)
+{
+    struct pair_child children[2]={{"alpha",-1},{"beta",-1}};pthread_t threads[2];
+    for(unsigned i=0;i<2;++i)if(pthread_create(&threads[i],NULL,pair_run_child,&children[i]))return 20;
+    for(unsigned i=0;i<2;++i)if(pthread_join(threads[i],NULL))return 20;
+    if(children[0].rc || children[1].rc)return 20;
+    bug("[WGUIPAIR] PASS launched=2 joined=2 alpha_exit=0 beta_exit=0\n");return 0;
+}
+#endif
 int main(int argc,char **argv)
 {
     const char *session=pom_session(argc,argv);if(!session)return 20;
+#ifdef WGUI_PAIR_VERIFY
+    if(!strcmp(session,"pair"))return pair_run();
+#endif
     UBYTE ready[8];unsigned attempt;
     for(attempt=0;attempt<200;++attempt) {
         if(GetVar((CONST_STRPTR)"Sys/DesktopAccepted",ready,sizeof(ready),GVF_GLOBAL_ONLY)>0) break;

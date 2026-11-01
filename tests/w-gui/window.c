@@ -37,6 +37,9 @@ static unsigned paints;
 #ifdef WGUI_DOCUMENT_PROOF
 _Static_assert(offsetof(struct gui_key_probe,document_open)==432 && offsetof(struct gui_key_probe,document_bytes)==444,"document probe extent");
 static WCHAR document_path[80]=L"w-gui-document.txt";
+#ifdef WGUI_PAIR_PROOF
+static unsigned pair_beta;
+#endif
 #ifdef WGUI_SESSION_PROOF
 static void document_session(void)
 {
@@ -47,6 +50,11 @@ static void document_session(void)
     const WCHAR *name=command+i;
     while(name[n]){if(name[n]<'a' || name[n]>'z' || n>=32)ExitProcess(28);++n;}
     if(!n)ExitProcess(28);
+#ifdef WGUI_PAIR_PROOF
+    if(n==5 && name[0]=='a' && name[1]=='l' && name[2]=='p' && name[3]=='h' && name[4]=='a')pair_beta=0;
+    else if(n==4 && name[0]=='b' && name[1]=='e' && name[2]=='t' && name[3]=='a')pair_beta=1;
+    else ExitProcess(28);
+#endif
     unsigned at=0;for(i=0;base[i];++i)document_path[at++]=base[i];
     for(i=0;i<n;++i)document_path[at++]=name[i];
     for(i=0;suffix[i];++i)document_path[at++]=suffix[i];document_path[at]=0;
@@ -187,15 +195,25 @@ void mainCRTStartup(void)
     app_font=AddFontMemResourceEx((void *)AppFontData,AppFontDataEnd-AppFontData,NULL,&fonts);
     if(!app_font || !fonts)ExitProcess(5);
 #endif
+#ifdef WGUI_PAIR_PROOF
+    const int window_x=pair_beta?520:20,window_y=pair_beta?200:60;
+#else
+    const int window_x=80,window_y=60;
+#endif
     window = CreateWindowExW(0, wc.lpszClassName, L"Wine ARM64 — document probe",
-                            WS_OVERLAPPEDWINDOW, 80, 60, 480, 320,
+                            WS_OVERLAPPEDWINDOW, window_x, window_y, 480, 320,
                             0, 0, wc.hInstance, 0);
     if (!window) ExitProcess(2);
 #ifdef WGUI_DIALOGUE_PROOF
     main_window=window;
 #endif
 #ifdef WGUI_DOCUMENT_PROOF
-    if(!SetWindowTextW(window,L"Wine ARM64 | F4 Open | F5 Save | F6 Reload"))ExitProcess(26);
+#ifdef WGUI_PAIR_PROOF
+    const WCHAR *caption=pair_beta?L"Wine beta | F4 Open | F5 Save | F6 Reload":L"Wine alpha | F4 Open | F5 Save | F6 Reload";
+#else
+    const WCHAR *caption=L"Wine ARM64 | F4 Open | F5 Save | F6 Reload";
+#endif
+    if(!SetWindowTextW(window,caption))ExitProcess(26);
 #endif
     ShowWindow(window, SW_SHOW);
     UpdateWindow(window);
@@ -288,18 +306,28 @@ void mainCRTStartup(void)
 #ifdef WGUI_NATIVE_CLIPBOARD_PROOF
     static const WCHAR expected_text[]=L"Natif on AROS";
 #else
-    static const WCHAR expected_text[]=L"aWine on AROS";
+    static WCHAR expected_text[]=L"aWine on AROS";
+#ifdef WGUI_PAIR_PROOF
+    if(pair_beta)expected_text[0]='c';
+#endif
 #endif
 #ifdef WGUI_DOCUMENT_PROOF
-    if(GuiKeyProbeState.document_open!=1 || GuiKeyProbeState.document_save!=1 ||
-       GuiKeyProbeState.document_reload!=1 || GuiKeyProbeState.document_bytes!=26)ExitProcess(27);
+    if(GuiKeyProbeState.document_open!=1 || GuiKeyProbeState.document_save!=
+#ifdef WGUI_PAIR_PROOF
+       (pair_beta?2u:1u) || GuiKeyProbeState.document_reload!=(pair_beta?2u:1u)
+#else
+       1 || GuiKeyProbeState.document_reload!=1
+#endif
+        || GuiKeyProbeState.document_bytes!=26)ExitProcess(27);
 #endif
 #ifdef WGUI_FOCUS_PROOF
     if(!GuiKeyProbeState.deactivated || GuiKeyProbeState.activated<2 || !GuiKeyProbeState.focus_snapshots)ExitProcess(30);
 #endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;
-#ifdef WGUI_CLIPBOARD_PROOF
+#if defined(WGUI_PAIR_PROOF)
+    const unsigned bad_chars=GuiKeyProbeState.chars<2;
+#elif defined(WGUI_CLIPBOARD_PROOF)
     const unsigned bad_chars=GuiKeyProbeState.chars<3;
 #else
     const unsigned bad_chars=GuiKeyProbeState.chars!=1;

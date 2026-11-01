@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+"""Independent RSP/QMP observation of two actual Windows editor domains."""
+import hashlib,json,os,re,socket,struct,subprocess,sys,time,xml.etree.ElementTree as ET
+from pathlib import Path
+assert __debug__
+out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
+location=json.loads(Path(os.environ['AROS_WIN32U_LOCATION']).read_text());maps={};live=set();actions=[];armed=False
+q=None
+
+def receive():
+ while True:
+  b=s.recv(1)
+  if not b:raise EOFError('RSP closed')
+  if b==b'$':break
+ data=b''
+ while True:
+  b=s.recv(1)
+  if b==b'#':break
+  if not b:raise EOFError('RSP packet truncated')
+  data+=b
+ assert int(s.recv(2),16)==sum(data)%256;s.sendall(b'+');return data.decode()
+def send(value):
+ data=value.encode();s.sendall(b'$'+data+b'#'+f'{sum(data)%256:02x}'.encode())
+def cmd(value):
+ send(value);answer=receive()
+ if 'thread:' in answer and answer.startswith('T'):
+  thread=answer.split('thread:',1)[1].split(';',1)[0];assert cmd('Hg'+thread)=='OK'
+ return answer
+def xml(name):
+ data='';offset=0
+ while True:
+  part=cmd(f'qXfer:features:read:{name}:{offset:x},1000');assert part[0] in 'ml'
+  data+=part[1:];offset+=len(part)-1
+  if part[0]=='l':return data
+def memory(address,size):return bytes.fromhex(cmd(f'm{address:x},{size:x}'))
+def u64(address):return int.from_bytes(memory(address,8),'little')
+def qcall(name,args=None):
+ stream.write((json.dumps({'execute':name,'arguments':args or {}})+'\n').encode())
+ while True:
+  answer=json.loads(stream.readline())
+  if 'return' in answer:return answer['return']
+  if 'error' in answer:raise RuntimeError(answer)
+def physical(address):
+ text=qcall('human-monitor-command',{'command-line':'gva2gpa '+hex(address)})
+ match=re.search(r'(?:0x)?([0-9a-fA-F]{8,16})\s*$',text.strip());assert match,text
+ p=int(match[1],16);assert 0x40000000<=p<0x80000000;return p
+def read_probe(name):
+ assert name in live,'never read a retired process'
+ assert cmd('Qqemu.PhyMemMode:1')=='OK'
+ try:raw=memory(maps[name]['physical'],472)
+ finally:assert cmd('Qqemu.PhyMemMode:0')=='OK'
+ assert int.from_bytes(raw[:4],'little')==0x57475549
+ return {'text':raw[20:148].decode('utf-16-le').split('\0')[0],'length':int.from_bytes(raw[16:20],'little'),'document':struct.unpack_from('<4I',raw,432),'focus':struct.unpack_from('<6I',raw,448)}
+def input_event(command,args,label,seconds=.5):
+ assert cmd('Hc-1')=='OK';send('vCont;c')
+ assert qcall('query-status')['running'];reply=qcall(command,args)
+ s.settimeout(seconds)
+ try:raise RuntimeError(('unexpected stop',receive()))
+ except TimeoutError:
+  s.sendall(b'\x03');s.settimeout(10);stop=receive()
+ s.settimeout(60)
+ states={name:read_probe(name) for name in sorted(live)}
+ actions.append({'label':label,'command':command,'reply':reply,'stop':stop,'states':states})
+ (out/'pair-actions.json').write_text(json.dumps(actions,indent=2)+'\n');return states
+
+def key(key,label,mods=()):return input_event('send-key',{'keys':[{'type':'qcode','data':x} for x in [*mods,key]],'hold-time':80},label)
+def tick(label):return input_event('query-status',{},label)
+def click(name):
+ x,y=(50,120) if name=='alpha' else (550,260)
+ input_event('input-send-event',{'events':[{'type':'abs','data':{'axis':'x','value':round(x*32767/1023)}},{'type':'abs','data':{'axis':'y','value':round(y*32767/767)}}]},name+'-pointer')
+ for down in (True,False):input_event('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':down}}]},name+('-down' if down else '-up'))
+ for attempt in range(20):
+  states={n:read_probe(n) for n in live}
+  if all(states[name]['focus'][2:5]) and all(not any(v['focus'][2:5]) for n,v in states.items() if n!=name):return states
+  tick(name+'-focus-'+str(attempt))
+ raise RuntimeError(('pair focus did not settle',states))
+def document(name,char):
+ key('f4',name+'-open')
+ for attempt in range(20):
+  if read_probe(name)['document'][0]==1:break
+  tick(name+'-open-wait-'+str(attempt))
+ assert read_probe(name)['text']=='Wine on AROS'
+ key('home',name+'-home');key(char,name+'-type');assert read_probe(name)['text']==char+'Wine on AROS'
+ save_reload(name,1,char+'Wine on AROS')
+def save_reload(name,count,expected):
+ key('f5',name+'-save-'+str(count))
+ for attempt in range(20):
+  if read_probe(name)['document'][1]==count:break
+  tick(name+'-save-wait-'+str(attempt))
+ key('home',name+'-erase-start',('ctrl',));key('end',name+'-erase-select',('ctrl','shift'));key('backspace',name+'-erase')
+ assert read_probe(name)['text']==''
+ key('f6',name+'-reload-'+str(count))
+ for attempt in range(20):
+  state=read_probe(name)
+  if state['document'][2]==count:break
+  tick(name+'-reload-wait-'+str(attempt))
+ assert state['document']==(1,count,count,26) and state['text']==expected,state
+
+def wait_marker(marker,label):
+ for attempt in range(30):
+  if marker in (out/'runtime/serial.log').read_text(errors='replace'):return
+  tick(label+'-'+str(attempt))
+ raise RuntimeError('missing '+marker)
+try:
+ cmd('qSupported:multiprocess+;qXfer:features:read+')
+ roots=[ET.fromstring(xml('target.xml').replace('xi:include','include'))]
+ for child in roots[0]:
+  if child.tag.endswith('include'):roots.append(ET.fromstring(xml(child.attrib['href'])))
+ regs={};index=0
+ for root in roots:
+  for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
+ def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
+ command=json.loads((out/'runtime/command.json').read_text());endpoint=command[command.index('-qmp')+1].split(',')[0][5:]
+ q=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);q.settimeout(10);q.connect(endpoint);stream=q.makefile('rwb',buffering=0);json.loads(stream.readline());qcall('qmp_capabilities')
+ dll=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll')
+ report=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-readobj','--coff-exports',str(dll)],text=True)
+ match=re.search(r'Name: NtWaitForMultipleObjects\s+RVA: (0x[0-9A-Fa-f]+)',report);assert match
+ address=0x200000000+int(match[1],16)
+ app=Path(location['editor']).read_bytes();assert hashlib.sha256(app).hexdigest()==location['editor_sha256']
+ pe=int.from_bytes(app[60:64],'little');entry=struct.unpack_from('<I',app,pe+40)[0]
+ entry_offset=None
+ for i in range(struct.unpack_from('<H',app,pe+6)[0]):
+  sec=pe+24+struct.unpack_from('<H',app,pe+20)[0]+i*40;va,size,offset=struct.unpack_from('<III',app,sec+12)
+  if va<=entry<va+size:entry_offset=offset+entry-va
+ assert entry_offset is not None
+ deadline=time.monotonic()+160
+ while len(maps)<2:
+  assert time.monotonic()<deadline,'two Windows waits not reached'
+  assert cmd(f'Z1,{address:x},4')=='OK';armed=True
+  s.settimeout(30)
+  try:stop=cmd('c')
+  except TimeoutError:
+   s.sendall(b'\x03');stop=receive()
+  s.settimeout(60);assert cmd(f'z1,{address:x},4')=='OK';armed=False
+  if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
+  if reg('pc')!=address:continue
+  try:
+   teb=reg('x18');peb=u64(teb+0x60);params=u64(peb+0x20);length=int.from_bytes(memory(params+112,2),'little');assert length<256
+   line=memory(u64(params+120),length).decode('utf-16-le');identity=re.fullmatch(r'C:\\console\.exe (alpha|beta)',line)
+   if identity:
+    name=identity[1];base=u64(peb+0x10);probe=base+location['editor_probe_rva'];raw=memory(probe,472)
+    if name not in maps and int.from_bytes(raw[468:472],'little'):
+     assert memory(base+entry,32)==app[entry_offset:entry_offset+32]
+     cpu=int(cmd('qC').rsplit('.',1)[1],16)-1;qcall('human-monitor-command',{'command-line':'cpu '+str(cpu)})
+     maps[name]={'command_line':line,'teb':teb,'peb':peb,'base':base,'probe':probe,'physical':physical(probe),'cpu':cpu,'entry_signature':app[entry_offset:entry_offset+32].hex()};live.add(name)
+     (out/'pair-domains.json').write_text(json.dumps(maps,indent=2)+'\n')
+  except (ValueError,AssertionError):raise
+  assert cmd('s').startswith('T')
+ assert maps['alpha']['probe']==maps['beta']['probe'] and maps['alpha']['physical']!=maps['beta']['physical']
+ # Activate both once before requiring loss of foreground in the peer domain.
+ for name in ('alpha','beta','alpha'):
+  if name=='alpha' and len(actions)==0:
+   # The unactivated peer may still hold its initial Windows-only selection.
+   x,y=50,120
+   input_event('input-send-event',{'events':[{'type':'abs','data':{'axis':'x','value':round(x*32767/1023)}},{'type':'abs','data':{'axis':'y','value':round(y*32767/767)}}]},'initial-alpha-position')
+   for down in (True,False):input_event('input-send-event',{'events':[{'type':'btn','data':{'button':'left','down':down}}]},'initial-alpha-click')
+  else:click(name)
+ document('alpha','a');alpha=read_probe('alpha');assert read_probe('beta')['text']=='Wine on AROS'
+ click('beta');document('beta','b');assert read_probe('alpha')['text']==alpha['text']
+ qcall('screendump',{'filename':str((out/'pair-both.png').resolve()),'format':'png'})
+ click('alpha');assert read_probe('beta')['text']=='bWine on AROS'
+ # Retire the mapping before close: do not read freed pages during observation.
+ live.remove('alpha');key('f4','alpha-close',('alt',));wait_marker('[WGUISESSION] PASS name=alpha','alpha-exit')
+ assert '[WGUISESSION] PASS name=beta' not in (out/'runtime/serial.log').read_text(errors='replace')
+ click('beta');assert read_probe('beta')['text']=='bWine on AROS'
+ key('home','beta-survivor-home');key('delete','beta-survivor-remove');key('c','beta-survivor-edit');assert read_probe('beta')['text']=='cWine on AROS'
+ save_reload('beta',2,'cWine on AROS');survivor=read_probe('beta')
+ qcall('screendump',{'filename':str((out/'pair-survivor.png').resolve()),'format':'png'})
+ live.remove('beta');key('f4','beta-close',('alt',));wait_marker('[WGUIPAIR] PASS launched=2 joined=2','pair-exit')
+ (out/'pair-proof.json').write_text(json.dumps({'result':'ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR','domains':maps,'alpha_saved':alpha,'beta_after_peer_exit':survivor,'physical_input':True,'separate_documents':True,'retired_mappings_not_read':True},indent=2)+'\n')
+ print('ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR',flush=True)
+except Exception:
+ try:(out/'pair-failure.json').write_text(json.dumps({'maps':maps,'live':sorted(live),'registers':qcall('human-monitor-command',{'command-line':'info registers'})},indent=2)+'\n')
+ except Exception:pass
+ raise
+finally:
+ try:
+  if armed:cmd(f'z1,{address:x},4')
+  cmd('D')
+ except Exception:pass
+ s.close()
+ if q:q.close()
