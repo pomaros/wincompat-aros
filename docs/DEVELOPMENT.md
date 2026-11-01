@@ -677,3 +677,9 @@ geometry API for nonzero transforms/RTL/DPI and overflow tests; Windows reads
 true empty initial records. Keep these evidence scopes distinct. Native geometry
 storage alone does not implement server155 placement/linking/exposure. Preserve
 queue/lifecycle regressions. [Evidence](desktop/window-rects-evidence.json).
+
+
+Use wine-aros/tools/test-regions.py for canonical region algebra and allocator
+failure tests; AROS compilation remains a separate result from execution.
+server_region.h owns the shared rectangle declaration and must be included in
+backend/header receipts. [Evidence](desktop/region-algebra-evidence.json).

@@ -208,3 +208,9 @@ private storage. [Initial rectangle queries](window-rects-evidence.json) supply 
 screen-relative reads. The next unsupported request is get_visible_region161
 for the main window, flags0. Native presentation and interactive behavior require further
 providers and acceptance beyond this handle allocation.
+
+
+The [region algebra foundation](region-algebra-evidence.json) supplies owned
+canonical union/intersection/subtraction and failure-atomic translation. Its
+HOST differential/failure tests and AROS object compilation precede window
+linkage, visible-region request serialization and painting integration.

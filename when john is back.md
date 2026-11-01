@@ -3,6 +3,42 @@
 
 # When John is back
 
+## Region algebra foundation accepted; wire real visibility next
+
+Candidate 5e82fd1cf04f7650499469447940f942d9f5357b clean,71 patches.
+Evidence docs/desktop/region-algebra-evidence.json is HOST_PASS_AROS_OBJECT_NOT_EXECUTED,
+not Wine runtime. New server_region.[ch] independently implements canonical
+banded union/intersection/subtraction, checked translation,4096-rectangle cap
+and failure-atomic destination changes. Region wrapper tests inject production
+malloc/realloc failures through tests/server-region-alloc.h (HOST compile only).
+1000 sets x3 operators checked with independent cell coverage, five allocator
+failures/cap exhaustion, aliasing/edges. Production AROS object compile PASS.
+Shared rectangle type moved from server_desktop.h to server_region.h; tracked
+as an appended receipt input in desktop/queue/mutant tools and Native driver.
+Initial header insertion broke positional test input indexes; fixed before tests.
+
+All sessions terminal: module24646, desktop80264,queue60084,replay5183 PASS.
+No QEMU run for this unconnected module; accepted GUI/runtime remains prior
+ad13708/70-patch cohort. Source current71 includes unused region APIs; no runtime
+claims advance. Native geometry/link/visibility needed for server161 next.
+
+Implementation direction from pinned server/window.c: get_visible_region,
+get_top_clipping_window, clip_children, set_region_client_rect/visible_rect,
+map_win_region_to_screen. Need real ordered linked children (TOP/BOTTOM/
+TOPMOST/NOTOPMOST; inspect link_window), Native visible/surface/custom region
+ownership, ancestor/minimize/transparent/child/sibling clipping, correct
+single-empty-rectangle wire representation, BUFFER_OVERFLOW with real total_size,
+and top/surface/window rectangles. Top-level sibling clipping is delegated by
+Wine to native presentation; do not incorrectly subtract it at this boundary.
+Custom regions, exposure/update regions and server155 placement must use the
+same real algebra, then native presentation/messages/input. Actual observed161
+is main0x10028 flags0 reply-extra256 (prior boundary document). Do not answer
+empty success as a substitute for the real implementation.
+
+No active sessions. Temporary /tmp/wine-regions and .o removed, replay worktree
+removed. Accepted SDK/image/runtime binaries/receipts preserved; no product/M1
+changes. Full visible editor/two-instance/x64 goal remains active/unqualified.
+
 ## Initial rectangle query accepted; next visible regions and placement
 
 Candidate ad13708e17121b323bc16be34ff19d80a8ad7eb0 clean,70 patches.

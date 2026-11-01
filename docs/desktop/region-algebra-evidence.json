@@ -1,0 +1,35 @@
+{
+  "status": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+  "scope": "Native region algebra prerequisite only; no Wine server161 execution or pixels",
+  "patch_count": 71,
+  "host": {
+    "receipt": "artifacts/w-gui-region-algebra-host/result.json",
+    "sha256": "97e170b8b8c1f672b30daaead40cb160448a7799f9f8f672bc2331d8b247a759"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-region-algebra-host/replay.json",
+    "sha256": "6597b9afe5efb5eb7bdc71cc3bc0fd13ce59a3c47105296ebdca8be692a0f9d4"
+  },
+  "desktop_regression": {
+    "receipt": "artifacts/w-gui-region-header-desktop-fixed-regression/result.json",
+    "sha256": "71a36ddb68e2d451afbac9f4111ee740f144b0b94ddba1cb4586e799f8e2c8de"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-region-header-queue-regression/result.json",
+    "sha256": "c5f19cc6e6e01da48936251301d02342518192f80485f4bb97b704247ced3a5f"
+  },
+  "wine_backend_commit": "5e82fd1cf04f7650499469447940f942d9f5357b",
+  "checks": [
+    "1000 deterministic input sets checked by independent half-open cell coverage for union/intersection/subtraction",
+    "Canonical x intervals/y bands, aliasing, empty/touching rectangles and vertical coalescing",
+    "Five allocator failures injected into production module and result-cap exhaustion preserve destination",
+    "Checked translation rejects coordinate overflow without partial mutation",
+    "Production AROS object compilation,71-patch replay and desktop/queue header regressions pass"
+  ],
+  "limits": [
+    "Native object compiled but not executed under AROS",
+    "Window linkage, custom/update regions, server161 serialization, clipping and painting not integrated",
+    "No new GUI startup boundary or visible application acceptance; accepted70-patch runtime remains separate",
+    "No interactive editor/two-instance or translated x64 acceptance"
+  ]
+}

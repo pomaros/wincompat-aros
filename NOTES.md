@@ -3,6 +3,21 @@
 
 # Journal
 
+## Region algebra foundation passes HOST and AROS compilation
+
+Patch0071 adds owned canonical y/x-banded union/intersection/subtraction and
+checked translation. HOST sanitizers compare1000 rectangle sets against an
+independent cell-coverage oracle, exercise aliasing/edge coalescing, five injected
+allocator failures, cap exhaustion and preserved state on invalid translation.
+Production AROS object compiles;71-patch replay and desktop/queue header
+regressions pass. Shared rectangle declaration moves to server_region.h and
+input tracking follows it. The initial desktop harness list edit shifted its
+positional indexes; compilation refused before running tests. Appending the
+header receipt input preserves those indexes; corrected regression passes.
+No region API has executed through Wine/AROS, and server161 is not implemented
+by this component. Accepted70-patch runtime remains the GUI startup reference.
+Native linking/visibility/serialization are next; no native pixels/editor/x64.
+
 ## Initial rectangle queries qualified; GUI reaches visible-region calculation
 
 Patch0070 adds owned empty-initial rectangle state and server156 coordinate/DPI
