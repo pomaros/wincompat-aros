@@ -12,6 +12,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    parser.add_argument('--focus-proof',action='store_true')
     parser.add_argument('--session-proof',action='store_true')
     parser.add_argument('--document-proof',action='store_true')
     parser.add_argument('--native-clipboard-proof',action='store_true')
@@ -23,6 +24,7 @@ def main():
     parser.add_argument('--keyboard-proof',action='store_true',help='observe real EDIT message dispatch/text through an exported diagnostic state')
     parser.add_argument('--font-file',type=Path,help='embed a licensed font using standard Windows memory-font APIs')
     args = parser.parse_args()
+    if args.focus_proof and not args.document_proof:parser.error('focus proof requires document proof')
     if args.session_proof and not args.document_proof:parser.error('session proof requires document proof')
     if args.document_proof and (not args.clipboard_proof or args.native_clipboard_proof):parser.error('document proof requires ordinary clipboard proof')
     if args.native_clipboard_proof and not args.clipboard_proof:parser.error('--native-clipboard-proof requires --clipboard-proof')
@@ -42,6 +44,7 @@ def main():
     clang, dlltool, readobj = [args.llvm_bin/name for name in ['clang','llvm-dlltool','llvm-readobj']]
     code = ROOT/'tests/w-gui/window.c'
     definitions = [ROOT/'tests/w-gui'/name for name in ['kernel32.def','user32.def']]
+    if args.focus_proof:definitions.append(ROOT/'tests/w-gui/user32-focus.def')
     if args.session_proof:definitions.append(ROOT/'tests/w-gui/kernel32-session.def')
     if args.document_proof:definitions += [ROOT/'tests/w-gui/kernel32-document.def',ROOT/'tests/w-gui/user32-document.def']
     if args.font_file:definitions.append(ROOT/'tests/w-gui/font-gdi32.def')
@@ -55,7 +58,7 @@ def main():
         [str(clang),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-I'+str(source/'dlls/win32u'),
          '-MD','-MF',str(out/'user-layout.d'),str(ROOT/'tests/w-gui/user-layout.c')],
-        [str(clang),'--target=aarch64-w64-windows-gnu',*(['-DWGUI_APP_FONT'] if args.font_file else []),*(['-DWGUI_KEYBOARD_PROOF'] if args.keyboard_proof else []),*(['-DWGUI_LIFECYCLE'] if args.lifecycle_proof else []),*(['-DWGUI_POINTER_PROOF'] if args.pointer_proof else []),*(['-DWGUI_DIALOGUE_PROOF'] if args.dialogue_proof else []),*(['-DWGUI_RESIZE_PROOF'] if args.resize_proof else []),*(['-DWGUI_CLIPBOARD_PROOF'] if args.clipboard_proof else []),*(['-DWGUI_NATIVE_CLIPBOARD_PROOF'] if args.native_clipboard_proof else []),*(['-DWGUI_DOCUMENT_PROOF'] if args.document_proof else []),*(['-DWGUI_SESSION_PROOF'] if args.session_proof else []),'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target=aarch64-w64-windows-gnu',*(['-DWGUI_APP_FONT'] if args.font_file else []),*(['-DWGUI_KEYBOARD_PROOF'] if args.keyboard_proof else []),*(['-DWGUI_LIFECYCLE'] if args.lifecycle_proof else []),*(['-DWGUI_POINTER_PROOF'] if args.pointer_proof else []),*(['-DWGUI_DIALOGUE_PROOF'] if args.dialogue_proof else []),*(['-DWGUI_RESIZE_PROOF'] if args.resize_proof else []),*(['-DWGUI_CLIPBOARD_PROOF'] if args.clipboard_proof else []),*(['-DWGUI_NATIVE_CLIPBOARD_PROOF'] if args.native_clipboard_proof else []),*(['-DWGUI_DOCUMENT_PROOF'] if args.document_proof else []),*(['-DWGUI_SESSION_PROOF'] if args.session_proof else []),*(['-DWGUI_FOCUS_PROOF'] if args.focus_proof else []),'-ffreestanding','-fno-stack-protector','-O1',
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'window.d'),
          '-c',str(code),'-o',str(out/'window.obj')],
         *[[str(dlltool),'-m','arm64','-d',str(exports),'-l',str(out/(exports.stem+'.lib'))] for exports in definitions],
@@ -63,6 +66,7 @@ def main():
          '/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'window.exe'),str(out/'window.obj'),str(out/'kernel32.lib'),str(out/'user32.lib')],
         [str(readobj),'--file-headers','--coff-imports',str(out/'window.exe')]]
     if args.clipboard_proof:commands.insert(0,[str(clang),'--target=aarch64-windows-gnu','-fsyntax-only','-Werror','-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'clipboard-layout.d'),str(ROOT/'tests/w-gui/clipboard-layout.c')])
+    if args.focus_proof:commands[-2].append(str(out/'user32-focus.lib'))
     if args.session_proof:commands[-2].append(str(out/'kernel32-session.lib'))
     if args.document_proof:commands[-2] += [str(out/'kernel32-document.lib'),str(out/'user32-document.lib')]
     if args.clipboard_proof:commands[-2].append(str(out/'user32-clipboard.lib'))
@@ -81,7 +85,7 @@ def main():
         commands.insert(-2,[str(clang),'--target=aarch64-windows','-c',str(assembly),'-o',str(obj)])
         commands[-2]+=[str(obj),str(out/'font-gdi32.lib')]
     result = {'result':'FAIL','scope':'Windows PE compilation and import inspection only; not Wine or AROS execution',
-              'wine_headers_commit':actual,'font_embedded':bool(args.font_file),'keyboard_proof':args.keyboard_proof,'lifecycle_proof':args.lifecycle_proof,'pointer_proof':args.pointer_proof,'dialogue_proof':args.dialogue_proof,'resize_proof':args.resize_proof,'clipboard_proof':args.clipboard_proof,'native_clipboard_proof':args.native_clipboard_proof,'document_proof':args.document_proof,'session_proof':args.session_proof,'commands':[]}
+              'wine_headers_commit':actual,'font_embedded':bool(args.font_file),'keyboard_proof':args.keyboard_proof,'lifecycle_proof':args.lifecycle_proof,'pointer_proof':args.pointer_proof,'dialogue_proof':args.dialogue_proof,'resize_proof':args.resize_proof,'clipboard_proof':args.clipboard_proof,'native_clipboard_proof':args.native_clipboard_proof,'document_proof':args.document_proof,'session_proof':args.session_proof,'focus_proof':args.focus_proof,'commands':[]}
     try:
         for index, command in enumerate(commands):
             run = subprocess.run(command, capture_output=True, text=True, timeout=60)

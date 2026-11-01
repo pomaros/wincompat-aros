@@ -21,6 +21,9 @@ static HANDLE app_font;
 struct gui_key_probe { DWORD magic,keydown,keyup,chars,length;WCHAR text[64]; DWORD sysdown,sysup,lastsysvk,lastsyslp,syscommand,close,destroy; DWORD mousemove,leftdown,leftup,mousefocus; DWORD dialog_created,dialog_command,dialog_destroy; RECT dialog_rect,button_rect; DWORD resize_count; RECT resize_rect; DWORD main_client_width,main_client_height,edit_outer_width,edit_outer_height; DWORD clip_copy,clip_available,clip_sequence,clip_clear,clip_paste,clip_length; WCHAR clip_text[64]; DWORD clip_selection_start,clip_selection_end;
 #ifdef WGUI_DOCUMENT_PROOF
 DWORD document_open,document_save,document_reload,document_bytes;
+#ifdef WGUI_FOCUS_PROOF
+DWORD deactivated,activated,focus_snapshot,active_snapshot,foreground_snapshot,focus_snapshots;
+#endif
 #endif
 };
 #ifdef WGUI_CLIPBOARD_PROOF
@@ -32,7 +35,7 @@ __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549
 static HWND editor;
 static unsigned paints;
 #ifdef WGUI_DOCUMENT_PROOF
-_Static_assert(offsetof(struct gui_key_probe,document_open)==432 && sizeof(struct gui_key_probe)==448,"document probe extent");
+_Static_assert(offsetof(struct gui_key_probe,document_open)==432 && offsetof(struct gui_key_probe,document_bytes)==444,"document probe extent");
 static WCHAR document_path[80]=L"w-gui-document.txt";
 #ifdef WGUI_SESSION_PROOF
 static void document_session(void)
@@ -123,6 +126,18 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM
     if(message==WM_SYSCOMMAND)++GuiKeyProbeState.syscommand;
     if(message==WM_CLOSE)++GuiKeyProbeState.close;
     if(message==WM_DESTROY)++GuiKeyProbeState.destroy;
+#endif
+#ifdef WGUI_FOCUS_PROOF
+    if(message==WM_ACTIVATE) {
+        if(LOWORD(wp)==WA_INACTIVE)++GuiKeyProbeState.deactivated;else ++GuiKeyProbeState.activated;
+        if(!PostMessageW(window,WM_APP+1,0,0))ExitProcess(29);
+    }
+    if(message==WM_APP+1) {
+        GuiKeyProbeState.focus_snapshot=(DWORD)(ULONG_PTR)GetFocus();
+        GuiKeyProbeState.active_snapshot=(DWORD)(ULONG_PTR)GetActiveWindow();
+        GuiKeyProbeState.foreground_snapshot=(DWORD)(ULONG_PTR)GetForegroundWindow();
+        ++GuiKeyProbeState.focus_snapshots;return 0;
+    }
 #endif
     switch (message)
     {
@@ -278,6 +293,9 @@ void mainCRTStartup(void)
 #ifdef WGUI_DOCUMENT_PROOF
     if(GuiKeyProbeState.document_open!=1 || GuiKeyProbeState.document_save!=1 ||
        GuiKeyProbeState.document_reload!=1 || GuiKeyProbeState.document_bytes!=26)ExitProcess(27);
+#endif
+#ifdef WGUI_FOCUS_PROOF
+    if(!GuiKeyProbeState.deactivated || GuiKeyProbeState.activated<2 || !GuiKeyProbeState.focus_snapshots)ExitProcess(30);
 #endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;

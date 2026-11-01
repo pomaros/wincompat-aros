@@ -27,7 +27,7 @@ static uint32_t native_input_open(struct native_window *w)
 #ifdef WCON_NATIVE_KEYBOARD
     /* First keyboard delivery profile: no unsupported mouse events are
      * generated or silently dropped by the keyboard-only Wine consumer. */
-    idcmp=IDCMP_ACTIVEWINDOW|IDCMP_RAWKEY;
+    idcmp=IDCMP_ACTIVEWINDOW|IDCMP_INACTIVEWINDOW|IDCMP_RAWKEY;
 #ifdef WCON_NATIVE_POINTER
     idcmp|=IDCMP_MOUSEMOVE|IDCMP_MOUSEBUTTONS;
 #endif

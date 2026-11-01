@@ -562,6 +562,31 @@ try:
        text=raw[20:148].decode('utf-16-le').split('\0')[0];length=int.from_bytes(raw[16:20],'little')
        assert values==(1,1,1,26) and text=='aWine on AROS' and length==13,(values,text,length)
        (out/'native-document-proof.json').write_text(json.dumps({'open':values[0],'save':values[1],'reload':values[2],'bytes':values[3],'text':text,'physical_input':True,'empty_before_reload':True},indent=2)+'\n')
+      if complete and os.environ.get('AROS_NATIVE_FOCUS_PROOF')=='1':
+       def focus_state():return struct.unpack_from('<6I',read_physical(probe_physical,472),448)
+       def focus_click(x,y,label):
+        native_input('input-send-event',{'events':[
+         {'type':'abs','data':{'axis':'x','value':round(x*32767/1023)}},
+         {'type':'abs','data':{'axis':'y','value':round(y*32767/767)}}]},label+'-position')
+        for down in (True,False):
+         native_input('input-send-event',{'events':[{'type':'btn','data':{'down':down,'button':'left'}}]},label+('-down' if down else '-up'))
+       before=focus_state();assert before[1] and all(before[2:5]),before
+       focus_click(900,80,'native-focus-out')
+       for attempt in range(20):
+        lost=focus_state()
+        if lost[0]>before[0] and lost[5]>before[5] and lost[2:5]==(0,0,0):break
+        native_input('query-status',{},'native-focus-out-completion-'+str(attempt))
+       else:raise RuntimeError(('deactivation did not clear Windows focus',before,lost))
+       focus_click(110,110,'native-focus-return')
+       for attempt in range(20):
+        restored=focus_state()
+        if restored[1]>before[1] and restored[5]>lost[5] and all(restored[2:5]):break
+        native_input('query-status',{},'native-focus-return-completion-'+str(attempt))
+       else:raise RuntimeError(('reactivation did not restore Windows focus',lost,restored))
+       assert restored[2]==before[2] and restored[3]==restored[4]==before[3],(before,restored)
+       current=read_physical(probe_physical,472)
+       assert current[20:148].decode('utf-16-le').split('\0')[0]=='aWine on AROS'
+       (out/'native-focus-proof.json').write_text(json.dumps({'before':before,'lost':lost,'restored':restored,'physical_clicks':True,'text_preserved':True},indent=2)+'\n')
       if complete:
        native_input('input-send-event',{'events':[
         {'type':'abs','data':{'axis':'x','value':round(700*32767/1023)}},
