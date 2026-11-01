@@ -32,6 +32,10 @@ int pum_init(struct PUMBroker *, struct PUMRecord *, size_t);
 void pum_tick(struct PUMBroker *, const struct PURegistry *, uint64_t now_us);
 enum PUMStatus pum_submit(struct PUMBroker *, const struct PURegistry *,
                          const struct PUMessage *, uint64_t now_us, uint64_t *token);
+/* Observe readiness without dispatching or acquiring a receiver lease. */
+enum PUMStatus pum_peek(struct PUMBroker *, const struct PURegistry *,
+                       uint64_t client, uint32_t tid, uint64_t now_us,
+                       uint64_t *token, struct PUMessage *message);
 enum PUMStatus pum_take(struct PUMBroker *, const struct PURegistry *,
                        uint64_t client, uint32_t tid, uint64_t now_us,
                        uint64_t *token, struct PUMessage *message);

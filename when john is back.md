@@ -1,3 +1,41 @@
+## Latest terminal result and next action
+
+Session94351 terminal: artifacts/w-sent-live-pair-accepted/result.json is
+DIAGNOSTIC_PASS, runtime supervisor PASS219.3s, no failures. Actual Windows
+SendMessageTimeoutW returns full64 0x123456789abcdef0 from alpha to beta; same
+complete HWND refused after alpha exit. Beta edits/saves/reloads cWine on AROS;
+both Native rereads pass, both processes exit0, WGUIPAIR resources/pending/pages/
+domains/shared0; WCONSENT processes2 with threads/sending/receiving0.
+Wine queue117/118 integrated and pushed privately at555fbb9.
+Next: trusted foreign queue activity/hung detection for real ABORT_IF_HUNG,
+then actual foreign clipboard-owner notification/transfer. No cross-instance
+clipboard acceptance or final coherent W-GUI claim. Earlier live status below
+is historical; do not restart session94351.
+
+## Active copied Windows sent-message qualification
+
+Advanced ARM64 W-CON/TLS regression with the live Native sent adapter passes:
+`artifacts/w-sent-live-wcon-qualified/result.json` is DIAGNOSTIC_PASS;
+WCONSENT teardown has threads/sending/receiving all zero. Its generated BND
+copies were retired with the actual profile.lock held, lsof checks and hashes
+in retired-bundles.json; source images and other evidence retained.
+
+The two-editor fixture now builds with --sent-proof (missing stdint.h corrected;
+failed first build retained). Qualified build and matching map-bound locator:
+`artifacts/w-sent-live-pair-pe-qualified`. Observer physically enters alpha HWND
+and invokes real SendMessageTimeoutW using F9, checks full64 result while alpha
+lives and failure after alpha closes; F7 identity/document/survivor retained.
+This tests scalar WM_APP message, flags SMTO_NORMAL only. Hung detection and
+foreign clipboard-owner mapping remain separate, unsupported gates.
+
+Session94351 re-polled live during continuation; guest loading both Windows DLL
+sets, serial progressing, no terminal receipt or pair action yet.
+LIVE supervisor session94351: `artifacts/w-sent-live-pair-accepted`.
+Exact command/env: w-sent-live-pair-pe-qualified/runtime-command.json.
+Do not alter frozen Native/Wine/observer inputs until terminal. Poll the same
+session before restarting anything. No actual Windows sent-message PASS claimed
+until its strict result and observer evidence are inspected.
+
 ## Latest continuation — Native message broker qualified, Wine glue next
 
 Original MIT broker src/user/messages.[ch] and message-request.h integrated into

@@ -373,7 +373,7 @@ def main():
             raise RuntimeError('clipboard library/source cohort mismatch')
         for name,digest in evidence['inputs'].items():
             if sha(Path(name))!=digest:raise RuntimeError('clipboard library input changed: '+name)
-        inputs += [clipboard_library,receipt,*[Path(x) for x in evidence['inputs']],ROOT/'src/clipboard/service.h',wine_virtual.parent/'server_clipboard.c',wine_virtual.parent/'server_clipboard.h']
+        inputs += [clipboard_library,receipt,*[Path(x) for x in evidence['inputs']],ROOT/'src/clipboard/service.h',wine_virtual.parent/'server_clipboard.c',wine_virtual.parent/'server_clipboard.h',wine_virtual.parent/'server_sent.c',wine_virtual.parent/'server_sent.h',wine_virtual.parent/'tests/server-sent-layout.c']
         result['clipboard_library']={'path':str(clipboard_library),'sha256':sha(clipboard_library),'receipt_sha256':sha(receipt)}
     clipboard_device=None
     if a.wine_clipboard_device:
@@ -482,6 +482,12 @@ def main():
                 (out/'queue-layout-check.log').write_text(queue_layout.stdout+queue_layout.stderr)
                 result['queue_layout_check']={'command':queue_command,'exit':queue_layout.returncode}
                 if queue_layout.returncode or queue_layout.stderr:raise RuntimeError('queue layout failed')
+                if clipboard_library:
+                    sent_command=class_layout_cmd[:-1]+[str(wine_virtual.parent/'tests/server-sent-layout.c')]
+                    sent_layout=subprocess.run(sent_command,capture_output=True,text=True,timeout=60)
+                    (out/'sent-layout-check.log').write_text(sent_layout.stdout+sent_layout.stderr)
+                    result['sent_layout_check']={'command':sent_command,'exit':sent_layout.returncode}
+                    if sent_layout.returncode or sent_layout.stderr:raise RuntimeError('sent layout failed')
                 user_command=class_layout_cmd[:-1]+[str(wine_virtual.parent/'tests/server-user-layout.c')]
                 user_layout=subprocess.run(user_command,capture_output=True,text=True,timeout=60)
                 (out/'user-layout-check.log').write_text(user_layout.stdout+user_layout.stderr)
@@ -575,7 +581,7 @@ def main():
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']
                 if a.wine_shared_session:sources += ['-DWCON_SHARED_SESSION=1']
-            if clipboard_library:sources += [str(wine_virtual.parent/'server_clipboard.c'),'-iquote',str(ROOT/'src/clipboard'),'-DWCON_CLIPBOARD_LIBRARY="VMWORK0:System/Libs/pomclipboard.library"']
+            if clipboard_library:sources += [str(wine_virtual.parent/'server_clipboard.c'),str(wine_virtual.parent/'server_sent.c'),'-iquote',str(ROOT/'src/clipboard'),'-DWCON_CLIPBOARD_LIBRARY="VMWORK0:System/Libs/pomclipboard.library"']
             if clipboard_device and name=='WineBootstrap':sources += [str(ROOT/'src/clipboard/worker.c'),str(ROOT/'src/clipboard/text.c'),'-DWCON_CLIPBOARD_DEVICE="VMWORK0:System/Devs/clipboard.device"']
             if a.wine_clipboard_native_proof and name=='WineRun':sources += [str(ROOT/'src/clipboard/text.c'),'-DWGUI_CLIPBOARD_NATIVE_VERIFY']
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
@@ -695,7 +701,7 @@ def main():
             *(['--keep-image'] if a.keep_runtime_image else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
-            *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS'] if clipboard_library else []),
+            *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS','--expect',r'\[WCONSENT\] threads=0 sending=0 receiving=0 PASS'] if clipboard_library else []),
             *(['--file','System/Devs/clipboard.device='+str(clipboard_device),'--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),
             *(['--expect',r'\[WGUIPAIR\] PASS launched=2 joined=2 alpha_exit=0 beta_exit=0','--expect',r'\[WGUIPAIR\] resources=0 pending=0 pages=0 domains=0 shared=0','--expect',r'\[WGUISESSION\] PASS name=alpha document_verified=1','--expect',r'\[WGUISESSION\] PASS name=beta document_verified=1'] if a.wine_pair else []),
             *(['--expect',r'\[WGUISESSION\] PASS name='+a.wine_session+r' document_verified=1 stdout=VMWORK0:w-con-stdout-'+a.wine_session+r'\.txt'] if a.wine_session else []),
@@ -811,6 +817,11 @@ def main():
         result['runtime_verdict'] = verdict
         serial = (runtime/'serial.log').read_text(errors='replace')
         matches = re.findall(expected,serial)
+        if clipboard_library:
+            count=2 if a.wine_pair else 1
+            if serial.count('[WCONSENT] threads=0 sending=0 receiving=0 PASS')!=count:
+                raise RuntimeError('sent provider rundown missing/duplicated')
+            result['sent_rundown']={'processes':count,'threads':0,'sending':0,'receiving':0}
         if verdict['result']!='PASS' or verdict['cpus'] != cpus or len(matches)!=(2 if a.wine_pair else 1) or serial.count('['+prefix+'] observed-command-rc=0')!=(2 if a.wine_pair else 1):
             raise RuntimeError('runtime verdict or unique serial result mismatch')
         if '['+prefix+'] FAIL' in serial: raise RuntimeError('guest assertion failed')

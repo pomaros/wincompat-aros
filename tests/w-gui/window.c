@@ -4,6 +4,7 @@
  */
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <windef.h>
 #include <winbase.h>
 #include <wingdi.h>
@@ -25,6 +26,10 @@ DWORD document_open,document_save,document_reload,document_bytes;
 DWORD deactivated,activated,focus_snapshot,active_snapshot,foreground_snapshot,focus_snapshots;
 #ifdef WGUI_FOREIGN_IDENTITY_PROOF
 DWORD identity_queries,identity_handle,identity_pid,identity_tid,identity_first_pid,identity_first_tid;
+#ifdef WGUI_SENT_PROOF
+DWORD sent_queries,sent_success,sent_received,sent_successes;
+UINT64 sent_result,sent_first_result;
+#endif
 #endif
 #endif
 #endif
@@ -37,6 +42,9 @@ __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549
 #endif
 #ifdef WGUI_FOREIGN_IDENTITY_PROOF
 _Static_assert(offsetof(struct gui_key_probe,identity_queries)==472,"identity probe extent");
+#ifdef WGUI_SENT_PROOF
+_Static_assert(offsetof(struct gui_key_probe,sent_queries)==496 && offsetof(struct gui_key_probe,sent_result)==512,"sent probe extent");
+#endif
 static WCHAR identity_restore[64];
 static unsigned identity_ready;
 #endif
@@ -138,6 +146,13 @@ static void open_dialogue(HWND owner)
 #endif
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
 {
+#ifdef WGUI_SENT_PROOF
+    if(message==WM_APP+0x31) {
+        if(wp!=0x12345678 || lp!=0x2468)ExitProcess(34);
+        ++GuiKeyProbeState.sent_received;
+        return (LRESULT)UINT64_C(0x123456789abcdef0);
+    }
+#endif
 #ifdef WGUI_KEYBOARD_PROOF
     if(message==WM_SYSCOMMAND)++GuiKeyProbeState.syscommand;
     if(message==WM_CLOSE)++GuiKeyProbeState.close;
@@ -237,7 +252,11 @@ void mainCRTStartup(void)
         if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F8) {
             GetWindowTextW(editor,identity_restore,64);identity_ready=1;continue;
         }
-        if(msg.hwnd==editor && msg.message==WM_KEYDOWN && msg.wParam==VK_F7) {
+        if(msg.hwnd==editor && msg.message==WM_KEYDOWN && (msg.wParam==VK_F7
+#ifdef WGUI_SENT_PROOF
+            || msg.wParam==VK_F9
+#endif
+            )) {
             WCHAR digits[64];UINT handle=0;unsigned n=GetWindowTextW(editor,digits,64);
             if(!identity_ready || !n || n>8)ExitProcess(31);
             for(unsigned i=0;i<n;++i) {
@@ -245,6 +264,17 @@ void mainCRTStartup(void)
                     digits[i]>='a' && digits[i]<='f'?digits[i]-'a'+10:16;
                 if(digit>=16)ExitProcess(31);handle=(handle<<4)|digit;
             }
+#ifdef WGUI_SENT_PROOF
+            if(msg.wParam==VK_F9) {
+                DWORD_PTR value=0;
+                LRESULT success=SendMessageTimeoutW((HWND)(ULONG_PTR)handle,WM_APP+0x31,
+                    0x12345678,0x2468,SMTO_NORMAL,5000,&value);
+                GuiKeyProbeState.sent_success=!!success;
+                GuiKeyProbeState.sent_result=(UINT64)value;
+                if(!GuiKeyProbeState.sent_queries)GuiKeyProbeState.sent_first_result=(UINT64)value;
+                ++GuiKeyProbeState.sent_queries;if(success)++GuiKeyProbeState.sent_successes;
+            } else {
+#endif
             DWORD pid=0,tid=GetWindowThreadProcessId((HWND)(ULONG_PTR)handle,&pid);
             GuiKeyProbeState.identity_handle=handle;GuiKeyProbeState.identity_pid=pid;
             GuiKeyProbeState.identity_tid=tid;
@@ -252,6 +282,9 @@ void mainCRTStartup(void)
                 GuiKeyProbeState.identity_first_pid=pid;GuiKeyProbeState.identity_first_tid=tid;
             }
             ++GuiKeyProbeState.identity_queries;
+#ifdef WGUI_SENT_PROOF
+            }
+#endif
             if(!SetWindowTextW(editor,identity_restore))ExitProcess(32);
             GuiKeyProbeState.length=GetWindowTextW(editor,(WCHAR *)GuiKeyProbeState.text,64);
             identity_ready=0;continue;
@@ -376,6 +409,12 @@ void mainCRTStartup(void)
     if(pair_beta && (GuiKeyProbeState.identity_queries!=2 ||
         !GuiKeyProbeState.identity_first_pid || !GuiKeyProbeState.identity_first_tid ||
         GuiKeyProbeState.identity_pid || GuiKeyProbeState.identity_tid))ExitProcess(33);
+#endif
+#ifdef WGUI_SENT_PROOF
+    if(pair_beta) {
+        if(GuiKeyProbeState.sent_queries!=2 || GuiKeyProbeState.sent_success || GuiKeyProbeState.sent_successes!=1 ||
+            GuiKeyProbeState.sent_result || GuiKeyProbeState.sent_first_result!=UINT64_C(0x123456789abcdef0) || GuiKeyProbeState.sent_received)ExitProcess(35);
+    } else if(GuiKeyProbeState.sent_queries || GuiKeyProbeState.sent_received!=1)ExitProcess(36);
 #endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;

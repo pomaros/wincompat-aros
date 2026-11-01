@@ -1,0 +1,66 @@
+{
+  "scope": "Copied scalar sent-message adapter, owned queue provider and Native binding regression",
+  "receipts": {
+    "w-sent-active-broker-host": {
+      "receipt": "artifacts/w-sent-active-broker-host/result.json",
+      "sha256": "9282dd50ced18ef230e11de700695c7e4e9e7002fc4d2ec7c87b119553155973",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "limits": "Component diagnostic; does not qualify Windows cross-process delivery or coherent final GUI"
+    },
+    "w-sent-queue-final-qualified": {
+      "receipt": "artifacts/w-sent-queue-final-qualified/result.json",
+      "sha256": "e218d318826ef18dfee67a95ac0b4e3d290abafc1eb57f7f7cb8cd8756277a5d",
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "limits": "Component diagnostic; does not qualify Windows cross-process delivery or coherent final GUI"
+    },
+    "w-sent-native-library-qualified": {
+      "receipt": "artifacts/w-sent-native-library-qualified/result.json",
+      "sha256": "11ea377d93d4de2470a719645a6ae8e1ce4ad9457ac39baa6e42acc88812186d",
+      "result": "NATIVE_SERVICE_AROS_QEMU_PASS",
+      "limits": "Component diagnostic; does not qualify Windows cross-process delivery or coherent final GUI"
+    },
+    "w-sent-live-wcon-qualified": {
+      "receipt": "artifacts/w-sent-live-wcon-qualified/result.json",
+      "sha256": "75e42271c2f33e73350e991f00f3b37eab2877178e24e66733ca73861d64ebaa",
+      "result": "DIAGNOSTIC_PASS",
+      "limits": "Component diagnostic; does not qualify Windows cross-process delivery or coherent final GUI"
+    },
+    "w-sent-queue-replay": {
+      "receipt": "artifacts/w-sent-queue-replay/result.json",
+      "sha256": "e05684bc224af70fe11f2cdec1a50bc55f8c990c93b2499e9553908b0d43f59c",
+      "result": "PATCH_QUEUE_REPLAY_PASS",
+      "limits": "Component diagnostic; does not qualify Windows cross-process delivery or coherent final GUI"
+    },
+    "w-sent-live-pair-accepted": {
+      "receipt": "artifacts/w-sent-live-pair-accepted/result.json",
+      "sha256": "f2d58825b56c8b4dc859eb2251dd7c0f8cc53de9d10e0bd0ebae4809277bf4d1",
+      "result": "DIAGNOSTIC_PASS",
+      "supervisor_result": "PASS",
+      "seconds": 219.3,
+      "sent_rundown": {
+        "processes": 2,
+        "threads": 0,
+        "sending": 0,
+        "receiving": 0
+      }
+    }
+  },
+  "pending": [
+    "Trusted cross-client hung detection for SEND_MSG_ABORT_IF_HUNG",
+    "Real foreign clipboard-owner notification and transfer",
+    "Combined coherent GUI qualification"
+  ],
+  "wine_queue_commit": "555fbb9",
+  "paired_windows_observation": {
+    "receipt": "artifacts/w-sent-live-pair-accepted/pair-proof.json",
+    "supervisor_verdict": "PASS",
+    "actual_api": "SendMessageTimeoutW",
+    "message": "WM_APP+0x31",
+    "flags": "SMTO_NORMAL",
+    "expected_result": "0x123456789abcdef0",
+    "live_call_pass": true,
+    "same_retired_hwnd_refused": true,
+    "survivor_document": "cWine on AROS",
+    "limits": "No abort-if-hung, Windows real-time timeout, cross-instance clipboard or coherent final GUI acceptance"
+  }
+}

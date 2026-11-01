@@ -254,7 +254,7 @@ AROS_LH1(ULONG, PomUserMessageRequest,
     ULONG status = PUM_INVALID;
     struct PCClient *client;
     if (!request || request->size != sizeof(*request) || !request->tid ||
-        request->operation < PUM_OP_SEND || request->operation > PUM_OP_RETIRE_THREAD)
+        request->operation < PUM_OP_SEND || request->operation > PUM_OP_PEEK)
         return PUM_INVALID;
     ObtainSemaphore(&base->lock);
     for (client = base->clients; client; client = client->next)
@@ -272,6 +272,10 @@ AROS_LH1(ULONG, PomUserMessageRequest,
         status = pum_submit(&base->messages, &base->users, &message, request->now_us, &request->token);
         break;
     }
+    case PUM_OP_PEEK:
+        status = pum_peek(&base->messages, &base->users, client->id, request->tid,
+                          request->now_us, &request->token, &request->message);
+        break;
     case PUM_OP_TAKE:
         status = pum_take(&base->messages, &base->users, client->id, request->tid,
                           request->now_us, &request->token, &request->message);

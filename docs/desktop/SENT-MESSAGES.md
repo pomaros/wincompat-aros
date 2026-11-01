@@ -66,8 +66,8 @@ when the current source stack head has a terminal result. Publish these bits
 through the owned queue/event path so real Wine waits wake on reply or timeout.
 A Native coordinator must continue servicing other threads while a sender waits.
 
-Readiness polling must not dispatch an envelope prematurely. Add a non-consuming
-recipient peek, then take at the actual get_message delivery boundary. This
+Readiness polling uses a non-consuming recipient peek and takes the envelope
+only at the actual get_message delivery boundary. This
 keeps queued timeout removal faithful and avoids a cancelled prefetch being
 reported as a new Windows message. A late receiver completion retires its local
 frame while the broker refuses to touch an expired source result.
@@ -79,6 +79,13 @@ flag. Wine's result_timeout uses STATUS_TIMEOUT; receiver queue destruction uses
 STATUS_ACCESS_DENIED. get_message_reply(cancel1) without a ready result removes
 its sender record while retaining STATUS_PENDING. The adapter must derive its
 error mappings from these paths rather than inventing successful zero replies.
+
+The Wine adapter implements the copied scalar MSG_OTHER_PROCESS path and owns
+separate thread stacks. The queue provider delivers sent messages before posted
+filters. Native WineProcess binds actual channel identities and publishes queue
+bits; teardown destroys the adapter before unregistering the provider and
+retiring queues. Pointer-bearing layouts and abort-if-hung sends without a
+trusted activity provider fail explicitly.
 
 ## Verification scope
 
@@ -93,3 +100,8 @@ real clipboard owner, deliver WM_DESTROYCLIPBOARD to its actual procedure,
 verify completion and transfer, exercise timeout/destruction/detach, keep the
 survivor functional and require zero request/message/client resources. The
 foreign clipboard mapper remains refused until that bridge is qualified.
+
+[Adapter evidence](sent-adapter-evidence.json) records sanitized adapter/queue
+checks, complete patch replay, Native broker execution and the actual ARM64
+W-CON/TLS regression with the live provider and empty sent-message rundown.
+Those gates do not prove a Windows WindowProc received a foreign send.

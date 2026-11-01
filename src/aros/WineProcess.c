@@ -70,6 +70,8 @@ static struct wine_aros_shared_objects shared_objects;
 #include <aros/libcall.h>
 #include "../clipboard/service.h"
 #include "server_clipboard.h"
+#include "server_sent.h"
+static struct wine_aros_sent server_sent;
 static struct Library *clipboard_library;
 static struct wine_aros_clipboard server_clipboard;
 static unsigned clipboard_attached;
@@ -209,6 +211,26 @@ static uint32_t user_identity_query(void *opaque,uint32_t handle,uint16_t type,s
     *identity=(struct wine_aros_user_identity){r.handle,r.identity.pid,r.identity.tid,r.identity.type};
     return 0;
 }
+static uint32_t sent_request(void *opaque,struct PomUserMessageRequest *request)
+{
+    (void)opaque;
+    return AROS_LC1(ULONG,PomUserMessageRequest,
+        AROS_LCA(struct PomUserMessageRequest *,request,A0),struct Library *,clipboard_library,7,PomClipboard);
+}
+static uint32_t sent_resolve(void *opaque,uint32_t handle,uint32_t *canonical,uint32_t *pid,uint32_t *tid)
+{
+    struct wine_aros_user_identity identity;
+    uint32_t status=user_identity_query(opaque,handle,1,&identity);
+    if(status)return status;
+    *canonical=identity.handle;*pid=identity.pid;*tid=identity.tid;return 0;
+}
+static uint32_t sent_publish(void *opaque,uint64_t channel,uint32_t bits)
+{
+    (void)opaque;
+    return wine_aros_queue_bits(&server_queues,channel,bits,WINE_AROS_SENT_READY_BITS&~bits);
+}
+static uint32_t sent_receive(void *opaque,uint64_t channel,unsigned char *reply,size_t capacity,int *found)
+{return wine_aros_sent_receive(opaque,channel,reply,capacity,found);}
 static uint32_t clipboard_window(void *opaque,uint64_t owner,uint32_t window,uint32_t *mapped)
 {
     struct wine_aros_root_info info;
@@ -501,6 +523,16 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     (void)unused;
     uint32_t op=size>=4?le32(request):UINT32_MAX;
     uint32_t status;
+#ifdef WCON_CLIPBOARD_LIBRARY
+    struct wine_aros_thread *sender=wine_aros_thread_by_channel(&threads,channel);
+    if(!sender)return 0xc000000bu;
+    uint64_t sender_tid=wine_aros_thread_id(sender);
+    if(!sender_tid || sender_tid>UINT32_MAX)return 0xc000000du;
+    status=wine_aros_sent_bind(&server_sent,channel,(uint32_t)sender_tid);
+    if(status)return status;
+    if(op==123 || op==125 || (op==119 && size>=20 && le32(request+16)!=6))
+        return wine_aros_sent_execute(&server_sent,channel,request,size,reply,capacity,written);
+#endif
     if(op==277 || op==278 || op==WINE_AROS_USER_QUERY) {
         struct wine_aros_thread *t=wine_aros_thread_by_channel(&threads,channel);
         if(!t)return 0xc000000bu;
@@ -985,6 +1017,9 @@ static void service_children(void)
                 wine_aros_mutants_abandon(&mutants,t->channel);
 #endif
 #ifdef WCON_SERVER_CLASSES
+#ifdef WCON_CLIPBOARD_LIBRARY
+                CHECK(wine_aros_sent_forget(&server_sent,t->channel));
+#endif
                 CHECK(wine_aros_queues_forget(&server_queues,t->channel));
                 CHECK(wine_aros_desktops_forget(&server_desktops,t->channel));
 #endif
@@ -1255,6 +1290,9 @@ int main(int argc,char **argv)
     clipboard_library=OpenLibrary((CONST_STRPTR)WCON_CLIPBOARD_LIBRARY,1);CHECK(clipboard_library);
     CHECK(wine_aros_clipboard_init(&server_clipboard,clipboard_library,clipboard_request,clipboard_window));
     CHECK(clipboard_attached==1);
+    const struct wine_aros_sent_ops sent_ops={NULL,sent_request,sent_resolve,wait_clock,sent_publish,NULL};
+    CHECK(wine_aros_sent_init(&server_sent,server_clipboard.client,&sent_ops));
+    CHECK(wine_aros_queues_sent(&server_queues,&server_sent,sent_receive));
 #ifdef WCON_CLIPBOARD_DEVICE
     clipboard_worker=pc_worker_create(WCON_CLIPBOARD_DEVICE,0);CHECK(clipboard_worker);
     CHECK(wine_aros_clipboard_publisher(&server_clipboard,NULL,clipboard_changed));
@@ -1270,6 +1308,9 @@ int main(int argc,char **argv)
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE) || children) {
 #ifdef WCON_SERVER_CLASSES
+#ifdef WCON_CLIPBOARD_LIBRARY
+        CHECK(!wine_aros_sent_poll(&server_sent));
+#endif
         CHECK(native_inputs_poll());
 #ifdef WCON_CLIPBOARD_DEVICE
         CHECK(clipboard_poll());
@@ -1538,6 +1579,12 @@ int main(int argc,char **argv)
         (unsigned long)server_queues.hardware_messages,(unsigned long long)server_queues.hardware_enqueued,
         (unsigned long long)server_queues.hardware_accepted,(unsigned long long)server_queues.hardware_discarded,
         (unsigned long long)server_queues.hardware_window_retired);
+#ifdef WCON_CLIPBOARD_LIBRARY
+    CHECK(wine_aros_sent_destroy(&server_sent));
+    CHECK(!server_sent.client && !server_sent.threads && !server_sent.sending && !server_sent.receiving);
+    CHECK(wine_aros_queues_sent(&server_queues,&server_sent,NULL));
+    bug("[WCONSENT] threads=0 sending=0 receiving=0 PASS\n");
+#endif
     CHECK(wine_aros_queues_destroy(&server_queues));
     CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes && !server_queues.hardware_messages);
     bug("[WCONQUEUE] live=0 active=0 PASS\n");

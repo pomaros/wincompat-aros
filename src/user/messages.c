@@ -33,6 +33,7 @@ void pum_tick(struct PUMBroker *b, const struct PURegistry *users, uint64_t now)
     /* A trusted coordinator may have sampled before a preemption. Never move
      * the shared clock backwards or extend an accepted absolute deadline. */
     if (now > b->now_us) b->now_us = now;
+    if (!b->live) return;
     for (size_t i = 0; i < b->capacity; ++i) {
         struct PUMRecord *r = &b->records[i]; struct PUIdentity owner;
         if (!r->active) continue;
@@ -68,13 +69,14 @@ enum PUMStatus pum_submit(struct PUMBroker *b, const struct PURegistry *users,
     }
     return PUM_LIMIT;
 }
-enum PUMStatus pum_take(struct PUMBroker *b, const struct PURegistry *users,
+static enum PUMStatus receive(struct PUMBroker *b, const struct PURegistry *users,
                        uint64_t client, uint32_t tid, uint64_t now,
-                       uint64_t *token, struct PUMessage *message)
+                       uint64_t *token, struct PUMessage *message, unsigned dispatch)
 {
     struct PUMRecord *first = NULL;
     if (!valid(b) || !client || !tid || !token || !message) return PUM_INVALID;
     pum_tick(b, users, now);
+    if (!b->live) return PUM_PENDING;
     for (size_t i = 0; i < b->capacity; ++i) {
         struct PUMRecord *r = &b->records[i];
         if (r->active && !r->dispatched && !r->replied &&
@@ -82,10 +84,18 @@ enum PUMStatus pum_take(struct PUMBroker *b, const struct PURegistry *users,
             (!first || r->token < first->token)) first = r;
     }
     if (!first) return PUM_PENDING;
-    first->dispatched = first->receiver_live = 1;
+    if (dispatch) first->dispatched = first->receiver_live = 1;
     *token = first->token; *message = first->message;
     return PUM_OK;
 }
+enum PUMStatus pum_peek(struct PUMBroker *b, const struct PURegistry *users,
+                       uint64_t client, uint32_t tid, uint64_t now,
+                       uint64_t *token, struct PUMessage *message)
+{ return receive(b, users, client, tid, now, token, message, 0); }
+enum PUMStatus pum_take(struct PUMBroker *b, const struct PURegistry *users,
+                       uint64_t client, uint32_t tid, uint64_t now,
+                       uint64_t *token, struct PUMessage *message)
+{ return receive(b, users, client, tid, now, token, message, 1); }
 enum PUMStatus pum_reply(struct PUMBroker *b, const struct PURegistry *users,
                         uint64_t client, uint32_t tid, uint64_t token,
                         uint64_t value, unsigned remove, uint64_t now)

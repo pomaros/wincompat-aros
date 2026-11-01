@@ -100,7 +100,9 @@ static int message_receiver(struct Library *base, struct child *sender)
     Wait(SIGF_SINGLE);
     uint64_t token = atomic_load_explicit(&message_token, memory_order_acquire);
     r.client = publisher; r.tid = 1001; r.now_us = 20;
-    if (!token || message_request(base, &r, PUM_OP_TAKE) != PUM_OK || r.token != token ||
+    if (!token || message_request(base, &r, PUM_OP_PEEK) != PUM_OK || r.token != token ||
+        message_request(base, &r, PUM_OP_PEEK) != PUM_OK || r.token != token ||
+        message_request(base, &r, PUM_OP_TAKE) != PUM_OK || r.token != token ||
         r.message.source_client != sender->id || r.message.source_tid != 1002 ||
         r.message.target_client != publisher || r.message.target_tid != 1001 ||
         r.message.window != publisher_window || r.message.code != 0x307) return 0;
@@ -238,7 +240,7 @@ done:
         if (attached) request(base, &r, PC_DETACH);
         CloseLibrary(base);
     }
-    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1 messages=1 messages_left=0");
+    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0 user_identity=1 generation=1 detach=1 users_left=0 resolve=1 messages=1 messages_left=0 peek=1");
     else printf("[WCLIPSERVICE] FAIL phase=%s\n", phase);
     return result;
 }

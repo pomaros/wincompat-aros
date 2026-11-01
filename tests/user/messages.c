@@ -150,6 +150,29 @@ static void fifo_capacity_and_tokens(void)
     assert(pum_submit(&f.broker,&f.users,&m,25,&unchanged)==PUM_LIMIT && unchanged==99);
     pum_detach(&f.broker,20);assert(!f.broker.live);
 }
+static void peek_does_not_dispatch(void)
+{
+    struct fixture f;init(&f);uint64_t token=submit(&f),seen=0;struct PUMessage m={0};
+    for(unsigned i=0;i<3;++i) {
+        assert(pum_peek(&f.broker,&f.users,10,1001,20,&seen,&m)==PUM_OK && seen==token);
+        assert(!f.records[0].dispatched && !f.records[0].receiver_live && f.broker.live==1);
+    }
+    assert(pum_reply(&f.broker,&f.users,10,1001,token,1,1,21)==PUM_NOT_FOUND);
+    pum_tick(&f.broker,&f.users,1000);
+    seen=99;m=(struct PUMessage){0};
+    assert(pum_peek(&f.broker,&f.users,10,1001,1000,&seen,&m)==PUM_PENDING && seen==99 && !m.window);
+    collect(&f,token,PUM_TIMEOUT,0);assert(!f.broker.live);
+    init(&f);token=submit(&f);
+    assert(pum_peek(&f.broker,&f.users,10,1001,20,&seen,&m)==PUM_OK);
+    assert(pum_cancel(&f.broker,20,2002,token)==PUM_OK);
+    assert(pum_take(&f.broker,&f.users,10,1001,20,&seen,&m)==PUM_PENDING);
+    collect(&f,token,PUM_CANCELLED,0);assert(!f.broker.live);
+    token=submit(&f);
+    assert(pum_peek(&f.broker,&f.users,10,1001,20,&seen,&m)==PUM_OK && take(&f)==token);
+    assert(pum_peek(&f.broker,&f.users,10,1001,20,&seen,&m)==PUM_PENDING);
+    assert(pum_reply(&f.broker,&f.users,10,1001,token,42,1,21)==PUM_OK);
+    collect(&f,token,PUM_SUCCESS,42);assert(!f.broker.live);
+}
 static void admission_and_copies(void)
 {
     struct fixture f;init(&f);struct PUMessage m=message(&f);uint64_t token=99;
@@ -174,7 +197,7 @@ static void admission_and_copies(void)
 int main(void)
 {
     normal_and_early_reply();timeout_cancel_and_late_reply();lifetime_and_generation();
-    endpoint_retirement();independent_threads();fifo_capacity_and_tokens();admission_and_copies();
+    endpoint_retirement();independent_threads();fifo_capacity_and_tokens();peek_does_not_dispatch();admission_and_copies();
     puts("PASS USER copied messages ownership=1 reply=1 early=1 timeout=1 cancellation=1 stale=1 detach=1 fifo=1 bounded=1 live=0");
     return 0;
 }

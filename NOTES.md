@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Real copied Windows interprocess send and reply
+
+The paired ARM64 editors pass real SendMessageTimeoutW to alpha's WindowProc
+with exact64-bit reply0x123456789abcdef0, then reject the same complete HWND
+after alpha closes. Physical input drives both calls. Beta continues editing,
+saving and reloading its private document; independent Native rereads and both
+clean exits pass. Strict supervisor PASS219.3s, paired resources zero and both
+sent adapters drained. Advanced W-CON/TLS with live provider also passes.
+[Evidence and remaining gates](docs/desktop/sent-adapter-evidence.json).
+Abort-if-hung activity, foreign clipboard notification and coherent combined GUI
+qualification remain separate. Wine queue117/118 is integrated privately555fbb9.
+
 ## Native copied-message broker and result lifetime
 
 Original MIT bounded scalar broker lives in src/user/messages.[ch]. Unique
