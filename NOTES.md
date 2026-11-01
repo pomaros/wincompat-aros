@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-11-01 — Real EDIT pointer and keyboard scenario passes
+
+Wine candidate5044428 /patch100 and explicit Native pointer profile pass fresh
+locked2CPU AROS/QEMU diagnostic. Physical QMP USB input produces9EDIT moves,
+2left-down,2left-up and2focus-equal-on-release snapshots. Home+A yields
+aWine on AROS;153600GDI/display pixels match. All20Windows hardware records
+accepted,none discarded;17Native events acknowledged. Alt-F4,application proof,
+independent54byte reread and common teardown pass with zero resources.
+W-CON with new frontend passes original file/two-worker/68byte/resource gates.
+HOST mapping checks bind SDK button constants; full frontend objects/link and
+100patch replay pass. No product pin/coherent SDK claim. Next cross-window focus
+and secondary dialogue, then resize/exposure and documents/two instances.
+[Evidence](docs/desktop/native-pointer-evidence.json).
+
 ## 2026-11-01 — Mouse hardware ownership implemented; W-CON preserved
 
 Wine candidate00d67d0 /patch99 owns ordered mouse/key hardware records with

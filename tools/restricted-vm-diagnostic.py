@@ -85,6 +85,7 @@ def main():
     p.add_argument('--wine-server-transport', action='store_true', help='enable copied Wine server transactions; no server provider yet')
     p.add_argument('--wine-heap', action='store_true', help='execute real Wine heap create/zero allocation/free; requires virtual backend')
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
+    p.add_argument('--wine-native-pointer',action='store_true',help='enable Native movement/buttons for the real Wine mouse consumer; requires keyboard profile')
     p.add_argument('--wine-gui-lifecycle',action='store_true',help='strict typed editor/system-close output and generic zero-resource rundown; preserves console profile')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
@@ -96,6 +97,7 @@ def main():
         p.error('--wine-gui-lifecycle requires a process, native keyboard, classes and an input observer')
     if a.wine_gui_lifecycle and os.environ.get('AROS_CLOSE_PROBE'):
         p.error('GUI lifecycle cannot inspect application pages after process teardown')
+    if a.wine_native_pointer and not a.wine_native_keyboard:p.error('--wine-native-pointer requires --wine-native-keyboard')
     diagnostic_components={}
     for spec in a.diagnostic_component:
         name,separator,path=spec.partition('=')
@@ -493,7 +495,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=[*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events or a.wine_native_keyboard else []),*(['-DWCON_NATIVE_KEYBOARD'] if a.wine_native_keyboard else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=[*(['-DWCON_NATIVE_POINTER'] if a.wine_native_pointer else []),*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events or a.wine_native_keyboard else []),*(['-DWCON_NATIVE_KEYBOARD'] if a.wine_native_keyboard else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
                 if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']

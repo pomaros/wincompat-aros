@@ -1,3 +1,19 @@
+## Latest continuation — cross-window GUI interaction
+
+Real EDIT pointer profile DIAGNOSTIC_PASS in artifacts/w-gui-pointer-runtime.
+9moves,2left-down/up,2GetFocus==EDIT observations; Home+A gives aWine on AROS.
+20Windows hardware records accepted,none discarded,17Native events acknowledged.
+153600pixels match; Alt-F4 exits0 with independently reread54bytes and zero domain
+resources. W-CON new frontend DIAGNOSTIC_PASS in artifacts/w-gui-pointer-wcon.
+Evidence docs/desktop/native-pointer-evidence.json. Both sessions45752/47672
+terminal; no live VM. Wine source5044428 /100patches replay tree equal.
+Next implement/qualify cross-window deactivation/reactivation and secondary
+dialogue, resize/overlap/exposure, clipboard/documents/two instances. Capture
+setter/drag not qualified, despite the simple click scenario succeeding.
+Actual translated Windows x64 console also required; full goal remains active.
+
+### Earlier continuation context
+
 ## Latest continuation — connect Native mouse to Wine driver
 
 Wine candidate00d67d0 /patch99 implements server typed mouse hardware records,

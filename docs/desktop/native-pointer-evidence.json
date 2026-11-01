@@ -1,0 +1,80 @@
+{
+  "result": "DIAGNOSTIC_PASS",
+  "scope": "Real Windows ARM64 EDIT mouse movement/button/focus snapshot, keyboard typing, pixels and system-close under AROS/QEMU; not complete W-APP",
+  "candidate": "5044428cce0479f4557298aa42c1c4ba40e8bdba",
+  "patches": 100,
+  "native_mouse": {
+    "mousemove": 9,
+    "leftdown": 2,
+    "leftup": 2,
+    "mousefocus": 2,
+    "physical_observation": true
+  },
+  "keyboard": {
+    "result": "REAL_NATIVE_KEY_REACHED_EDIT",
+    "app": {
+      "name": "console.exe",
+      "base": 8657043456,
+      "size": 163840
+    },
+    "probe": 8657199104,
+    "keydown": 2,
+    "keyup": 2,
+    "chars": 1,
+    "length": 13,
+    "text": "aWine on AROS",
+    "physical_observation": true
+  },
+  "lifecycle": {
+    "pe_sha256": "e4bdf762650cab93f089749397607be96366c104a5234856dac901486eed2868",
+    "stdout_bytes": 54,
+    "stdout": "[W-GUI] ARM64 typed=1 system_close=1 destroyed=1 PASS\n",
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "pixels": {
+    "result": "MATCH",
+    "pixels": 153600,
+    "mismatched": 0
+  },
+  "runtime": {
+    "result": "PASS",
+    "seconds": 107.1,
+    "all_expected_markers_once": true
+  },
+  "wcon": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-gui-pointer-wcon/result.json",
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+  },
+  "coordinates": "Native Intuition borderless window-local coordinates converted to absolute desktop pixels before copied event publication; Wine internal INPUT_MOUSE ABSOLUTE receives pixel coordinates.",
+  "receipts": {
+    "artifacts/w-gui-pointer-runtime/result.json": "7577a5e79fbaa8ba9477a2ca677f6f922f6651a65f630af6125bb741938f0f37",
+    "artifacts/w-gui-pointer-runtime/runtime/verdict.json": "1ac7f3d6cef077973ce8bb62447de718f244c26bf70d9ed810eae6bbb21042c3",
+    "artifacts/w-gui-pointer-runtime/native-keyboard-proof.json": "54c5637ad5cac97a3ed61d8fbf83c058c0f040aff1b29d67fb6036bcc948d663",
+    "artifacts/w-gui-pointer-runtime/native-pointer-proof.json": "c3cf6febda776e2adfee032dd9c2b56dce9d401c6317a297aec2e5724653b2d4",
+    "artifacts/w-gui-pointer-runtime/frontend-location-used.json": "fde6e8567dc40feb830340dfda734a03958947a82bb323f5da32437962775887",
+    "artifacts/w-gui-pointer-pe/result.json": "9c18c955622d450fb107c761949e18cabb0bd809d779ba585027fe016a0cbacf",
+    "artifacts/w-gui-pointer-module/result.json": "653e1b33e0aef53f7cf23ec3cffff8c52c73993c655fc24d2271bf1c5830b19f",
+    "artifacts/w-gui-pointer-link/result.json": "5834ae948259e60b7b818d8b113e5cc5647288860349fc3eb8a5f6b50992b736",
+    "artifacts/w-gui-pointer-pixels/result.json": "37b334c5974c6d23ebf0e21579981e4e9e1b358111f7c68e34f5eed64507a5d3",
+    "artifacts/w-gui-pointer-mapping-final/result.json": "4f6d84a5c168894ed56f97469d79b868a08f101f71064db871639ff1191db951",
+    "artifacts/w-gui-pointer-replay/result.json": "0781af57707e38d8a84b89cd2960d847f5a4495fc28e8a5b5e6c399fd0006dce",
+    "artifacts/w-gui-pointer-wcon/result.json": "b138eaec349d90709f1409cf776c4e0f9501e76be1394c04cbf30f0df762df8e"
+  },
+  "limits": [
+    "Component delta over verified frozen core/SDK/image, not a rebuilt coherent SDK",
+    "Focus equality at button-up only; cross-window deactivation/reactivation unqualified",
+    "Native inactive-window subscription remains disabled in keyboard/pointer profile; no silent deactivation consumption",
+    "Capture setter, drag selection outside window, wheel/relative/raw/hook input remain unqualified",
+    "Secondary dialogue, resize/overlap/exposure, clipboard/documents/two instances and actual translated x64 execution remain required"
+  ],
+  "hardware_rundown": {
+    "pending": 0,
+    "enqueued": 20,
+    "accepted": 20,
+    "discarded": 0
+  }
+}

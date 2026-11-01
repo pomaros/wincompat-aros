@@ -371,11 +371,25 @@ try:
       native_input('input-send-event',{'events':[{'type':'btn','data':{'down':True,'button':'left'}}]},'native-activation-down')
       native_input('input-send-event',{'events':[{'type':'btn','data':{'down':False,'button':'left'}}]},'native-activation-up')
       qcall('screendump',{'filename':str((out/'editor-before-key.png').resolve()),'format':'png'})
+      if os.environ.get('AROS_NATIVE_POINTER_PROOF')=='1':
+       native_input('send-key',{'keys':[{'type':'qcode','data':'home'}],'hold-time':80},'native-home-key')
       native_input('send-key',{'keys':[{'type':'qcode','data':'a'}],'hold-time':80},'native-key-injection')
       raw=read_physical(probe_physical,148);magic,down,up,chars,length=struct.unpack_from('<IIIII',raw);assert magic==0x57475549
       text=raw[20:].decode('utf-16-le').split('\0')[0];complete=bool(down and up and chars)
       proof={'result':'REAL_NATIVE_KEY_REACHED_EDIT' if complete else 'INPUT_NOT_YET_QUALIFIED','app':app,'probe':probe,'keydown':down,'keyup':up,'chars':chars,'length':length,'text':text,'physical_observation':True}
       (out/'native-keyboard-proof.json').write_text(json.dumps(proof,indent=2)+'\n')
+      if complete and os.environ.get('AROS_NATIVE_POINTER_PROOF')=='1':
+       native_input('input-send-event',{'events':[
+        {'type':'abs','data':{'axis':'x','value':round(200*32767/1023)}},
+        {'type':'abs','data':{'axis':'y','value':round(140*32767/767)}}]},'native-edit-pointer')
+       native_input('input-send-event',{'events':[{'type':'btn','data':{'down':True,'button':'left'}}]},'native-edit-button-down')
+       native_input('input-send-event',{'events':[{'type':'btn','data':{'down':False,'button':'left'}}]},'native-edit-button-up')
+       raw_pointer=read_physical(probe_physical,192);assert int.from_bytes(raw_pointer[:4],'little')==0x57475549
+       values=struct.unpack_from('<4I',raw_pointer,176)
+       pointer_proof=dict(zip(['mousemove','leftdown','leftup','mousefocus'],values))
+       pointer_proof['physical_observation']=True
+       (out/'native-pointer-proof.json').write_text(json.dumps(pointer_proof,indent=2)+'\n')
+       assert all(values),pointer_proof
       if complete:
        native_input('input-send-event',{'events':[
         {'type':'abs','data':{'axis':'x','value':round(700*32767/1023)}},

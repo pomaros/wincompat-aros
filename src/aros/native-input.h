@@ -28,6 +28,9 @@ static uint32_t native_input_open(struct native_window *w)
     /* First keyboard delivery profile: no unsupported mouse events are
      * generated or silently dropped by the keyboard-only Wine consumer. */
     idcmp=IDCMP_ACTIVEWINDOW|IDCMP_RAWKEY;
+#ifdef WCON_NATIVE_POINTER
+    idcmp|=IDCMP_MOUSEMOVE|IDCMP_MOUSEBUTTONS;
+#endif
 #endif
     if(!ModifyIDCMP(w->window,idcmp))return 0xc0000017u;
     ReportMouse(!!(idcmp&IDCMP_MOUSEMOVE),w->window);w->events=1;++native_event_ports;return 0;
@@ -55,6 +58,12 @@ static int native_inputs_poll(void)
             struct wc_input_event event={0};event.channel=w->channel;event.hwnd=w->hwnd;
             event.code=msg->Code;event.qualifier=msg->Qualifier;event.x=msg->MouseX;event.y=msg->MouseY;
             unsigned class=msg->Class;int owned=msg->IDCMPWindow==w->window;
+            /* Intuition mouse positions are local to the borderless native
+             * window. The Wine driver contract uses absolute desktop pixels. */
+            if(class==IDCMP_MOUSEMOVE || class==IDCMP_MOUSEBUTTONS) {
+                event.x+=(int32_t)w->window->LeftEdge;
+                event.y+=(int32_t)w->window->TopEdge;
+            }
             switch(class) {
             case IDCMP_ACTIVEWINDOW:event.kind=WC_ACTIVATE;break;
             case IDCMP_INACTIVEWINDOW:event.kind=WC_DEACTIVATE;break;

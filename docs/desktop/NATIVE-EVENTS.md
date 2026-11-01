@@ -78,3 +78,18 @@ Windows character is introduced. Preserve stopped-guest inspection on failure.
 Before enabling the source for the actual editor, implement its genuine Wine
 consumer and hardware provider; source readiness without a consumer is not
 interactive input support.
+
+## Pointer consumer profile
+
+`--wine-native-pointer` extends the keyboard profile's subscriptions with
+IDCMP_MOUSEMOVE and IDCMP_MOUSEBUTTONS. The Native producer converts the
+borderless window-local mouse position to signed desktop pixels before copying
+the event. The Wine driver submits internal absolute mouse hardware input;
+Windows child hit testing and normal message dispatch remain in Wine.
+Deactivation is not subscribed in this profile until its transition is implemented.
+
+The observer's `AROS_NATIVE_POINTER_PROOF=1` uses real QMP virtual USB events,
+Home for deterministic caret placement, and reads the appended application
+move/button/focus counters while stopped. It never posts synthetic Windows
+mouse messages. [Evidence](native-pointer-evidence.json) separates this single
+window scenario from capture/drag and cross-window focus qualification.

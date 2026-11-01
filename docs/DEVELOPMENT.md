@@ -807,3 +807,11 @@ requires the lifecycle and keyboard proof options. Its appended exported counter
 preserve the keyboard observer's offsets. Compilation alone does not qualify
 mouse delivery or focus transitions; use the [source audit](desktop/mouse-path-audit.json)
 for the native/driver/server implementation boundaries.
+
+For physical mouse qualification select `--wine-native-pointer`, use the
+pointer-proof PE and its matching frontend-location receipt, and set
+`AROS_NATIVE_POINTER_PROOF=1`. Keep the keyboard/lifecycle options and Native
+close enabled. The observer requires move/down/up plus focus-on-release before
+closing; app lifecycle checks and generic zero-resource gates still apply.
+The [pointer evidence](desktop/native-pointer-evidence.json) records the exact
+cohort and independent source/display pixel comparison.

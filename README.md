@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Real Native mouse delivered to Windows EDIT](docs/desktop/native-pointer-evidence.json): QEMU USB movement/clicks, focus snapshot, keyboard, exact pixels and zero-resource system-close pass in a component diagnostic.
+
 - [Mouse hardware ownership](docs/desktop/mouse-hardware-evidence.json): server movement/button state, acceptance and target-destruction checks; W-CON runtime regression passes, physical mouse proof pending.
 
 - [Owned cursor producer](docs/desktop/mouse-cursor-evidence.json): sanitized HOST/pinned layout/AROS object and replay checks; mouse execution pending.
