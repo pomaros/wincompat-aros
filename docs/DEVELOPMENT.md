@@ -1000,3 +1000,18 @@ producer exits; its expected text is a test fixture, not a production clipboard
 implementation. Exact commands: `artifacts/w-clp-worker-probe/windows-publish-command.json`
 and `wcon-device-command.json`. The latter exercises zero-publication startup and
 shutdown without weakening W-CON's file/thread/stdout checks.
+
+
+## Native import transaction gate
+
+Rebuild the resident library after provider contract changes. Build the import
+fixture with `tools/build-native-clipboard-import.py` and the Native SDK/source/
+cross/out arguments. Run `tools/run-native-clipboard-service.py --import-proof`
+with library/probe/resources/out plus the qualified device and device receipt.
+It performs real worker/device reads, exercises conditional replacement against
+another service client and checks cleanup. Rebuild the Native protocol fixture
+against the clean Wine candidate and run the same supervisor with `--protocol`;
+its publisher records prove imported reads do not trigger feedback. These are
+component gates, not Windows application execution. Preserve the outbound GUI
+and W-CON runtime regressions with the new library ABI; exact commands are in
+`artifacts/w-clp-import-probe/windows-qualified-command.json` and `wcon-command.json`.

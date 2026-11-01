@@ -3,6 +3,23 @@
 
 # Journal
 
+## Conditional Native import and publication-origin guard
+
+Added original PC_EXTERNAL atomic replacement/clear guarded by closed state and
+pre-read sequence. Real Native worker/device import rejects delayed delivery after
+a second client publishes newer local contents; open-lock exclusion, format-set
+replacement, owner clear, per-format sequence change, origin reset and parameter/
+size refusals pass. Native Wine protocol gate checks imported data and no feedback
+on read-only close; a later local put publishes again. Wine patch104, full104-
+patch replay tree match. Updated-library actual outbound GUI and Native reread
+pass147.8s; W-CON passes62.7s with file/two-thread/output/worker rundown checks.
+Evidence: docs/desktop/clipboard-import-evidence.json. No automatic Windows refresh
+or old-owner notification claim. Next copied-server-transaction deferral and Native
+version/generation/export ordering before actual Native-to-Windows editor acceptance.
+Retired failed disposable image/bundle copies from53 same-SDK/same-reference-image
+profiles (2835111936bytes), plus141484032bytes of older failed bundle copies; all
+locks/lsof checked, references and program/log/observation artifacts preserved.
+
 ## Asynchronous Native worker and real Windows-to-Native publication
 
 Original MIT worker passes actual two-CPU QEMU gate22.2s: copied export input,

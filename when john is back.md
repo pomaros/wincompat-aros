@@ -2531,3 +2531,28 @@ device WriteID can restart after last close/reopen. Windows fixture is ASCII in
 CF_UNICODETEXT; full Unicode codec/worker is separately qualified. Foreign HWND
 mapping, notifications/synthesis, oversize read drain, failed-write atomicity and
 forced Native task death remain unqualified. No source/SDK/product pins changed.
+
+
+Native import primitive and origin guard now pass components:
+artifacts/w-clp-import-qualified/result.json, real worker/Native fixture with
+second service client, stale/open-lock refusal, atomic replacement/clear, owner
+clear, changed format sequence and origin. New provider service.h adds source
+and PC_EXTERNAL; rebuild library and Native consumers together. Current library
+artifacts/w-clp-import-library/pomclipboard.library. Native Wine protocol
+artifacts/w-clp-origin-runtime passes publication feedback tests. Candidate
+d47d635/patch104, full104 replay tree match. GUI outbound regression
+w-gui-clipboard-origin-regression PASS147.8s and
+w-gui-clipboard-origin-wcon PASS62.7s. Sessions59783/47753/26160 terminal.
+
+Automatic Native-to-Windows editor refresh is NOT wired: next sealed copied
+server transaction deferral around native sampling, service snapshot/PC_EXTERNAL
+application, cancellation and import/export ordering. Sequence CAS protects only
+writes after the read snapshot; do not overwrite a local value whose Native
+export is still pending. Handle fresh Native sessions despite WriteID restart.
+PC_EXTERNAL BUSY returns current metadata; discard/resample stale jobs rather
+than retrying old bytes with that sequence. Wine read-only close skips external
+origin; local Empty/Put reset it. Owner notifications/synthesis remain pending.
+No VM remains. Failed bundle preparation before admission retained; cleaned
+only failed same-cohort disposable copies, reference images and program proofs
+preserved. Next current commands w-clp-import-probe/windows-qualified-command.json
+and wcon-command.json. No kernel, product pin, M1 or GPU change this lot.

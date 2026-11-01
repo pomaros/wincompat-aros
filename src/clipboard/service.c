@@ -57,6 +57,31 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
         /* Immediate published bytes survive the originating client. */
         return PC_OK;
     }
+    case PC_EXTERNAL:
+        /* An asynchronously sampled Native value must never replace a newer
+         * local publication, nor change data while a clipboard client is open. */
+        if (base->open_client || r->sequence != base->sequence) return PC_BUSY;
+        if (!r->format) {
+            if (r->length || r->bytes) return PC_INVALID;
+            entry = NULL;
+        } else {
+            if (!r->length || !r->bytes) return PC_INVALID;
+            if (r->length > 1024 * 1024) return PC_LIMIT;
+            entry = AllocVec(sizeof(*entry) + r->length, MEMF_PUBLIC | MEMF_CLEAR);
+            if (!entry) return PC_NO_MEMORY;
+            entry->format = r->format;
+            entry->length = r->length;
+            entry->sequence = base->sequence;
+            for (i = 0; i < r->length; i++) entry->bytes[i] = ((const UBYTE *)r->bytes)[i];
+        }
+        /* Allocation and copy succeed before any authoritative state changes. */
+        clear_formats(base);
+        base->formats = entry;
+        base->byte_count = entry ? entry->length : 0;
+        base->owner_client = base->owner_window = 0;
+        base->source = PC_SOURCE_EXTERNAL;
+        base->sequence++;
+        return PC_OK;
     case PC_OPEN:
         if (!r->thread) return PC_INVALID;
         if (base->open_client && (base->open_client != r->client ||
@@ -106,6 +131,7 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
     }
     if (r->operation == PC_EMPTY) {
         clear_formats(base);
+        base->source = PC_SOURCE_LOCAL;
         base->owner_client = r->client;
         base->owner_window = base->open_window;
         base->sequence++;
@@ -143,6 +169,7 @@ static ULONG dispatch(struct PomClipboardBase *base, struct PomClipRequest *r)
     }
     *slot = entry;
     base->byte_count += entry->length;
+    base->source = PC_SOURCE_LOCAL;
     base->sequence++;
     return PC_OK;
 }
@@ -163,6 +190,7 @@ AROS_LH1(ULONG, PomClipboardRequest,
     request->open_client = base->open_client;
     request->open_window = base->open_window;
     request->open_thread = base->open_thread;
+    request->source = base->source;
     ReleaseSemaphore(&base->lock);
     return status;
     AROS_LIBFUNC_EXIT

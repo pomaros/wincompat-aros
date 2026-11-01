@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Transactional Native import and origin guard](docs/desktop/clipboard-import-evidence.json): real Native data reach the shared service, stale deliveries are refused and the Wine adapter suppresses feedback; automatic editor refresh remains pending.
+
 - [Actual Windows-to-Native clipboard](docs/desktop/clipboard-native-publication-evidence.json): real EDIT copy is published asynchronously and independently read from Native unit0 after Windows exits; W-CON passes with the worker enabled. [Worker lifetime and two-reader gate](docs/desktop/clipboard-worker-evidence.json).
 
 - [Native clipboard posted-read cancellation](docs/desktop/clipboard-cancellation-evidence.json): debugger-observed baseline cannot abort; corrected generic device cancels and passes text regression; the [worker and outbound integration](docs/desktop/clipboard-native-publication-evidence.json) have separate gates.

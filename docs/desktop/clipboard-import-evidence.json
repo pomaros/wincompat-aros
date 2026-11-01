@@ -1,0 +1,93 @@
+{
+  "result": "NATIVE_TRANSACTIONAL_IMPORT_AND_WINE_ORIGIN_AROS_QEMU_PASS",
+  "scope": "Actual Native device/worker read into atomic shared service plus Native execution of Wine protocol adapter origin guard; automatic Windows editor import remains unwired",
+  "source_hashes": {
+    "src/clipboard/service.c": "d4de6f3486fb19621e0506de151f321b344e5011ef2ebca5aa5fe19da6157867",
+    "src/clipboard/service.h": "7afe8d461cc95cc4351244e98c911d78df31c1e188a09123fb5152864fa94003",
+    "src/clipboard/internal.h": "58a670cc510d338c7ed584a9a95cd93c90983980f74f9f6fae3a02666a6ea3b5",
+    "tests/native/clipboard-import.c": "896d8b3151301b8ce7a0638bf8d52ac412fefb85c5d7d149a29085e5d2fdcf40",
+    "tests/native/clipboard-protocol.c": "05a043fe19030b716b4b2cdd58b57fc40304902ce14e70941a6ea5931a639b3f",
+    "tools/build-native-clipboard-import.py": "08f7383632a72471d148205aa313405e05ec51e3c118a6e9e16eb6f23d091fc2",
+    "tools/run-native-clipboard-service.py": "227e8c6a50bd2433f246293038102e1d8ee8435c6c9a25d080128b52cc2a2daa"
+  },
+  "receipts": {
+    "w-clp-import-qualified": {
+      "receipt": "artifacts/w-clp-import-qualified/result.json",
+      "sha256": "02ca83e405dc08eaad0bc9f769e57326071e26352cbd44e09c1e84e359546fa7",
+      "result": "NATIVE_IMPORT_TRANSACTION_AROS_QEMU_PASS",
+      "seconds": 16.2
+    },
+    "w-clp-origin-runtime": {
+      "receipt": "artifacts/w-clp-origin-runtime/result.json",
+      "sha256": "6a342014eb50212818d744aacc196d0405a3abc7961dc45796e725bd6451b6bd",
+      "result": "NATIVE_SERVICE_AROS_QEMU_PASS",
+      "seconds": 16.1
+    },
+    "w-gui-clipboard-origin-regression": {
+      "receipt": "artifacts/w-gui-clipboard-origin-regression/result.json",
+      "sha256": "3f0b56d981cfed93b22f2fc383f6c42d12efb98d197381ab3443278cd24b28f1",
+      "result": "DIAGNOSTIC_PASS",
+      "seconds": 147.8
+    },
+    "w-gui-clipboard-origin-wcon": {
+      "receipt": "artifacts/w-gui-clipboard-origin-wcon/result.json",
+      "sha256": "0d2ebb0ea0662f57660f30e3b4e0a8928e806476e492056cfaecfc5ce5c12949",
+      "result": "DIAGNOSTIC_PASS",
+      "seconds": 62.7
+    }
+  },
+  "wine_candidate": "d47d635fa4ca7aa78622e866c68c01dfbfecd4eb",
+  "wine_replay_sha256": "d0a6e1c888db8e74bf16326a26069b78f65b05630ee7e1f284bacb113c195eaf",
+  "wine_replay_tree": "90c942b8b449e308ba25460fa863044a6db8eb43",
+  "observed": [
+    "Real worker reads independent Native FTXT fixture",
+    "A later local service publication causes stale-result rejection",
+    "Open clipboard blocks external replacement without mutation",
+    "Fresh sampled data replaces all formats and clears Windows owner identity",
+    "Per-format sequence changes; obsolete formats disappear",
+    "Local put resets provenance; external clear keeps Native provenance",
+    "Invalid/oversize external payloads preserve current metadata",
+    "Wine adapter reads imported data and skips publication on read-only close",
+    "Subsequent local mutation triggers publication again",
+    "Worker joined, clients detached and task-owned resources zero"
+  ],
+  "gui_outbound_regression": {
+    "unit": 0,
+    "text_bytes": 13,
+    "text": "aWine on AROS",
+    "independent_after_producer_exit": true,
+    "exports": 1,
+    "queued": 0,
+    "active": 0,
+    "joined": 1,
+    "ports": 0,
+    "requests": 0,
+    "devices": 0
+  },
+  "console_regression": {
+    "pe_sha256": "b6f48b5803ce3f8d8347d65d8d2765d56cae0ff0c0f5fe6df09f913fc4c54206",
+    "stdout_bytes": 68,
+    "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+    "file_roundtrip": true,
+    "windows_threads": 2,
+    "worker_values": [
+      100,
+      101
+    ],
+    "worker_exit_codes": [
+      0,
+      0
+    ],
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "limitations": [
+    "No automatic Native refresh or Windows-call deferral integrated yet",
+    "Sequence comparison only guards writes after the sampling snapshot; Native device generations and pending-export ordering still require a manager",
+    "Owner notifications, format synthesis and cross-Windows-instance HWND arbitration remain open",
+    "No full coherent SDK/product pin update; explicit isolated library/device components over frozen SDK",
+    "Remaining GUI/document/x64 goal requirements unfulfilled"
+  ]
+}

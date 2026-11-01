@@ -13,6 +13,6 @@ struct PomClipboardBase {
     struct PCClient *clients;
     struct PCFormat *formats;
     UQUAD next_client, sequence, open_client, open_window, open_thread, owner_client, owner_window;
-    ULONG client_count, byte_count;
+    ULONG client_count, byte_count, source;
 };
 #endif

@@ -199,3 +199,31 @@ write IDs must not be treated as permanent generations across the last device
 close/reopen; a new synchronization session must perform an initial refresh.
 The outbound fixture does not qualify general clipboard formats, notifications,
 Native gadget Unicode rendering or failure-atomic Native file writes.
+
+
+## Conditional Native import
+
+PC_EXTERNAL replaces the authoritative format set only when the clipboard is
+closed and its sequence equals the coordinator's pre-read snapshot. Allocation
+and copying precede any state change. A stale result or open client returns BUSY
+without replacing data; callers must resample rather than blindly retry with the
+current sequence returned in the reply. Format0 is an explicit external clear.
+Successful replacement clears Windows owner identity and marks external origin.
+Local Empty/Put reset origin to local. The request-size guard binds consumers to
+the extended provider contract; the library and Native clients rebuild together.
+
+The Wine publication hook recognizes external origin, so a read-only close does
+not send imported text back to Native. An explicit later local change remains
+publishable. The [import gate](clipboard-import-evidence.json) uses real device
+reads and a second service client to reject stale delivery, check open-lock
+exclusion, replace formats, change per-format sequence and clear ownership.
+The actual Native Wine adapter reads those data and checks publication feedback.
+Existing Windows-to-Native and W-CON workloads pass with the extended contract.
+
+This operation is a concurrency primitive for the synchronization manager, not
+the manager itself. It does not establish Native data age before the sampling
+snapshot or order pending exports across controllers. Automatic Windows-call
+refresh must defer its copied server transaction while Native I/O runs, account
+for device/session generations and honor cancellation. Windows editor cache
+refresh, old-owner notifications and global export arbitration require further
+integration and separate runtime gates.
