@@ -162,6 +162,29 @@ static uint32_t open_directory(void *unused,const char *relative,uint64_t *nativ
     bug("[WCONPROCESS] real AROS directory opened name=%s\n",name);
     return 0;
 }
+/* The qualification volume uses UTC DOS DateStamps. Only its available write
+ * time is exposed; DOS has no independent creation/access/change timestamps. */
+static uint32_t query_attributes(void *unused,const char *relative,struct wine_aros_file_basic *out)
+{
+    (void)unused;char name[272];struct FileInfoBlock info;
+    size_t length=strlen(relative);if(length>256)return 0xc0000033u;
+    memcpy(name,"VMWORK0:",8);memcpy(name+8,relative,length+1);
+    BPTR lock=Lock((CONST_STRPTR)name,ACCESS_READ);
+    if(!lock)return dos_status(IoErr());
+    BOOL examined=Examine(lock,&info);LONG error=examined?0:IoErr();UnLock(lock);
+    if(!examined)return dos_status(error);
+    if(info.fib_Date.ds_Minute<0 || info.fib_Date.ds_Minute>=1440 ||
+       info.fib_Date.ds_Tick<0 || info.fib_Date.ds_Tick>=60*TICKS_PER_SECOND)return 0xc000000du;
+    int64_t seconds=INT64_C(11896934400)+(int64_t)info.fib_Date.ds_Days*86400+
+        (int64_t)info.fib_Date.ds_Minute*60+info.fib_Date.ds_Tick/TICKS_PER_SECOND;
+    if(seconds<0 || seconds>INT64_MAX/10000000-1)return 0xc000000du;
+    memset(out,0,sizeof(*out));
+    out->write=(uint64_t)seconds*10000000+(info.fib_Date.ds_Tick%TICKS_PER_SECOND)*(10000000/TICKS_PER_SECOND);
+    out->attributes=info.fib_DirEntryType>0?0x10u:0;
+    if(info.fib_Protection&FIBF_WRITE)out->attributes|=1;
+    if(!out->attributes)out->attributes=0x80;
+    return 0;
+}
 static void close_directory(void *unused,uint64_t native)
 {
     (void)unused;UnLock((BPTR)native);
@@ -715,6 +738,13 @@ int main(void)
     CHECK(DOSBase->dl_lib.lib_Version>50 ||
           (DOSBase->dl_lib.lib_Version==50 && DOSBase->dl_lib.lib_Revision>=88));
     check_open_info();
+    struct wine_aros_file_basic native_attributes;
+    CHECK(!query_attributes(NULL,"",&native_attributes) && (native_attributes.attributes&0x10));
+    CHECK(!query_attributes(NULL,"windows/system32/locale.nls",&native_attributes) &&
+          !(native_attributes.attributes&0x10) && native_attributes.write &&
+          !native_attributes.creation && !native_attributes.access && !native_attributes.change);
+    CHECK(query_attributes(NULL,"__wcon_missing_attribute_fixture__",&native_attributes)==0xc0000034u);
+    bug("[WCONATTR] native_directory=1 file=1 write_time=1 missing=1 PASS\n");
     TaskResBase=OpenResource((CONST_STRPTR)"task.resource");CHECK(TaskResBase);
     KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");CHECK(KernelBase);
 #ifdef WCON_SERVER_CLASSES
@@ -753,7 +783,7 @@ int main(void)
     static const uint16_t directory[]={'C',':','\\'};
     static const uint16_t dlls[]={'C',':','\\','w','i','n','d','o','w','s','\\','s','y','s','t','e','m','3','2'};
     static const uint16_t env[]={0,0};
-    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file};
+    const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file,query_attributes};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
     stdout_binding.handle=Output();CHECK(stdout_binding.handle);
     const struct wine_aros_output_ops output_ops={&stdout_binding,write_output,release_output};
@@ -984,7 +1014,7 @@ int main(void)
                 CHECK(complete_work(&work));
             } else if(((words[1]==6 || words[1]==8) && words[2]==15) ||
                       ((words[1]==0x11 || words[1]==0x27) && words[2]==16) ||
-                      ((words[1]==0x33 || words[1]==0x55) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
+                      ((words[1]==0x33 || words[1]==0x55 || words[1]==0x3d) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));

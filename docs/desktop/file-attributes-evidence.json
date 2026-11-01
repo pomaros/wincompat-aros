@@ -1,0 +1,34 @@
+{
+  "scope": "Actual Windows NtQueryAttributesFile and W-CON regression under coherent AROS/QEMU; not GUI close acceptance",
+  "candidate": "6f4a07361a881d58195aee84cbfe671725cdc0a7",
+  "patches": 97,
+  "frontend": {
+    "source_commit": "c7a73256181660aa6af6bc05dd4cb4050e1b69d7",
+    "sha256": "fa9e633b2033917126792586a38e0988360b4135dcd28619d8ec3c4b5cbe6a36",
+    "note": "Patch97 changes NT backend/transport only; frontend unchanged from96."
+  },
+  "result": "PASS_COHERENT_AROS",
+  "windows_checks": [
+    "Root reports DIRECTORY",
+    "locale.nls reports file and native write timestamp",
+    "Unknown creation/access/change timestamps zero",
+    "Missing path returns OBJECT_NAME_NOT_FOUND with unchanged output",
+    "Original W-CON file/thread/output and zero-resource gates pass"
+  ],
+  "host_checks": "Sanitizers, Windows40-byte layout, AROS compile and read/create/I-O regressions pass",
+  "limits": [
+    "Bounded absolute C: path; RootDirectory and unsupported flags refused",
+    "UTC DOS DateStamp profile, only native write timestamp available",
+    "Root sentinel compiled/replayed/regressed; GUI close unqualified",
+    "Editor Native Open/Lock coml2.dll returns NO_MEMORY then PC0 fault; independent allocation inspection next"
+  ],
+  "receipts": {
+    "artifacts/w-gui-query-attributes-wcon/result.json": "874b026f2063def3a6bb48edbf98f22a07b779c3ffcc09cc19c87ef4594df683",
+    "artifacts/w-gui-query-attributes-file-host-final/result.json": "8f42b4ec6bece001702ffb05387c2ce6842c00d5b3dfa5ab56294ee29f6d27ab",
+    "artifacts/w-gui-query-attributes-test-read-file/result.json": "0508bd3769d11cea46c9886dc8ce24989b6ccc0fc79fed6190792f9ba1abe74e",
+    "artifacts/w-gui-query-attributes-test-create-file/result.json": "92a40b67982f6ea400efcc232e2d6ee6f33e19fdf399bab5449505aa48fa5122",
+    "artifacts/w-gui-query-attributes-test-file-io/result.json": "a82d1922ba64263a9dd6313db2e53f0b136f8fbed658fca3a513564cf1b5437a",
+    "artifacts/w-gui-query-attributes-replay/result.json": "4d24cc5dc65506ac172edb92577df4049dadd4644a06817dea05f533d6d15e1d",
+    "artifacts/w-gui-desktop-sentinel-link/result.json": "b1bb026249b339eaa25d4f5df943769c7cf8bc8571ffc9524ac0c64a8da74ebb"
+  }
+}

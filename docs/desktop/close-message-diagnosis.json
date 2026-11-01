@@ -17,5 +17,34 @@
     "artifacts/w-gui-close-message-pe/window.exe": "9c50b465d6b610da6b1fb7768ddfed7b871f6441e48e6cc141a20824c75ac9d1",
     "artifacts/w-gui-native-keyboard-proof/close-message-command.json": "950d40c47fc32ce3329f7309ff3447d591133e8729897a9a71c6d560feaa59ad"
   },
-  "next": "Trace actual NtUserGetAncestor result, class style and NtUserPostMessage/119 request/response under independent debugger."
+  "next": "Trace local WND parent chain: NtUserGetAncestor(EDIT,GA_ROOT) returned0; NtUserPostMessage(NULL,WM_SYSCOMMAND,SC_CLOSE,0) succeeded as a thread message.",
+  "independent_api_trace": {
+    "observed_calls": [
+      {
+        "kind": "NtUserGetAncestor",
+        "args": [
+          65586,
+          2,
+          115,
+          540934145
+        ],
+        "caller": 9687710492,
+        "result": 0
+      },
+      {
+        "kind": "NtUserPostMessage",
+        "args": [
+          0,
+          274,
+          61536,
+          0
+        ],
+        "caller": 9687710532,
+        "result": 1
+      }
+    ],
+    "receipt": "artifacts/w-gui-close-api-inspection/close-services.json",
+    "result": "Partial trace retained before90s observer bound; no execution acceptance",
+    "sha256": "9dcffbf10c92cf1ff3b76048928f304f00369eef4a4653664f2997819af4178f"
+  }
 }

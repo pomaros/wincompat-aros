@@ -207,6 +207,20 @@ try:
         sec=ntdll[pe+24+opt+n*40:pe+24+opt+(n+1)*40];va=int.from_bytes(sec[12:16],'little');size=int.from_bytes(sec[16:20],'little');pos=int.from_bytes(sec[20:24],'little')
         if va<=rva<va+size:expected=ntdll[pos+rva-va:pos+rva-va+32]
        assert expected and memory(address,32)==expected
+      close_api_stops={}
+      if os.environ.get('AROS_TRACE_NATIVE_CLOSE') in ('1','parents'):
+       assert location['dll_sha256']=='78dbd7292a4be26b857e61c3cafe607a9af8a5897b07015b874db10bd3d0193b'
+       image=Path(location['dll']).read_bytes();header=int.from_bytes(image[60:64],'little')
+       count=int.from_bytes(image[header+6:header+8],'little');optional=int.from_bytes(image[header+20:header+22],'little')
+       base=next(m for m in modules if m['name']=='win32u.dll')['base']
+       for name,rva in [('NtUserGetAncestor',0xc0958),('NtUserPostMessage',0x922a0),*([('get_win_ptr',0xbfb8c)] if os.environ.get('AROS_TRACE_NATIVE_CLOSE')=='parents' else [])]:
+        expected=None
+        for n in range(count):
+         sec=image[header+24+optional+n*40:header+24+optional+(n+1)*40]
+         va,size,offset=struct.unpack_from('<III',sec,12)
+         if va<=rva<va+size:expected=image[offset+rva-va:offset+rva-va+32]
+        assert expected and memory(base+rva,32)==expected
+        close_api_stops[base+rva]=name
       thread=cmd('qC');cpu=int(thread.rsplit('.',1)[1],16)-1;assert 0<=cpu<2
       qcall('human-monitor-command',{'command-line':'cpu '+str(cpu)})
       def physical(address):
@@ -239,11 +253,15 @@ try:
        # QMP input-send-event requires running vCPUs; no breakpoint may stop
        # them between event injection and the bounded observation interval.
        trace_mode=os.environ.get('AROS_TRACE_NATIVE_ACTIVATION')
-       trace_enabled=trace_mode in ('1','exceptions') and label=='native-activation-down'
+       trace_close=os.environ.get('AROS_TRACE_NATIVE_CLOSE') in ('1','parents') and label=='native-close-injection'
+       trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close
+       trace_file=out/('close-services.json' if trace_close else 'activation-services.json')
        trace=[];trace_stops=[]
        if trace_enabled:
         trace_stops=[raise_address,*exception_stops,*assert_addresses]
         if trace_mode=='1':trace_stops=[server_address,dispatcher,*trace_stops]
+        if trace_close:trace_stops=[*close_api_stops,*trace_stops]
+        if trace_close and os.environ.get('AROS_TRACE_NATIVE_CLOSE')!='parents':trace_stops.insert(0,server_address)
         for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
        actions=cmd('vCont?');assert 'c' in actions.split(';'),actions
        assert cmd('Hc-1')=='OK'
@@ -262,6 +280,15 @@ try:
          if pc==server_address:
           pointer=reg('x0');request=memory(pointer,256);caller=reg('x30');run_to(caller);status=reg('x0')&0xffffffff;response=memory(pointer,256)
           trace.append({'kind':'packet','caller':caller,'status':status,'request':request.hex(),'response':response.hex()})
+         elif pc in close_api_stops:
+          call={'kind':close_api_stops[pc],'args':[reg('x'+str(i)) for i in range(4)],'caller':reg('x30')}
+          if call['kind']=='NtUserGetAncestor' and os.environ.get('AROS_TRACE_NATIVE_CLOSE')=='parents':
+           assert cmd('s').startswith('T')
+          else:
+           run_to(call['caller']);call['result']=reg('x0')
+           if call['kind']=='get_win_ptr' and call['result']>2:
+            call['window_header']=memory(call['result'],32).hex()
+          trace.append(call)
          elif pc==dispatcher:
           call={'kind':'nt','service':reg('x8'),'caller':reg('x9'),'args':[reg('x'+str(i)) for i in range(8)],'saved_regs':{name:reg(name) for name in ['x19','x20','x21','x22','x23','x24','x25','x26','x27','x28','x29','x30','sp']}}
           if call['service']==5:
@@ -283,11 +310,11 @@ try:
 
            if exception_stops[pc]=='KiUserExceptionDispatcher':failure['context']=memory(reg('sp'),0x390).hex()
           trace.append(failure);break
-         (out/'activation-services.json').write_text(json.dumps(trace,indent=2)+'\n')
+         trace_file.write_text(json.dumps(trace,indent=2)+'\n')
          if time.monotonic()>deadline or index==511:break
          for address in trace_stops:assert cmd(f'Z1,{address:x},4')=='OK'
          resume=b'vCont;c';s.sendall(b'$'+resume+b'#'+f'{sum(resume)%256:02x}'.encode())
-        (out/'activation-services.json').write_text(json.dumps(trace,indent=2)+'\n')
+        trace_file.write_text(json.dumps(trace,indent=2)+'\n')
        observation_seconds=float(os.environ.get('AROS_NATIVE_ACTIVATION_SECONDS','0.5')) if label=='native-activation-down' else (5 if label=='native-close-injection' else 0.5)
        assert 0.5<=observation_seconds<=15
        s.settimeout(observation_seconds)
@@ -359,8 +386,8 @@ try:
      oa=item['args'][2];raw=memory(oa,48);ustr=int.from_bytes(raw[16:24],'little');us=memory(ustr,16)
      item['object_attributes']={'raw':raw.hex(),'length':int.from_bytes(raw[:4],'little'),'root':int.from_bytes(raw[8:16],'little'),'attributes':int.from_bytes(raw[24:28],'little'),'name':memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le'),'options':item['args'][3 if item['service']==0xb0 else 5]}
      (out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n');print(json.dumps(item),flush=True)
-    if item['service'] in (0x33,0x55):
-     raw=memory(item['args'][2],48);us=memory(int.from_bytes(raw[16:24],'little'),16)
+    if item['service'] in (0x33,0x55,0x3d):
+     raw=memory(item['args'][0 if item['service']==0x3d else 2],48);us=memory(int.from_bytes(raw[16:24],'little'),16)
      item['file_name']=memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le')
     if item['service']==0x60:
      us=memory(item['args'][1],16);length=int.from_bytes(us[:2],'little');buffer=int.from_bytes(us[8:16],'little')
@@ -388,7 +415,7 @@ try:
      run_to(target)
      item['callback_resume_pc']=reg('pc');item['callback_return_status']=reg('x0')&0xffffffff
      (out/'next-services.json').write_text(json.dumps(trace,indent=2)+'\n');continue
-    if item['service'] not in (0x31,0xd,0x18,0x1e,0x23,0x50,4,0x5b,0x2c,0x53,0x25,0x85,0x52,0x48,0xe,0x43,6,8,0x11,0x27,0x33,0x55,0x49,0xf,0x39,0x6c,0x28,0x2a,0x9e,0x9b,0x15,0x4a,0x51,0x19,0x21,0x5a,0x36,0x17,0x60,0xb0,0x12,0x1d,0x58,0x37,0x89,0xbf,0x7e,0xb4,0x20,0xc5,0x16,0x32,0x13,0x68,0x8f):
+    if item['service'] not in (0x31,0xd,0x18,0x1e,0x23,0x50,4,0x5b,0x2c,0x53,0x25,0x85,0x52,0x48,0xe,0x43,6,8,0x11,0x27,0x33,0x55,0x49,0xf,0x39,0x6c,0x28,0x2a,0x9e,0x9b,0x15,0x4a,0x51,0x19,0x21,0x5a,0x36,0x17,0x60,0xb0,0x12,0x1d,0x58,0x37,0x89,0xbf,0x7e,0xb4,0x20,0xc5,0x16,0x32,0x13,0x68,0x8f,0x3d):
      if item['service']==0x1d:
       oa=item['args'][2];raw=memory(oa,48);us=memory(int.from_bytes(raw[16:24],'little'),16)
       item['object_attributes']={'root':int.from_bytes(raw[8:16],'little'),'attributes':int.from_bytes(raw[24:28],'little'),'name':memory(int.from_bytes(us[8:16],'little'),int.from_bytes(us[:2],'little')).decode('utf-16-le'),'options':item['args'][5]}

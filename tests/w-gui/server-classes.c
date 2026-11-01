@@ -1658,8 +1658,24 @@ static void raw_file_checks(void)
 #ifdef WGUI_FONT_PROOF
 #include "font-memory.h"
 #endif
+static void path_attribute_checks(void)
+{
+    static WCHAR root[]=L"\\??\\C:\\",file[]=L"\\??\\C:\\windows\\system32\\locale.nls";
+    static WCHAR missing[]=L"\\??\\C:\\__wcon_missing_attribute_fixture__";
+    UNICODE_STRING name={sizeof(root)-sizeof(WCHAR),sizeof(root),root};
+    OBJECT_ATTRIBUTES attr;FILE_BASIC_INFORMATION info,unchanged;
+    InitializeObjectAttributes(&attr,&name,OBJ_CASE_INSENSITIVE,NULL,NULL);
+    if(NtQueryAttributesFile(&attr,&info) || !(info.FileAttributes&FILE_ATTRIBUTE_DIRECTORY))fail(493);
+    name.Buffer=file;name.Length=sizeof(file)-sizeof(WCHAR);name.MaximumLength=sizeof(file);
+    if(NtQueryAttributesFile(&attr,&info) || (info.FileAttributes&FILE_ATTRIBUTE_DIRECTORY) ||
+       !info.LastWriteTime.QuadPart || info.CreationTime.QuadPart || info.LastAccessTime.QuadPart || info.ChangeTime.QuadPart)fail(494);
+    memset(&info,0xa5,sizeof(info));unchanged=info;
+    name.Buffer=missing;name.Length=sizeof(missing)-sizeof(WCHAR);name.MaximumLength=sizeof(missing);
+    if(NtQueryAttributesFile(&attr,&info)!=STATUS_OBJECT_NAME_NOT_FOUND || memcmp(&info,&unchanged,sizeof(info)))fail(495);
+}
 void mainCRTStartup(void)
 {
+    path_attribute_checks();
     pthread_rwlockattr_t bad=1;
     if(pthread_rwlock_init(&rwlock,&bad)!=22 || pthread_rwlock_init(&rwlock,NULL))fail(174);
     readers_ready=CreateEventW(NULL,TRUE,FALSE,NULL);readers_release=CreateEventW(NULL,TRUE,FALSE,NULL);

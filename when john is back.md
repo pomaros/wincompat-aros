@@ -1,3 +1,19 @@
+## Current continuation — Native roots and path attributes
+
+Lot96/97 source candidate6f4a073; full97 replay, HOST metadata/layout/AROS and
+file regressions PASS. Strict Windows metadata + W-CON PASS_COHERENT_AROS:
+artifacts/w-gui-query-attributes-wcon/result.json. No live process. Native roots
+without client WNDs are recognized only after shared USER validation. New path
+query uses real DOS Lock/Examine/UnLock; unknown times0, write time UTC profile.
+Full goal incomplete. Editor (new candidate + genuine COM/cryptbase DLLs) now
+fails native Open/Lock of coml2.dll with c0000017, then PC0 fault. Next: independent
+Native allocation/provider inspection, no speculative memory or OS patch. Partial
+trace artifacts/w-gui-query-attributes-editor retained; generated copies cleaned.
+Validated older typing/pixel evidence, SDK and product images preserved.
+Evidence docs/desktop/file-attributes-evidence.json; roadmap updated. Integration
+of this lot follows strict test, not a GUI-close claim. Earlier notes below are
+historical and can mention retired handles/superseded candidates.
+
 ## Active lot95 — Native consumer compiled, physical typing NOT qualified
 
 Wine candidate88387a4 (clean) adds Win32u pProcessEvents, per-thread recursion
@@ -2144,3 +2160,48 @@ artifacts/w-gui-native-keyboard-proof/close-message-command.json, env
 AROS_CLOSE_PROBE=1. Existing first148bytes retain compatible observation layout.
 Source window.c/observer and diagnosis docs ready for integration. Earlier
 com-settled exploratory disk superseded/retired; accepted captures preserved.
+
+Latest API trace: close-api-inspection terminal observer90s timeout but139partial
+entries retained. NtUserGetAncestor(65586,GA_ROOT2) returns0. Then genuine
+NtUserPostMessage(0,WM_SYSCOMMAND274,SC_CLOSE61536,0) returns1 (thread message).
+No command reaches main WndProc because target is NULL. This is independently
+observed, not a speculative keyboard/focus failure. Disk clones retired after
+lock/lsof; source/captures retained. Next parent-only trace LIVE session28530,
+profile w-gui-close-parent-inspection, command close-parent-command.json. Pinned
+Win32u get_win_ptr RVA0xbfb8c,GetAncestor0xc0958,PostMessage0x922a0 validated against
+local/live bytes. Parent mode steps ancestor entry, records get_win_ptr arguments,
+results and first32 WND bytes. Only diagnostic observer changed; Wine candidate
+still88387a4,95patches. No runtime fix selected yet. Disk cleanup retired only
+captured diagnostic clones, preserving receipts/probe DLLs/SDK/strict references.
+
+Parent trace terminal90s timeout,36partial records retained: EDIT0x10032 ->
+main0x10028 -> desktop0x10020. get_win_ptr returns actual WND pointers for first2,
+NULL for desktop. Native root USER has creatorPID/TID but no client_objects entry;
+get_user_handle_ptr thus returns NULL even though the root has a valid USER entry.
+Candidate c7a7325 /patch96 adds guest-only valid cached root -> WND_DESKTOP fallback,
+using existing is_valid_entry validation; no zeroPID/backend identity change.
+Compiled/link1544exports PASS; frontend SHAfa9e633b2033917126792586a38e0988360b4135dcd28619d8ec3c4b5cbe6a36.
+New location artifacts/w-gui-desktop-sentinel-link/inspection-location.json binds
+packetRVA1036928,flush387036,exactDLL/PE bytes. Full96 sparse git-am replay PASS
+fulltree28a8a887afd079f95393e05a22cfba0f6d4381b1,clone removed. LIVE runtime
+session26035 profile w-gui-desktop-sentinel-close, command receipt
+artifacts/w-gui-native-keyboard-proof/desktop-sentinel-close-command.json.
+No trace-mode env in this run; normal physical A then Alt-F4. Inspect result and
+serial. Need strict W-CON regression before integration. Patch96/series/provenance
+uncommitted in wine-aros; observer tracing/diagnosis/handover uncommitted in
+wincompat-aros. No kernel changes. Superseded captured diagnostic disk clones
+retired with lock/lsof/SHA receipts; screenshots/state/ELFs/DLLs remain.
+
+Latest lot96/97: no live QEMU. Candidate6f4a073 clean,97patches,full97 replay tree
+equal and own clone removed. HOST metadata/layout/AROS/read/create/I-O pass.
+Session7969 terminal strict w-gui-query-attributes-wcon PASS_COHERENT_AROS;
+Windows QueryAttributesFile2success/1missing,unchanged failure output. Native
+provider metadata preflight passes. Session89505 terminal90s timeout, profile
+w-gui-query-attributes-editor: Native Open and QueryAttributesFile on coml2.dll
+both c0000017 then executionstatus-2/PC0fault. Keep partial trace and serial.
+Generated clones cleaned under locks/lsof, no validated SDK/image touched.
+Next independently inspect Native allocation/provider failure; no speculative
+memory-limit/OS change. cryptbase genuine Wine built/staged. Frontend c7a7325
+fa9e633b... unchanged by NT-only97; metadata receipt binds it. Evidence
+file-attributes-evidence.json. Source patches96/97 and integration need private
+publication; previous remotes Wine3144f9b/wincompat1358624. Full goal active.

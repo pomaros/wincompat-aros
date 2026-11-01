@@ -45,3 +45,4 @@ NtQuerySection
 NtProtectVirtualMemory
 NtGetTickCount
     NtQueryPerformanceCounter
+NtQueryAttributesFile

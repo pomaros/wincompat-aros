@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-11-01 — Native roots and Windows path metadata
+
+Candidate6f4a073 /97patches adds valid cached native-root WND_DESKTOP recognition
+and NtQueryAttributesFile copied metadata. Independent traces locate
+EDIT->main->desktop, then NULL get_win_ptr for the backend-owned root without a
+client WND. The fix validates the shared USER identity before recognizing it.
+HOST metadata/layout/AROS and file read/create/I-O regressions pass. Full97 replay
+tree equal. Actual Windows directory/file/missing-path checks preserve failure
+output. Native DOS metadata preflight and full W-CON PASS_COHERENT_AROS:exit0,
+two joined workers,68stdout bytes,pending0,retained_pages0. Win32u frontend built
+at96 is unchanged by NT-only97. Editor progresses into COM paths, then native
+Open/Lock coml2.dll returns NO_MEMORY and PC0 faults. GUI close is unqualified;
+inspect native allocation/provider state before changing limits or OS code.
+
 ## 2026-11-01 — Alt-F4 reaches GetMessage; system close not dispatched
 
 Read-only app counters extend the keyboard probe without injecting messages.

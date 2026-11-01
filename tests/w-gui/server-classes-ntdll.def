@@ -38,3 +38,4 @@ NtEnumerateValueKey
 NtAllocateLocallyUniqueId
 NtOpenKey
 NtDeleteValueKey
+NtQueryAttributesFile
