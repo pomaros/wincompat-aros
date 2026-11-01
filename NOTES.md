@@ -3,6 +3,24 @@
 
 # Journal
 
+## Wine USER allocation uses the resident provider
+
+Wine source f186aff4/queue115 requires explicit Native allocate/release operations.
+Canonical handles populate the local table; local owner pointers remain private.
+Failed publication releases the acquired lease, and failed provider release
+poisons the local table. HOST tests exercise two tables with one provider and
+injected admission/release failures while preserving layout/alias/generation
+coverage. USER/desktop/queues HOST/layout/AROS-object gates and full115-patch
+replay pass. Native cleanup retains the resident provider until USER teardown.
+
+Actual advanced ARM64 W-CON/TLS passes with68-byte stdout, two joined workers,
+73 clears and zero pending/resource counts. The two-editor observer also records
+distinct main and EDIT handles plus survivor document editing; the terminal
+strict supervisor verdict is recorded in
+[allocation evidence](docs/desktop/shared-user-allocation-evidence.json).
+Foreign metadata/table publication and synchronous cross-process messages remain
+separate required gates for actual shared clipboard; no owner bypass is added.
+
 ## Resident canonical USER service
 
 Bound the original scalar registry to pomclipboard.library vector6 under its

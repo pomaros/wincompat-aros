@@ -171,6 +171,11 @@ try:
  else:
   click('beta');assert read_probe('beta')['text']=='Wine on AROS'
  document('beta','b');assert read_probe('alpha')['text']==alpha['text']
+ beta=read_probe('beta')
+ assert alpha['focus'][2] and alpha['focus'][3] and beta['focus'][2] and beta['focus'][3]
+ assert alpha['focus'][2]!=beta['focus'][2] and alpha['focus'][3]!=beta['focus'][3], 'Windows USER handles must be canonical across processes'
+ canonical_windows={'alpha':{'edit':alpha['focus'][2],'main':alpha['focus'][3]},'beta':{'edit':beta['focus'][2],'main':beta['focus'][3]}}
+
  qcall('screendump',{'filename':str((out/'pair-both.png').resolve()),'format':'png'})
  click('alpha');assert read_probe('alpha')['text']=='aWine on AROS'
  assert read_probe('beta')['text']=='bWine on AROS'
@@ -182,7 +187,7 @@ try:
  save_reload('beta',2,'cWine on AROS');survivor=read_probe('beta')
  qcall('screendump',{'filename':str((out/'pair-survivor.png').resolve()),'format':'png'})
  live.remove('beta');key('f4','beta-close',('alt',));wait_marker('[WGUIPAIR] PASS launched=2 joined=2','pair-exit')
- (out/'pair-proof.json').write_text(json.dumps({'result':'ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR','domains':maps,'alpha_saved':alpha,'beta_after_peer_exit':survivor,'physical_input':True,'separate_documents':True,'retired_mappings_not_read':True},indent=2)+'\n')
+ (out/'pair-proof.json').write_text(json.dumps({'result':'ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR','domains':maps,'canonical_windows':canonical_windows,'alpha_saved':alpha,'beta_after_peer_exit':survivor,'physical_input':True,'separate_documents':True,'retired_mappings_not_read':True},indent=2)+'\n')
  print('ACTUAL_TWO_WINDOWS_EDITORS_AND_SURVIVOR',flush=True)
 except Exception:
  try:(out/'pair-failure.json').write_text(json.dumps({'maps':maps,'live':sorted(live),'registers':qcall('human-monitor-command',{'command-line':'info registers'})},indent=2)+'\n')

@@ -179,6 +179,25 @@ static uint32_t clipboard_request(void *opaque,struct PomClipRequest *request)
     }
     return code;
 }
+static uint32_t user_identity_allocate(void *opaque,uint16_t type,uint32_t pid,uint32_t tid,uint32_t *handle)
+{
+    (void)opaque;
+    struct PomUserRequest r={0};r.size=sizeof(r);r.operation=PU_ALLOCATE;
+    r.client=server_clipboard.client;r.type=type;r.pid=pid;r.tid=tid;
+    ULONG status=AROS_LC1(ULONG,PomUserRequest,
+        AROS_LCA(struct PomUserRequest *,&r,A0),struct Library *,clipboard_library,6,PomClipboard);
+    if(status!=PU_OK)return status==PU_LIMIT?0xc0000017u:0xc000000du;
+    *handle=r.handle;return 0;
+}
+static uint32_t user_identity_release(void *opaque,uint32_t handle)
+{
+    (void)opaque;
+    struct PomUserRequest r={0};r.size=sizeof(r);r.operation=PU_RELEASE;
+    r.client=server_clipboard.client;r.handle=handle;
+    ULONG status=AROS_LC1(ULONG,PomUserRequest,
+        AROS_LCA(struct PomUserRequest *,&r,A0),struct Library *,clipboard_library,6,PomClipboard);
+    return status==PU_OK?0:0xc0000008u;
+}
 static uint32_t clipboard_window(void *opaque,uint64_t owner,uint32_t window,uint32_t *mapped)
 {
     struct wine_aros_root_info info;
@@ -1212,7 +1231,13 @@ int main(int argc,char **argv)
     CHECK(wine_aros_shared_init(&shared_objects,&shared_session_backing,write_session_backing,WINE_AROS_SESSION_INITIAL_SIZE));
     CHECK(wine_aros_classes_init(&server_classes,&server_atoms,&shared_objects));
     CHECK(wine_aros_desktops_init(&server_desktops,&server_winstations,&shared_objects,&threads));
-    CHECK(wine_aros_users_init(&server_users,&shared_objects));
+#ifdef WCON_CLIPBOARD_LIBRARY
+    const struct wine_aros_user_ops user_ops={NULL,user_identity_allocate,user_identity_release};
+    CHECK(wine_aros_users_init(&server_users,&shared_objects,&user_ops));
+#else
+    /* GUI identities require the shared resident service. */
+    CHECK(0);
+#endif
     CHECK(wine_aros_desktops_roots(&server_desktops,&server_users,&server_classes));
     CHECK(wine_aros_queues_init(&server_queues,&server_desktops,NULL,wait_clock));
 #ifdef WCON_CLIPBOARD_LIBRARY
@@ -1527,9 +1552,6 @@ int main(int argc,char **argv)
     bug("[WGUICLIPWORKER] exports=%llu native_version=%ld queued=0 active=0 joined=1 ports=0 requests=0 devices=0 imports=%llu held=0\n",
         (unsigned long long)clipboard_exports,(long)clipboard_native_version,(unsigned long long)clipboard_imports);
 #endif
-    CHECK(!wine_aros_clipboard_destroy(&server_clipboard) && !server_clipboard.client && !clipboard_attached);
-    CloseLibrary(clipboard_library);clipboard_library=NULL;
-    bug("[WGUICLIPBOARD] attached=0 library=0 PASS\n");
 #endif
     CHECK(wine_aros_desktops_destroy(&server_desktops));
     CHECK(!server_desktops.head && !server_desktops.live && !server_desktops.bindings && !server_desktops.binding_count && !server_desktops.default_handle);
@@ -1543,6 +1565,11 @@ int main(int argc,char **argv)
     CHECK(wine_aros_users_destroy(&server_users));
     CHECK(!server_users.entries && !server_users.count);
     bug("[WCONUSER] live=0 roots=0 PASS\n");
+#ifdef WCON_CLIPBOARD_LIBRARY
+    CHECK(!wine_aros_clipboard_destroy(&server_clipboard) && !server_clipboard.client && !clipboard_attached);
+    CloseLibrary(clipboard_library);clipboard_library=NULL;
+    bug("[WGUICLIPBOARD] attached=0 library=0 PASS\n");
+#endif
     CHECK(wine_aros_winstations_destroy(&server_winstations));
     CHECK(!server_winstations.live && !server_winstations.head && !server_winstations.current);
     bug("[WCONWINSTA] live=0 current=0 PASS\n");

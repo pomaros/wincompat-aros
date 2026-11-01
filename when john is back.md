@@ -1,3 +1,31 @@
+## Latest continuation — canonical Wine USER allocation qualified
+
+Private Wine queue115/source f186aff4b1674e6be046df32086e8f69647b3361 is integrated
+on wine-aros main bcadfb6. USER/desktop/queues HOST/layout/AROS gates pass; full
+115 replay tree501cfa87917b438b98cf251e021c2879429d6371. Required Native provider,
+no local allocation fallback; failure rollback and fail-closed release checks.
+Native keeps resident provider attached until USER manager destruction.
+
+Actual advanced ARM64 W-CON/TLS passes in w-user-provider-wcon-accepted:
+68 stdout/two joined workers/73 clears/zero resources. Actual two editors pass
+strict supervisor in w-user-provider-pair-accepted. Main HWNDs65584/65592 and
+EDIT65604/65606 are distinct; document/native rereads and beta survivor pass,
+final process/global counters zero. docs/desktop/shared-user-allocation-evidence.json.
+All are explicit component diagnostics, not coherent distribution acceptance.
+Sessions84819 and44422 terminal. No live VM; generated bundle copies retired
+with lock/lsof/hash manifests, validated images/SDK/PE/logs/screenshots retained.
+No new branches/worktrees or core/Apple/product-pin changes. Source clean.
+
+Next foreign metadata publication: Wine get_window_thread reads USER header
+directly. Consult the resident canonical owner and publish a foreign scalar
+entry with correct PID/TID/type/generation and no private locator/pointer. Then
+owned synchronous copied-message delivery/completion/cancellation is required
+for real WM_DESTROYCLIPBOARD. Never alias local HWND or clear clipboard owner.
+Keep the x64 console as a regression when integrating this coordinator change;
+its earlier qualified result does not prove the changed cohort. Full goal ACTIVE.
+
+### Earlier continuation context
+
 ## Latest continuation — resident USER service passes Native and W-CON
 
 pomclipboard.library vector6 owns canonical USER registry under its semaphore;

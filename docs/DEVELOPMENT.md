@@ -1190,3 +1190,22 @@ and an authoritative final zero-live count, alongside clipboard contention and
 persistent contents. This is Native resident-service execution, not Windows
 cross-instance lookup or clipboard acceptance. The resident registry allocation
 intentionally survives client closure; its entries must not remain live.
+
+
+## Wine canonical USER provider regression
+
+GUI/server-class profiles require the resident clipboard/USER library. Wine
+USER initialization takes explicit allocate/release operations; fixtures supply
+an explicit HOST provider and Native binds vector6 to the attached client. Keep
+that client/library alive until desktops and USER entries are retired, including
+normal rollback and stopped-client failure cleanup. No process-local allocation
+fallback supplies handles when the resident provider is absent.
+
+Run test-user-handles.py, test-desktop.py and test-queues.py against the clean
+Wine candidate, replay the entire queue, then the advanced ARM64 W-CON/TLS
+runtime and paired editor. Pair inspection requires distinct actual main/EDIT
+handles as well as distinct PID/TID and private physical mappings. All document,
+focus, survivor, independent Native reread and zero-resource checks apply.
+[Evidence](desktop/shared-user-allocation-evidence.json) records exact commands,
+source/receipt identities, screenshot and qualification limits. Foreign HWND
+metadata and synchronous cross-process messages require their own runtime gate.

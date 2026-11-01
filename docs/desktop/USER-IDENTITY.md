@@ -89,11 +89,14 @@ this deliberately resident allocator storage. Query copies scalar metadata to
 an attached client; release requires the allocating client. Failed calls do not
 replace handle/identity outputs. No service request invokes a private callback.
 
-Wine allocation must request canonical identities before publishing its local
-USER table and release them if publication fails. Revoke local publication before
-retiring canonical ownership on destruction. Foreign table entries must carry
+Wine allocation requests canonical identities before publishing its local
+USER table and releases them if publication fails. Local publication is revoked before
+retiring canonical ownership on destruction. The provider remains attached until
+local manager cleanup completes. A failed provider release poisons the store
+and stops local lookups. Foreign table entries must carry
 correct PID/type/generation without local object pointers or private locators.
-This publication/rollback integration is a separate acceptance gate from the
+The [publication/rollback integration](shared-user-allocation-evidence.json)
+has a separate acceptance gate from the
 Native service protocol.
 
 ## Acceptance
