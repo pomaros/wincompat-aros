@@ -202,9 +202,17 @@ int main(int argc,char **argv)
     static const char expected[]=WGUI_LIFECYCLE_OUTPUT;
 #else
 #ifdef WCON_ARM64EC
+#ifdef WCON_CONSOLE_OUTPUT
+    static const char expected[]=WCON_CONSOLE_OUTPUT;
+#else
     static const char expected[]="[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
+#endif
+#else
+#ifdef WCON_CONSOLE_OUTPUT
+    static const char expected[]=WCON_CONSOLE_OUTPUT;
 #else
     static const char expected[]="[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
+#endif
 #endif
 #endif
     char bytes[sizeof(expected)]={0};

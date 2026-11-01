@@ -3,6 +3,42 @@
 
 # Journal
 
+## 2026-11-01 — Windows exceptions reach the real ntdll dispatcher on AROS
+
+Until tonight a synchronous exception in a restricted Windows thread ended
+its domain; only the owned-page repair path continued. Restricted API 33
+adds a registered exception handler: undefined instructions, instruction and
+data aborts at any address, alignment, FP traps and BRK enter it on the fault
+stack with the complete context, ESR, FAR and a generation, and it continues
+through RESTORE_CONTEXT. The kernel now also admits any owned writable page
+as a stack: Box64EC interprets on its own emulator stack, and a context save
+there used to end the domain (-3) or raise AN_StackProbe; the Exec bounds
+follow the admitted stack. HOST: the exception fixture detects eight
+mutations, the restore fixture covers owned stacks and the active-exception
+rule. QEMU: the restricted workload takes a real data abort and a BRK through
+the handler and all previous proofs pass on the delta kernel.
+
+Wine patch 0121 adds the exception entry to the bootstrap transport: it builds
+KiUserExceptionDispatcher's stack layout below the faulting SP, maps ESR to
+the NTSTATUS Wine's Unix handlers report and restores into the genuine
+dispatcher, whose address the controller publishes per thread. A real ARM64
+Windows console (file roundtrip, two workers) then faults on a null write:
+its vectored handler sees STATUS_ACCESS_VIOLATION, write, address 0, retargets
+X0 and continues; a brk #0xf000 continues past the trap. The accepted W-CON
+console with its 73 TLS clears passes unchanged on the same kernel.
+[Evidence](docs/desktop/exception-evidence.json). The driver gained
+`--kernel-delta` (receipted kernel plus header for every guest build) and
+`--wine-exceptions`; a first attempt compiled the controller against the SDK
+header while the delta kernel wrote a larger result record, which overflowed
+a native counter: every kernel delta now also supplies its header.
+
+x64 through Box64EC: the first vectored invocation is correct (write, address
+0, RAX 0) via the ARM64EC dispatcher and Box64EC's rethrow, but after
+EXCEPTION_CONTINUE_EXECUTION the emulator resumes at the ARM64 fault PC
+inside box64ec.dll and raises a second violation there. Box64EC also reports
+its synthetic violations as reads and resumes a breakpoint at the int3
+itself. The continuation path is the next W-CPU step; nothing x64 is accepted.
+
 ## 2026-11-01 — Complete source-built technical Windows cohort passes
 
 Canonical core537e7f8f builds the complete SMP distribution. Declared512MiB

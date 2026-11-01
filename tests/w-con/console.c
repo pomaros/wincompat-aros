@@ -25,6 +25,59 @@ static DWORD WINAPI worker(void *argument)
     return 0;
 }
 static void fail(UINT code) { ExitProcess(code); }
+#ifdef PROBE_EXCEPTIONS
+/* Hardware exceptions reach the vectored handler through the real ntdll
+ * dispatcher: a write through a null register is retargeted and continued,
+ * and a breakpoint is continued past the trap instruction. */
+static DWORD scratch, access_violations, breakpoints;
+static LONG CALLBACK vectored(EXCEPTION_POINTERS *pointers)
+{
+    EXCEPTION_RECORD *record = pointers->ExceptionRecord;
+    CONTEXT *context = pointers->ContextRecord;
+    if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION) {
+        if (record->NumberParameters != 2) fail(55);
+        if (record->ExceptionInformation[0] != EXCEPTION_WRITE_FAULT) fail(56);
+        if (record->ExceptionInformation[1] != 0) fail(57);
+#if defined(__aarch64__)
+        if ((ULONG_PTR)record->ExceptionAddress != context->Pc || context->X0 != 0) fail(51);
+        context->X0 = (ULONG_PTR)&scratch;
+#else
+        if ((ULONG_PTR)record->ExceptionAddress != context->Rip || context->Rax != 0) fail(51);
+        context->Rax = (ULONG_PTR)&scratch;
+#endif
+        ++access_violations;
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
+    if (record->ExceptionCode == EXCEPTION_BREAKPOINT) {
+        ++breakpoints;
+#if !defined(__aarch64__)
+        /* Box64EC resumes at the int3 itself; a continued breakpoint skips it. */
+        if (*(const BYTE *)context->Rip == 0xcc) context->Rip += 1;
+#endif
+        return EXCEPTION_CONTINUE_EXECUTION;
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+static void exceptions(void)
+{
+    if (!AddVectoredExceptionHandler(1, vectored)) fail(52);
+#if defined(__aarch64__)
+    __asm__ volatile("mov x0, #0\n\tmov w1, #0x77\n\tstr w1, [x0]" : : : "x0", "x1", "memory");
+#else
+    __asm__ volatile("xorl %%eax, %%eax\n\tmovl $0x77, (%%rax)" : : : "rax", "memory");
+#endif
+    if (scratch != 0x77 || access_violations != 1) fail(53);
+#if defined(__aarch64__)
+    __asm__ volatile("brk #0xf000" : : : "memory");
+#else
+    __asm__ volatile("int3" : : : "memory");
+#endif
+    if (breakpoints != 1 || access_violations != 1) fail(54);
+}
+#define PROBE_EXCEPTION_OUTPUT " av=1 brk=1"
+#else
+#define PROBE_EXCEPTION_OUTPUT ""
+#endif
 void mainCRTStartup(void)
 {
     DWORD count, exits[2];
@@ -52,7 +105,10 @@ void mainCRTStartup(void)
         if (!CloseHandle(threads[i])) fail(25);
     }
     if (!CloseHandle(start_event)) fail(26);
-    static const char passed[] = "[" PROBE_ID "] " PROBE_ARCH " file=roundtrip threads=2 synchronized=1 joined=2 PASS\n";
+#ifdef PROBE_EXCEPTIONS
+    exceptions();
+#endif
+    static const char passed[] = "[" PROBE_ID "] " PROBE_ARCH " file=roundtrip threads=2 synchronized=1 joined=2" PROBE_EXCEPTION_OUTPUT " PASS\n";
     if (!WriteFile(output, passed, sizeof(passed)-1, &count, NULL) || count != sizeof(passed)-1) fail(30);
     ExitProcess(0);
 }

@@ -13,6 +13,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    parser.add_argument('--exceptions', action='store_true', help='vectored-handler access violation and breakpoint continuation workload')
     args = parser.parse_args()
     source, out = args.wine.resolve(), args.out.resolve()
     if out.exists(): parser.error('use a fresh output directory')
@@ -23,13 +24,13 @@ def main():
     if subprocess.check_output(['git','status','--porcelain'], cwd=source): parser.error('Wine source must be clean')
     out.mkdir(parents=True)
     clang, dlltool, readobj = [args.llvm_bin/name for name in ['clang','llvm-dlltool','llvm-readobj']]
-    code, exports = ROOT/'tests/w-con/console.c', ROOT/'tests/w-con/kernel32.def'
+    code, exports = ROOT/'tests/w-con/console.c', ROOT/('tests/w-con/kernel32-exception.def' if args.exceptions else 'tests/w-con/kernel32.def')
     triple, dll_machine, pe_machine = {
         'arm64': ('aarch64-w64-windows-gnu','arm64','IMAGE_FILE_MACHINE_ARM64'),
         'x64': ('x86_64-w64-windows-gnu','i386:x86-64','IMAGE_FILE_MACHINE_AMD64'),
     }[args.machine]
     commands = [
-        [str(clang),'--target='+triple,'-ffreestanding','-fno-stack-protector','-O1',
+        [str(clang),'--target='+triple,'-ffreestanding','-fno-stack-protector','-O1',*(['-DPROBE_EXCEPTIONS'] if args.exceptions else []),
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'console.d'),
          '-c',str(code),'-o',str(out/'console.obj')],
         [str(dlltool),'-m',dll_machine,'-d',str(exports),'-l',str(out/'kernel32.lib')],
@@ -56,6 +57,7 @@ def main():
         result['inputs'] = {str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
         result['binary_sha256'] = hashlib.sha256((out/'console.exe').read_bytes()).hexdigest()
         result['imports'] = required
+        result['exceptions'] = args.exceptions
         result['result'] = 'PE_BUILD_PASS_NOT_EXECUTED'
     except Exception as error:
         result['error'] = str(error)

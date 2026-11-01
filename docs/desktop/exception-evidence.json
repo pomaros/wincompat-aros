@@ -1,0 +1,71 @@
+{
+ "result": "EXCEPTION_DELIVERY_ARM64_AROS_QEMU_DIAGNOSTIC_PASS",
+ "scope": "Synchronous exception delivery from the restricted kernel to the genuine Wine ntdll dispatcher; ARM64 Windows access violation and breakpoint continued by a vectored handler. x64 through Box64EC: first record correct, continuation after the handler resumes at the host PC; diagnosed, not accepted.",
+ "core_commit": "12316fc48c29561ec37253d592c5e7492676501e",
+ "core_commits": [
+  "kernel: deliver synchronous exceptions to a registered restricted handler",
+  "kernel: admit owned writable pages as restricted stacks"
+ ],
+ "kernel_delta": {
+  "receipt": "artifacts/w-exc-kernel/result.json",
+  "receipt_sha256": "2fbab147c85b845aa0d0ef0b4d679ef1776791eaaa060a7bc031312b97b35bb8",
+  "candidate_sha256": "c583dd99018b7ae9b3d79a6b632d897f363544ddc2ea53ec4ebf4f87065f2554",
+  "header_sha256": "bd7f4ff4efd8d46ecc52cc60db79d28fc62187e384dec38e82b5aeb997741cc5",
+  "baseline_commit": "537e7f8f9465d8e67a12d2a7b428ada366a3404f",
+  "api": 33
+ },
+ "wine_backend_commit": "41efc3f7ecfeaaf61ee3ac74b232feb95b3a0f44",
+ "wine_patch": "0121-ntdll-aros-exception-dispatch.patch",
+ "host_fixtures": [
+  "developer/debug/test/kernel/restricted_exception_host (8 mutations)",
+  "developer/debug/test/kernel/restricted_restore_host (owned-stack and exception-active cases)",
+  "developer/debug/test/kernel/restricted_continuation_host"
+ ],
+ "restricted_proof_chain": {
+  "receipt": "artifacts/w-exc-proof/result.json",
+  "receipt_sha256": "10c37ab97c55871679b5694ce4a5f8ef5520923346dfd61c7b0e83dfa2c3eec8",
+  "result": "DIAGNOSTIC_PASS",
+  "error": null
+ },
+ "arm64_exception_console": {
+  "receipt": "artifacts/w-exc-wcon/result.json",
+  "receipt_sha256": "b3bec7d39d0e4cc594d5b62134f6d400a7e0649200e5bfd64cd8205fcdbb6a1a",
+  "result": "DIAGNOSTIC_PASS",
+  "error": null,
+  "pe": "artifacts/w-exc-arm64-pe/console.exe",
+  "pe_sha256": "f8054ac8a260772c522f5f0cc066467adcf321c14adf34227303e57bc5b84552",
+  "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
+  "kernel_exceptions": 2,
+  "checks": [
+   "vectored handler receives STATUS_ACCESS_VIOLATION with write flag and address 0",
+   "ExceptionAddress equals Pc, X0 is 0",
+   "handler retargets X0 and continues through NtContinue; the store lands",
+   "brk #0xf000 reaches the handler as STATUS_BREAKPOINT and continues past the trap",
+   "file roundtrip, two joined workers, zero resources, independent stdout reread"
+  ]
+ },
+ "accepted_console_regression": {
+  "receipt": "artifacts/w-exc-wcon-regression/result.json",
+  "receipt_sha256": "da3c1df65033dd1207a65100519ed30d4560a93cadcda0f60552961c71188b26",
+  "result": "DIAGNOSTIC_PASS",
+  "error": null,
+  "pe": "artifacts/w-user-query-wcon-pe/console.exe",
+  "pe_sha256": "ebe8c6bf1a2da6d6793ee6cee469ec7dc05ed80c958fadf4e93664f111b9a9fe",
+  "tls_clears": 73
+ },
+ "x64_exception_console": {
+  "receipt": "artifacts/w-exc-x64/result.json",
+  "receipt_sha256": "5d819542e2f9367a832435807030f0a3e441d3cca3c4b8235cb8d79d5ffd481a",
+  "result": "FAIL",
+  "error": "GUI input observer failed",
+  "pe": "artifacts/w-exc-x64-pe/console.exe",
+  "pe_sha256": "288e46003b6013baa39a62d647ec035dae655d521ba7ac49f27ce3b3b452aa1f",
+  "observed": "The first vectored invocation receives STATUS_ACCESS_VIOLATION, two parameters, write flag, address 0 and RAX 0 through the host fault, the ARM64EC dispatcher and Box64EC ResetToConsistentState rethrow. After EXCEPTION_CONTINUE_EXECUTION the emulator resumes at the ARM64 fault PC inside box64ec.dll and raises a second access violation there (exit 56).",
+  "next": "Inspect the ARM64EC NtContinue path after a rethrown interpreter fault (Box64EC NtContinue hook against the AROS protocol 14 restore) with the independent debugger; Box64EC also reports every synthetic access violation as a read and resumes a breakpoint at the int3 itself."
+ },
+ "limits": [
+  "Guard pages, write watches, nested exceptions and KeUserModeCallback contexts are not modelled",
+  "Faults inside the bootstrap transport or the exception entry end the domain",
+  "Box64EC continuation after a rethrown host fault is not qualified"
+ ]
+}

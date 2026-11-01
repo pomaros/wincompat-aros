@@ -25,6 +25,18 @@
 #define WCON_RESTRICTED_API 31
 #endif
 #endif
+/* The accepted ARM64 console loads user32 and owns its class caches; the
+ * minimal kernel32-only fixtures (exceptions) declare their absence. */
+#ifndef WCON_CONSOLE_CLASSES
+#define WCON_CONSOLE_CLASSES 1
+#endif
+#ifndef WCON_CONSOLE_BYTES
+#ifdef WCON_ARM64EC
+#define WCON_CONSOLE_BYTES 66
+#else
+#define WCON_CONSOLE_BYTES 68
+#endif
+#endif
 #include "../pe/image.h"
 #include "session.h"
 #ifdef WGUI_LIFECYCLE
@@ -1189,6 +1201,9 @@ int main(int argc,char **argv)
     CHECK(dispatcher-NTDLL<=pe[0].image_size-8);
     memcpy(regions[0].bytes+dispatcher-NTDLL,&dispatcher_va,8);
     uint64_t ldr=symbol(&pe[0],regions[0].bytes,"LdrInitializeThunk",5);
+#if WCON_RESTRICTED_API>=33
+    uint64_t exception_dispatcher=symbol(&pe[0],regions[0].bytes,"KiUserExceptionDispatcher",5);
+#endif
     uint64_t start=symbol(&pe[0],regions[0].bytes,"RtlUserThreadStart",5);
     tls.threads=&threads;
     tls.ops=(struct wine_aros_tls_ops){NULL,
@@ -1402,6 +1417,9 @@ int main(int argc,char **argv)
 #ifdef WCON_ARM64EC
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif
+#if WCON_RESTRICTED_API>=33
+            reply[17]=exception_dispatcher;
+#endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
         } else if(words[0]==20) {
@@ -1413,6 +1431,9 @@ int main(int argc,char **argv)
             uint64_t reply[32]={ldr,t->teb,PEB,words[1],t->entry,start,0,0,words[1]-STACK_BYTES,threads.process_id,t->id,1,t->argument};
 #ifdef WCON_ARM64EC
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
+#endif
+#if WCON_RESTRICTED_API>=33
+            reply[17]=exception_dispatcher;
 #endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
         } else if(words[0]==21) {
@@ -1581,7 +1602,7 @@ int main(int argc,char **argv)
     CHECK(!pthread_join(thread,NULL));
     /* Preserve the actual execution failure before strict cleanup can reject
      * resources left by that failure. Cleanup still requires the same zeros. */
-    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count);
+    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u denied=%lu rejected=%lu exceptions=%lu; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count,(unsigned long)result.denied,(unsigned long)result.rejected,(unsigned long)result.exceptions);
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
 #ifdef WCON_SERVER_CLASSES
     native_surfaces_close();
@@ -1596,11 +1617,7 @@ int main(int argc,char **argv)
 #ifdef WGUI_LIFECYCLE
     CHECK(!joined_workers && !worker_exits && stdout_binding.bytes==sizeof(WGUI_LIFECYCLE_OUTPUT)-1);
 #else
-#ifdef WCON_ARM64EC
-    CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==66);
-#else
-    CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==68);
-#endif
+    CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==WCON_CONSOLE_BYTES);
 #endif
     CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
 #ifdef WCON_SERVER_TRANSPORT
@@ -1675,7 +1692,7 @@ int main(int argc,char **argv)
     /* The pinned x64 graph imports kernel32/kernelbase/ntdll only. No user32
      * class cache is created by this console; require its exact absence. */
     CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
-#else
+#elif WCON_CONSOLE_CLASSES
     CHECK(shared_objects.next_id>=6);
 #endif
     /* Builtin user32 classes are process-owned caches. Window users have
@@ -1741,9 +1758,9 @@ int main(int argc,char **argv)
     bug("[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=%lu pending=0 retained_pages=0\n",(unsigned long)(sizeof(WGUI_LIFECYCLE_OUTPUT)-1));
 #else
 #ifdef WCON_ARM64EC
-    bug("[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0\n");
+    bug("[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_BYTES);
 #else
-    bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0\n");
+    bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_BYTES);
 #endif
 #endif
     return 0;

@@ -114,6 +114,16 @@ Context:
  str x9,[x0,#0x108]
  mov x24,x0
  ldr x22,[x28]
+#if WCON_RESTRICTED_API>=33
+ /* API33: every Windows thread receives synchronous exceptions through the
+  * bootstrap's exception entry, which dispatches to the real ntdll. */
+ ldr x9,[x28,#136]
+ str x9,[x18,#0x4100]
+ adr x0,__wine_aros_exception_entry
+ svc #0xa551
+ cmp x0,#1
+ b.ne Failed
+#endif
  ldr x9,[x28,#88]
  cbz x9,EnterWine
  /* TEB and initial context are ready before the parent can activate it.

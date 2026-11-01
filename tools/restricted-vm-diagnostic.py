@@ -60,6 +60,7 @@ def main():
     p.add_argument('--keep-runtime-image',action='store_true',help='retain our isolated runtime disk for read-only artifact extraction; caller cleans under its profile lock')
     p.add_argument('--dynamic-domain-proof', action='store_true', help='require API v17 twelve-domain allocation and cleanup')
     p.add_argument('--region-fault-proof', action='store_true', help='require API v16 dynamic-region guard/write fault repair')
+    p.add_argument('--exception-proof', action='store_true', help='require API33 synchronous exception delivery, denial while active and restore continuation')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
     p.add_argument('--shared-copy-proof', action='store_true', help='require API31 controller copies, read-only guest visibility and owner/executable refusals')
     p.add_argument('--memory-proof', action='store_true', help='require API v14 private memory lifecycle and guard workload')
@@ -89,9 +90,11 @@ def main():
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
     p.add_argument('--wine-loader-memory',type=int,choices=[128,256,384,512],help='diagnostic-only stage-two reservation MiB; original image/pins preserved')
-    p.add_argument('--wine-native-api',type=int,choices=[31,32],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override')
+    p.add_argument('--wine-native-api',type=int,choices=[31,32,33],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override;33 requires a receipted --kernel-delta and registers the exception entry')
+    p.add_argument('--wine-exceptions',action='store_true',help='console fixture built with --exceptions: vectored access-violation and breakpoint continuation; requires Native API33')
     p.add_argument('--wine-native-clipboard',action='store_true',help='use the exact clipboard device already supplied by the coherent SDK/distribution')
     p.add_argument('--wine-domain-work',type=Path,help='receipted API32 kernel build; select owned-domain work with matching header')
+    p.add_argument('--kernel-delta',type=Path,help='receipted kernel build from tools/build-restricted-domain-kernel.py; the restricted workload compiles against its header')
     p.add_argument('--wine-pair',action='store_true',help='two simultaneous session-qualified Windows document instances')
     p.add_argument('--wine-session',help='bounded lowercase session identity passed through Native launcher to Windows parameters')
     p.add_argument('--wine-document',action='store_true',help='strict physical editor document roundtrip and independent Native verification')
@@ -107,7 +110,7 @@ def main():
     a = p.parse_args()
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
     gui_bytes=len(gui_output.encode('ascii'))
-    console_output='[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n'
+    console_output=('[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2')+(' av=1 brk=1' if a.wine_exceptions else '')+' PASS\n'
     console_bytes=len(console_output.encode('ascii'))
     if a.wine_native_api!=31 and not a.wine_process:p.error('Native API selection requires a Windows process profile')
     if a.wine_arm64ec and (not a.wine_process or a.wine_gui_lifecycle or a.wine_pair):p.error('ARM64EC requires a console process and excludes ARM64 GUI/pair profiles')
@@ -121,6 +124,10 @@ def main():
     if a.wine_clipboard_native_proof and not ((a.wine_clipboard_device or a.wine_native_clipboard) and a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1'):
         p.error('Native clipboard reread requires the strict clipboard GUI fixture and device')
     if a.wine_loader_memory and not a.wine_domain_work:p.error('loader memory diagnostic requires the explicit domain-work kernel profile')
+    if a.exception_proof and not a.kernel_delta:p.error('--exception-proof requires a receipted --kernel-delta supplying API33')
+    if a.wine_native_api==33 and not (a.kernel_delta and a.wine_process):p.error('Native API33 requires a receipted --kernel-delta and a Windows process')
+    if a.wine_exceptions and (a.wine_native_api!=33 or a.wine_gui_lifecycle or a.wine_pair):p.error('--wine-exceptions requires Native API33 and the console process profile')
+    if a.kernel_delta and (a.wine_domain_work or not a.coherent):p.error('--kernel-delta requires a verified coherent base and excludes --wine-domain-work')
     if a.wine_pair and (not a.wine_document or a.wine_session or a.wine_clipboard_native_proof):p.error('pair requires documents and its own session/observer profile')
     if a.wine_session and (not a.wine_document or not re.fullmatch('[a-z]{1,32}',a.wine_session)):p.error('session requires document fixture and1..32 lowercase letters')
     if a.wine_document and not (a.wine_gui_lifecycle and os.environ.get('AROS_NATIVE_DOCUMENT_PROOF')=='1' and not a.wine_clipboard_roundtrip):p.error('document fixture requires strict GUI observer and separate inbound clipboard profile')
@@ -421,11 +428,14 @@ def main():
         if not re.search(r'AROSRestrictedAPI\s*=\s*\{32\s*,',api_source.read_text()) or 'take_domain' not in api_header.read_text():
             raise RuntimeError('selected source/SDK does not supply Native API32')
         inputs += [api_source,api_header]
+    if native_api==33:
+        delta_header=a.kernel_delta.resolve(strict=True)/'api-include/aros/apple/restricted.h'
+        if 'AROS_RESTRICTED_EXCEPTION_HANDLER' not in delta_header.read_text():raise RuntimeError('receipted kernel delta does not supply Native API33')
     result['native_restricted_api']=native_api
-    domain_header=None
-    if a.wine_domain_work:
-        if not a.wine_process or not a.coherent:raise RuntimeError('domain work requires a process and verified base')
-        package=a.wine_domain_work.resolve(strict=True);receipt=package/'result.json';evidence=json.loads(receipt.read_text())
+    domain_header=None;delta_include=None
+    if a.wine_domain_work or a.kernel_delta:
+        if a.wine_domain_work and (not a.wine_process or not a.coherent):raise RuntimeError('domain work requires a process and verified base')
+        package=(a.wine_domain_work or a.kernel_delta).resolve(strict=True);receipt=package/'result.json';evidence=json.loads(receipt.read_text())
         candidate=package/'kernel-candidate.resource';domain_header=package/'api-include/aros/apple/restricted.h'
         if evidence['result']!='AROS_API32_KERNEL_LINKED_NOT_EXECUTED' or not evidence['baseline_equivalence'] or evidence['baseline_commit']!=meta['source_revision'] or evidence['reference_sha256']!=sha(kernel) or evidence['candidate_sha256']!=sha(candidate) or evidence['header_sha256']!=sha(domain_header):raise RuntimeError('domain kernel/header/cohort mismatch')
         for name,digest in evidence['inputs'].items():
@@ -433,7 +443,9 @@ def main():
         if 'kernel.resource' in diagnostic_components:raise RuntimeError('duplicate domain kernel override')
         diagnostic_components['kernel.resource']=candidate
         inputs += [receipt,candidate,domain_header,*[Path(x) for x in evidence['inputs']]]
-        result['domain_work']={'version':32,'receipt_sha256':sha(receipt),'kernel_sha256':sha(candidate),'header_sha256':sha(domain_header),'core_commit':evidence['core_commit']}
+        record={'receipt_sha256':sha(receipt),'kernel_sha256':sha(candidate),'header_sha256':sha(domain_header),'core_commit':evidence['core_commit']}
+        if a.wine_domain_work:result['domain_work']={'version':32,**record}
+        else:delta_include=package/'api-include';result['kernel_delta']=record
     if a.wine_gui_lifecycle:inputs += [ROOT/'tests/w-gui/lifecycle-output.h']
     process = None; monitor = None; log = None
     if diagnostic_components:
@@ -602,6 +614,7 @@ def main():
         for name in [probe,runner]:
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
+            if name == 'RestrictedTasks' and delta_include: sources = ['-I'+str(delta_include)]+sources
             if name == 'WineBootstrap': sources += [str(source/'payload.S'),str(ROOT/'src/pe/image.c'),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"']
             if name == 'WineBootstrap' and wine_dispatcher: sources += ['-DWCON_WINE_DISPATCHER=\"'+str(wine_dispatcher)+'\"']
             if name == 'WineBootstrap' and a.wine_heap: sources += ['-DWCON_WINE_HEAP=1']
@@ -619,6 +632,9 @@ def main():
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
             if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
+            if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
+            if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0']
+            if a.wine_exceptions and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:
                 sources += ['-DWCON_ARM64EC']
@@ -663,7 +679,7 @@ def main():
             if wine_dispatcher: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 invalid_service=1 abi=1 retained_pages=0'
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
             if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
-            if a.wine_process: expected=r'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0'
+            if a.wine_process: expected=rf'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
             if a.wine_arm64ec:expected=rf'\[WXLTPROCESS\] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
             if a.wine_gui_lifecycle:expected=rf'\[WGUIPROCESS\] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes={gui_bytes} pending=0 retained_pages=0'
             if a.wine_query: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
@@ -689,6 +705,7 @@ def main():
         result['dynamic_code_proof']=a.dynamic_code_proof
         result['large_code_proof']=a.large_code_proof
         result['region_fault_proof']=a.region_fault_proof
+        result['exception_proof']=a.exception_proof
         result['shared_memory_proof']=a.shared_memory_proof
         result['shared_copy_proof']=a.shared_copy_proof
         result['memory_proof']=a.memory_proof
@@ -781,6 +798,7 @@ def main():
             *(['--expect',r'\[ISOVM\] domain-growth domains=12 runs=12 joined=12 retained_pages=0 PASS'] if a.dynamic_domain_proof else []),
             *(['--expect',r'\[ISOVM\] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
+            *(['--expect',r'\[ISOVM\] exceptions data_abort=1 brk=1 restored=2 denied_while_active=2 unregistered=1 unhandled=1 fault_stack_restore_refused=1 retained_pages=0 PASS'] if a.exception_proof else []),
             *(['--expect',r'\[ISOVM\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS'] if a.shared_memory_proof else []),
             *(['--expect',r'\[ISOVM\] shared-copy cross_page=1 readonly_updates=2 foreign_refused=2 executable_refused=1 closed_refused=3 retained_pages=0 PASS'] if a.shared_copy_proof else []),
             *(['--expect',r'\[ISOVM\] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS'] if a.memory_proof else []),
@@ -875,6 +893,7 @@ def main():
                     'stdout':application+'\n','file_roundtrip':True,'windows_threads':2,
                     'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
                     'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
+                if a.wine_exceptions:result['console_checks'].update({'access_violation_continued':1,'breakpoint_continued':1,'native_api':33})
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
         if a.wine_arm64ec:result['scope']='Actual Windows x64 console through pinned Box64EC/Wine on AROS; broader W-CPU criteria separate'
         result['guest_result'] = matches[0]

@@ -1297,3 +1297,18 @@ both full text patches in the initial and six resized windows and the central
 button text patches. Only a contiguous1x14 fully inverted caret column may differ;
 other glyph pixels must match. Initial checker/reference mistakes and the early
 WM_INITDIALOG observation failure are preserved alongside their diagnosed runs.
+
+## Synchronous exceptions (API33)
+
+Build the kernel delta from a detached candidate worktree with
+`tools/build-restricted-domain-kernel.py`; pass its package as `--kernel-delta`
+to `restricted-vm-diagnostic.py` together with the SDK reference `--kernel`.
+Every guest build then compiles against the delta header: a controller built
+against the SDK header reads a shorter result record than the delta kernel
+writes. The restricted workload proof is `--exception-proof` with a
+`--probe-source` that changes only the restricted VM fixture. The Windows
+fixture is `tools/build-wcon-probe.py --exceptions` (ARM64 or x64), run with
+`--wine-native-api 33 --wine-exceptions`; the console expects
+`av=1 brk=1` in its output and declares no user32 class cache.
+[Evidence](desktop/exception-evidence.json) records the accepted ARM64 run,
+the W-CON regression and the diagnosed x64 continuation gap.
