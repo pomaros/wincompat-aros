@@ -3750,3 +3750,19 @@ after/flags in Wine aros_WindowPosChanged and show-only WindowToFront in the MIT
 backend. Geometry-only notifications cannot convey Wine stacking intent. Recorded
 versioned position-protocol correction contract and ownership boundary in
 desktop/window-stacking-diagnosis.json. No speculative core change made.
+
+## First application/x64 milestone acceptance
+
+Corrected native position-v1 GUI passes coherent supervision218.9s and independent
+pixel MATCH. Both dialogues, six resizes, overlap/uncover, paired documents,
+bidirectional clipboard/owner notification, scalar sends/stale refusal, survivor
+and zero-resource teardown pass. Four source-exact Wine uitools functions execute
+36 fail-fast assertions per instance. Full winetest runner/other suites unexecuted.
+Corrected-backend W-CON passes coherent supervision62.5s after two packaging-only
+failures were diagnosed as ENOSPC before guest admission. Obsolete failed and
+exploratory disks retired with profile locks/lsof/hash/extracted-log receipts;
+validated references untouched. All120 Wine patches replay from the pinned base
+to matching source treec190abec; private wine-aros60893a8 integrated. Final audit
+links every original requirement and limits; demonstration selects the corrected
+DLL/PE. First coherent translated AMD64 console remains separately qualified;
+full W-CPU/arbitrary applications/games are not claimed.

@@ -10,20 +10,26 @@ by John. The qualification editor deliberately checks its demonstration sequence
 a general-purpose editor is outside this milestone.
 No product CORE.lock or reference image changes follow from preparing it.
 
-| Requirement | Existing evidence | Final qualification needed |
+| Requirement | Inspected acceptance evidence | Result |
 |---|---|---|
-| Genuine Wine ARM64 document application, controls and physical input | [Editor](editor-lifecycle-evidence.json), [pointer](native-pointer-evidence.json) | Same application/binaries as the combined desktop run |
-| Main window and modeless dialogue, overlap, uncover and redraw | [Dialogue](dialogue-evidence.json) | Independent surface/display checks in the final cohort |
-| Resize and preserved control contents | [Resize](resize-evidence.json) | Repeat geometry/content/exposure checks in the final cohort |
-| Native and Windows focus transitions | [Focus](native-focus-evidence.json), [pair](pair-evidence.json) | Combined physical focus and two-instance independence |
-| Native clipboard interoperability | [Outbound](clipboard-native-publication-evidence.json), [inbound](clipboard-inbound-evidence.json) | Regress against selected complete distribution |
-| Shared clipboard ownership and notification | [Owner transfer](clipboard-owner-evidence.json) | Bidirectional paste after owner change, retained Native bridge and final rundown |
-| Open, edit, save, erase and reload | [Documents](document-evidence.json) | Both independent Native document rereads plus survivor edits |
-| Two concurrent independent instances and clean shutdown | [Pair](pair-evidence.json), [copied sends](sent-adapter-evidence.json) | Same combined cohort, zero client/domain/message/event/shared resources |
-| Windows ARM64 console regression | [W-CON audit](../console/ACCEPTANCE-AUDIT.md) | Advanced file/thread/TLS regression against final Native backend |
-| Real translated Windows x64 console | [x64 acceptance](X64-ACCEPTANCE.md) | Regress pinned Box64EC and real AMD64 PE against selected cohort |
-| Targeted Wine tests and explicit unsupported cases | [Provider inventory](WIN32U-PORT.md) | Source-bound inventory for the final Wine queue |
-| Matching sources, SDK, distribution and bounded locked run | Component receipts | Fresh frozen core, full SDK/distribution, no component overrides |
+| Genuine Wine ARM64 window, EDIT, controls and keyboard/mouse | Corrected coherent paired run, source-bound PE/DLL and independent debugger entry bytes | PASS |
+| Main window and modeless dialogue, overlap/uncover/redraw | Both desktop proofs;71336/28240 covered pixels,0 uncover mismatches; independent glyph/button pixel MATCH | PASS |
+| Resize and preserved contents | Three real resize cases per instance, geometry/control/text checks and peer/desktop exposure | PASS |
+| Native and Windows focus | Paired physical activation plus coherent Native focus loss/return profile | PASS |
+| Clipboard | Bidirectional real EDIT transfer, old-owner notification, independent coherent Native publication/replacement/import | PASS |
+| Documents | Physical open/edit/save/erase/reload per instance, independent Native26-byte rereads; survivor saves/reloads again | PASS |
+| Two independent concurrent processes | Distinct PID/TID/HWND/backing, foreign identity/scalar send/stale refusal, survivor continues after first exit | PASS |
+| Clean shutdown | Both process exit0, joined2; domains/pages/pending/shared/window/surface/event/message counters zero | PASS |
+| W-CON regression | Corrected-backend coherent run: exact68-byte stdout/file, two synchronized/joined workers, clean rundown | PASS |
+| Actual translated Windows x64 console | Coherent AMD64 PE through pinned unmodified Box64EC:66-byte stdout, independent32-byte file, two joined workers, exit0 | PASS first milestone |
+| Translator selection | Pinned FEX ARM64EC and Box64EC source inspection, ntdll-only import/toolchain assessment and measured guest execution | PASS |
+| Targeted Wine tests | Four source-exact uitools functions,36 assertions per process; adapted collector disclosed; unexecuted suites listed | PASS selected subset |
+| Reproducible source/SDK/distribution and isolation | Frozen core537e7f8, full SMP build/distribution, declared512MiB profile, API32, no kernel/device overrides; fresh locked bounded supervisors | PASS |
+| Ownership/integration | Generic core canonical; Wine patch120 private; original MIT integration private; no Apple/product pin/upstream/visibility changes | PASS |
+
+Exact paths/hashes are in the [coherent runtime evidence](coherent-runtime-evidence.json),
+[selected Wine subset](wine-subset-evidence.json), [translator audit](BOUNDARIES.md)
+and [x64 acceptance](X64-ACCEPTANCE.md). Retained failures are not counted as passes.
 
 ## Source preparation
 
@@ -46,8 +52,8 @@ qualification. Games and Battle.net are outside this acceptance.
 ## Executable delivery
 
 The accepted ARM64 executable is
-`artifacts/w-final-combined-pair-ready-pe/window.exe` (SHA256
-`605226d1de1ca3a55c3c8a0feaaf203a7f2a34da5f19f37ea21733e931a96cea`).
+`artifacts/w-upstream-rect-subset-clean-pe/window.exe` (SHA256
+`3bc077b45a156dc2b6522e05a19275b8868ff3bebe0db962a0130152867bbe7f`).
 It uses actual Wine DLLs and the native AROS backend. It is a small instrumented
 Windows application: the replay types expected text, opens/closes dialogues,
 resizes, copies/pastes and saves/reloads documents before closing both instances.
@@ -75,9 +81,13 @@ regression and first translated AMD64 console requirements. Receipt hashes and
 the accepted GUI PE hash have been rechecked after delivery integration.
 The translator alternatives and selection are recorded in [BOUNDARIES.md](BOUNDARIES.md).
 
-One evidence gap prevents closing the full engineering goal: the linked provider
-inventory is not an inventory of executed upstream Wine tests. The sent/queue
-HOST checks and custom Windows application are valuable separate evidence, but
-do not establish an upstream user32/ntdll test result. Record a source-bound
-selection, actual results and unsupported/skipped cases before full completion.
-This does not prevent delivery of the simple executable John requested.
+The [selected upstream Wine test inventory](wine-subset-evidence.json) records
+four source-exact uitools functions and36 assertions per instance, using an
+explicit fail-fast adapter before GUI entry. This qualifies the selected subset;
+the full winetest runner, FillRect and other suites were not executed. The first
+combined subset run failed a native stacking check. The [diagnosis and correction](window-stacking-diagnosis.json)
+retain that failure and bind the corrected coherent PASS and pixel MATCH.
+Topmost bands, sibling insertion, broader capture and full W-CPU remain outside
+this first application milestone. The corrected-backend W-CON regression passes and is bound in the coherent
+runtime evidence. The first application/x64 milestone is qualified within these
+explicit limits.

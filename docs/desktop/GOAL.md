@@ -5,7 +5,7 @@
 
 ## Outcome
 
-The active goal covers W-GUI, W-APP and W-XLT. Completion requires both a useful
+The first application milestone covers W-GUI, W-APP and W-XLT. Completion requires both a useful
 Windows ARM64 document application and a genuine translated Windows x64 console
 running through Wine under AROS/QEMU. A first window or a translator assessment
 alone cannot complete this goal. Status belongs in the [roadmap](../ROADMAP.md).
@@ -73,3 +73,11 @@ same file/event/two-thread workload as W-CON. It has an architecture-specific
 qualified console. [Build evidence](x64-probe-evidence.json) proves compilation
 and imports only; translated execution and native teardown are required for
 W-XLT acceptance.
+
+## Acceptance record
+
+The [requirement audit](FINAL-QUALIFICATION.md) records the coherent Windows
+ARM64 application, selected upstream Wine assertion subset, W-CON regression and
+first pinned translated x64 console passes. The executable is an instrumented
+small demonstration, matching John's clarified delivery scope. General-purpose
+editing, arbitrary applications, full W-CPU and games require separate milestones.

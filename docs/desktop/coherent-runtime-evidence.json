@@ -8,12 +8,12 @@
   "wcon": {
     "result": "PASS_COHERENT_AROS",
     "coherent": true,
-    "receipt": "artifacts/w-final-wcon-qualified/result.json",
-    "sha256": "54278c85621ea2f594a1c1b952d613c656f31ec47263b928dd7461020ed38ae6",
+    "receipt": "artifacts/w-position-vone-wcon-accepted/result.json",
+    "sha256": "457cea4786633976598528ab487f6f25ac058288fedaeaf4aa3592f4b3418fa3",
     "supervisor": {
       "result": "PASS",
-      "failures": [],
-      "seconds": 62.5
+      "seconds": 62.5,
+      "failures": []
     },
     "console": {
       "pe_sha256": "ebe8c6bf1a2da6d6793ee6cee469ec7dc05ed80c958fadf4e93664f111b9a9fe",
@@ -41,39 +41,21 @@
       "sending": 0,
       "receiving": 0
     },
-    "native_restricted_api": 32,
-    "clipboard_device": {
-      "path": "/Users/jkn/Source/aros-project/Build/wincompat-gui-coherent-candidate/bin/apple-aarch64/AROS/Devs/clipboard.device",
-      "sha256": "f8e9546ee0fcb9fb8db7d2fadc159c99f0ffa0f33ced95095dcb1d06e78955b9",
-      "kind": "coherent_distribution"
-    },
-    "qualification_profile": {
-      "stage2_memory_mib": 512,
-      "previous_memory_bytes": 134217728,
-      "payloads_unchanged": true,
-      "before_sha256": "4ecf22a0948814892e047162259bea945ce4ac2e6910e3b8383b0bcac09c20b0",
-      "bundle_sha256": "0a364838dbe8dd7e44369b020cdd619819bce8fdf4eb6629da725d53c412d361",
-      "receipt": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-final-coherent-distribution/qualification-profile/profile.json",
-      "receipt_sha256": "64c65f4d886d6c82db8d339bd284d886f3bea9bc7b9ce869c1b91463d7f580c1"
-    },
-    "tls": {
-      "clears": 73,
-      "pending": 0,
-      "deferred": 0
-    }
+    "native_restricted_api": 32
   },
   "limits": [
     "The supplied editor is an instrumented qualification workload, not a general-purpose editor",
     "Actually blocked Windows receiver and broader input/capture/clipboard formats remain separate",
-    "Full W-CPU and games are separate"
+    "Full W-CPU and games are separate",
+    "Native position-v1 supports front/back/notopmost; topmost bands and sibling insertion explicitly unsupported"
   ],
   "combined_gui": {
     "result": "PASS_COHERENT_AROS",
-    "receipt": "artifacts/w-final-combined-pair-qualified/result.json",
-    "sha256": "6209693a44951bb0fc2fabb03475ae3309d2aa0a744fc280efd6361168792622",
+    "receipt": "artifacts/w-position-vone-coherent/result.json",
+    "sha256": "9d2ae1a405e185ae1409b5b1d7b0da7afe1db7f57755c85f6e83ce4a69bec203",
     "supervisor": {
       "result": "PASS",
-      "seconds": 218.8,
+      "seconds": 218.9,
       "failures": []
     },
     "sent_rundown": {
@@ -83,8 +65,8 @@
       "receiving": 0
     },
     "pixels": {
-      "receipt": "artifacts/w-final-combined-pair-pixels-qualified/result.json",
-      "sha256": "89343e8ed2da14a817d14fce316c87ad981a25c5aa80b0ee8005889986828c81",
+      "receipt": "artifacts/w-position-vone-pixels/result.json",
+      "sha256": "2b7297b755919d66b13e465536c241055a353564274a5ff4004c40bdaf81549f",
       "result": "MATCH"
     },
     "desktop": {
@@ -97,7 +79,7 @@
         "resize_cases": 3,
         "visible_overlap_pixels": 28240,
         "uncover_mismatches": 0,
-        "proof": "artifacts/w-final-combined-pair-qualified/alpha-desktop-proof.json"
+        "proof": "artifacts/w-position-vone-coherent/alpha-desktop-proof.json"
       },
       "beta": {
         "dialogue": [
@@ -108,7 +90,7 @@
         "resize_cases": 3,
         "visible_overlap_pixels": 71336,
         "uncover_mismatches": 0,
-        "proof": "artifacts/w-final-combined-pair-qualified/beta-desktop-proof.json"
+        "proof": "artifacts/w-position-vone-coherent/beta-desktop-proof.json"
       }
     }
   },
@@ -247,5 +229,113 @@
       "source_commit": "392a92c8f077abfe828e9c34fda5d81c2ebb1505"
     }
   },
-  "delivery_scope": "Simple instrumented Windows executable; free-form general-purpose editor not required per John clarification."
+  "delivery_scope": "Simple instrumented Windows executable; free-form general-purpose editor not required per John clarification.",
+  "combined_gui_before_position_fix": {
+    "result": "PASS_COHERENT_AROS",
+    "receipt": "artifacts/w-final-combined-pair-qualified/result.json",
+    "sha256": "6209693a44951bb0fc2fabb03475ae3309d2aa0a744fc280efd6361168792622",
+    "supervisor": {
+      "result": "PASS",
+      "seconds": 218.8,
+      "failures": []
+    },
+    "sent_rundown": {
+      "processes": 2,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "pixels": {
+      "receipt": "artifacts/w-final-combined-pair-pixels-qualified/result.json",
+      "sha256": "89343e8ed2da14a817d14fce316c87ad981a25c5aa80b0ee8005889986828c81",
+      "result": "MATCH"
+    },
+    "desktop": {
+      "alpha": {
+        "dialogue": [
+          1,
+          1,
+          1
+        ],
+        "resize_cases": 3,
+        "visible_overlap_pixels": 28240,
+        "uncover_mismatches": 0,
+        "proof": "artifacts/w-final-combined-pair-qualified/alpha-desktop-proof.json"
+      },
+      "beta": {
+        "dialogue": [
+          1,
+          1,
+          1
+        ],
+        "resize_cases": 3,
+        "visible_overlap_pixels": 71336,
+        "uncover_mismatches": 0,
+        "proof": "artifacts/w-final-combined-pair-qualified/beta-desktop-proof.json"
+      }
+    }
+  },
+  "wine_assertion_subset": "wine-subset-evidence.json",
+  "position_driver": {
+    "wine_source": "abfbf7bfd00ae3dc4ede164345c49229d1a1d598",
+    "dll_sha256": "b56d6385042f45c0b245d7da5215382cc686e49cc4ad7d36d23cb02284f1440f",
+    "queue_replay": "artifacts/w-position-vone-link/full-queue-replay.json"
+  },
+  "wcon_before_position_fix": {
+    "result": "PASS_COHERENT_AROS",
+    "coherent": true,
+    "receipt": "artifacts/w-final-wcon-qualified/result.json",
+    "sha256": "54278c85621ea2f594a1c1b952d613c656f31ec47263b928dd7461020ed38ae6",
+    "supervisor": {
+      "result": "PASS",
+      "failures": [],
+      "seconds": 62.5
+    },
+    "console": {
+      "pe_sha256": "ebe8c6bf1a2da6d6793ee6cee469ec7dc05ed80c958fadf4e93664f111b9a9fe",
+      "stdout_bytes": 68,
+      "machine": "ARM64",
+      "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 2,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0
+    },
+    "sent_rundown": {
+      "processes": 1,
+      "threads": 0,
+      "sending": 0,
+      "receiving": 0
+    },
+    "native_restricted_api": 32,
+    "clipboard_device": {
+      "path": "/Users/jkn/Source/aros-project/Build/wincompat-gui-coherent-candidate/bin/apple-aarch64/AROS/Devs/clipboard.device",
+      "sha256": "f8e9546ee0fcb9fb8db7d2fadc159c99f0ffa0f33ced95095dcb1d06e78955b9",
+      "kind": "coherent_distribution"
+    },
+    "qualification_profile": {
+      "stage2_memory_mib": 512,
+      "previous_memory_bytes": 134217728,
+      "payloads_unchanged": true,
+      "before_sha256": "4ecf22a0948814892e047162259bea945ce4ac2e6910e3b8383b0bcac09c20b0",
+      "bundle_sha256": "0a364838dbe8dd7e44369b020cdd619819bce8fdf4eb6629da725d53c412d361",
+      "receipt": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-final-coherent-distribution/qualification-profile/profile.json",
+      "receipt_sha256": "64c65f4d886d6c82db8d339bd284d886f3bea9bc7b9ce869c1b91463d7f580c1"
+    },
+    "tls": {
+      "clears": 73,
+      "pending": 0,
+      "deferred": 0
+    }
+  }
 }

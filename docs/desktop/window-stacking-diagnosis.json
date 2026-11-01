@@ -1,5 +1,5 @@
 {
-  "status": "SOURCE_AND_DEBUGGER_DIAGNOSIS_NOT_FIXED",
+  "status": "CORRECTED_COMBINED_COHERENT_RUNTIME_PASS",
   "failure_run": "artifacts/w-upstream-rect-coherent",
   "reference_run": "artifacts/w-final-combined-pair-qualified",
   "observations": [
@@ -29,5 +29,8 @@
       "path": "src/aros/native-input.h",
       "sha256": "6f9cb7a9037b041e5cd8c2dea5b4a93aff79d45188f39775036e3db15a808616"
     }
-  ]
+  ],
+  "corrected_receipt": "artifacts/w-position-vone-coherent/result.json",
+  "corrected_dll_sha256": "b56d6385042f45c0b245d7da5215382cc686e49cc4ad7d36d23cb02284f1440f",
+  "limits": "Top/bottom/notopmost supported; topmost bands and sibling insertion explicitly unsupported"
 }

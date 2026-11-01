@@ -16,9 +16,10 @@ See the [runtime evidence](docs/console/runtime-evidence.json) and
 [requirement audit](docs/console/ACCEPTANCE-AUDIT.md).
 **The first Windows x64 console also passes under AROS/QEMU through pinned
 Box64EC and Wine:** checked stdout/file, two joined workers and clean exit.
-[W-XLT acceptance](docs/desktop/X64-ACCEPTANCE.md) is a component diagnostic;
-complete GUI, coherent distribution, broader CPU compatibility and games have
-separate acceptance gates.
+[W-XLT acceptance](docs/desktop/X64-ACCEPTANCE.md) includes the original diagnostic
+and its coherent-distribution regression. The [combined application audit](docs/desktop/FINAL-QUALIFICATION.md)
+qualifies the simple ARM64 executable and first x64 milestone; broader CPU
+compatibility and games have separate acceptance gates.
 
 ## Repository ownership
 

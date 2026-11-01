@@ -1,5 +1,5 @@
 {
-  "result": "ASSERTION_SUBSET_REACHED_BOTH_WINDOWS_GUI_REGRESSION_FAILED",
+  "result": "PASS_COHERENT_AROS",
   "scope": "Four source-exact Wine uitools functions, fail-fast assertion adapter; not complete winetest",
   "functions": [
     "test_SubtractRect",
@@ -10,12 +10,10 @@
   "assertions_per_process": 36,
   "processes": 2,
   "execution_proof": "Both genuine Windows processes reached the post-assertion GUI loop; independent debugger entry bytes bind each to the new PE. Any false assertion exits240; wrong count exits241 before creating a window.",
-  "runtime_result": "FAIL",
-  "failure": "beta resize exposure region remains occluded by alpha; accepted reference has beta above alpha",
+  "runtime_result": "PASS_COHERENT_AROS",
   "debugger": "artifacts/w-upstream-rect-coherent/pair-failure.json",
   "traceback": "artifacts/w-upstream-rect-coherent/debugger.log",
-  "runtime_receipt": "artifacts/w-upstream-rect-coherent/result.json",
-  "next": "Diagnose Native window stacking/activation ordering using retained debugger states and image comparison; no speculative OS fix applied.",
+  "runtime_receipt": "artifacts/w-position-vone-coherent/result.json",
   "pe": {
     "path": "artifacts/w-upstream-rect-subset-clean-pe/window.exe",
     "sha256": "3bc077b45a156dc2b6522e05a19275b8868ff3bebe0db962a0130152867bbe7f"
@@ -24,8 +22,24 @@
     "path": "artifacts/w-upstream-rect-subset-clean-pe/subset-result.json",
     "sha256": "50983030d851a3c26681b106d2a78cb1aa60bc99c85fe92db7a50e91a25800d4"
   },
-  "domains": {
+  "corrected_pixel_receipt": "artifacts/w-position-vone-pixels/result.json",
+  "qualification": "Actual source-exact selected assertions plus combined GUI/clipboard/documents/sent/survivor/zero-resource qualification; full upstream runner and remaining suites not exercised",
+  "limitations": [
+    "Full winetest runner and FillRect omitted; this subset covers only four rectangle API functions",
+    "Topmost and sibling insert-after are explicitly unsupported by the native position-v1 provider",
+    "General CPU compatibility and games remain separate"
+  ],
+  "prior_failure": "beta resize exposure region remains occluded by alpha; accepted reference has beta above alpha",
+  "prior_failure_run": "artifacts/w-upstream-rect-coherent",
+  "corrected_runtime_sha256": "9d2ae1a405e185ae1409b5b1d7b0da7afe1db7f57755c85f6e83ce4a69bec203",
+  "domains_before_fix": {
     "path": "artifacts/w-upstream-rect-coherent/pair-domains.json",
     "sha256": "07c7ef6cab43edeef097d71a3452a926018bb4dca8e2ff03e8e32a3c9f62de9a"
-  }
+  },
+  "domains": {
+    "path": "artifacts/w-position-vone-coherent/pair-domains.json",
+    "sha256": "99d76f5cf4095da5466228078b68fef63eb13e6687655e2d15626efd94fe2a86"
+  },
+  "corrected_debugger": "artifacts/w-position-vone-coherent/debugger.log",
+  "corrected_source_tree": "c190abecb153326268bf2475996c7dfc92af1a00"
 }

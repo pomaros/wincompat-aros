@@ -267,3 +267,13 @@ The [native window bridge](NATIVE-WINDOWS.md) owns Intuition lifetime via copied
 [Layered attributes](layered-evidence.json) cover owned get/set275/276, style reset and first-set frame/child invalidation. These scalar/paint semantics are separate from alpha/color-key composition.
 
 [Update-region and WM_PAINT evidence](update-region-evidence.json) covers163 and queue-generated paint messages. The editor reaches a [direct shared tick-data read fault](tick-data-diagnosis.json), before complete painting or native pixel acceptance.
+
+## Executed upstream assertion subset
+
+The [source-bound inventory](wine-subset-evidence.json) records actual Windows
+ARM64 execution of Wine user32 uitools SubtractRect, EqualRect, IsRectEmpty and
+SetRect function bodies. They are byte-identical to the pinned source; an
+explicit fail-fast adapter executes36 assertions per process before the paired
+GUI workload. This is not execution of the complete upstream winetest runner.
+FillRect and other suites are unexecuted, not counted as passes. HOST provider
+checks and custom application scenarios retain their separate evidence classes.

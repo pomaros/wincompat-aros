@@ -19,7 +19,7 @@ def main():
     out = args.out.resolve()
     if out.exists():
         parser.error('output must be a fresh directory')
-    manifest = ROOT / 'artifacts/w-gui-coherent-preparation/combined-pair-command.json'
+    manifest = ROOT / 'artifacts/w-position-vone-link/runtime-command.json'
     command = json.loads(manifest.read_text())
     argv = command['argv'][:]
     argv[argv.index('--out') + 1] = str(out)

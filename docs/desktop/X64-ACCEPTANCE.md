@@ -33,5 +33,6 @@ transactions remain checked. ARM64 regression retains that scenario.
 
 The first console does not qualify exception conversion, arbitrary atomics/SIMD,
 JIT invalidation, general callbacks, complete TLS/multithreading semantics,
-32-bit Windows, graphics or games. The [full goal](GOAL.md) stays active for the
-remaining GUI/application acceptance and coherent integration work.
+32-bit Windows, graphics or games. The [coherent runtime cohort](coherent-runtime-evidence.json) additionally passes
+the complete-distribution x64 regression. The [combined audit](FINAL-QUALIFICATION.md)
+records the first GUI/application/x64 milestone; complete W-CPU remains separate.
