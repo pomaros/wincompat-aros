@@ -1,0 +1,53 @@
+{
+  "status": "PASS_COHERENT_AROS_CARET_OWNERSHIP",
+  "scope": "Real Windows Wine caret requests196/197 and shared readonly input state; no caret rasterization, blink timer or keyboard focus acceptance",
+  "wine_backend_commit": "973a20e60a3e8dc5c1a8c514af8c44b21bf4597d",
+  "patch_count": 87,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "host": {
+    "receipt": "artifacts/w-gui-caret-host/result.json",
+    "sha256": "1081e6a498063ab52fe0f004a10f7538a168cfd2ae870aaf8c202d54b292e685"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-caret-pe/result.json",
+    "sha256": "9faff5b50b820577338c6d4f00b125bc7e4a4b3a95e0b5b149becb03aebf54fd"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-caret-runtime/result.json",
+    "sha256": "13eec2c476372e726ad05cab0a3099bb9f1f96aa5938b0738cb0ff29909cbedf"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-caret-proof/replay.json",
+    "sha256": "1d9fa74fe9c7945643f3c01851a400a1ea1dfa2c28ea2fbc3df7adc84c67769a"
+  },
+  "checks": [
+    "HOST six sanitizer workload markers, pinned Wine layout and AROS object compile",
+    "HOST ownership, position/extent, hide clamping, state transitions, overflow preservation, same-window origin retention and publication fail-stop",
+    "Actual Windows rejects HideCaret on a window without an owned caret; creates/moves/queries/toggles caret, reads shared input snapshot and resets on window destruction",
+    "Strict runtime W-CON file/stdout/two joined workers and font/TLS73/shared-clock/native-window/message/resource gates pass",
+    "Full87-patch replay tree equal; all runtime input hashes rechecked unchanged"
+  ],
+  "limits": [
+    "Input attachment is not admitted; ordinary caret window must belong to the current thread input",
+    "No actual caret pixels/blink or native keyboard/mouse/focus qualification",
+    "Native GDI window pixels and full interactive editor/two-instance/x64 goal remain pending"
+  ],
+  "editor_diagnostic": {
+    "receipt": "artifacts/w-gui-caret-editor-debug/result.json",
+    "sha256": "d0f84c48693cf95744dab1373e99ecce22be39ad7ab404f92723f53e2498111f"
+  },
+  "editor_trace": {
+    "receipt": "artifacts/w-gui-caret-editor-debug/server-services.json",
+    "sha256": "0464f3f6434544a2fe6d055f96c022231a3f2de5d40e3adb45013942a8a7581b"
+  },
+  "next_nt_calls": {
+    "receipt": "artifacts/w-gui-caret-editor-debug/next-services.json",
+    "sha256": "0d31cdf4a7d6675b34a42d6f408a3e061c019aed6f75a03290b4417c643ca7cd"
+  },
+  "next_service_identity": {
+    "receipt": "artifacts/w-gui-caret-editor-debug/performance-counter-disassembly.txt",
+    "sha256": "d4657d45344cb13c7f846c04149f29f6525fc46bc90e42b716a14e79c5f3f856"
+  },
+  "editor_observation": "Independent debugger exits0; exploratory run is FAIL by definition. Editor passes caret requests and queue113, then stops at NT service49 identified from unchanged ntdll disassembly as NtQueryPerformanceCounter; not yet resumed/qualified."
+}

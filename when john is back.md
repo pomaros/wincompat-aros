@@ -1,3 +1,24 @@
+## Caret lot87 qualified — next: QPC and visible software surfaces
+
+Wine973a20e /87 patches; caret-evidence.json binds HOST6/layout/AROS compile,
+strict PASS_COHERENT_AROS Windows caret/shared-state/window-retirement + W-CON,
+and matching full replay. Runtime input hashes unchanged. Original Native routing
+and Windows fixture are in wincompat-aros. No caret rendering/blink acceptance.
+
+Actual editor passes197 and queue113; independent debugger stops at NT49decimal
+(0x31), proven NtQueryPerformanceCounter by unchanged ntdll disassembly. It is a
+pre-service observation, not proof of the provider result: inspect dispatcher and
+extend the debugger whitelist if already supported, then resume a fresh bounded
+run. Do not conflate it with NtQuerySystemTime. Debugger exits0; outer exploratory
+FAIL. Both runtime sessions terminal, debugger disks cleaned under lock/no lsof
+consumers; strict runtime cleaned its disks. Replay worktree removed.
+
+W-SRF is the next visible milestone; see docs/desktop/SOFTWARE-SURFACES.md for
+actual Wine flush/lifetime/coordinates and AROS RECTFMT_BGR032 audit. No source
+implementation of the surface driver yet. Input/focus/clipboard/edit/save/two
+instances and actual translated x64 remain pending. Full goal active; no question
+blocks work, no physical hardware/product pin changes.
+
 ## Live shared clocks integrated — next: visible software surfaces
 
 Wine71d34b3 /86 patches; kuser-evidence.json binds HOST/layout/AROS compile,

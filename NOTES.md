@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Owned caret state qualified under AROS/QEMU
+
+Wine973a20e,87 patches implements196/197 with per-input HWND/rectangle, hide/state,
+shared publication and window retirement. HOST six markers/layout/AROS compile
+and strict Windows position/extent/toggle/RO snapshot/retirement plus complete
+W-CON/font/TLS73/shared-clock/native-window/message/resource regression PASS.
+Full87-patch replay matches and runtime inputs are unchanged. No rasterized
+caret/blink, native input or editor acceptance. W-SRF software surface plan records
+actual Wine flush coordinates/lifetime and Native opaque pixel format boundary.
+Editor debugger0 passes197/queue113 and stops before NT49 NtQueryPerformanceCounter; provider status not observed. Both runs terminal, debugger disk/replay removed.
+Evidence: wincompat-aros/docs/desktop/caret-evidence.json.
+
 ## 2026-11-01 — Live readonly Windows shared clocks qualified
 
 Wine71d34b3,86 patches publishes owned KUSER_SHARED_DATA at7ffe0000 through

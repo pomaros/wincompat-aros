@@ -34,6 +34,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Caret ownership](docs/desktop/caret-evidence.json): actual Windows input state and retirement; caret rasterization/blink pending.
+- [Software surface plan](docs/desktop/SOFTWARE-SURFACES.md): audited Wine flush boundary and native pixel delivery acceptance.
+
 - [Live Windows shared clocks](docs/desktop/kuser-evidence.json): direct Windows reads, owned readonly mapping and clean teardown; native pixels/input pending.
 
 - [Update regions and paint messages](docs/desktop/update-region-evidence.json): real Windows region/validation/WM_PAINT ownership.

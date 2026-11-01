@@ -756,6 +756,38 @@ static void native_placement_checks(const void *view,UINT main,UINT child,UINT a
     native_driver_packet(2,main,0); /* idempotent retired presentation */
     if(queue->shm.queue.wake_bits&QS_PAINT || (queue->seq&1))fail(449);
 }
+static void native_caret_query(UINT handle,int x,int y,int right,int bottom,int hide,int state)
+{
+    SERVER_START_REQ(set_caret_info) {
+        req->flags=0;req->handle=handle;
+        if(wine_server_call(req) || reply->full_handle!=handle || reply->old_rect.left!=x || reply->old_rect.top!=y ||
+           reply->old_rect.right!=right || reply->old_rect.bottom!=bottom || reply->old_hide!=hide || reply->old_state!=state)fail(550);
+    } SERVER_END_REQ;
+}
+static void native_caret_checks(const void *view,UINT main)
+{
+    native_caret_query(0,0,0,0,0,1,0);
+    SERVER_START_REQ(set_caret_info) {req->flags=6;req->handle=main;req->hide=1;req->state=0;
+        if(wine_server_call(req)!=STATUS_ACCESS_DENIED)fail(551);} SERVER_END_REQ;
+    SERVER_START_REQ(set_caret_window) {req->handle=main;req->width=2;req->height=12;
+        if(wine_server_call(req) || reply->previous || reply->old_hide!=1)fail(552);} SERVER_END_REQ;
+    native_caret_query(main,0,0,2,12,1,0);
+    SERVER_START_REQ(set_caret_info) {req->flags=7;req->handle=main;req->x=17;req->y=-4;req->hide=-5;req->state=1;
+        if(wine_server_call(req) || reply->old_rect.left || reply->old_hide!=1 || reply->old_state)fail(553);} SERVER_END_REQ;
+    native_caret_query(main,17,-4,19,8,0,1);
+    struct obj_locator locator={0};
+    SERVER_START_REQ(get_thread_input) {req->tid=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
+        if(wine_server_call(req))fail(554);locator=reply->locator;} SERVER_END_REQ;
+    const shared_object_t *input=(const void *)((const char *)view+locator.offset);
+    if(!locator.id || input->id!=locator.id || (input->seq&1) || input->shm.input.caret!=main ||
+       input->shm.input.caret_rect.left!=17 || input->shm.input.caret_rect.bottom!=8)fail(555);
+    SERVER_START_REQ(set_caret_info) {req->flags=SET_CARET_STATE;req->handle=main;req->state=CARET_STATE_TOGGLE;
+        if(wine_server_call(req) || reply->old_state!=1)fail(556);} SERVER_END_REQ;
+    native_caret_query(main,17,-4,19,8,0,0);
+    SERVER_START_REQ(set_caret_window) {req->handle=main;req->width=3;req->height=9;
+        if(wine_server_call(req) || reply->previous!=main || reply->old_hide)fail(557);} SERVER_END_REQ;
+    native_caret_query(main,17,-4,20,5,1,0);
+}
 static void native_window_checks(const void *view)
 {
     WCHAR name[32]=L"v1!Native-0000000000000000";UINT atom=0;
@@ -780,8 +812,10 @@ static void native_window_checks(const void *view)
     native_update_checks(view,main,child);
     native_parent_checks(main,child,owned);
     native_posted_checks(main,child);
+    native_caret_checks(view,main);
     destroy(name,0x2233440000,0xc0010000u|1412);
     native_window_destroy(main,0);
+    native_caret_query(0,0,0,0,0,1,0);
     native_get(0,PM_REMOVE|PM_QS_POSTMESSAGE,0,~0u,NULL,0,STATUS_PENDING,0,0,0);
     if(entry->uniq&0xffff)fail(427);
     native_window_rectangles(main,3,96,0xc0010578u);
