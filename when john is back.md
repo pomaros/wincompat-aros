@@ -1,3 +1,17 @@
+## Current continuation — qualify full GUI lifecycle
+
+Core main aa04e07229482a1809a4dd2af549e2d55e41e571 integrated/pushed; isolated
+FAT worktree and branch removed. No product pins changed. FAT Native32-reader
+before/after and W-CON component diagnostic pass; editor typing/pixels/Alt-F4
+destruction observed. See docs/desktop/fat-cache-diagnosis.json for hashed receipts.
+All cited VM runs terminal. Full generic GUI cleanup stops at WineProcess.c
+console worker/stdout assertion. Next add explicit GUI lifecycle contract, real
+application stdout proof after normal message-loop termination, independent parent
+reread, and common zero-resource gates; do not relax W-CON. Complete application
+interaction/two instances and actual translated x64 execution remain required.
+
+### Superseded diagnostic context
+
 ## Current continuation — FAT transfer pins, core fix awaiting Native test
 
 No live run; allocation trace session21552 and FAT-cache trace session36307 both

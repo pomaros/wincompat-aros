@@ -38,6 +38,7 @@ def main():
     p.add_argument('--probe-source', type=Path, help='clean test-only revision; production tree must match --source exactly')
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--stage2', type=Path, required=True)
+    p.add_argument('--diagnostic-component',action='append',default=[],metavar='NAME=PATH',help='explicit component delta over a verified base; never a coherent verdict')
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
     p.add_argument('--stack-proof', action='store_true', help='require invalid-stack recovery through all three scheduling SVCs')
@@ -88,6 +89,14 @@ def main():
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    diagnostic_components={}
+    for spec in a.diagnostic_component:
+        name,separator,path=spec.partition('=')
+        if not separator or not re.fullmatch(r'[A-Za-z0-9_.-]+',name) or name in diagnostic_components:
+            p.error('diagnostic component requires a unique bundle NAME=PATH')
+        diagnostic_components[name]=Path(path).resolve(strict=True)
+        if not diagnostic_components[name].is_file():p.error('diagnostic component must be a file')
+    if diagnostic_components and not a.coherent:p.error('diagnostic component deltas require a verified coherent base')
     if a.wine_native_keyboard and a.wine_native_events:p.error('choose keyboard consumer or raw source proof')
     if a.wine_native_keyboard and not a.wine_server_classes:p.error('--wine-native-keyboard requires --wine-server-classes')
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
@@ -306,6 +315,7 @@ def main():
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
+    inputs += list(diagnostic_components.values())
     if a.debugger_script:
         inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py']
         if os.environ.get('AROS_NATIVE_LAYOUT'):inputs += [Path(os.environ['AROS_NATIVE_LAYOUT']).resolve(strict=True)]
@@ -315,6 +325,11 @@ def main():
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
     process = None; monitor = None; log = None
+    if diagnostic_components:
+        result['base_coherent']=True
+        result['coherent']=False
+        result['scope']='Explicit component-delta diagnostic over verified base; not coherent qualification'
+        result['diagnostic_components']={name:{'path':str(path),'sha256':sha(path)} for name,path in diagnostic_components.items()}
     staged_image = out/'workload-System.img'
     try:
         frozen = {str(x):sha(x) for x in inputs}
@@ -565,6 +580,7 @@ def main():
             fixture['sha256'] = sha(staged_image)
             run_image = staged_image
         cmd = [str(harness),str(runtime),'--image',str(run_image),'--firmware',str(res/'edk2-aarch64-code.fd'),
+            *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
             '--accel','tcg','--cpus',str(cpus),'--timeout','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90','--gdb',str(port),'--gdb-wait',
@@ -694,7 +710,7 @@ def main():
                 'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
-        result['result'] = 'PASS_COHERENT_AROS' if a.coherent else 'DIAGNOSTIC_PASS'
+        result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components else 'DIAGNOSTIC_PASS'
     except Exception as e:
         result['error'] = str(e)
         # The underlying harness captures a stopped guest on semantic failure.

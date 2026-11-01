@@ -764,3 +764,21 @@ The [layered metadata fixture](desktop/layered-evidence.json) checks get/set, in
 The [update-region fixture](desktop/update-region-evidence.json) verifies short/no-region preservation, validation and generated WM_PAINT before W-CON. [The tick-data diagnosis](desktop/tick-data-diagnosis.json) records the separate next editor failure and an independent live page-table inspection.
 
 Shared-clock qualification uses wine-aros/tools/test-kuser.py plus the Windows class fixture. Require WCONKUSER readonly/closed and positive updates alongside all W-CON gates. [Evidence](desktop/kuser-evidence.json) separates polling publication from independent realtime continuity.
+
+## Isolated filesystem component diagnostic
+
+Use `tools/build-fat-cache-candidate.py --sdk-build <frozen-build> --core
+<clean-aros-core> --baseline-source <frozen-source> --cross <target-clang>
+--out <fresh-directory>` to rebuild the FAT transfer object and link retained
+unchanged objects. The tool requires matching production headers/sources outside
+ops.c and proves original/recompiled baseline allocated sections and canonical
+relocations equal. Its receipt proves component construction, not execution.
+
+WORK mounts `L:fat-handler` from the SYS ramdisk. Replace that file in a disposable
+SYS copy, verify the extracted replacement hash, and override both SYS and
+fat-handler. A bundle-only override leaves the mounted handler unchanged.
+Use repeated `restricted-vm-diagnostic.py --diagnostic-component NAME=PATH` with
+a verified `--coherent` base. Overrides are hashed and classify success as
+`DIAGNOSTIC_PASS`, never coherent qualification. Preserve original SDK/image
+files and product pins. The [FAT evidence](desktop/fat-cache-diagnosis.json)
+binds before/after Native probe, console regression and editor observations.

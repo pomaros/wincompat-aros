@@ -1,5 +1,5 @@
 {
-  "scope": "Independent FAT cache exhaustion diagnosis; Native handler fix not yet executed",
+  "scope": "Generic FAT fix integrated; Native AROS/QEMU before/after and W-CON component diagnostic executed",
   "cause": "Sixteen-range cache has empty free list and every range pinned; Cache_GetBlock returns NULL although every traced allocation succeeds and >714MB global memory is free. File-transfer borrows survive idle handles.",
   "cache": {
     "cache": 1075203600,
@@ -111,17 +111,34 @@
     "sp": 1075500448,
     "result": 0
   },
-  "core_candidate": "fc30d9aafa8af651b0826c7027c44708c6572cb5",
+  "core_candidate": "aa04e07229482a1809a4dd2af549e2d55e41e571",
   "host_test": "artifacts/w-gui-fat-cache-host-final/result.json",
   "resize_regression": "artifacts/w-gui-fat-cache-resize-regression/result.json",
-  "native_probe_compile": "artifacts/w-gui-fat-cache-native-probe-build/result.json",
-  "limits": "OpRead/OpWrite fix HOST-checked and AROS object compiled. Native probe compiled. Handler link, Native old/new regression, editor and W-CON with changed handler are pending. No source/product pin updated.",
+  "native_probe_compile": "artifacts/w-gui-fat-cache-native-probe-final/result.json",
+  "limits": "Component-delta tests over verified frozen base, not a newly coherent full SDK. Product pins and reference images unchanged. Editor typing/rendering/system-close observed; generic domain teardown stops at console-specific worker/stdout assertion and is not qualified.",
   "receipts": {
     "artifacts/w-gui-coml2-fat-cache/native-allocation-trace.json": "2a256172c4059c4410b0196b76b032a7c9071630e3ed69278440971465a606fc",
     "artifacts/w-gui-coml2-fat-cache/native-file-inspection.json": "e455cb75c9347f3131cac7f63d8b4abe9acacb87d44e8f3b40077c38e616b5f5",
-    "artifacts/w-gui-coml2-fat-cache/result.json": "5e3a2476b038c711d83c94d5940b8ecce0aa4d5a7674e75c45957aadb8965900"
+    "artifacts/w-gui-coml2-fat-cache/result.json": "5e3a2476b038c711d83c94d5940b8ecce0aa4d5a7674e75c45957aadb8965900",
+    "artifacts/w-gui-fat-cache-native-before/runtime/verdict.json": "a6f9f7fa8508fb06d7003d201f70ee1b2c946958793b19def66baa80882b4cb4",
+    "artifacts/w-gui-fat-cache-native-mounted/runtime/verdict.json": "3fe6ce56bba01f93ef58d25f241f4a5318065fbfd399fcf0333818e5446f43b0",
+    "artifacts/w-gui-fat-cache-wcon/result.json": "c197fca48a58fba95a25f34cc1472e832ff6b163efd53dca7cfd43def6bca41f",
+    "artifacts/w-gui-fat-cache-editor/result.json": "68f4345c06747472de8eab955dc84a9bb7585581e53fd3c273d5ef6b352087f5",
+    "artifacts/w-gui-fat-cache-editor/native-keyboard-proof.json": "708e44398425634066805af7c360e1af6373a9e470e05aa3988fc6c7728ecde4",
+    "artifacts/w-gui-fat-cache-editor/close-message-probe.json": "56b5742a9445c22f4d9a07b36baf6ed725748f82a497d94b4a615bc6a3e5d4f5",
+    "artifacts/w-gui-fat-cache-editor-pixels/result.json": "e3adc852b3f02a52bfc429f9946297c505006f2ac08f9944628a4f6ca8269677",
+    "artifacts/w-gui-fat-cache-reproducible/result.json": "2d529915c7da172ca4377dc30e16464e72c099379834b579d4d425e27317a0c6",
+    "artifacts/w-gui-fat-cache-build/SYS-component.json": "42604da69c361a2bee224738ad2a1fb58c05288e1dffd508c4c72e4ab3d746e0"
   },
-  "core_branch": "work/w-gui-fat-cache",
-  "core_worktree": "Build/w-gui-fat-cache-core (sparse worktree of canonical aros-core)",
-  "reference_handler_unchanged_sha256": "e1362fc99c2ae1255895cc2461a19a817824f1350b9e89cba64b17820b2559ab"
+  "core_branch": "main",
+  "core_worktree": "../aros-core; isolated task worktree and branch retired",
+  "reference_handler_unchanged_sha256": "e1362fc99c2ae1255895cc2461a19a817824f1350b9e89cba64b17820b2559ab",
+  "execution": {
+    "before": "Native reader-open index=15 error=103 with original mounted handler",
+    "after": "Native PASS readers=32 bytes=32768 reread=1 cleanup=1 with fixed mounted handler",
+    "packaging": "WORK mount loads L:fat-handler from SYS; override both SYS and bundle fat-handler. Bundle-only override does not exercise the changed mounted handler.",
+    "wcon": "DIAGNOSTIC_PASS; actual Windows ARM64 console exit0, two joined workers, 68 stdout bytes and zero retained domain resources",
+    "editor": "Physical key reaches EDIT; 153600 pixels match; Alt-F4 dispatches WM_SYSCOMMAND, WM_CLOSE and WM_DESTROY. Native windows/surfaces/input ports drained; full GUI lifecycle acceptance pending."
+  },
+  "fixed_handler_sha256": "81bea5c59fc615ced479137391494b8626b0368f9272db53c011aee136240cfe"
 }

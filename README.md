@@ -34,7 +34,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
-- [FAT cache exhaustion diagnosis](docs/desktop/fat-cache-diagnosis.json): all sixteen ranges pinned despite successful allocations; generic core fix awaits Native qualification.
+- [FAT cache exhaustion diagnosis](docs/desktop/fat-cache-diagnosis.json): all sixteen ranges pinned despite successful allocations; generic core fix integrated, Native before/after and W-CON component diagnostic passed; full GUI teardown pending.
+
+- [Isolated FAT component builder](tools/build-fat-cache-candidate.py): verifies baseline executable sections and relocations before linking the changed handler; [procedure](docs/DEVELOPMENT.md#isolated-filesystem-component-diagnostic).
 
 - [Native file allocation diagnosis](docs/desktop/native-file-allocation-diagnosis.json): independent provider entry/return and Exec memory sample; [read-only observer](tools/native_file_inspection.py) binds the loaded ELF dynamically.
 

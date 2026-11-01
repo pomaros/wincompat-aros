@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-11-01 — FAT fix integrated; real editor system-close observed
+
+Generic core main aa04e07229482a1809a4dd2af549e2d55e41e571 is pushed to
+PomAROS; task branch/worktree retired. Independent Native many-open-files probe
+fails at reader15 on the reference handler and passes32 held readers plus reread
+and cleanup on the changed mounted handler. Recompiled baseline sections and897
+relocations match the reference. WORK uses the handler inside SYS, so both
+component copies must be replaced. No SDK reference or product pin changed.
+W-CON with this explicit component delta is DIAGNOSTIC_PASS with its complete
+console/resource gates. Editor physical typing succeeds,153600 pixels match,
+and Alt-F4 reaches WM_SYSCOMMAND/CLOSE/DESTROY with all Native windows, surfaces
+and ports drained. Generic teardown stops at WineProcess's console-specific
+two-worker/68-byte assertion; full GUI lifecycle is unqualified. Next introduce
+an explicit GUI workload/output contract while retaining common zero-resource
+gates and unchanged W-CON checks. [Evidence](docs/desktop/fat-cache-diagnosis.json).
+
 ## 2026-11-01 — FAT cache exhaustion identified independently
 
 Live DOS/Exec trace shows successful allocations and filehandle construction.
