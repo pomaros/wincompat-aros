@@ -107,7 +107,9 @@ Actual Windows notification delivery requires its own pair gate: retain the
 real clipboard owner, deliver WM_DESTROYCLIPBOARD to its actual procedure,
 verify completion and transfer, exercise timeout/destruction/detach, keep the
 survivor functional and require zero request/message/client resources. The
-foreign clipboard mapper remains refused until that bridge is qualified.
+foreign clipboard mapper resolves the complete canonical WINDOW and verifies
+the resident owner token. [Owner notification evidence](clipboard-owner-evidence.json)
+tracks the separate actual Windows transfer gate.
 
 [Adapter evidence](sent-adapter-evidence.json) records sanitized adapter/queue
 checks, complete patch replay, Native broker execution and the actual ARM64

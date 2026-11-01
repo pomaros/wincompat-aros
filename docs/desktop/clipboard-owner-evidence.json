@@ -1,0 +1,60 @@
+{
+  "scope": "Actual canonical foreign Windows clipboard-owner notification and transfer",
+  "status": "ACTUAL_WINDOWS_CLIPBOARD_TRANSFER_AND_OWNER_NOTIFICATION_PASS",
+  "fixture": "artifacts/w-pair-clipboard-owner-pe/window.exe",
+  "fixture_sha256": "4e9f1dd8836c88f2e002ee425272d282b7c83f3b13527a87157fa4e7bdc14feb",
+  "command_receipt": "artifacts/w-pair-clipboard-owner-pe/runtime-command.json",
+  "runtime": "artifacts/w-pair-clipboard-owner-accepted",
+  "requirements": [
+    "Physical alpha EDIT copy and beta EDIT paste preserve exact Unicode text",
+    "Actual GetClipboardOwner identifies complete canonical EDIT HWND",
+    "Beta copy notifies alpha EDIT through real WM_DESTROYCLIPBOARD before new ownership",
+    "No alias to a local mirror or fabricated owner",
+    "Retain real send/full64 reply, stale HWND refusal, document/survivor and zero-resource gates"
+  ],
+  "limits": [
+    "Component diagnostic, not coherent final GUI qualification",
+    "Reverse-direction paste after owner transfer, actually blocked Windows receiver and broader clipboard formats remain separate"
+  ],
+  "observed": {
+    "physical_paste": "aWine on AROS",
+    "alpha_edit_destroy_notifications": 1,
+    "alpha_edit_owner": 65604,
+    "beta_edit_owner": 65606,
+    "beta_clipboard_text": "bWine on AROS",
+    "final_verdict": "DIAGNOSTIC_PASS"
+  },
+  "supervisor": {
+    "result": "PASS",
+    "seconds": 219.4,
+    "failures": []
+  },
+  "sent_rundown": {
+    "processes": 2,
+    "threads": 0,
+    "sending": 0,
+    "receiving": 0
+  },
+  "receipts": {
+    "result.json": {
+      "path": "artifacts/w-pair-clipboard-owner-accepted/result.json",
+      "sha256": "3dea78498836a74be2dd940248a321e13f4cfc01ac28e90894aa8067bb0d0a60"
+    },
+    "pair-clipboard.json": {
+      "path": "artifacts/w-pair-clipboard-owner-accepted/pair-clipboard.json",
+      "sha256": "f075f9fa1e95e240350ae4c773fb9bae8fccea5e7eeb5c0215cfbbe5bccf3642"
+    },
+    "pair-clipboard-owner.json": {
+      "path": "artifacts/w-pair-clipboard-owner-accepted/pair-clipboard-owner.json",
+      "sha256": "ec1f82b38141d63d4ff7c6683cd2977d5d185884129f04853777c60f2d5868c1"
+    },
+    "pair-proof.json": {
+      "path": "artifacts/w-pair-clipboard-owner-accepted/pair-proof.json",
+      "sha256": "56031038a0df671749f0f57c1f64366df0e7ccdff321f6cff2361ca7dff05d9a"
+    },
+    "runtime/verdict.json": {
+      "path": "artifacts/w-pair-clipboard-owner-accepted/runtime/verdict.json",
+      "sha256": "783b89b3586bedefb6b66770a93806368f1d27a849bb63fbdb60c1f7beb7bcc6"
+    }
+  }
+}

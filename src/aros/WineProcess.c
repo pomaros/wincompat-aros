@@ -258,8 +258,12 @@ static uint32_t clipboard_window(void *opaque,uint64_t owner,uint32_t window,uin
 {
     struct wine_aros_root_info info;
     (void)opaque;
-    if(owner!=server_clipboard.client)return 0xc00000bbu;
-    if(!wine_aros_desktop_root_info(&server_desktops,window,&info))return 0xc0000008u;
+    struct PomUserRequest r={0};r.size=sizeof(r);r.operation=PU_QUERY;
+    r.client=server_clipboard.client;r.handle=window;
+    ULONG status=AROS_LC1(ULONG,PomUserRequest,
+        AROS_LCA(struct PomUserRequest *,&r,A0),struct Library *,clipboard_library,6,PomClipboard);
+    if(status!=PU_OK || r.identity.client!=owner || r.identity.type!=1)return 0xc0000008u;
+    if(owner==server_clipboard.client && !wine_aros_desktop_root_info(&server_desktops,window,&info))return 0xc0000008u;
     *mapped=window;return 0;
 }
 #endif

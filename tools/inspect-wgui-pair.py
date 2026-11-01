@@ -12,6 +12,8 @@ sent_proof=os.environ.get("AROS_PAIR_SENT_PROOF")=="1"
 assert not sent_proof or identity_proof
 foreign_checks=[]
 sent_checks=[]
+clipboard_proof=os.environ.get("AROS_PAIR_CLIPBOARD_PROOF")=="1"
+assert not clipboard_proof or sent_proof
 
 def receive():
  while True:
@@ -53,12 +55,13 @@ def physical(address):
 def read_probe(name):
  assert name in live,'never read a retired process'
  assert cmd('Qqemu.PhyMemMode:1')=='OK'
- try:raw=memory(maps[name]['physical'],528 if sent_proof else 496 if identity_proof else 472)
+ try:raw=memory(maps[name]['physical'],536 if clipboard_proof else 528 if sent_proof else 496 if identity_proof else 472)
  finally:assert cmd('Qqemu.PhyMemMode:0')=='OK'
  assert int.from_bytes(raw[:4],'little')==0x57475549
  state={'text':raw[20:148].decode('utf-16-le').split('\0')[0],'length':int.from_bytes(raw[16:20],'little'),'document':struct.unpack_from('<4I',raw,432),'focus':struct.unpack_from('<6I',raw,448),'clipboard':struct.unpack_from('<6I',raw,272),'clipboard_text':raw[296:424].decode('utf-16-le').split('\0')[0],'selection':struct.unpack_from('<2I',raw,424)}
  if identity_proof:state['identity']=struct.unpack_from('<6I',raw,472)
  if sent_proof:state['sent']=struct.unpack_from('<4I2Q',raw,496)
+ if clipboard_proof:state['clipboard_owner']=struct.unpack_from('<2I',raw,528)
  return state
 def input_event(command,args,label,seconds=.5):
  assert cmd('Hc-1')=='OK';send('vCont;c')
@@ -205,16 +208,28 @@ try:
  if identity_proof:
   click('beta');foreign_identity(alpha['focus'][3],1,maps['alpha']['process_id'],maps['alpha']['thread_id'])
  if sent_proof:foreign_sent(alpha['focus'][3],1,1)
- if os.environ.get('AROS_PAIR_CLIPBOARD_PROOF')=='1':
+ if clipboard_proof:
+  click('alpha')
   key('home','alpha-copy-start',('ctrl',));key('end','alpha-copy-select',('ctrl','shift'));key('c','alpha-copy',('ctrl',))
   copied=read_probe('alpha');assert copied['clipboard'][0:2]==(1,1) and copied['clipboard_text']=='aWine on AROS' and copied['selection']==(0,13),copied
   click('beta');key('home','beta-paste-start',('ctrl',));key('end','beta-paste-select',('ctrl','shift'));key('v','beta-paste-from-alpha',('ctrl',))
   received=read_probe('beta')
+  assert copied['clipboard_owner']==(0,copied['focus'][2]),copied
   (out/'pair-clipboard.json').write_text(json.dumps({'source':read_probe('alpha'),'destination':received,'expected':'aWine on AROS','physical_copy_paste':True},indent=2)+'\n')
   assert received['text']=='aWine on AROS',('cross-instance clipboard transfer failed',received)
  else:
   click('beta');assert read_probe('beta')['text']=='Wine on AROS'
  document('beta','b');assert read_probe('alpha')['text']==alpha['text']
+ if clipboard_proof:
+  key('home','beta-copy-start',('ctrl',));key('end','beta-copy-select',('ctrl','shift'));key('c','beta-copy-ownership',('ctrl',))
+  for attempt in range(20):
+   source=read_probe('alpha');destination=read_probe('beta')
+   if source['clipboard_owner'][0]==1 and destination['clipboard'][0]==1:break
+   tick('beta-owner-transfer-wait-'+str(attempt))
+  assert source['clipboard_owner'][0]==1,('old EDIT owner must receive WM_DESTROYCLIPBOARD',source)
+  assert destination['clipboard_owner']==(0,destination['focus'][2]),destination
+  assert destination['clipboard_text']=='bWine on AROS',destination
+  (out/'pair-clipboard-owner.json').write_text(json.dumps({'old_owner':source,'new_owner':destination,'notification':'WM_DESTROYCLIPBOARD','physical_copy':True,'canonical_owner_is_edit':True},indent=2)+'\n')
  beta=read_probe('beta')
  assert alpha['focus'][2] and alpha['focus'][3] and beta['focus'][2] and beta['focus'][3]
  assert alpha['focus'][2]!=beta['focus'][2] and alpha['focus'][3]!=beta['focus'][3], 'Windows USER handles must be canonical across processes'

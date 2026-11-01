@@ -38,6 +38,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Actual clipboard transfer between Windows editors](docs/desktop/clipboard-owner-evidence.json): physical copy/paste, canonical new EDIT owner, real notification to the old owner and clean paired shutdown pass QEMU.
+
 - [Native copied-message broker](docs/desktop/SENT-MESSAGES.md): [resident AROS task exchange and cleanup](docs/desktop/sent-message-evidence.json) pass QEMU; Windows message dispatch remains a separate integration gate.
 
 - [Actual foreign Windows identity lookup](docs/desktop/foreign-user-query-evidence.json): beta reads alpha’s real PID/TID and rejects the same HWND after alpha exits; clipboard messages remain separate.

@@ -1,0 +1,7 @@
+; SPDX-License-Identifier: MIT
+; Copyright (c) 2026 John Knipper
+LIBRARY user32.dll
+EXPORTS
+GetClipboardOwner
+SetWindowLongPtrW
+CallWindowProcW

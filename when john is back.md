@@ -1,3 +1,40 @@
+## Actual foreign clipboard pair terminal PASS
+
+Session34065 terminal DIAGNOSTIC_PASS; supervisorPASS and full pair clean.
+Evidence docs/desktop/clipboard-owner-evidence.json. Exact alpha physicalcopy /
+betapaste, beta canonical EDIT ownership and alpha real WM_DESTROYCLIPBOARD1,
+independent Native documents, survivor, sends/stale and allresourcezero pass.
+Next strengthen reverse paste after ownership change, then combine dialogue,
+resize/redraw/focus/document/clipboard/pair in a coherent source/SDK qualification.
+Actually blocked Windows receiver remains separately unqualified. No goalcomplete.
+
+## Actual clipboard transfer and owner notification observed
+
+Session34065 remains live. pair-clipboard.json proves actual physical alpha
+copy/beta paste aWine on AROS. pair-clipboard-owner.json proves alpha EDIT65604
+receives exactly1 WM_DESTROYCLIPBOARD; beta GetClipboardOwner is actual EDIT65606
+and clipboard bWine on AROS. Await final strict supervisor/process/resource
+receipt before acceptance. No speculative fix needed so far; keep inputs frozen.
+
+## Foreign clipboard-owner pair qualification live
+
+LIVE session34065: artifacts/w-pair-clipboard-owner-accepted. Command/env in
+artifacts/w-pair-clipboard-owner-pe/runtime-command.json. Native clipboard mapper
+uses complete canonical PU_QUERY, checks actual identity.client against the
+provider's owner token and WINDOWtype1; own windows additionally require local
+Native binding. No foreign alias/mirrored local window.
+Fixture --pair-clipboard-proof subclasses actual EDIT through standard Windows
+SetWindowLongPtrW/CallWindowProcW to count WM_DESTROYCLIPBOARD and captures real
+GetClipboardOwner after copy. Probe536bytes; old528byte baseline preserved.
+Observer selects alpha before copy (previous optional clipboard sequence left
+beta active after identity proof), pastes exact aWine on AROS into beta, then
+beta opens/edits/saves/reloads private document and copies bWine on AROS, requiring
+old alpha EDIT notification1 and new canonical beta EDIT owner. All ordinary
+sent/identity/stale/survivor/document/rundown gates retained.
+PE build passes; runtime not yet qualified. Freeze Native/Wine/observer/library
+inputs until terminal. Poll same handle, debugger evidence on failure before
+speculative edits. No Wine patch beyond119 needed for this boundary change.
+
 ## Responsive abort-if-hung pair terminal PASS
 
 Session43919 terminal DIAGNOSTIC_PASS; artifacts/w-queue-activity-pair-accepted.

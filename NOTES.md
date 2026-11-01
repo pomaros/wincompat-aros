@@ -3,6 +3,16 @@
 
 # Journal
 
+## 2026-11-01 — Real interprocess clipboard ownership and notification
+
+Physical alpha EDIT copy/beta paste transfers exact aWine on AROS. Beta copies
+bWine on AROS and becomes the actual canonical EDIT owner; alpha EDIT receives
+exactly one real WM_DESTROYCLIPBOARD. No foreign-to-local alias or cleared owner
+substitutes for delivery. The mapper verifies canonical identity and owner token.
+Both document/Native reread cycles, real sends/stale refusal, survivor and clean
+paired teardown pass strict DIAGNOSTIC_PASS. Reverse paste and final coherent
+GUI qualification remain separate. [Receipts](docs/desktop/clipboard-owner-evidence.json).
+
 ## 2026-11-01 — Responsive Windows abort-if-hung pair passes
 
 The real two-editor SMTO_ABORTIFHUNG gate passes strict DIAGNOSTIC_PASS with

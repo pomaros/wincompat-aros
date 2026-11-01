@@ -29,6 +29,9 @@ DWORD identity_queries,identity_handle,identity_pid,identity_tid,identity_first_
 #ifdef WGUI_SENT_PROOF
 DWORD sent_queries,sent_success,sent_received,sent_successes;
 UINT64 sent_result,sent_first_result;
+#ifdef WGUI_PAIR_CLIPBOARD_PROOF
+DWORD clipboard_destroy,clipboard_owner;
+#endif
 #endif
 #endif
 #endif
@@ -44,6 +47,9 @@ __declspec(dllexport) volatile struct gui_key_probe GuiKeyProbeState={0x57475549
 _Static_assert(offsetof(struct gui_key_probe,identity_queries)==472,"identity probe extent");
 #ifdef WGUI_SENT_PROOF
 _Static_assert(offsetof(struct gui_key_probe,sent_queries)==496 && offsetof(struct gui_key_probe,sent_result)==512,"sent probe extent");
+#ifdef WGUI_PAIR_CLIPBOARD_PROOF
+_Static_assert(offsetof(struct gui_key_probe,clipboard_destroy)==528,"clipboard owner probe extent");
+#endif
 #endif
 static WCHAR identity_restore[64];
 static unsigned identity_ready;
@@ -144,6 +150,17 @@ static void open_dialogue(HWND owner)
     UpdateWindow(dialogue);
 }
 #endif
+#ifdef WGUI_PAIR_CLIPBOARD_PROOF
+static WNDPROC editor_original;
+static LRESULT CALLBACK editor_clipboard_proc(HWND window,UINT message,WPARAM wp,LPARAM lp)
+{
+    if(message==WM_DESTROYCLIPBOARD) {
+        if(wp || lp)ExitProcess(37);
+        ++GuiKeyProbeState.clipboard_destroy;
+    }
+    return CallWindowProcW(editor_original,window,message,wp,lp);
+}
+#endif
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
 {
 #ifdef WGUI_SENT_PROOF
@@ -180,6 +197,10 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_AUTOVSCROLL,
                 8, 8, 440, 240, window, (HMENU)1, GetModuleHandleW(0), 0);
         if (!editor) return -1;
+#ifdef WGUI_PAIR_CLIPBOARD_PROOF
+        editor_original=(WNDPROC)SetWindowLongPtrW(editor,GWLP_WNDPROC,(LONG_PTR)editor_clipboard_proc);
+        if(!editor_original)ExitProcess(38);
+#endif
         return 0;
     case WM_SIZE:
         if (editor) MoveWindow(editor, 8, 8, LOWORD(lp) > 16 ? LOWORD(lp)-16 : 1,
@@ -353,6 +374,9 @@ void mainCRTStartup(void)
             }
             if(msg.message==WM_CHAR && msg.wParam==3) {
                 ++GuiKeyProbeState.clip_copy;
+#ifdef WGUI_PAIR_CLIPBOARD_PROOF
+                GuiKeyProbeState.clipboard_owner=(DWORD)(ULONG_PTR)GetClipboardOwner();
+#endif
                 GuiKeyProbeState.clip_sequence=GetClipboardSequenceNumber();
                 GuiKeyProbeState.clip_available=IsClipboardFormatAvailable(CF_UNICODETEXT);
 #ifdef WGUI_PAIR_PROOF
@@ -421,6 +445,10 @@ void mainCRTStartup(void)
         if(GuiKeyProbeState.sent_queries!=2 || GuiKeyProbeState.sent_success || GuiKeyProbeState.sent_successes!=1 ||
             GuiKeyProbeState.sent_result || GuiKeyProbeState.sent_first_result!=UINT64_C(0x123456789abcdef0) || GuiKeyProbeState.sent_received)ExitProcess(35);
     } else if(GuiKeyProbeState.sent_queries || GuiKeyProbeState.sent_received!=1)ExitProcess(36);
+#endif
+#ifdef WGUI_PAIR_CLIPBOARD_PROOF
+    if(GuiKeyProbeState.clip_copy!=1 || !GuiKeyProbeState.clipboard_owner ||
+       GuiKeyProbeState.clipboard_destroy!=(pair_beta?0u:1u))ExitProcess(39);
 #endif
     static const char proof[]=WGUI_LIFECYCLE_OUTPUT;
     DWORD written=0;

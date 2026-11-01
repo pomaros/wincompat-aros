@@ -43,9 +43,12 @@ peer deactivation, independent document cycles and continued survivor editing;
 its strict supervisor verdict controls acceptance. Mouse capture and held-modifier transfers are separate gates.
 
 Shared clipboard storage does not supply a global USER handle namespace.
-Foreign owner HWNDs remain refused by the mapper. Concurrent export arbitration,
-foreign ownership and notifications need their own provider/runtime evidence;
-independent window/document execution must not imply clipboard completion.
+The foreign mapper verifies the complete canonical WINDOW identity and the
+resident owner token. [Actual clipboard-owner evidence](clipboard-owner-evidence.json)
+qualifies physical alpha copy/beta paste, beta ownership acquisition and the real
+WM_DESTROYCLIPBOARD received by alpha EDIT, with clean paired rundown. Reverse
+paste after ownership transfer, broader formats and blocked receiver behavior
+have separate gates.
 
 
 ## Service-work routing prerequisite
