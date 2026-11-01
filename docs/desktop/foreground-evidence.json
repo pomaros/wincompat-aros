@@ -1,0 +1,62 @@
+{
+  "status": "PASS_COHERENT_AROS_FOREGROUND_SERVER_STATE",
+  "scope": "Actual Windows ARM64 Wine server192 and188, readonly input selection and window destruction; HOST cross-thread/desktop/lifetime/failure semantics. Not public activation-message delivery or keyboard input.",
+  "wine_backend_commit": "1ba18654a94f3af7f6d7c8a53d8321ca4c7c03a1",
+  "patch_count": 92,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "frontend_dll_sha256": "c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957",
+  "integration_sources": {
+    "src/aros/WineProcess.c": "9f1e0ca78bf1ac21d690fbd91d2cb249f1b838db45737dd2fbcc40df670f87c3",
+    "tests/w-gui/server-classes.c": "9fce4a213085816fc0b38579b62ee3dda43efeb55826417aad0623e8ac11aec9"
+  },
+  "receipts": {
+    "host": {
+      "path": "artifacts/w-gui-foreground-host-final/result.json",
+      "sha256": "2419b9603420927118c9ec1c9a651d577039973ae1c75149095f9b2571167690"
+    },
+    "pe": {
+      "path": "artifacts/w-gui-foreground-owned-pe/result.json",
+      "sha256": "e6c481e0be5557986db9de3973d66210abf3411e4720544f1dcb66958bcc0c80"
+    },
+    "runtime": {
+      "path": "artifacts/w-gui-foreground-runtime-owned/result.json",
+      "sha256": "a0f9c1feadf27aca77d95e30a22bbc5a754500ebfd50a86bc04e09a242589947"
+    },
+    "replay": {
+      "path": "artifacts/w-gui-foreground-proof/replay.json",
+      "sha256": "b99108e9dc3aeae03dd7bddf1497d4dd2e6ea12662e317007b0a80d6faafa5b5"
+    },
+    "editor_diagnostic": {
+      "path": "artifacts/w-gui-foreground-editor-regression/result.json",
+      "sha256": "6912e5e0d84868d52ad75e3639f8dcd2a0e15d1cd8cdb791366117bce26b4b4e"
+    },
+    "editor_pixels": {
+      "path": "artifacts/w-gui-foreground-editor-comparison/result.json",
+      "sha256": "135d4f3507f341ccd14b433eea8549c12f4666757b1b500dcf984ca39a823201"
+    },
+    "input_recheck": {
+      "path": "artifacts/w-gui-foreground-proof/all-inputs-unchanged.json",
+      "sha256": "264d19ace3b3369b0e4795f73342f70acf661f5aad5629d14988c91cf8ea0e8f"
+    }
+  },
+  "checks": [
+    "HOST9 sanitizer groups; pinned Windows layouts and AROS object compilation",
+    "Two thread inputs, caller-relative notification flags, canonical handles, invalid/child/root/stale refusal, distinct desktops, migration, window destruction and input retirement",
+    "Six old/new input publication failures poison the provider before another valid request",
+    "Actual Windows canonical selection, previous active, repeated selection,188 foreground locator, readonly state and retained selection after active window destruction",
+    "W-CON file/stdout/two joined threads, font/TLS73/clocks/caret/surface/message/window resource regression passes with exit0, pending0 retained_pages0",
+    "Full92 replay has identical tree; runtime/editor input hashes unchanged",
+    "Editor independent observation debugger_exit0; exact153600-pixel equality; diagnostic outer FAIL is expected and is not normal editor-close acceptance"
+  ],
+  "failed_attempts": [
+    "w-gui-foreground-runtime: obsolete fixture expected foreground0 after explicit selection; stopped guest inspected",
+    "w-gui-foreground-runtime-final: fixture incorrectly required foreground1 for secondary inputs; stopped guest inspected; corrected to qualified selected input identity. No backend change after HOST pass."
+  ],
+  "limits": [
+    "One Windows process; cross-process foreground lock/user-time permissions not qualified",
+    "Public Win32u foreground/active notifications and cross-thread delivery not qualified by server-wire tests",
+    "No121/124 hardware queue/acceptance, keyboard-layout translation or interactive editor typing",
+    "Full editor/dialogue, resize/overlap, clipboard/document/two-instance/normal close and actual translated x64 remain pending"
+  ]
+}

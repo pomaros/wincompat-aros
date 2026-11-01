@@ -6,7 +6,8 @@
 The native Wine queue owns its input's active window and keyboard focus as
 separate identities. [Evidence](focus-evidence.json) covers requests193/194 and
 read-only shared state. These requests do not deliver keyboard/mouse events,
-choose system foreground, attach input groups or send synthetic focus messages.
+attach input groups or send synthetic focus messages. Foreground selection has
+a separate provider boundary below.
 
 ## Focus and activation
 
@@ -61,3 +62,16 @@ invented owner. Foreground selection must be cleared before the selected input
 is retired. Publication failure follows the provider's fail-stop contract.
 The audit receipt records source identities and acceptance cases; it does not
 qualify an implemented foreground provider or interactive keyboard delivery.
+
+Request192 selects an ordinary window's input on the caller's retained desktop.
+The selected input publishes foreground=1; the old input publishes0. Previous
+active HWND and caller-relative old/new notification flags follow Wine's server
+contract. Request188/tid0 resolves the selected input's locator. Repeated selection
+preserves publication state. Window destruction clears active/focus identities
+but leaves its input selected; queue retirement or desktop migration removes
+that selection. Selection is derived from live inputs rather than a separate
+pointer that could survive retirement.
+
+The admitted runtime has one Windows process. Cross-process foreground-lock and
+user-time policy are outside this capability profile; hardware translation and
+client cross-thread activation notification delivery require separate evidence.

@@ -1,3 +1,29 @@
+## Foreground provider lot92 qualified — implement genuine hardware queue next
+
+Candidate1ba1865 /92 patches; wine-aros e60ac6a pushed. HOST9 queue sanitizer
+markers/layout/AROS compile and six old/new publication failures pass. Actual
+Windows192/188 selection, canonical/previous/notification flags, readonly input
+locator and retained selection after window destruction pass with W-CON, font,
+TLS73/clocks/caret/surface/message/window/resource gates: PASS_COHERENT_AROS,exit0
+pending0 retained_pages0. Full92 replay tree equal. Genuine editor debugger0 and
+MATCH153600 pixels. All runtime/editor input hashes rechecked unchanged.
+Evidence docs/desktop/foreground-evidence.json. Same frontend c14cc238, API31 and
+frozen core/SDK d0110a1. No core/physical hardware or product pin change.
+
+Foreground is desktop-scoped, derived from live input flag rather than stale
+selector pointer. Window destruction clears active but retains selected input;
+queue retirement/migration removes selection. Threadless roots/pure children/
+foreign desktop refused. Service owns one Windows process; cross-process policy
+and actual Win32u cross-thread activation notifications are not claimed.
+
+First Windows fixture expected empty foreground; next required foreground1 on
+secondary inputs. Stopped-guest evidence inspected; fixture now checks selected
+input identity, backend unchanged. Both failed receipts preserved and disks
+cleaned. Final strict disks auto-removed; editor diagnostic disks removed under
+lock/no consumers; replay removed. All processes terminal. Full goal active.
+Next genuine121/124 hardware ownership/get122 and driver consumer/key layouts;
+no posted WM_CHAR shortcut and no ordinary raw-source mode until consumed.
+
 ## Foreground source audit — next implementation boundary
 
 Pinned a314e78 sources re-read: server192 selects desktop foreground input;188

@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-01 — Desktop foreground provider qualified
+
+Wine1ba1865 /92 patches selects one live input per desktop with192, returns it
+through188/tid0 and preserves caller-relative activation flags. HOST9 groups
+cover cross-thread/desktop selection, migration/retirement and six publication
+failures; AROS compilation passes. Actual Windows server/shared state plus W-CON
+regression PASS_COHERENT_AROS. Two earlier fixture expectations were corrected
+after stopped-guest inspection; backend unchanged. Full92 replay equal, editor
+debugger0 and MATCH153600pixels; all inputs rehashed. Own disks/replay cleaned.
+Hardware translation, public activation message delivery and interactive editor
+remain unqualified. [Evidence](docs/desktop/foreground-evidence.json).
+
 ## 2026-11-01 — Foreground boundary audited against pinned Wine
 
 Re-read server192/188, Win32u activation client, root detach and input retirement

@@ -881,6 +881,7 @@ static void native_focus_checks(const void *view,UINT main,UINT child,UINT popup
         if(wine_server_call(req) || reply->last_active!=main)fail(575);} SERVER_END_REQ;
     native_input_change(FALSE,main,0,child);native_input_state(view,main,main);
 }
+static struct obj_locator qualified_foreground_input;
 static void native_window_checks(const void *view)
 {
     WCHAR name[32]=L"v1!Native-0000000000000000";UINT atom=0;
@@ -915,7 +916,28 @@ static void native_window_checks(const void *view)
     if(entry->uniq&0xffff)fail(427);
     native_window_rectangles(main,3,96,0xc0010578u);
     native_window_destroy(child,0xc0010578u);native_window_destroy(main,0xc0010578u);
-    native_window_destroy(owned,0);destroy(name,0x2233440000,0);
+    /* Real wire calls qualify desktop foreground independently of focus. */
+    struct obj_locator input_locator={0},foreground_locator={0};
+    SERVER_START_REQ(get_thread_input) {req->tid=(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread;
+        if(wine_server_call(req))fail(590);input_locator=reply->locator;} SERVER_END_REQ;
+    SERVER_START_REQ(get_thread_input) {req->tid=0;
+        if(wine_server_call(req) || reply->locator.id)fail(591);} SERVER_END_REQ;
+    SERVER_START_REQ(set_foreground_window) {req->handle=root_main[0];req->internal=1;
+        if(wine_server_call(req)!=0xc0010578u)fail(592);} SERVER_END_REQ;
+    SERVER_START_REQ(set_foreground_window) {req->handle=owned&0xffff;req->internal=1;
+        if(wine_server_call(req) || reply->previous || reply->send_msg_old || reply->send_msg_new)fail(593);} SERVER_END_REQ;
+    SERVER_START_REQ(get_thread_input) {req->tid=0;
+        if(wine_server_call(req))fail(594);foreground_locator=reply->locator;} SERVER_END_REQ;
+    if(foreground_locator.id!=input_locator.id || foreground_locator.offset!=input_locator.offset)fail(595);
+    const shared_object_t *foreground=(const void *)((const char *)view+input_locator.offset);
+    if(foreground->id!=input_locator.id || (foreground->seq&1) || !foreground->shm.input.foreground)fail(596);
+    native_input_change(TRUE,owned,0,0);
+    SERVER_START_REQ(set_foreground_window) {req->handle=owned;req->internal=0;
+        if(wine_server_call(req) || reply->previous!=owned || reply->send_msg_old || reply->send_msg_new)fail(597);} SERVER_END_REQ;
+    native_window_destroy(owned,0);
+    if(!foreground->shm.input.foreground || foreground->shm.input.active)fail(598);
+    qualified_foreground_input=input_locator;
+    destroy(name,0x2233440000,0);
 }
 static UINT client_alloc(USHORT type,NTSTATUS expected)
 {
@@ -1429,7 +1451,7 @@ static void queue_checks(void *view,SIZE_T size)
     SERVER_START_REQ(get_msg_queue) {if(wine_server_call(req) || reply->locator.id!=locator.id || reply->locator.offset!=locator.offset)fail(289);} SERVER_END_REQ;
     SERVER_START_REQ(get_thread_input) {req->tid=tid;if(wine_server_call(req))fail(290);input=reply->locator;} SERVER_END_REQ;
     const shared_object_t *state=object(view,size,input);
-    if(state->id!=input.id || (state->seq&1) || state->shm.input.keystate_serial!=1 || state->shm.input.foreground ||
+    if(state->id!=input.id || (state->seq&1) || state->shm.input.keystate_serial!=1 || state->shm.input.foreground!=(input.id==qualified_foreground_input.id) ||
        state->shm.input.active || state->shm.input.focus || state->shm.input.capture || state->shm.input.cursor_count)fail(291);
     for(unsigned i=0;i<256;++i)if(state->shm.input.keystate[i])fail(292);
     HANDLE handle=0;
