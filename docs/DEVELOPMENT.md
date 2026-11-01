@@ -922,3 +922,21 @@ against the original provider contract. Run the same bounded supervisor with
 `--protocol --probe PROTOCOL_BUILD`; this proves a Native protocol workload,
 not a Windows application. Preserve unsupported replies for unimplemented
 notifications/rendering instead of accepting them silently.
+
+
+## Windows clipboard runtime diagnostic
+
+Add `--wine-clipboard-library LIBRARY_BUILD/pomclipboard.library` to the strict
+GUI or W-CON diagnostic. It requires server classes, validates the provider build
+receipt against the frozen SDK/source cohort, freezes provider inputs and installs
+the library. The provider header uses `-iquote` to avoid the coordinator's unrelated
+service.h. Require the unique `[WGUICLIPBOARD] attached=0 library=0 PASS` marker
+along with ordinary application/domain gates.
+
+Use the clipboard-enabled PE and `AROS_NATIVE_CLIPBOARD_PROOF=1` for physical
+selection/copy/delete/paste observations. Actual availability and exact final text
+are asserted. Bounded supervision is150 seconds for the debugger and190 for the
+runtime. `AROS_NATIVE_CLIPBOARD_TRACE=1` separately enables diagnostic packets;
+each trace iteration restores its short receive timeout after run_to resets it.
+The final acceptance run disables that trace. Reproduce with the exact argv/env
+in `artifacts/w-gui-clipboard-provider-pe/acceptance-command.json`.

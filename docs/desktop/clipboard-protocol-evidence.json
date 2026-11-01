@@ -35,7 +35,7 @@
     "Adapter detaches its Native client"
   ],
   "limitations": [
-    "Not wired into WineProcess; actual EDIT still fails at previous boundary",
+    "This Native protocol gate alone does not execute Windows; see clipboard-copy-paste-evidence.json for the separate real EDIT gate",
     "No Native clipboard.device synchronization or worker",
     "No close-time locale/format synthesis",
     "No delayed rendering or viewer/listener notifications",

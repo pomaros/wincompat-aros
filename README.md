@@ -34,7 +34,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
-- [Resident clipboard service runtime](docs/desktop/clipboard-service-evidence.json): Native client contention, persistent copied contents and explicit retirement pass QEMU; [Wine protocol adapter runs against the Native service](docs/desktop/clipboard-protocol-evidence.json); Windows application integration remains pending.
+- [Actual Windows EDIT copy/paste](docs/desktop/clipboard-copy-paste-evidence.json): physical Ctrl+C/Delete/Ctrl+V restores exact text with clean rundown; cross-instance and Native device exchange remain separate.
+
+- [Resident clipboard service runtime](docs/desktop/clipboard-service-evidence.json): Native client contention, persistent copied contents and explicit retirement pass QEMU; [Wine protocol adapter runs against the Native service](docs/desktop/clipboard-protocol-evidence.json); [Windows EDIT copy/delete/paste passes](docs/desktop/clipboard-copy-paste-evidence.json); Native device and cross-instance integration remain pending.
 
 - [Real EDIT clipboard boundary](docs/desktop/clipboard-boundary-evidence.json): actual selected-text Ctrl+C reaches unsupported Wine open_clipboard207; copy/paste remains unqualified.
 

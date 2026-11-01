@@ -1,0 +1,119 @@
+{
+  "result": "ACTUAL_WINDOWS_ARM64_CLIPBOARD_DIAGNOSTIC_PASS",
+  "scope": "Real Wine EDIT physical Ctrl+C/Delete/Ctrl+V and clean Alt-F4 exit through resident Native provider; partial W-CLP profile",
+  "runtime_receipt": "artifacts/w-gui-clipboard-acceptance/result.json",
+  "proof_hashes": {
+    "artifacts/w-gui-clipboard-acceptance/result.json": "5220516683db5a6af5bd5b4f3b9843e2d8f279cc9c4e3bf7b30db900e641f2cf",
+    "artifacts/w-gui-clipboard-acceptance/runtime/verdict.json": "dd58f016b4890c8b68f83c968370ba490e6870fb7e90c28e26ad4aac7c329dde",
+    "artifacts/w-gui-clipboard-acceptance/runtime/serial.log": "2ef7caedc8655c8a21479cd968e2610ca0cd6d0a3049b2b179c0342c8a391547",
+    "artifacts/w-gui-clipboard-acceptance/native-clipboard-selection-proof.json": "12f764a1be211e82bc1ce0d37c9cada39ea4d247751515aaabecd97faf456abe",
+    "artifacts/w-gui-clipboard-acceptance/native-clipboard-copy-proof.json": "aa08c8782ad118da752bab4e253ac930ce2034d611d3d2baaa9511f23c977407",
+    "artifacts/w-gui-clipboard-acceptance/native-clipboard-paste-proof.json": "327f982ce7b2b2c7e26edda843f25f8ddc395c3e26fd595b8b121a4cd8872868"
+  },
+  "source_hashes": {
+    "src/aros/WineProcess.c": "65b8f438de56dbdbc6150233ae90cfd912544bf92253beb7400de2a0c60242cc",
+    "src/clipboard/service.h": "ca95b9c28ad67338dc06d1878241ab6d335ce18d11e2e50c809138a83882c9fa",
+    "tools/restricted-vm-diagnostic.py": "3cd0b9901ae41f1cdcd14a0619fd208c8e7e197f846a18c2bff8acfb4cc62f77",
+    "tools/inspect-wgui-surfaces.py": "12fb40acd2e543baf16f60665e3dddfa9690485d77dd1791075ac0b3d2c8ec5c"
+  },
+  "application": {
+    "pe_sha256": "9daa09cb8e0159bc088fce994f53a9a58d705a3234fd098688b3af25af0fec49",
+    "stdout_bytes": 54,
+    "stdout": "[W-GUI] ARM64 typed=1 system_close=1 destroyed=1 PASS\n",
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "clipboard_library": {
+    "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-thread-library/pomclipboard.library",
+    "sha256": "8553e4753a1f9cb6589cd52cf33d868b5d394d585986bcf8d3d43e61da7ec73f",
+    "receipt_sha256": "f1cc62ea0b7edfeaffb48153c55b43d6d8a4c745533118e95dd159d2a62218d3"
+  },
+  "observations": {
+    "native-clipboard-selection-proof": {
+      "start": 0,
+      "end": 13,
+      "physical_observation": true
+    },
+    "native-clipboard-copy-proof": {
+      "copy": 1,
+      "available": 1,
+      "sequence": 2,
+      "clear": 0,
+      "paste": 0,
+      "length": 0,
+      "text": "",
+      "physical_observation": true
+    },
+    "native-clipboard-paste-proof": {
+      "copy": 1,
+      "available": 1,
+      "sequence": 2,
+      "clear": 1,
+      "paste": 1,
+      "length": 13,
+      "text": "aWine on AROS"
+    }
+  },
+  "rundown": {
+    "native_windows_opened": 3,
+    "native_windows_closed": 3,
+    "surface_commits": 15,
+    "surfaces_live": 0,
+    "native_input_pushed": 37,
+    "native_input_acked": 37,
+    "native_input_events_live": 0,
+    "windows_hardware_enqueued": 40,
+    "windows_hardware_accepted": 40,
+    "windows_hardware_pending": 0,
+    "clipboard_client_attached": 0,
+    "clipboard_library_reference": 0,
+    "pending_domain_services": 0,
+    "retained_domain_pages": 0
+  },
+  "base_coherent": true,
+  "coherent": false,
+  "diagnostic_components": {
+    "SYS": {
+      "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-fat-cache-build/SYS-fixed.img",
+      "sha256": "805e051fb328263ef9d3e592608b02a31d5c1536a1c32c375d5da519984b4f64"
+    },
+    "fat-handler": {
+      "path": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-fat-cache-build/fat-handler-fixed",
+      "sha256": "81bea5c59fc615ced479137391494b8626b0368f9272db53c011aee136240cfe"
+    }
+  },
+  "limitations": [
+    "One Windows process; valid same-process Wine format cache can be reused",
+    "No cross-Windows-instance clipboard qualification or foreign HWND mapping",
+    "No clipboard.device worker, synchronization or Native text encoding conversion",
+    "No locale/format synthesis, delayed rendering or notifications",
+    "Normal explicit detach only; forced task-death retirement unqualified",
+    "Other W-GUI and x64 goal requirements remain open"
+  ],
+  "wcon_regression": {
+    "receipt": "artifacts/w-gui-clipboard-wcon/result.json",
+    "receipt_sha256": "857df36fa2c682b3cd6b85f0ad55e27bd218515def70e94136708d66990afc45",
+    "checks": {
+      "pe_sha256": "b6f48b5803ce3f8d8347d65d8d2765d56cae0ff0c0f5fe6df09f913fc4c54206",
+      "stdout_bytes": 68,
+      "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 2,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0
+    },
+    "clipboard_provider_enabled": true
+  }
+}

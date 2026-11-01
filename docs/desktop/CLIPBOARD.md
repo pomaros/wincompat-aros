@@ -98,3 +98,20 @@ holds neither native library internals nor its own clipboard contents. Windows
 wire layouts remain private to Wine. Owner HWND mapping is an explicit callback;
 unmapped foreign identities must fail rather than alias another domain's HWND.
 This gate does not replace the real Windows EDIT clipboard workload.
+
+
+## Windows EDIT integration
+
+WineProcess optionally opens the resident provider, attaches its own client,
+dispatches clipboard requests through the downstream Wine adapter and detaches
+before desktop teardown. HWND callbacks validate the current domain and refuse
+unmapped foreign domains. Published bytes belong to the shared service; the
+coordinator owns its library reference and client attachment.
+
+The [actual Windows EDIT gate](clipboard-copy-paste-evidence.json) selects through
+physical keyboard events, copies, verifies format availability and sequence,
+deletes to empty text and pastes the exact original text. Final Windows assertions
+precede process stdout. Alt-F4, independent stdout reread and zero-resource
+domain/window/input rundown are mandatory. Same-process Wine cache reuse is valid
+when the per-format sequence matches. Cross-instance byte retrieval, Native
+device synchronization and the remaining clipboard semantics require other gates.

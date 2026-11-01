@@ -3,6 +3,28 @@
 
 # Journal
 
+## Actual Windows EDIT copy/delete/paste and W-CON regression
+
+WineProcess opens the shared resident library, qualifies HWNDs, routes real Wine
+clipboard requests and detaches/closes its reference during normal rundown.
+Physical Ctrl+C/Delete/Ctrl+V selects0..13, makes CF_UNICODETEXT available at
+sequence2, empties EDIT and restores exact aWine on AROS. Actual Windows app
+assertions, Alt-F4, independently reread54-byte stdout and zero domain resources
+pass. Native windows3/3, inputs37/37, hardware40/40, no discards or pending work.
+Strict runtime PASS147.7s; fresh W-CON PASS62.6s with the provider enabled, file
+roundtrip/two joined threads/68 stdout/zero-resource checks. Evidence:
+docs/desktop/clipboard-copy-paste-evidence.json. Mixed fixed-FAT component profile,
+not a new coherent SDK or complete W-CLP/W-GUI acceptance.
+
+Diagnostics found a header search collision (fixed with -iquote) and an observer
+trace timeout reset: run_to restored60 seconds before an idle receive. Trace is
+separate opt-in; final acceptance uses physical app-state reads without it.
+One image-preparation failure before QEMU could not be reproduced by the isolated
+bundle command. Retired641984652 bytes of terminal failed image/bundle copies
+after profile locks/lsof; retained receipts, traces, source/PE/ELF and references.
+Next Native clipboard worker/encoding and cross-instance routing; document UI,
+full Native focus/resize and first actual translated x64 execution remain open.
+
 ## Shared clipboard protocol and opening-thread ownership
 
 Native library now tracks opening threads, transfers same-client/same-window

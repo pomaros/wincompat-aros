@@ -59,6 +59,33 @@ static struct wine_aros_users server_users;
 static struct wine_aros_winstations server_winstations;
 static struct wine_aros_classes server_classes;
 static struct wine_aros_shared_objects shared_objects;
+#ifdef WCON_CLIPBOARD_LIBRARY
+#include <aros/libcall.h>
+#include "../clipboard/service.h"
+#include "server_clipboard.h"
+static struct Library *clipboard_library;
+static struct wine_aros_clipboard server_clipboard;
+static unsigned clipboard_attached;
+static uint32_t clipboard_request(void *opaque,struct PomClipRequest *request)
+{
+    ULONG code=AROS_LC1(ULONG,PomClipboardRequest,
+        AROS_LCA(struct PomClipRequest *,request,A0),struct Library *,opaque,5,PomClipboard);
+    if(code==PC_OK) {
+        if(request->operation==PC_ATTACH)clipboard_attached++;
+        else if(request->operation==PC_DETACH)clipboard_attached--;
+    }
+    return code;
+}
+static uint32_t clipboard_window(void *opaque,uint64_t owner,uint32_t window,uint32_t *mapped)
+{
+    struct wine_aros_root_info info;
+    (void)opaque;
+    if(owner!=server_clipboard.client)return 0xc00000bbu;
+    if(!wine_aros_desktop_root_info(&server_desktops,window,&info))return 0xc0000008u;
+    *mapped=window;return 0;
+}
+#endif
+
 #endif
 #endif
 #endif
@@ -354,6 +381,10 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
     else if((op>=170 && op<=175) || op==184)
         status=wine_aros_winstations_execute(&server_winstations,channel,request,size,reply,capacity,written);
+#ifdef WCON_CLIPBOARD_LIBRARY
+    else if(op>=207 && op<=218)
+        status=wine_aros_clipboard_execute(&server_clipboard,channel,request,size,reply,capacity,written);
+#endif
     else status=(op==203 || op==204)?
         wine_aros_classes_execute(&server_classes,channel,request,size,reply,capacity,written):
         wine_aros_atoms_execute(&server_atoms,channel,request,size,reply,capacity,written);
@@ -876,6 +907,11 @@ int main(void)
     CHECK(wine_aros_users_init(&server_users,&shared_objects));
     CHECK(wine_aros_desktops_roots(&server_desktops,&server_users,&server_classes));
     CHECK(wine_aros_queues_init(&server_queues,&server_desktops,NULL,wait_clock));
+#ifdef WCON_CLIPBOARD_LIBRARY
+    clipboard_library=OpenLibrary((CONST_STRPTR)WCON_CLIPBOARD_LIBRARY,1);CHECK(clipboard_library);
+    CHECK(wine_aros_clipboard_init(&server_clipboard,clipboard_library,clipboard_request,clipboard_window));
+    CHECK(clipboard_attached==1);
+#endif
     CHECK(native_inputs_start());
     check_region_algebra();
 
@@ -1126,6 +1162,11 @@ int main(void)
     CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes && !server_queues.hardware_messages);
     bug("[WCONQUEUE] live=0 active=0 PASS\n");
     bug("[WCONMSG] pending=0 bytes=0 PASS\n");
+#ifdef WCON_CLIPBOARD_LIBRARY
+    CHECK(!wine_aros_clipboard_destroy(&server_clipboard) && !server_clipboard.client && !clipboard_attached);
+    CloseLibrary(clipboard_library);clipboard_library=NULL;
+    bug("[WGUICLIPBOARD] attached=0 library=0 PASS\n");
+#endif
     CHECK(wine_aros_desktops_destroy(&server_desktops));
     CHECK(!server_desktops.head && !server_desktops.live && !server_desktops.bindings && !server_desktops.binding_count && !server_desktops.default_handle);
 #ifndef WGUI_LIFECYCLE

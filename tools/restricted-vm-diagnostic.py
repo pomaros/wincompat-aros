@@ -85,6 +85,7 @@ def main():
     p.add_argument('--wine-server-transport', action='store_true', help='enable copied Wine server transactions; no server provider yet')
     p.add_argument('--wine-heap', action='store_true', help='execute real Wine heap create/zero allocation/free; requires virtual backend')
     p.add_argument('--wine-query', action='store_true', help='query actual Wine image and heap via NtQueryVirtualMemory; requires heap diagnostic')
+    p.add_argument('--wine-clipboard-library',type=Path,help='resident shared clipboard library with matching build receipt; requires server classes')
     p.add_argument('--wine-native-pointer',action='store_true',help='enable Native movement/buttons for the real Wine mouse consumer; requires keyboard profile')
     p.add_argument('--wine-gui-lifecycle',action='store_true',help='strict typed editor/system-close output and generic zero-resource rundown; preserves console profile')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
@@ -97,6 +98,7 @@ def main():
         p.error('--wine-gui-lifecycle requires a process, native keyboard, classes and an input observer')
     if a.wine_gui_lifecycle and os.environ.get('AROS_CLOSE_PROBE'):
         p.error('GUI lifecycle cannot inspect application pages after process teardown')
+    if a.wine_clipboard_library and not a.wine_server_classes:p.error('--wine-clipboard-library requires --wine-server-classes')
     if a.wine_native_pointer and not a.wine_native_keyboard:p.error('--wine-native-pointer requires --wine-native-keyboard')
     diagnostic_components={}
     for spec in a.diagnostic_component:
@@ -333,6 +335,17 @@ def main():
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
+    clipboard_library=None
+    if a.wine_clipboard_library:
+        clipboard_library=a.wine_clipboard_library.resolve(strict=True)
+        receipt=clipboard_library.parent/'result.json'
+        evidence=json.loads(receipt.read_text())
+        if evidence['result']!='NATIVE_LIBRARY_LINKED_NOT_EXECUTED' or evidence['source_commit']!=meta['source_revision'] or evidence['binary_sha256']!=sha(clipboard_library):
+            raise RuntimeError('clipboard library/source cohort mismatch')
+        for name,digest in evidence['inputs'].items():
+            if sha(Path(name))!=digest:raise RuntimeError('clipboard library input changed: '+name)
+        inputs += [clipboard_library,receipt,*[Path(x) for x in evidence['inputs']],ROOT/'src/clipboard/service.h',wine_virtual.parent/'server_clipboard.c',wine_virtual.parent/'server_clipboard.h']
+        result['clipboard_library']={'path':str(clipboard_library),'sha256':sha(clipboard_library),'receipt_sha256':sha(receipt)}
     if a.wine_gui_lifecycle:inputs += [ROOT/'tests/w-gui/lifecycle-output.h']
     process = None; monitor = None; log = None
     if diagnostic_components:
@@ -500,6 +513,7 @@ def main():
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']
                 if a.wine_shared_session:sources += ['-DWCON_SHARED_SESSION=1']
+            if clipboard_library:sources += [str(wine_virtual.parent/'server_clipboard.c'),'-iquote',str(ROOT/'src/clipboard'),'-DWCON_CLIPBOARD_LIBRARY="VMWORK0:System/Libs/pomclipboard.library"']
             if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
@@ -595,12 +609,13 @@ def main():
             *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
-            '--accel','tcg','--cpus',str(cpus),'--timeout',('190' if os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' else '150') if a.wine_gui_lifecycle else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'),'--gdb',str(port),'--gdb-wait',
+            '--accel','tcg','--cpus',str(cpus),'--timeout',('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150') if a.wine_gui_lifecycle else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
+            *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS'] if clipboard_library else []),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
-            *(['--linger','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))] if smp else []),
+            *(['--linger','120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner,
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',re.escape(gui_output.rstrip('\n')),'--expect',rf'\[WCONBOOT\] stdout bytes={gui_bytes} verified=1'] if a.wine_gui_lifecycle else (['--expect',r'\[W-CON\] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS','--expect',r'\[WCONBOOT\] stdout bytes=68 verified=1'] if a.wine_process else [])),
@@ -668,7 +683,7 @@ def main():
             monitor.close(); monitor = None
             try:
                 debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
-                    capture_output=True, text=True, timeout=120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))
+                    capture_output=True, text=True, timeout=120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))
             except subprocess.TimeoutExpired as error:
                 partial=lambda value:value.decode(errors='replace') if isinstance(value,bytes) else value or ''
                 (out/'debugger.log').write_text(partial(error.stdout)+partial(error.stderr))

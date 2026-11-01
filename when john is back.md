@@ -2442,3 +2442,20 @@ provider initialization, dispatch207–218, detach cleanup and install library i
 GUI runtime, rerun actual selected EDIT copy/paste plus W-CON. Locale synthesis,
 foreign HWND mapping, delayed render/listeners and device worker remain explicit
 limitations. Native publisher task exit is not qualified, only explicit detach.
+
+
+Actual Windows EDIT copy/paste now passes: artifacts/w-gui-clipboard-acceptance/
+result.json DIAGNOSTIC_PASS, strict runtime PASS147.7s; session67323 terminal.
+Physical copy available1 seq2, delete clear1, paste1 exact aWine on AROS length13.
+Alt-F4, independent54-byte stdout, windows3/3, surfaces0, inputs37/37,
+hardware40/40, clipboard attached0/library reference0, domain pending0/pages0.
+Fresh W-CON artifacts/w-gui-clipboard-wcon/result.json DIAGNOSTIC_PASS62.6s,
+provider enabled, file/two threads/68-byte reread/zero resources; session93161
+terminal. Both runtime disks were removed by the harness. No live VM from this lot.
+Native clipboard.device/encoding worker and foreign-domain HWND mapping remain
+absent; same-process Wine cache reuse is valid but does not qualify sharing.
+Header lookup uses -iquote; optional AROS_NATIVE_CLIPBOARD_TRACE is distinct from
+AROS_NATIVE_CLIPBOARD_PROOF. Trace idle timeout reset corrected; final acceptance
+trace-disabled. All startup/trace failures retained with retired image receipts.
+Next Native clipboard synchronization and cross-instance sharing, then document
+open/save/reread and remaining GUI/x64 criteria. No product pins changed.

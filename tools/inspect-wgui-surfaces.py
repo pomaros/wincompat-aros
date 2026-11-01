@@ -294,7 +294,7 @@ try:
        trace_close=os.environ.get('AROS_TRACE_NATIVE_CLOSE') in ('1','parents') and label=='native-close-injection'
        trace_discard=discard_address is not None and 'dialogue' in label
        trace_resize=os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' and label.startswith('native-resize')
-       trace_clipboard=os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1' and label in ('native-clipboard-copy','native-clipboard-paste')
+       trace_clipboard=os.environ.get('AROS_NATIVE_CLIPBOARD_TRACE')=='1' and label in ('native-clipboard-copy','native-clipboard-paste')
        trace_enabled=(trace_mode in ('1','exceptions') and label=='native-activation-down') or trace_close or trace_discard or trace_resize or trace_clipboard
        trace_file=out/(('clipboard-services-'+label+'.json') if trace_clipboard else (('resize-flush-'+label+'.json') if trace_resize else (('hardware-removal-'+label+'.json') if trace_discard else ('close-services.json' if trace_close else 'activation-services.json'))))
        trace=[];trace_stops=[];clipboard_request=None;trace_armed=False
@@ -316,6 +316,10 @@ try:
        if trace_enabled:
         deadline=time.monotonic()+(2 if trace_discard or trace_resize or trace_clipboard else 12);s.settimeout(0.5 if trace_discard or trace_resize or trace_clipboard else (10 if trace_mode=='exceptions' else 3))
         for index in range(512):
+         # run_to() restores its general 60-second socket timeout. Reapply the
+         # bounded trace wait before every resume observation, including after
+         # the final successful clipboard call when the editor goes idle.
+         s.settimeout(0.5 if trace_discard or trace_resize or trace_clipboard else (10 if trace_mode=='exceptions' else 3))
          try:stop=recv()
          except TimeoutError:
           s.sendall(b'\x03');s.settimeout(10);stop=recv();trace.append({'kind':'bounded-interruption','pc':reg('pc'),'lr':reg('x30'),'sp':reg('sp')});break
