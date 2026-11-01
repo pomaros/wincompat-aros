@@ -1,3 +1,23 @@
+## Latest continuation — implement shared Wine clipboard service
+
+Native clipboard.device substrate PASS under QEMU in
+artifacts/w-gui-native-clipboard-runtime/result.json (session36325 terminal).
+Two FTXT values, four independent Native reader clients, version/read-handle
+distinction, EOF and own port/request/device cleanup pass. Builder and workload
+tracked; final binary artifacts/w-gui-native-clipboard-linked/clipboard-roundtrip.
+W-CLP added to roadmap; docs/desktop/CLIPBOARD.md and clipboard-source-audit.json
+record constraints. Windows server207–218 still unimplemented: connect real
+Open/Empty/Set/Get/Close and EDIT copy/paste to shared Native service. Native I/O
+can block/retain unit lock, so use Native worker-owned requests and keep GUI
+coordinator/cancellation alive. Do not substitute a controller-local clipboard.
+Explicit UTF16/native FTXT/CSET conversion and cache/version invalidation need
+source/protocol proof; delayed-render/failed-I/O behavior is not qualified.
+No live VM; no kernel/Wine source or product pin change. Existing GUI/resize and
+W-CON cohorts intact. Full focus/border-drag, documents, concurrent instances and
+actual translated Windows x64 console remain required. Full goal ACTIVE.
+
+### Earlier continuation context
+
 ## Latest continuation — document/focus work after resize qualification
 
 Three keyboard-driven resize states DIAGNOSTIC_PASS in

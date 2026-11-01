@@ -1,0 +1,64 @@
+{
+  "scope": "Pinned source audit; no Windows clipboard execution claim",
+  "wine_candidate": "43192aac6322b0f869ef14a095e549d3a94b356a",
+  "native_core": "aa04e07229482a1809a4dd2af549e2d55e41e571",
+  "requests": {
+    "open": 207,
+    "close": 208,
+    "empty": 209,
+    "set_data": 210,
+    "get_data": 211,
+    "formats": 212,
+    "enum_formats": 213,
+    "release": 214,
+    "info": 215,
+    "set_viewer": 216,
+    "add_listener": 217,
+    "remove_listener": 218
+  },
+  "findings": [
+    "EDIT immediate copy uses GlobalAlloc/GlobalLock and CF_UNICODETEXT, not a private edit buffer shortcut",
+    "Server owns open-thread/HWND, sequence, formats, synthesized formats, cached-sequence replies, short-buffer status and owner/listener lifecycle",
+    "Current AROS dispatch has no clipboard provider; unknown requests reach explicit unsupported handling",
+    "Native device exists in the selected SDK and its shared I/O is executed by the dedicated substrate test",
+    "Native reads retain the unit lock until EOF; writes retain it until update, and delayed posting can block the caller",
+    "Read-session IDs are not the published write generation; both CURRENTREADID and CURRENTWRITEID report WriteID",
+    "Native device locking does not supply Windows lock ownership across open/empty/set/get/close transactions"
+  ],
+  "next": [
+    "Connect copied Wine clipboard requests to a shared Native service with domain-qualified ownership, not per-instance storage",
+    "Use actual clipboard.device through Native worker ports; keep the coordinator responsive under delayed Native I/O",
+    "Implement immediate Unicode text storage/import with explicit FTXT encoding and version/cache invalidation",
+    "Qualify genuine EDIT copy/clear/paste, cross-instance sharing and retained-data/lock/request teardown; preserve W-CON regression"
+  ],
+  "source_sha256": {
+    "wine_edit": {
+      "path": "../Build/w-gui-win32u-source/dlls/user32/edit.c",
+      "sha256": "2cabc2527dc433511d771efad202bc03e242a26309da30b63affabeba6e7a5ae"
+    },
+    "wine_client": {
+      "path": "../Build/w-gui-win32u-source/dlls/win32u/clipboard.c",
+      "sha256": "90b03416640c623a989f34f96ff78cd30a9a064a1cc82a70282ad5886c9eeca0"
+    },
+    "wine_server": {
+      "path": "../Build/w-gui-win32u-source/server/clipboard.c",
+      "sha256": "3072a116643b6e330bba8111262c9e7adeb9574431584d1b7cbdd8c7e40df0fe"
+    },
+    "wine_protocol": {
+      "path": "../Build/w-gui-win32u-source/include/wine/server_protocol.h",
+      "sha256": "30cef321fe00b866cff7fc660302fb66ae7eeed07b7fd857beb2d76034d56f35"
+    },
+    "native_device": {
+      "path": "../aros-core/workbench/devs/clipboard/clipboard.c",
+      "sha256": "40d66ff619a1a4a2179bfc3cae0bb0787f95273bd5ae4caafa0c9b8bae376300"
+    },
+    "native_iff_stream": {
+      "path": "../aros-core/workbench/libs/iffparse/clipboardfuncs.c",
+      "sha256": "ff88f299ec0722674379a67fda7bd3951a1453f18c91f1936c7d3d40bce3a274"
+    },
+    "integration_dispatch": {
+      "path": "src/aros/WineProcess.c",
+      "sha256": "3ce8eb1c605eb4f1869e4ebbfbb29dc56216e9dec58231db83646890d037722e"
+    }
+  }
+}

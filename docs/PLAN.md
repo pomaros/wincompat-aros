@@ -148,3 +148,12 @@ A usable release has reproducible builds, capability checks, an install/remove
 path, qualified workload results, retained diagnostics, documented limits and
 component license/source provenance. The [roadmap](ROADMAP.md) defines how each
 claim becomes evidence. macOS results are comparison evidence only.
+
+## Clipboard service boundary
+
+The [clipboard contract](desktop/CLIPBOARD.md) keeps Win32 format/cache/owner
+semantics in the Wine adapter and shared Native publication outside individual
+Windows instances. Use the existing AROS clipboard.device and trusted Native
+worker boundary; no replacement POSIX stack or upstream acceptance is required.
+Native byte/version qualification precedes genuine Windows copy/paste and
+cross-instance qualification.

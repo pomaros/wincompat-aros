@@ -865,3 +865,19 @@ screenshot. A grown-frame control must differ in that strip while reduced and
 restored frames match. References are read-only and every compared file is
 hashed. [Evidence](desktop/resize-evidence.json) records exact cases and limits;
 this does not qualify resize-handle dragging or every overlap arrangement.
+
+## Native shared clipboard substrate
+
+Build with `tools/build-native-clipboard-probe.py --build <frozen-build>
+--source <matching-clean-core> --cross <target-clang> --out <fresh-directory>`.
+The receipt binds SDK/core identity, compiler, dependent headers/archives and
+clipboard.device. It proves compilation only. Stage the probe and the exact SDK
+device in a fresh locked product-check profile; invoke the probe with the full
+VMWORK device path. Unit1 isolates this test from the primary clipboard.
+
+Require the unique WCLIPNATIVE PASS marker and the bounded supervisor verdict.
+The runtime command and input hashes in the [Native evidence](desktop/native-clipboard-evidence.json)
+record the qualified invocation. Four independently opened reader tasks check
+two publications in chunks and reach EOF, then join. Device/current-version
+queries must not be confused with the active read-session handle. This run
+does not exercise Wine clipboard requests, Unicode conversion or delayed I/O.

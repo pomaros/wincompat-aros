@@ -34,6 +34,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Shared clipboard design](docs/desktop/CLIPBOARD.md), [source audit](docs/desktop/clipboard-source-audit.json) and [Native device evidence](docs/desktop/native-clipboard-evidence.json): four independent Native readers pass; Windows copy/paste remains pending. [Probe builder](tools/build-native-clipboard-probe.py) and [Native workload](tests/native/clipboard-roundtrip.c).
+
 - [Keyboard-driven resize and exposure](docs/desktop/resize-evidence.json): three actual Windows resize/control/text cases,496000 matching visible pixels and sampled desktop restoration; Native border dragging remains separate.
 
 - [Real modeless Windows dialogue](docs/desktop/dialogue-evidence.json): physical F2/open/button-close, exact editor uncover pixels and accounted hardware retirement with zero-resource process shutdown.

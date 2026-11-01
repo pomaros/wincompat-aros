@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-11-01 — Native shared clipboard substrate runs under QEMU
+
+Pinned Wine audit identifies EDIT's immediate CF_UNICODETEXT copy path and
+server207–218 operations; no provider exists in the current Native dispatcher.
+AROS clipboard.device is already built in the frozen SDK. Actual QEMU probe
+publishes two valid FTXT/odd CHRS streams to isolated unit1 and reads both through
+four independent Native clients with correct reply-port task ownership. Readers
+join, EOF releases locks, versions stay stable across reads and change on write;
+read-session IDs are distinguished from published version. Test unit is cleared
+and owned port/request/device counters return0. Native supervisor PASS in16.1s.
+
+Device BeginIO can block its caller and retain a semaphore until EOF/UPDATE, so
+the Wine integration needs a shared service/Native worker, not private per-app
+bytes or blocking GUI coordinator I/O. No Windows clipboard execution claimed.
+W-CLP added as descriptive milestone; original full goal retained. Native probe
+and source/build/runtime receipts integrated; core/Wine/product pins unchanged.
+[Evidence](docs/desktop/native-clipboard-evidence.json), [contract](docs/desktop/CLIPBOARD.md).
+
 ## 2026-11-01 — Three real Windows resize states and exposure pass
 
 New ARM64 workload handles actual F3 by MoveWindow640x400,360x240,480x320,

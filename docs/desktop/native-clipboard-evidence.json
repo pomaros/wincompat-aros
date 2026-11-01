@@ -1,0 +1,31 @@
+{
+  "result": "NATIVE_AROS_QEMU_PASS",
+  "scope": "Actual Native AROS clipboard.device shared-byte and version substrate; not Wine/Windows copy-paste",
+  "source_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "unit": 1,
+  "published_text_values": 2,
+  "reader_clients": 4,
+  "joined_native_threads": 4,
+  "checks": [
+    "two distinct valid odd-length CHRS/FTXT byte streams read through independent device requests",
+    "worker reply port belongs to its actual Native task, distinct from the main publisher",
+    "published version remains stable over multiple independent read sessions and changes on the next write",
+    "read-session handle differs from published generation while CURRENTREADID reports the latter",
+    "bounded chunk reads reach EOF before request/device closure",
+    "test unit cleared to empty FTXT; all owned ports, requests and device opens closed"
+  ],
+  "runtime_seconds": 16.1,
+  "receipts": {
+    "artifacts/w-gui-native-clipboard-runtime/result.json": "27994b9d2a51501ee87c9d5546b9ad2845e7f971a5f2c30798bdb1e00ed7b4c1",
+    "artifacts/w-gui-native-clipboard-runtime/runtime/verdict.json": "dabc076143607f979eee72c7623cf2d63a7ed918376cf0237dd9372d2424ab0a",
+    "artifacts/w-gui-native-clipboard-runtime/runtime/run-0.log": "8172d8075cbd3ccd08a27ffbd93a9e2859cbb06c598692a4de6f0da1641f54f4",
+    "artifacts/w-gui-native-clipboard-linked/result.json": "2df0bac05d0647eb8457773abcc579f4e00bc7cb205c69de80658b051737f826"
+  },
+  "limits": [
+    "No Windows clipboard server/provider implemented",
+    "Native test unit1 is separate from production primary unit0",
+    "No Unicode/CSET conversion, delayed-render, cancellation or I/O-failure atomicity qualification",
+    "No clipboard cross-instance Windows test or user signoff implied",
+    "W-CON/W-GUI reference cohorts unchanged; no kernel or product pin change"
+  ]
+}
