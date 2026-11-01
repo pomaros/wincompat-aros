@@ -77,7 +77,9 @@ copies. Delayed rendering is explicitly refused.
 scaffolding and links against a clean matching SDK/source cohort. Generated AROS
 code retains its upstream notices in artifacts, outside the original MIT source.
 A linked library does not prove loading, interprocess sharing or Windows support.
-The next runtime gate opens the same library from independent Native processes,
-checks contention, publication after publisher exit, stale-client refusal and
-lock release on detach. Forced task-death recovery, asynchronous device workers,
+The [Native runtime gate](clipboard-service-evidence.json) opens the same library
+from independent Native tasks, checks contention, publication after the last
+library close and publisher detach, stale-client refusal and lock release on
+detach. The publisher process itself stays alive during this test; its client
+identity and library reference are retired. Forced task-death recovery, asynchronous device workers,
 Native encoding conversion and the Wine protocol adapter require further work.

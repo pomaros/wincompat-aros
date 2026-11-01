@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper */
+#include <proto/exec.h>
+#include <aros/libcall.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <string.h>
+#include "service.h"
+static const char *path;
+static struct Library *published_base;
+static struct Task *parent_task;
+static UQUAD publisher, published_sequence;
+static const unsigned char payload[] = { 'A',0,'R',0,'O',0,'S',0,0xac,0x20,0,0 };
+struct child { int mode, ok; struct Task *task; UQUAD id; };
+static ULONG request(struct Library *base, struct PomClipRequest *r, ULONG op)
+{
+    r->size = sizeof(*r); r->operation = op;
+    return AROS_LC1(ULONG, PomClipboardRequest,
+        AROS_LCA(struct PomClipRequest *, r, A0), struct Library *, base, 5, PomClipboard);
+}
+static void *child(void *arg)
+{
+    struct child *proof = arg;
+    struct PomClipRequest r = {0};
+    struct Library *base = OpenLibrary((CONST_STRPTR)path, 1);
+    unsigned char bytes[sizeof(payload)];
+    int attached = 0, opened = 0;
+    proof->task = FindTask(NULL);
+    if (!base || base != published_base || proof->task == parent_task) goto done;
+    if (request(base, &r, PC_ATTACH) != PC_OK || !r.client || r.client == publisher) goto done;
+    attached = 1; proof->id = r.client; r.window = 42;
+    if (proof->mode == 0) {
+        if (request(base, &r, PC_OPEN) != PC_BUSY) goto done;
+    } else {
+        if (request(base, &r, PC_OPEN) != PC_OK) goto done;
+        opened = 1;
+        r.format = 13; r.capacity = 1; r.bytes = bytes; memset(bytes, 0x55, sizeof(bytes));
+        if (request(base, &r, PC_GET) != PC_BUFFER_SMALL || r.length != sizeof(payload) || bytes[0] != 0x55) goto done;
+        r.capacity = sizeof(bytes);
+        if (request(base, &r, PC_GET) != PC_OK || memcmp(bytes, payload, sizeof(bytes)) ||
+            r.sequence != published_sequence || r.owner_client || r.owner_window) goto done;
+        /* Retired publisher identity cannot acquire the service again. */
+        r.client = publisher;
+        if (request(base, &r, PC_OPEN) != PC_INVALID) goto done;
+        r.client = proof->id;
+        if (request(base, &r, PC_EMPTY) != PC_OK || r.sequence == published_sequence) goto done;
+        if (request(base, &r, PC_GET) != PC_NOT_FOUND) goto done;
+    }
+    proof->ok = 1;
+done:
+    if (base) {
+        r.client = proof->id;
+        if (opened && request(base, &r, PC_CLOSE) != PC_OK) proof->ok = 0;
+        if (attached && (request(base, &r, PC_DETACH) != PC_OK || r.client_count != (proof->mode ? 0 : 1))) proof->ok = 0;
+        CloseLibrary(base);
+    }
+    return NULL;
+}
+int main(int argc, char **argv)
+{
+    struct Library *base;
+    struct PomClipRequest r = {0};
+    struct child proof[2] = {{0}};
+    pthread_t thread;
+    int attached = 0, result = 20;
+    const char *phase = "open";
+    if (argc != 2) return 20;
+    path = argv[1]; parent_task = FindTask(NULL);
+    base = OpenLibrary((CONST_STRPTR)path, 1);
+    if (!base) goto done;
+    published_base = base;
+    phase = "attach";
+    if (request(base, &r, PC_ATTACH) != PC_OK || !r.client || r.client_count != 1) goto done;
+    attached = 1; publisher = r.client; r.window = 42;
+    phase = "publish";
+    if (request(base, &r, PC_OPEN) != PC_OK || request(base, &r, PC_EMPTY) != PC_OK) goto done;
+    r.format = 13; r.bytes = (APTR)payload; r.length = sizeof(payload);
+    if (request(base, &r, PC_PUT) != PC_OK) goto done;
+    published_sequence = r.sequence;
+    phase = "contend";
+    if (pthread_create(&thread, NULL, child, &proof[0])) goto done;
+    if (pthread_join(thread, NULL) || !proof[0].ok) goto done;
+    /* Detach while open must release the lock, while published bytes survive
+     * the last library CloseLibrary and originating task's client retirement. */
+    phase = "retire";
+    if (request(base, &r, PC_DETACH) != PC_OK || r.client_count) goto done;
+    attached = 0; CloseLibrary(base); base = NULL;
+    proof[1].mode = 1;
+    phase = "reopen-read";
+    if (pthread_create(&thread, NULL, child, &proof[1])) goto done;
+    if (pthread_join(thread, NULL) || !proof[1].ok || proof[1].id == proof[0].id) goto done;
+    result = 0;
+done:
+    if (base) {
+        if (attached) request(base, &r, PC_DETACH);
+        CloseLibrary(base);
+    }
+    if (!result) puts("[WCLIPSERVICE] PASS clients=3 joined=2 contention=1 persistent=1 stale=1 clients_left=0");
+    else printf("[WCLIPSERVICE] FAIL phase=%s\n", phase);
+    return result;
+}

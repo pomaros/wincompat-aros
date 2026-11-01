@@ -3,6 +3,17 @@
 
 # Journal
 
+## Native resident clipboard shared-state runtime
+
+QEMU TCG two-CPU gate passes (16.1s): three distinct Native client identities,
+two joined tasks, same-HWND contention refusal, exact copied UTF-16 bytes
+including Euro, capacity refusal without partial copy, persistence across last
+CloseLibrary/reopen, stale-client refusal and zero final clients. Publisher
+client detaches while open; its process remains alive. No Windows/device or
+forced-task-death claim. Evidence: docs/desktop/clipboard-service-evidence.json.
+Next: asynchronous Native device worker and Wine adapter; W-CON remains the
+regression gate when consumed by Wine.
+
 
 ## Native clipboard resident library foundation
 

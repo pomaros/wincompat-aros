@@ -1,0 +1,44 @@
+{
+  "result": "NATIVE_SERVICE_AROS_QEMU_PASS",
+  "scope": "Actual resident library with independent native tasks; not Windows clipboard acceptance",
+  "source_files": {
+    "tests/native/clipboard-service.c": "729e0bab9df4b5b35198bec70935cb5363c83c496c0542e3f7a35832a66d738d",
+    "src/clipboard/service.c": "f5b90a4abd21eeea3316cfed7f01fbed45c4669fddb4844091d0378300cf0258",
+    "src/clipboard/internal.h": "561c0522731e9a30b6d4b21e6bdd1fc123db1bf498074d355f645df0f94d9df0",
+    "src/clipboard/service.h": "9509118dd4a242afb3d28255c9f6cbf04ae3c8135e99e7da97d9495891e44972",
+    "src/clipboard/pomclipboard.conf": "ec7c074f921c6cf0467241550286f01e3c0f716f7f562ae1ff4d31225634d505",
+    "tools/run-native-clipboard-service.py": "10cafe57a98581739dad6407139efdae6be04fda7b2667d72fd9422bcf9d25e6"
+  },
+  "runtime_receipt": "artifacts/w-clp-service-qualified/result.json",
+  "runtime_receipt_sha256": "477a59522daaafd591fc9895203480eb91dfe736dc98562b866854e8525d9d71",
+  "runtime_verdict_sha256": "b2763c1aa4aa44f29642e87301eb28f7b0fd7a67f6c81b345068a0b39912be5e",
+  "stdout_sha256": "3f8a4d10bf18611ff95b64407c5d6444ef08ce03cb5d142260fa89889866ec2b",
+  "library": {
+    "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-library-linked/pomclipboard.library",
+    "sha256": "c385d1b10c5bbe0c647a86b9ac86e4a3b985678b57644a233f935dd6452fa137",
+    "bytes": 15944
+  },
+  "probe": {
+    "source": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-clp-service-probe/clipboard-service-probe",
+    "sha256": "0c5e0f298d9e54a44fb408846a25d211dbafddff626558aa90e3af03bf897c70",
+    "bytes": 83088
+  },
+  "observed": {
+    "distinct_client_ids": 3,
+    "joined_native_tasks": 2,
+    "same_window_cross_client_open_refused": true,
+    "last_library_close_then_reopen_preserves_bytes": true,
+    "utf16_bytes_with_euro_exact": true,
+    "retired_client_refused": true,
+    "required_capacity_without_partial_copy": true,
+    "detach_releases_open_lock": true,
+    "client_count_final": 0
+  },
+  "limits": [
+    "Native copied bytes only; no Unicode conversion qualification",
+    "Explicit detach only; forced task death not covered",
+    "No asynchronous clipboard.device worker",
+    "No Wine clipboard request adapter or actual Windows copy/paste",
+    "No new W-CON run; unconsumed component leaves Wine binaries unchanged"
+  ]
+}

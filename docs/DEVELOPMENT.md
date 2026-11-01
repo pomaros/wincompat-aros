@@ -906,3 +906,11 @@ Run `python3 tools/build-native-clipboard-service.py --build SDK --source SOURCE
 The receipt records generation, compilation and link commands plus dependency
 hashes. `NATIVE_LIBRARY_LINKED_NOT_EXECUTED` is compilation evidence only;
 Windows copy/paste and Native interprocess execution have separate runtime gates.
+
+Build the Native client gate with `tools/build-native-clipboard-service-probe.py`
+using the same four arguments. Then run `tools/run-native-clipboard-service.py
+--library LIBRARY_BUILD --probe PROBE_BUILD --resources RESOURCES --out FRESH_RUN`.
+It revalidates dependency and binary hashes, holds a fresh profile lock and uses
+a bounded two-CPU TCG run. The installed component hashes, stdout and strict
+harness verdict are retained. The test empties its shared formats and detaches
+all clients; the resident library's code/base intentionally survive last close.

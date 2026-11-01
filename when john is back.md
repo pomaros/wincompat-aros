@@ -2419,3 +2419,15 @@ Run the native multi-process library loading/lifetime gate before wiring Wine.
 The service requires explicit detach; forced task-death cleanup is unqualified.
 Device workers, Native Unicode integration and Wine requests207–218 remain absent.
 The previous actual EDIT failure remains authoritative. No product/core pins changed.
+
+
+The resident clipboard service runtime now passes: artifacts/w-clp-service-runtime/
+result.json, strict harness verdict PASS, two joined Native tasks and three client
+identities. Last library close/reopen preserves bytes; all clients explicitly
+detach and formats are cleared. Publisher process stays alive (no task-exit
+claim). Session85539 is terminal. Runtime System.img was removed by the harness.
+Next implement device worker and Wine adapter; no Windows clipboard success yet.
+
+Canonical reusable runner also passes without changed binaries:
+artifacts/w-clp-service-qualified/result.json, session10284 terminal, strict
+verdict PASS16.1s. Tracked service evidence references this run. No live QEMU.
