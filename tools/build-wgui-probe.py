@@ -51,6 +51,7 @@ def main():
     if args.document_proof:definitions += [ROOT/'tests/w-gui/kernel32-document.def',ROOT/'tests/w-gui/user32-document.def']
     if args.font_file:definitions.append(ROOT/'tests/w-gui/font-gdi32.def')
     if args.clipboard_proof:definitions.append(ROOT/'tests/w-gui/user32-clipboard.def')
+    if args.pair_proof:definitions += [ROOT/'tests/w-gui/user32-pair-clipboard.def',ROOT/'tests/w-gui/kernel32-pair-clipboard.def']
     if args.resize_proof:definitions.append(ROOT/'tests/w-gui/user32-resize.def')
     if args.dialogue_proof:definitions.append(ROOT/'tests/w-gui/user32-dialogue.def')
     if args.pointer_proof:definitions.append(ROOT/'tests/w-gui/user32-pointer.def')
@@ -72,6 +73,7 @@ def main():
     if args.session_proof:commands[-2].append(str(out/'kernel32-session.lib'))
     if args.document_proof:commands[-2] += [str(out/'kernel32-document.lib'),str(out/'user32-document.lib')]
     if args.clipboard_proof:commands[-2].append(str(out/'user32-clipboard.lib'))
+    if args.pair_proof:commands[-2] += [str(out/'user32-pair-clipboard.lib'),str(out/'kernel32-pair-clipboard.lib')]
     if args.resize_proof:commands[-2].append(str(out/'user32-resize.lib'))
     if args.dialogue_proof:commands[-2].append(str(out/'user32-dialogue.lib'))
     if args.pointer_proof:commands[-2].append(str(out/'user32-pointer.lib'))

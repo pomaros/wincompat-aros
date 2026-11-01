@@ -26,7 +26,7 @@ DWORD deactivated,activated,focus_snapshot,active_snapshot,foreground_snapshot,f
 #endif
 #endif
 };
-#ifdef WGUI_CLIPBOARD_PROOF
+#if defined(WGUI_CLIPBOARD_PROOF) || defined(WGUI_PAIR_PROOF)
 _Static_assert(offsetof(struct gui_key_probe,clip_copy)==272 && offsetof(struct gui_key_probe,clip_text)==296,"clipboard observer fields");
 _Static_assert(offsetof(struct gui_key_probe,clip_selection_start)==424 && offsetof(struct gui_key_probe,clip_selection_end)==428,"clipboard observer selection extent");
 #endif
@@ -274,7 +274,7 @@ void mainCRTStartup(void)
                 if(GetFocus()==editor)++GuiKeyProbeState.mousefocus;
             }
 #endif
-#ifdef WGUI_CLIPBOARD_PROOF
+#if defined(WGUI_CLIPBOARD_PROOF) || defined(WGUI_PAIR_PROOF)
             if(msg.message==WM_KEYUP && msg.wParam==VK_END) {
                 DWORD first=0,last=0;
                 SendMessageW(editor,EM_GETSEL,(WPARAM)&first,(LPARAM)&last);
@@ -284,6 +284,17 @@ void mainCRTStartup(void)
                 ++GuiKeyProbeState.clip_copy;
                 GuiKeyProbeState.clip_sequence=GetClipboardSequenceNumber();
                 GuiKeyProbeState.clip_available=IsClipboardFormatAvailable(CF_UNICODETEXT);
+#ifdef WGUI_PAIR_PROOF
+                if(!OpenClipboard(window))ExitProcess(31);
+                HANDLE data=GetClipboardData(CF_UNICODETEXT);
+                const WCHAR *text=data?GlobalLock(data):NULL;
+                if(!text)ExitProcess(32);
+                DWORD length=0;
+                while(length<63 && text[length]){GuiKeyProbeState.clip_text[length]=text[length];++length;}
+                GuiKeyProbeState.clip_text[length]=0;GuiKeyProbeState.clip_length=length;
+                GlobalUnlock(data);
+                if(!CloseClipboard())ExitProcess(33);
+#endif
             }
             if(msg.message==WM_KEYDOWN && msg.wParam==VK_DELETE && GuiKeyProbeState.clip_copy) {
                 WCHAR current[64];

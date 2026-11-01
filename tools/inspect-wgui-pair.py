@@ -51,7 +51,7 @@ def read_probe(name):
  try:raw=memory(maps[name]['physical'],472)
  finally:assert cmd('Qqemu.PhyMemMode:0')=='OK'
  assert int.from_bytes(raw[:4],'little')==0x57475549
- return {'text':raw[20:148].decode('utf-16-le').split('\0')[0],'length':int.from_bytes(raw[16:20],'little'),'document':struct.unpack_from('<4I',raw,432),'focus':struct.unpack_from('<6I',raw,448)}
+ return {'text':raw[20:148].decode('utf-16-le').split('\0')[0],'length':int.from_bytes(raw[16:20],'little'),'document':struct.unpack_from('<4I',raw,432),'focus':struct.unpack_from('<6I',raw,448),'clipboard':struct.unpack_from('<6I',raw,272),'clipboard_text':raw[296:424].decode('utf-16-le').split('\0')[0],'selection':struct.unpack_from('<2I',raw,424)}
 def input_event(command,args,label,seconds=.5):
  assert cmd('Hc-1')=='OK';send('vCont;c')
  assert qcall('query-status')['running'];reply=qcall(command,args)
@@ -159,6 +159,7 @@ try:
  document('alpha','a');alpha=read_probe('alpha');assert read_probe('beta')['text']=='Wine on AROS'
  if os.environ.get('AROS_PAIR_CLIPBOARD_PROOF')=='1':
   key('home','alpha-copy-start',('ctrl',));key('end','alpha-copy-select',('ctrl','shift'));key('c','alpha-copy',('ctrl',))
+  copied=read_probe('alpha');assert copied['clipboard'][0:2]==(1,1) and copied['clipboard_text']=='aWine on AROS' and copied['selection']==(0,13),copied
   click('beta');key('home','beta-paste-start',('ctrl',));key('end','beta-paste-select',('ctrl','shift'));key('v','beta-paste-from-alpha',('ctrl',))
   received=read_probe('beta')
   (out/'pair-clipboard.json').write_text(json.dumps({'source':read_probe('alpha'),'destination':received,'expected':'aWine on AROS','physical_copy_paste':True},indent=2)+'\n')
