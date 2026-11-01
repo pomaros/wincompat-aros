@@ -11,6 +11,7 @@ struct wcon_pe {
     uint64_t preferred_base;
     uint32_t image_size, headers_size, entry, section_offset;
     uint16_t sections, machine; /* machine is CHPE-classified, not the raw COFF tag */
+    uint16_t mapped_view; /* query-only descriptor; never rematerialize its raw file */
     uint32_t directories[16][2];
 };
 enum wcon_pe_error { WCON_PE_OK, WCON_PE_FORMAT, WCON_PE_RANGE,
@@ -25,6 +26,20 @@ int wcon_pe_open_machine(const void *,size_t,uint16_t,struct wcon_pe *);
  * storage. Applies supported v1 ARM64X dynamic fixups, not base relocations.
  * On failure discard storage. This does not establish executable readiness. */
 int wcon_pe_copy_arm64ec_image(const struct wcon_pe *,void *,size_t);
+/* Describe an already relocated projected image for mapped export/import
+ * queries. Raw file/section ownership stays with the original descriptor.
+ * Output unchanged on failure; copy/materialize refuse query-only views. */
+int wcon_pe_arm64ec_view(const struct wcon_pe *,const void *,size_t,uint64_t,struct wcon_pe *);
+struct wcon_pe_ec_metadata {
+    uint32_t version,code_map,code_map_count,redirections,redirection_count;
+    uint32_t auxiliary_iat,auxiliary_iat_copy;
+};
+int wcon_pe_arm64ec_metadata(const struct wcon_pe *,const void *,size_t,uint64_t,
+    struct wcon_pe_ec_metadata *);
+/* Map an exported RVA to its native EC entry when a redirection exists.
+ * Ordinary import IAT values must retain their x64-compatible export RVAs. */
+int wcon_pe_arm64ec_redirect(const struct wcon_pe *,const void *,size_t,uint64_t,
+    uint32_t,uint32_t *);
 /* Project, validate mapped headers and apply the projected DIR64 relocation
  * table at base. Scratch must be separate from image/file; needed receives its
  * required byte count (CAPACITY permits a sized retry). Discard image on error.

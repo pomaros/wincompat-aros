@@ -87,6 +87,7 @@ int wcon_pe_open(const void *bytes,size_t length,struct wcon_pe *out)
 int wcon_pe_copy_image(const struct wcon_pe *p,void *storage,size_t capacity)
 {
     if(!p || !storage || capacity<p->image_size)return WCON_PE_RANGE;
+    if(p->mapped_view)return WCON_PE_ARCH;
     unsigned char *image=storage;
     memset(image,0,p->image_size);memcpy(image,p->file,p->headers_size);
     for(unsigned i=0;i<p->sections;++i) {

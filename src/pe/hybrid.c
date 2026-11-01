@@ -90,20 +90,13 @@ static int overlap(const void *a,size_t an,const void *b,size_t bn)
     uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
     return an && bn && (x<=y?y-x<an:x-y<bn);
 }
-int wcon_pe_materialize_arm64ec(const struct wcon_pe *p,void *storage,size_t capacity,
-    uint64_t base,void *scratch,size_t scratch_capacity,size_t *needed)
+static int projected_layout(const struct wcon_pe *p,const unsigned char *image,struct wcon_pe *out)
 {
-    if(!p || !storage || !needed || capacity<p->image_size ||
-       (base&65535) || base>UINT64_MAX-p->image_size ||
-       overlap(storage,p->image_size,p->file,p->file_size))return WCON_PE_RANGE;
-    int result=wcon_pe_copy_arm64ec_image(p,storage,capacity);
-    if(result)return result;
-    unsigned char *image=storage;
     uint32_t nt=read32(p->file+60),optional=nt+24;
     if(read32(image+60)!=nt || read32(image+nt)!=0x4550 ||
        (read16(image+nt+4)!=WCON_PE_AMD64 && read16(image+nt+4)!=WCON_PE_ARM64EC) ||
        read16(image+nt+6)!=p->sections || read16(image+nt+20)!=read16(p->file+nt+20) ||
-       read16(image+optional)!=0x20b || read64(image+optional+24)!=p->preferred_base ||
+       read16(image)!=0x5a4d || read16(image+optional)!=0x20b || read64(image+optional+24)!=p->preferred_base ||
        read32(image+optional+56)!=p->image_size || read32(image+optional+60)!=p->headers_size ||
        read32(image+optional+108)!=16 ||
        memcmp(image+p->section_offset,p->file+p->section_offset,p->sections*40))return WCON_PE_FORMAT;
@@ -120,6 +113,25 @@ int wcon_pe_materialize_arm64ec(const struct wcon_pe *p,void *storage,size_t cap
         if((!at)!=(!size))return WCON_PE_FORMAT;
         if(size && !fits(i==4?p->file_size:p->image_size,at,size))return WCON_PE_RANGE;
     }
+    struct wcon_pe view=*p;view.machine=WCON_PE_ARM64EC;view.mapped_view=1;view.entry=entry;
+    for(unsigned i=0;i<16;++i) {
+        view.directories[i][0]=read32(image+optional+112+i*8);
+        view.directories[i][1]=read32(image+optional+116+i*8);
+    }
+    *out=view;return WCON_PE_OK;
+}
+int wcon_pe_materialize_arm64ec(const struct wcon_pe *p,void *storage,size_t capacity,
+    uint64_t base,void *scratch,size_t scratch_capacity,size_t *needed)
+{
+    if(!p || !storage || !needed || capacity<p->image_size ||
+       (base&65535) || base>UINT64_MAX-p->image_size ||
+       overlap(storage,p->image_size,p->file,p->file_size))return WCON_PE_RANGE;
+    int result=wcon_pe_copy_arm64ec_image(p,storage,capacity);
+    if(result)return result;
+    unsigned char *image=storage;
+    struct wcon_pe view;
+    result=projected_layout(p,image,&view);if(result)return result;
+    uint32_t optional=read32(p->file+60)+24;
     if(base==p->preferred_base){*needed=0;return WCON_PE_OK;}
     uint32_t at=read32(image+optional+152),size=read32(image+optional+156);
     if(!size)return WCON_PE_RELOCATION;
@@ -147,4 +159,65 @@ int wcon_pe_materialize_arm64ec(const struct wcon_pe *p,void *storage,size_t cap
         pos+=block;
     }
     return WCON_PE_OK;
+}
+
+int wcon_pe_arm64ec_metadata(const struct wcon_pe *p,const void *storage,size_t capacity,
+    uint64_t base,struct wcon_pe_ec_metadata *out)
+{
+    if(!p || !storage || !out || capacity<p->image_size || base>UINT64_MAX-p->image_size)return WCON_PE_RANGE;
+    if(p->machine!=WCON_PE_ARM64EC)return WCON_PE_ARCH;
+    const unsigned char *image=storage;
+    uint32_t cfg=p->directories[10][0],size=p->directories[10][1];
+    if(size<208 || !fits(p->image_size,cfg,size) || read32(image+cfg)<208)return WCON_PE_FORMAT;
+    uint64_t pointer=read64(image+cfg+200);
+    if(pointer<base || !fits(p->image_size,(size_t)(pointer-base),80))return WCON_PE_RANGE;
+    const unsigned char *meta=image+(size_t)(pointer-base);
+    struct wcon_pe_ec_metadata m={read32(meta),read32(meta+4),read32(meta+8),read32(meta+16),read32(meta+52),read32(meta+44),read32(meta+76)};
+    if(m.version!=1 && m.version!=2)return WCON_PE_FORMAT;
+    if(m.code_map_count>p->image_size/8 || m.redirection_count>p->image_size/8 ||
+       !fits(p->image_size,m.code_map,(size_t)m.code_map_count*8) ||
+       !fits(p->image_size,m.redirections,(size_t)m.redirection_count*8) ||
+       (m.auxiliary_iat && !fits(p->image_size,m.auxiliary_iat,8)) ||
+       (m.auxiliary_iat_copy && !fits(p->image_size,m.auxiliary_iat_copy,8)))return WCON_PE_RANGE;
+    if((m.code_map_count && !m.code_map) || (m.redirection_count && !m.redirections))return WCON_PE_FORMAT;
+    uint32_t previous=0;
+    for(uint32_t i=0;i<m.redirection_count;++i) {
+        const unsigned char *entry=image+m.redirections+i*8;
+        uint32_t source=read32(entry),destination=read32(entry+4);
+        if(source>=p->image_size || destination>=p->image_size)return WCON_PE_RANGE;
+        if(i && source<=previous)return WCON_PE_FORMAT;
+        previous=source;
+    }
+    for(uint32_t i=0;i<m.code_map_count;++i) {
+        const unsigned char *entry=image+m.code_map+i*8;
+        uint32_t start=read32(entry),length=read32(entry+4);
+        if((start&3)==3 || !length || !fits(p->image_size,start&~3u,length))return WCON_PE_RANGE;
+    }
+    *out=m;return WCON_PE_OK;
+}
+
+int wcon_pe_arm64ec_view(const struct wcon_pe *p,const void *storage,size_t capacity,
+    uint64_t base,struct wcon_pe *out)
+{
+    if(!p || !p->file || !storage || !out || capacity<p->image_size)return WCON_PE_RANGE;
+    if(p->machine!=WCON_PE_ARM64X || p->mapped_view)return WCON_PE_ARCH;
+    struct wcon_pe view;int result=projected_layout(p,storage,&view);if(result)return result;
+    struct wcon_pe_ec_metadata meta;
+    result=wcon_pe_arm64ec_metadata(&view,storage,capacity,base,&meta);if(result)return result;
+    *out=view;return WCON_PE_OK;
+}
+
+int wcon_pe_arm64ec_redirect(const struct wcon_pe *p,const void *storage,size_t capacity,
+    uint64_t base,uint32_t source,uint32_t *out)
+{
+    if(!out || !p || source>=p->image_size)return WCON_PE_RANGE;
+    struct wcon_pe_ec_metadata meta;
+    int result=wcon_pe_arm64ec_metadata(p,storage,capacity,base,&meta);if(result)return result;
+    const unsigned char *image=storage;
+    uint32_t target=source;
+    for(uint32_t i=0;i<meta.redirection_count;++i) {
+        const unsigned char *entry=image+meta.redirections+i*8;
+        if(read32(entry)==source){target=read32(entry+4);break;}
+    }
+    *out=target;return WCON_PE_OK;
 }
