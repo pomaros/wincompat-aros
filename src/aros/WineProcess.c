@@ -616,7 +616,7 @@ static int open_profile_image(const void *bytes,size_t length,struct wcon_pe *pe
 #else
 #define open_profile_image(bytes,length,pe) (wcon_pe_open(bytes,length,pe)==WCON_PE_OK)
 #endif
-static uint64_t next_view=UINT64_C(0x240000000);
+static uint64_t next_view=UINT64_C(0x240000000),next_shared_top=UINT64_C(0x300000000);
 static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,void **object)
 {
     if(!api->reserve_memory(domain,v->base,v->size)) {
@@ -687,18 +687,36 @@ static uint32_t begin_data(void *unused,const char *file,uint64_t *base,uint64_t
 }
 /* Attach the entire backing, commit only the requested range. Hidden prefix
  * and suffix stay inaccessible; release uses the actual reservation base. */
-static uint32_t begin_shared_view(void *unused,void *backing,uint64_t total,uint64_t offset,uint64_t length,uint64_t *base,void **object)
+static unsigned anonymous_shared_live;
+static void release_anonymous_shared(void *object)
+{
+    uint64_t *backing=object;CHECK(backing && *backing && anonymous_shared_live);
+    CHECK(api->close_shared(*backing));--anonymous_shared_live;free(backing);
+}
+static struct wine_aros_section *create_anonymous_shared(uint64_t size)
+{
+    uint64_t *backing=malloc(sizeof(*backing));if(!backing)return NULL;
+    *backing=api->create_shared(size);if(!*backing){free(backing);return NULL;}
+    ++anonymous_shared_live;
+    struct wine_aros_section *section=wine_aros_section_shared(backing,size,4,release_anonymous_shared);
+    if(!section)release_anonymous_shared(backing);
+    return section;
+}
+static uint32_t begin_shared_view(void *unused,void *backing,uint64_t total,uint64_t offset,uint64_t length,uint32_t protection,uint32_t flags,uint64_t *base,void **object)
 {
     (void)unused;
     if(total>64*1024*1024 || next_view>UINT64_C(0x300000000)-total)return 0xc0000017u;
     struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
-    v->reservation=next_view;v->base=next_view+offset;v->size=length;v->data=1;
+    v->reservation=flags?(next_shared_top-total)&~UINT64_C(65535):next_view;
+    if(v->reservation<next_view){free(v);return 0xc0000017u;}
+    v->base=v->reservation+offset;v->size=length;v->data=1;
     if(!api->reserve_memory(domain,v->reservation,total)) {free(v);return 0xc0000018u;}
     if(!api->attach_shared(domain,v->reservation,*(uint64_t *)backing))goto fail;
     for(uint64_t at=0;at<length;at+=4096)
-        if(!api->commit_shared(domain,v->base+at,1))goto fail;
-    if(!wine_aros_vm_register_readonly(&vm,v->base,length))goto fail;
-    v->registered=1;next_view=(v->reservation+total+65535)&~UINT64_C(65535);
+        if(!api->commit_shared(domain,v->base+at,protection==4?3:1))goto fail;
+    if(!wine_aros_vm_register_mapped(&vm,v->base,length,protection))goto fail;
+    v->registered=1;
+    if(flags)next_shared_top=v->reservation;else next_view=(v->reservation+total+65535)&~UINT64_C(65535);
     *base=v->base;*object=v;return 0;
 fail:
     CHECK(api->release_memory(domain,v->reservation));free(v);return 0xc0000017u;
@@ -837,7 +855,7 @@ static void create_thread(struct AROSRestrictedWork *work)
     status=wine_aros_thread_prepare(&threads,request.access,1,&t->object,&t->handle);
     if(status) {free(t);goto refused;}
     t->id=wine_aros_thread_id(t->object);t->teb=next_teb;next_teb+=0x10000;
-    reserve(t->teb,5*4096);
+    reserve(t->teb,6*4096);
     t->entry=request.entry;t->argument=request.argument;t->creation=*work;
     if(pthread_create(&t->native,NULL,thread_client,t)) {
         CHECK(api->release_memory(domain,t->teb));CHECK(wine_aros_thread_abort(&threads,t->object));
@@ -1081,7 +1099,7 @@ int main(int argc,char **argv)
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_NATIVE_ARM64));
 #endif
     for(unsigned i=0;i<2;++i) reserve(regions[i].base,regions[i].size);
-    reserve(TEB,5*4096);reserve(PEB,3*4096);
+    reserve(TEB,6*4096);reserve(PEB,3*4096);
     static const uint16_t image[]={'C',':','\\','c','o','n','s','o','l','e','.','e','x','e'};
     static const uint16_t directory[]={'C',':','\\'};
     static const uint16_t dlls[]={'C',':','\\','w','i','n','d','o','w','s','\\','s','y','s','t','e','m','3','2'};
@@ -1113,7 +1131,7 @@ int main(int argc,char **argv)
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     CHECK(wine_aros_events_init(&events,&handles));
-    sections.files=&files;sections.validate=validate_section;
+    sections.files=&files;sections.validate=validate_section;sections.create_shared=create_anonymous_shared;
     views.sections=&sections;views.ops=(struct wine_aros_view_ops){NULL,begin_view,copy_view,publish_view,release_view,begin_data,begin_shared_view,begin_raw};
     views.lcid=0x0409; /* deterministic initial en-US application profile */
     CHECK(wine_aros_registry_init(&registry,&handles));
@@ -1147,7 +1165,7 @@ int main(int argc,char **argv)
     CHECK(api->version==WCON_RESTRICTED_API);
     shared_session_backing=api->create_shared(WINE_AROS_SESSION_INITIAL_SIZE);CHECK(shared_session_backing);
     struct wine_aros_section *session=wine_aros_section_shared(&shared_session_backing,
-        WINE_AROS_SESSION_INITIAL_SIZE,release_session_backing);CHECK(session);
+        WINE_AROS_SESSION_INITIAL_SIZE,2,release_session_backing);CHECK(session);
     CHECK(wine_aros_namespace_directory(&object_namespace,"\\KernelObjects",0xf000f));
     CHECK(wine_aros_namespace_section(&object_namespace,"\\KernelObjects\\__wine_session",session,5));
     wine_aros_section_release(session);
@@ -1450,7 +1468,11 @@ int main(int argc,char **argv)
 #ifdef WGUI_LIFECYCLE
     CHECK(!joined_workers && !worker_exits && stdout_binding.bytes==sizeof(WGUI_LIFECYCLE_OUTPUT)-1);
 #else
+#ifdef WCON_ARM64EC
+    CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==66);
+#else
     CHECK(joined_workers==2 && !worker_exits && stdout_binding.bytes==68);
+#endif
 #endif
     CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
 #ifdef WCON_SERVER_TRANSPORT
@@ -1543,7 +1565,7 @@ int main(int argc,char **argv)
     CHECK(wine_aros_threads_destroy(&threads));
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     CHECK(wine_aros_views_destroy(&views));
-    wine_aros_sections_destroy(&sections);
+    wine_aros_sections_destroy(&sections);CHECK(!anonymous_shared_live);
     wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&registry);
     CHECK(!registry.nodes && !registry.queries && !registry.query_count && !registry.value_bytes);
     bug("[WCONREG] pending=0 bytes=0 PASS\n");

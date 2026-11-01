@@ -87,7 +87,9 @@ Context:
 #ifdef WCON_ARM64EC
  ldr x9,[x28,#112]
  str x9,[x26,#0x368]
- add x9,x18,#3,lsl #12
+ /* Wine debug_info follows the TEB32 at +0x2000. Keep CPU state
+  * beyond that storage and the +0x4000 syscall mailbox. */
+ add x9,x18,#5,lsl #12
  str x9,[x18,#0x1788]
  ldp x10,x11,[x28,#120]
  stp x10,x11,[x9,#8]

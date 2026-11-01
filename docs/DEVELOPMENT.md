@@ -1102,3 +1102,14 @@ Darwin workload staging uses an APFS copy-on-write clone with a distinct inode
 and identical initial hash. The supervisor creates its separate runtime disk
 and holds the profile lock; references are never modified. Terminal failed disk
 copies may be retired only after lock, open-file and hash/receipt checks.
+
+
+The Native anonymous section factory owns actual zero-filled AROS shared
+backing. Writable mappings attach that backing with read/write Native access;
+readonly session mappings keep read-only permissions. Views retain their section
+until acknowledged unmap. The controller requires zero anonymous backing leases
+after view/section teardown. EC CPU state uses TEB+0x5000 and its context+0x5100,
+beyond Wine's TEB32/debug_info storage and the syscall mailbox. The pinned
+layout gate checks those extents before the bootstrap is assembled.
+[Anonymous-section evidence](desktop/anonymous-section-evidence.json) separates
+creation/mapping/translator startup from completed Windows x64 execution.

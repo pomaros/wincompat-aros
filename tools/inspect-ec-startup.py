@@ -17,7 +17,7 @@ for i in range(u32(directory+24)):
 cfg=u32(optional+192);meta=struct.unpack_from('<Q',image,cfg+200)[0]-base
 redirects={u32(u32(meta+16)+i*8):u32(u32(meta+16)+i*8+4) for i in range(u32(meta+52))}
 address=lambda name:base+redirects.get(exports[name],exports[name])
-ldr=address('LdrInitializeThunk');terminate=address('NtTerminateProcess');allocate=address('NtAllocateVirtualMemory');section=address('NtCreateSection');armed=set();entered=False
+ldr=address('LdrInitializeThunk');terminate=address('NtTerminateProcess');allocate=address('NtAllocateVirtualMemory');section=address('NtCreateSection');thread_context=0x240001358;armed=set();entered=False
 try:
  cmd('qSupported:multiprocess+;qXfer:features:read+')
  roots=[ET.fromstring(xml('target.xml').replace('xi:include','include'))]
@@ -27,7 +27,7 @@ try:
  for root in roots:
   for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
  def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
- for site in (ldr,terminate,allocate,section):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
+ for site in (ldr,terminate,allocate,section,thread_context):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
  deadline=time.monotonic()+100
  while time.monotonic()<deadline:
   s.settimeout(30)
@@ -35,11 +35,11 @@ try:
   except TimeoutError:s.sendall(b'\x03');stop=receive()
   s.settimeout(60)
   if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
-  state={name:reg(name) for name in ('pc','sp','x0','x1','x18','x30','cpsr')}
+  state={name:reg(name) for name in ('pc','sp','x0','x1','x2','x3','x16','x18','x30','cpsr')}
   if state['pc']==ldr:
    teb=state['x18'];peb=u64(teb+0x60);cpu=u64(teb+0x1788);bitmap=u64(peb+0x368)
-   assert teb==0x201000000 and peb==0x201010000 and cpu==teb+0x3000
-   assert bitmap==0x206000000 and u64(cpu+0x18)==teb+0x3100
+   assert teb==0x201000000 and peb==0x201010000 and cpu==teb+0x5000
+   assert bitmap==0x206000000 and u64(cpu+0x18)==teb+0x5100
    stack_base,stack_limit=u64(cpu+8),u64(cpu+16);assert stack_base>stack_limit and stack_base-stack_limit>=1<<20
    code=memory(ldr,32);assert code==image[ldr-base:ldr-base+32]
    page=ldr//4096;assert memory(bitmap+page//8,1)[0]&(1<<(page%8))
@@ -67,11 +67,20 @@ try:
    else:
     assert cmd(f'z1,{section:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{section:x},4')=='OK';continue
    assert cmd('s').startswith('T');continue
+  if state['pc']==thread_context:
+   assert memory(thread_context,4)==bytes.fromhex('09714079')
+   state.update(cpu_area=reg('x21'),context_pointer=reg('x8'),emu=reg('x19'),teb_cpu_area=u64(state['x18']+0x1788))
+   state['cpu_area_bytes']=memory(state['cpu_area'],128).hex()
+   state['initial_cpu_area_bytes']=memory(state['x18']+0x5000,128).hex()
+   (out/'ec-thread-context.json').write_text(json.dumps(state,indent=2)+'\n')
+   assert cmd(f'z1,{thread_context:x},4')=='OK';armed.remove(thread_context)
+   assert cmd('s').startswith('T');continue
   if state['pc']==terminate:
    state['status']=hex(state['x1']&0xffffffff);state['stack']=memory(state['sp'],512).hex();state['entered_loader']=entered
    (out/'ec-loader-termination.json').write_text(json.dumps(state,indent=2)+'\n')
    assert entered and not (state['x1']&0xffffffff),'real hybrid process terminates with '+state['status']
    break
+  state['wine_debug_info']=memory(state['x18']+0x3000,2048).hex()
   (out/'ec-startup-interrupted.json').write_text(json.dumps(state,indent=2)+'\n')
   raise RuntimeError('guest stopped away from hybrid entry/termination; inspect registers')
  else:raise RuntimeError('hybrid startup observation deadline')

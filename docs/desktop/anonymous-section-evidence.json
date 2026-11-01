@@ -1,0 +1,140 @@
+{
+  "scope": "Anonymous SEC_COMMIT Native backing and RW shared views; not completed Windows x64 execution",
+  "wine_commit": "58ffa8fc3afd921b9c4690eab44ae7fbacde90e8",
+  "patches": 111,
+  "source_audit": "Wine signal_arm64ec.c:create_cross_process_work_list",
+  "captured_request": {
+    "w-xlt-anonymous-section-capture": {
+      "pc": 8590734172,
+      "sp": 4295238976,
+      "x0": 4295239008,
+      "x1": 983071,
+      "x18": 8606711808,
+      "x30": 8590729540,
+      "cpsr": 1610612800,
+      "access": 983071,
+      "attributes": 0,
+      "size_pointer": 4295239016,
+      "protection": 4,
+      "section_flags": 134217728,
+      "file": 0,
+      "requested_size": 16384
+    },
+    "w-xlt-anonymous-backed-observed": {
+      "pc": 8590734172,
+      "sp": 4295238976,
+      "x0": 4295239008,
+      "x1": 983071,
+      "x18": 8606711808,
+      "x30": 8590729540,
+      "cpsr": 1610612800,
+      "access": 983071,
+      "attributes": 0,
+      "size_pointer": 4295239016,
+      "protection": 4,
+      "section_flags": 134217728,
+      "file": 0,
+      "requested_size": 16384
+    }
+  },
+  "host_checks": {
+    "section": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-anonymous-section-qualified/result.json",
+      "sha256": "b8636fa162a69c0041355f2fb05797949d3245c4ce7c80b279a0babbae0a1b37"
+    },
+    "view": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-anonymous-view-qualified/result.json",
+      "sha256": "aefdc65772a8470fbaeaf4814d5dfc256824de3d8b5fa2418fb2567fe9797fcf"
+    },
+    "namespace": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-anonymous-namespace-qualified/result.json",
+      "sha256": "735b9d16fb48066c8f27a5d5f3cfab5e3dc0d48aa0d7831c557967723b74f424"
+    },
+    "virtual": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-anonymous-virtual-qualified/result.json",
+      "sha256": "2c4fb836033495c1965a397b85cd12acc990103972df0313aa434c1b58e75c37"
+    },
+    "protect": {
+      "result": "HOST_PASS_AROS_OBJECT_NOT_EXECUTED",
+      "receipt": "artifacts/w-xlt-anonymous-protect-qualified/result.json",
+      "sha256": "a0b8ab93380b722323e2046c3a4deda1dd4edaf19ffcd303ebbb46036f19271c"
+    }
+  },
+  "runtime": {
+    "w-xlt-anonymous-section-capture": {
+      "result": "FAIL",
+      "receipt_sha256": "15944eba25154ec427c8346b21ec851362f2644e704affae6e1848c6951f630a"
+    },
+    "w-xlt-anonymous-backed-observed": {
+      "result": "FAIL",
+      "receipt_sha256": "6393dea8f46a9f5d193a8ece810aa14f964d57ce15fdcb9ab45d1eae7edbb69c"
+    }
+  },
+  "findings": [
+    "Independent RSP captures actual16KiB RW SEC_COMMIT/file0 request, caller0x2000c2144.",
+    "Initial section service refuses with STATUS_NOT_SUPPORTED.",
+    "With patch111 and Native factory, actual section creation returns success and actual map request completes; execution advances to Box64EC ThreadInit.",
+    "Guest faults at0x240001358 (ldrh w9,[x8,#0x38]), FAR0x45434f5250224c38. Context pointer requires independent inspection before correction.",
+    "No completed x64 console or clean x64 teardown claim. ARM64 W-CON regression required after this change."
+  ],
+  "thread_context_capture": {
+    "pc": 9663681368,
+    "sp": 4295238912,
+    "x0": 9127991936,
+    "x1": 9128054720,
+    "x18": 8606711808,
+    "x30": 9663681348,
+    "cpsr": 536870976,
+    "cpu_area": 8606724096,
+    "context_pointer": 4990920027006979072,
+    "emu": 9127991936,
+    "teb_cpu_area": 8606724096,
+    "cpu_area_bytes": "57010000000000004c22433a5c5c22004c22414d44363422004c2250524f4345102a12200200000048495445435455524522004c22433a5cf0291220020000002e65786522002330303032002330303138004c226e74646c6c2e646c6c2200000000000000000000000000000000000000000000000000000000000000000000",
+    "initial_cpu_area_bytes": "57010000000000004c22433a5c5c22004c22414d44363422004c2250524f4345102a12200200000048495445435455524522004c22433a5cf0291220020000002e65786522002330303032002330303138004c226e74646c6c2e646c6c2200000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "diagnosis": "CPU area at TEB+0x3000 overlaps actual Wine thread.c:get_info debug_info after TEB32 at TEB+0x2000. RSP observes same correct CPU-area address but its ContextAmd64 overwritten by Wine debugstr text. Move CPU area/context to sixth TEB page +0x5000/+0x5100 with pinned TEB32/debug extent assertions; do not modify Box64.",
+  "separated_cpu_area": {
+    "runtime": "artifacts/w-xlt-separated-cpu-area",
+    "result": "FAIL",
+    "capture": {
+      "pc": 9663681368,
+      "sp": 4295238912,
+      "x0": 9127991936,
+      "x1": 9128054720,
+      "x18": 8606711808,
+      "x30": 9663681348,
+      "cpsr": 536870976,
+      "cpu_area": 8606732288,
+      "context_pointer": 8606732544,
+      "emu": 9127991936,
+      "teb_cpu_area": 8606732288,
+      "cpu_area_bytes": "0001000000000000001011200200000000100120020000000051000102000000102a12200200000000000000000000000000000000000000f02912200200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "initial_cpu_area_bytes": "0001000000000000001011200200000000100120020000000051000102000000102a12200200000000000000000000000000000000000000f02912200200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "interrupted": {
+      "pc": 8590754272,
+      "sp": 4295237952,
+      "x0": 0,
+      "x1": 2,
+      "x18": 8606711808,
+      "x30": 8590779548,
+      "cpsr": 1610612800
+    },
+    "interpretation": "Correct context survives actual Box64EC ThreadInit; loader advances to hybrid kernel32. Independent interruption at __wine_unix_call_arm64ec RVA0xc81e0 from debug-output code, not console completion."
+  },
+  "next_source_boundary": "dispatch_arm64.S refuses NtReadFile length>128 before Native service; loader.c:read_image_directory requires sizeof(IMAGE_NT_HEADERS64)>128 to recognize CHPE metadata on ARM64X kernel32. Capture rejected read and debug message before extending file transfer. Do not forge section machine metadata.",
+  "wcon_regression": {
+    "result": "DIAGNOSTIC_PASS",
+    "receipt": "artifacts/w-xlt-anonymous-wcon-qualified/result.json",
+    "sha256": "8ce1b249b298c850bda3ae6d4ceffcf79555da20c0ffd61024956446be4fa52e",
+    "stdout_bytes": 68,
+    "workers_joined": 2,
+    "exit": 0,
+    "pending": 0,
+    "retained_pages": 0
+  }
+}

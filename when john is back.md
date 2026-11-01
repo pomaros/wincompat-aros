@@ -3110,3 +3110,59 @@ Full goal active;
 actual AMD64 console, coherent GUI batch and cross-instance clipboard pending.
 
 Wine queue integrated/pushed private main0700b2f; source4b563131 clean.
+
+
+## Anonymous shared section implementation
+
+Wine clean58ffa8fc adds Native anonymous RW section factory, bounded rounded
+MaximumSize, handle read/write grants, retained view lifetime and mapped RW/NX
+VM metadata. Native WineProcess creates real shared backing and checks zero live
+anonymous sections after views and handles close. MEM_TOP_DOWN maps descend
+from0x300000000; readonly session views retain their restrictions.
+HOST sanitizer/layout/AROS object gates section/view/namespace/virtual/protect
+all pass. Full111-patch replay exact treea62c1502d829b1c8052e8f39f134fe6acb790804.
+
+Actual artifacts/w-xlt-anonymous-section-capture debugger: NtCreateSection
+caller2000c2144 size16384 flagsSEC_COMMIT RW file0.
+Actual artifacts/w-xlt-anonymous-backed-observed: creation succeeds, view maps,
+Box64EC ThreadInit faults at240001358 ldrh w9,[x8,#0x38], FAR45434f5250224c38.
+Do not patch translator or guess: inspect TEB CPU-area and ContextAmd64 at that
+instruction. Observer extended for next run artifacts/w-xlt-thread-context-observed;
+check live handle/result. New W-CON regression still needed for patch111.
+Evidence docs/desktop/anonymous-section-evidence.json. Several pre-QMP ENOSPC
+attempts remain recorded, not guest failures. Removed only terminal owned runtime
+and loader-budget BND copies after lock/lsof/hash receipts; validated source
+images, ELF/PE binaries and diagnostic captures retained.
+
+
+Independent RSP artifacts/w-xlt-thread-context-captured/ec-thread-context.json
+proves x21/TEB CPU-area pointer201003000 correct, but context pointer contains
+ASCII debugstr data (L"AMD64", PROCESSOR_ARCHITECTURE, ntdll.dll).
+Wine thread.c:get_info uses TEB+0x2000+sizeof(TEB32) for0x800-byte debug_info,
+overlapping our old CPU area+3000. Corrected MIT bootstrap moves CPU area to
++5000/context+5100, reserves six pages for main and child TEBs, and extends
+ec-layout.c static assertions for both debug and mailbox non-overlap.
+Observer checks the new layout. Run artifacts/w-xlt-separated-cpu-area underway;
+inspect live/result before restart. One preceding observer failed its own
+instruction-byte oracle (09717079 instead of09714079), retained as a failed
+observer attempt; corrected fresh run produced the actual pointer evidence.
+
+
+Separated-area run terminal FAIL (observer interruption), not old context fault:
+artifacts/w-xlt-separated-cpu-area/ec-thread-context.json proves CPU area201005000
+and ContextAmd64201005100, then actual loader opens hybrid kernel32. Independent
+interruption pc2000c81e0 = __wine_unix_call_arm64ec, LR2000ce49c = debug output.
+Read source before next change: dispatch_arm64.S hard-refuses NtReadFile>128
+inside guest; loader.c:read_image_directory reads IMAGE_NT_HEADERS64>128 to
+detect CHPE metadata. Thus kernel32's rawARM64 machine is not enough by itself;
+do not fake AMD64 section metadata. Next capture the rejected read length and
+Wine debug_info/error string using expanded observer, then implement real
+fragmented read transfers with correct offsets/partial completion/lifetime.
+
+W-CON regression artifacts/w-xlt-anonymous-wcon-qualified from clean
+Wine58ffa8fc and corrected Native6-page TEB provider is terminal DIAGNOSTIC_PASS:
+actual stdout68, file roundtrip, two joined workers, exit0, zero pending/pages.
+Supervisor stopped, workload image removed. No VM/controller remains live. Command artifacts/w-xlt-ec-import-graph/anonymous-wcon-command.json.
+Wine queue111 integrated/pushed private main10c66d4. Full goal active.
+Also corrected preexisting x64 stdout acceptance assertion to66 bytes, keeping
+ARM6468; neither x64 success nor clean x64 rundown has occurred.
