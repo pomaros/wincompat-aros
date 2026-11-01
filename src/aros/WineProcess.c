@@ -16,8 +16,10 @@
 #include <aros/debug.h>
 #ifdef WCON_DOMAIN_HEADER
 #include WCON_DOMAIN_HEADER
+#define WCON_RESTRICTED_API 32
 #else
 #include <aros/apple/restricted.h>
+#define WCON_RESTRICTED_API 31
 #endif
 #include "../pe/image.h"
 #include "session.h"
@@ -926,13 +928,7 @@ int main(int argc,char **argv)
     luid_native_proof();
 #endif
     intptr_t pointer=KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);CHECK(pointer && pointer!=-1);
-    api=(const void *)pointer;CHECK(api->version==
-#ifdef WCON_DOMAIN_HEADER
-        32
-#else
-        31
-#endif
-        && api->size==sizeof(*api));
+    api=(const void *)pointer;CHECK(api->version==WCON_RESTRICTED_API && api->size==sizeof(*api));
     struct wcon_pe pe[2];
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);
@@ -1017,7 +1013,7 @@ int main(int argc,char **argv)
     CHECK(wine_aros_namespace_init(&object_namespace,&handles));
     CHECK(wine_aros_namespace_directory(&object_namespace,"\\KnownDlls",0xf000f));
 #ifdef WCON_SHARED_SESSION
-    CHECK(api->version==31);
+    CHECK(api->version==WCON_RESTRICTED_API);
     shared_session_backing=api->create_shared(WINE_AROS_SESSION_INITIAL_SIZE);CHECK(shared_session_backing);
     struct wine_aros_section *session=wine_aros_section_shared(&shared_session_backing,
         WINE_AROS_SESSION_INITIAL_SIZE,release_session_backing);CHECK(session);
