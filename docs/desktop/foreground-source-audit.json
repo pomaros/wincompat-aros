@@ -1,0 +1,34 @@
+{
+  "result": "SOURCE_AUDIT_NOT_IMPLEMENTED_NOT_EXECUTED",
+  "wine_commit": "a314e7886311b9c4071a1448aa0786698dbba6df",
+  "source_sha256": {
+    "server/window.c": "360d5b86a47ecfc4ef673e42372fcf3ffdd901ad911695f0906d7ed62e1e056d",
+    "server/queue.c": "b62110b4ce5fe09ac68d05b0954de7c92dc643d02724dec5794ce93a1495d88d",
+    "dlls/win32u/input.c": "c7f95446792cbe97aaec656d57c8b9222deb5e7e6d03cae4479f6eb834a2bd76",
+    "include/wine/server_protocol.h": "30cef321fe00b866cff7fc660302fb66ae7eeed07b7fd857beb2d76034d56f35",
+    "dlls/ntdll/aros/server_queue.c": "8bdabdb286abe1a9336389e41308ce6c1b9d14e91bad4a7de75ce004791998c5",
+    "dlls/ntdll/aros/server_desktop.c": "cb803521fcdb22ddfe11ffd0261a5920f350cf5728504cde64e0d21aa52bace7"
+  },
+  "findings": [
+    "192 validates same desktop, live thread/input and rejects pure WS_CHILD; it does not set focus or active directly.",
+    "188 tid=0 must return the selected foreground input locator, not the calling input locator.",
+    "Reply previous is the old foreground active HWND; send_msg_old and send_msg_new compare foreground input against caller input, not against target HWND.",
+    "Client set_foreground_window dispatches activation notifications or local set_active_window based on those flags.",
+    "Root windows are detached on creator thread destruction; make_window_foreground rejects threadless windows. Preserve this rather than inventing root thread ownership.",
+    "Foreground selection is desktop-scoped. Retirement must clear selection before input backing is freed.",
+    "Native backend has no foreground selection and rejects192;188 tid=0 currently returns no locator."
+  ],
+  "next_acceptance": [
+    "Own-thread ordinary foreground transition and previous active identity.",
+    "Cross-thread transition on same desktop with correct old/new flags and188 locator.",
+    "Different desktop, child, invalid, stale and threadless-root refusal without prior-state mutation.",
+    "Repeat selection and active-window destruction versus input-thread retirement.",
+    "Shared publication failure is fail-stop; no stale selected input pointer after retirement.",
+    "Genuine Windows calls plus W-CON regression and ordinary editor pixel regression."
+  ],
+  "limits": [
+    "No runtime or compile claim.",
+    "Cross-process foreground permission policy/user-time and cross-thread activation message delivery require implementation/audit; single-process metadata must not be presented as general Windows policy.",
+    "Hardware121/124, scan mapping, keyboard layout and real editor typing remain separate pending work."
+  ]
+}

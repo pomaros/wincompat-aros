@@ -3,6 +3,15 @@
 
 # Journal
 
+## 2026-11-01 — Foreground boundary audited against pinned Wine
+
+Re-read server192/188, Win32u activation client, root detach and input retirement
+at a314e78. Source-bound audit records notification flag semantics and desktop
+selection/retirement acceptance cases. Root threadlessness is intentional; do
+not fabricate ownership to allow activation. Provider implementation, hardware
+translation and editor input remain pending. No runtime/source qualification
+changes. See [audit](docs/desktop/foreground-source-audit.json).
+
 ## 2026-11-01 — Real native USB events wake a Windows Wine waiter
 
 Winea314e78,91 patches adds internal QS_DRIVER readiness and source rearm. Original

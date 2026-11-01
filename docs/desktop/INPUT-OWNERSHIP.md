@@ -45,3 +45,19 @@ Foreground selection, hardware IDs/acceptance, native cursor position, key-state
 publication and Wine keyboard-layout translation are separate implementation
 steps. The interactive application additionally requires wake delivery, focus
 transfer, editing, resize/overlap, clipboard and multiple independent instances.
+
+## Foreground provider boundary
+
+The [pinned source audit](foreground-source-audit.json) separates foreground
+selection from active/focus state. Request192 selects a desktop's input owner;
+request188 with tid0 returns that owner's shared locator. The previous HWND and
+notification flags drive Wine's client activation path, including transitions
+between independent thread inputs. Updating active/focus alone cannot replace
+this operation.
+
+A target must belong to the caller's desktop, have a live thread/input and not
+be a pure child window. Threadless desktop/message roots must not acquire an
+invented owner. Foreground selection must be cleared before the selected input
+is retired. Publication failure follows the provider's fail-stop contract.
+The audit receipt records source identities and acceptance cases; it does not
+qualify an implemented foreground provider or interactive keyboard delivery.

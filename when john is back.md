@@ -1,3 +1,17 @@
+## Foreground source audit — next implementation boundary
+
+Pinned a314e78 sources re-read: server192 selects desktop foreground input;188
+tid0 returns its locator. Reply flags compare old/new foreground input to caller
+input, and actual Win32u client uses them for activation notifications. Do not
+substitute193/194. Root windows deliberately detach from creator thread; pinned
+make_window_foreground rejects threadless targets. No invented Desktop thread.
+See docs/desktop/foreground-source-audit.json for exact source hashes, findings
+and next acceptance cases. No source/backend change or new runtime qualification.
+Next add desktop-scoped foreground lifetime, ordinary target validation, locator
+selection and actual Windows transition/retirement checks before hardware121/124.
+Cross-process permissions/user-time and cross-thread notification delivery must
+not be silently claimed from the single-process profile. No live operation.
+
 ## Native source/driver wake lot91 qualified — connect Wine hardware consumer
 
 Candidatea314e78 /91 patches. HOST8 queue + original MIT FIFO sanitizer/layout/
