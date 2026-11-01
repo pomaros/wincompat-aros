@@ -190,7 +190,7 @@
   "regression_failure_explained": {
     "directory": "artifacts/w-user-identity-wcon-regression",
     "status": 274,
-    "source": "tests/w-gui/server-classes.c:274",
+    "source": "tests/w-gui/server-classes.c:273",
     "cause": "Historical test required PID1; corrected expected identity for generalized multi-process profile."
   },
   "status": "DISTINCT_WINDOWS_PROCESS_IDENTITY_PAIR_ARM64_TLS_X64_PASS"
