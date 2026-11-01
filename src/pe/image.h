@@ -25,6 +25,12 @@ int wcon_pe_open_machine(const void *,size_t,uint16_t,struct wcon_pe *);
  * storage. Applies supported v1 ARM64X dynamic fixups, not base relocations.
  * On failure discard storage. This does not establish executable readiness. */
 int wcon_pe_copy_arm64ec_image(const struct wcon_pe *,void *,size_t);
+/* Project, validate mapped headers and apply the projected DIR64 relocation
+ * table at base. Scratch must be separate from image/file; needed receives its
+ * required byte count (CAPACITY permits a sized retry). Discard image on error.
+ * No executable mapping, imports, bitmap or process state is established. */
+int wcon_pe_materialize_arm64ec(const struct wcon_pe *,void *,size_t,uint64_t,
+    void *,size_t,size_t *needed);
 /* Copy headers/sections without relocation. Wine's process loader owns main
  * image relocations; the bootstrap must not pre-apply that delta. */
 int wcon_pe_copy_image(const struct wcon_pe *,void *,size_t);

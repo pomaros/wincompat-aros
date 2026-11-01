@@ -7,6 +7,8 @@ static uint16_t read16(const unsigned char *p)
 { return p[0] | (uint16_t)p[1]<<8; }
 static uint32_t read32(const unsigned char *p)
 { return read16(p) | (uint32_t)read16(p+2)<<16; }
+static uint64_t read64(const unsigned char *p)
+{ return read32(p) | (uint64_t)read32(p+4)<<32; }
 static int fits(size_t total,size_t offset,size_t length)
 { return offset<=total && length<=total-offset; }
 static const unsigned char *file_rva(const struct wcon_pe *p,uint32_t rva,size_t length)
@@ -81,4 +83,68 @@ int wcon_pe_copy_arm64ec_image(const struct wcon_pe *p,void *storage,size_t capa
         pos+=12+bytes;
     }
     return found?WCON_PE_OK:WCON_PE_FORMAT;
+}
+
+static int overlap(const void *a,size_t an,const void *b,size_t bn)
+{
+    uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
+    return an && bn && (x<=y?y-x<an:x-y<bn);
+}
+int wcon_pe_materialize_arm64ec(const struct wcon_pe *p,void *storage,size_t capacity,
+    uint64_t base,void *scratch,size_t scratch_capacity,size_t *needed)
+{
+    if(!p || !storage || !needed || capacity<p->image_size ||
+       (base&65535) || base>UINT64_MAX-p->image_size ||
+       overlap(storage,p->image_size,p->file,p->file_size))return WCON_PE_RANGE;
+    int result=wcon_pe_copy_arm64ec_image(p,storage,capacity);
+    if(result)return result;
+    unsigned char *image=storage;
+    uint32_t nt=read32(p->file+60),optional=nt+24;
+    if(read32(image+60)!=nt || read32(image+nt)!=0x4550 ||
+       (read16(image+nt+4)!=WCON_PE_AMD64 && read16(image+nt+4)!=WCON_PE_ARM64EC) ||
+       read16(image+nt+6)!=p->sections || read16(image+nt+20)!=read16(p->file+nt+20) ||
+       read16(image+optional)!=0x20b || read64(image+optional+24)!=p->preferred_base ||
+       read32(image+optional+56)!=p->image_size || read32(image+optional+60)!=p->headers_size ||
+       read32(image+optional+108)!=16 ||
+       memcmp(image+p->section_offset,p->file+p->section_offset,p->sections*40))return WCON_PE_FORMAT;
+    uint32_t entry=read32(image+optional+16);int executable=!entry;
+    for(unsigned i=0;i<p->sections;++i) {
+        const unsigned char *s=p->file+p->section_offset+i*40;
+        uint32_t va=read32(s+12),size=read32(s+8),raw=read32(s+16);
+        if(raw>size)size=raw;
+        if(entry>=va && entry-va<size && (read32(s+36)&0x20000000))executable=1;
+    }
+    if(!executable)return WCON_PE_FORMAT;
+    for(unsigned i=0;i<16;++i) {
+        uint32_t at=read32(image+optional+112+i*8),size=read32(image+optional+116+i*8);
+        if((!at)!=(!size))return WCON_PE_FORMAT;
+        if(size && !fits(i==4?p->file_size:p->image_size,at,size))return WCON_PE_RANGE;
+    }
+    if(base==p->preferred_base){*needed=0;return WCON_PE_OK;}
+    uint32_t at=read32(image+optional+152),size=read32(image+optional+156);
+    if(!size)return WCON_PE_RELOCATION;
+    *needed=size;
+    if(!scratch || scratch_capacity<size)return WCON_PE_CAPACITY;
+    if(overlap(scratch,size,storage,p->image_size) ||
+       overlap(scratch,size,p->file,p->file_size))return WCON_PE_RANGE;
+    /* A relocation may itself target image metadata. Parse only this private
+     * snapshot, so earlier writes cannot change subsequent relocation records. */
+    memcpy(scratch,image+at,size);
+    const unsigned char *relocations=scratch;
+    uint64_t delta=base-p->preferred_base;
+    for(size_t pos=0;pos<size;) {
+        if(!fits(size,pos,8))return WCON_PE_RELOCATION;
+        uint32_t page=read32(relocations+pos),block=read32(relocations+pos+4);
+        if((page&4095) || block<8 || (block&1) || !fits(size,pos,block))return WCON_PE_RELOCATION;
+        for(size_t off=pos+8;off<pos+block;off+=2) {
+            unsigned word=read16(relocations+off),type=word>>12;
+            if(!type)continue;
+            uint64_t target=(uint64_t)page+(word&4095);
+            if(type!=10 || target>p->image_size || 8>p->image_size-target)return WCON_PE_RELOCATION;
+            uint64_t value=read64(image+(size_t)target)+delta;
+            for(unsigned i=0;i<8;++i)image[(size_t)target+i]=(unsigned char)(value>>(8*i));
+        }
+        pos+=block;
+    }
+    return WCON_PE_OK;
 }
