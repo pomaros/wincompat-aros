@@ -233,3 +233,23 @@ fixture checks one Native import, no extra Windows export, exact text, joined
 workers and clean Windows process/domain retirement. Old-owner notifications,
 simultaneous Windows-instance arbitration and foreign HWND mapping have separate
 acceptance requirements.
+
+
+## Independent Windows instances
+
+The [two-editor gate](pair-evidence.json) qualifies independent windows,
+documents, focus and survivor lifetime. The [cross-instance paste diagnostic](clipboard-pair-evidence.json)
+adds physical alpha copy and beta paste. Its failure must not invalidate the
+qualified document/window gate or be relabeled as clipboard acceptance.
+Source readback uses genuine OpenClipboard/GetClipboardData/GlobalLock before
+interpreting destination failure; an observed Ctrl+C alone cannot prove that
+source bytes reached the provider.
+
+The provider's (client,window) identity cannot be flattened to a domain-local
+HWND. Equal numeric HWNDs identify different real windows in the two domains.
+An inter-domain owner contract must preserve that distinction and define remote
+window queries, owner retirement and message delivery. Returning the receiver's
+local HWND or clearing authoritative ownership would hide the missing contract.
+Export workers additionally need global publication/version arbitration; a
+per-controller acknowledgement is not proof that foreign clipboard data were
+published to Native clipboard.device.

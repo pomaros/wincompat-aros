@@ -1,0 +1,87 @@
+{
+  "status": "ACTUAL_SOURCE_CLIPBOARD_READBACK_PASS_CROSS_INSTANCE_PASTE_FAIL",
+  "scope": "Actual physical Windows EDIT copy/paste between independent domains; no cross-instance clipboard acceptance",
+  "private_source": "5a7ce04",
+  "command": "artifacts/w-pair-clipboard-observed-pe/runtime-command.json",
+  "runtime": "artifacts/w-pair-clipboard-source-observed/result.json",
+  "observation": {
+    "source": {
+      "text": "aWine on AROS",
+      "length": 13,
+      "document": [
+        1,
+        1,
+        1,
+        26
+      ],
+      "focus": [
+        2,
+        2,
+        0,
+        0,
+        0,
+        4
+      ],
+      "clipboard": [
+        1,
+        1,
+        2,
+        0,
+        0,
+        13
+      ],
+      "clipboard_text": "aWine on AROS",
+      "selection": [
+        0,
+        13
+      ]
+    },
+    "destination": {
+      "text": "Wine on AROS",
+      "length": 12,
+      "document": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "focus": [
+        1,
+        2,
+        65586,
+        65576,
+        65576,
+        3
+      ],
+      "clipboard": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        12
+      ],
+      "clipboard_text": "Wine on AROS",
+      "selection": [
+        0,
+        12
+      ]
+    },
+    "expected": "aWine on AROS",
+    "physical_copy_paste": true
+  },
+  "debugger": "artifacts/w-pair-clipboard-source-observed/pair-failure.json",
+  "source_findings": [
+    "Native clipboard_window refuses a foreign owner client instead of aliasing equal domain-local HWND values",
+    "Wine clipboard adapter maps authoritative owner before PC_OPEN, and for PC_GET/PC_QUERY responses",
+    "Resident clipboard bytes alone do not implement shared USER identity or remote window-message delivery"
+  ],
+  "next": "Implement qualified inter-domain owner identity and message-routing contract; do not alias equal local HWNDs or erase ownership to bypass the failure",
+  "hashes": {
+    "artifacts/w-pair-clipboard-source-observed/result.json": "214fd3f233935c1430155242996410a34398790fa5c171dfeeaa54b21598f120",
+    "artifacts/w-pair-clipboard-source-observed/pair-clipboard.json": "0fae80d1b3fd1f9cf873efce6551e74ba6903a92047c7bc15cb78e99bd114fbb",
+    "artifacts/w-pair-clipboard-source-observed/pair-actions.json": "8b149470fee674b2a44ab72746023d519e55cd11d1f6a4215d19edd7dd14a36d",
+    "artifacts/w-pair-clipboard-source-observed/pair-failure.json": "9db379f3e5c0c3731ce0069bfd11096b18da89c395ea1fef37f38420c4d659c7",
+    "artifacts/w-pair-clipboard-source-observed/debugger.log": "9c94a8d31f017a94ad87927629193d1c893a350517b2b0f81214aaf3f4b53651"
+  }
+}

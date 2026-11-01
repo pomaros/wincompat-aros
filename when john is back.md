@@ -2799,3 +2799,72 @@ SDK qualification and does not qualify shared clipboard arbitration or x64.
 Next: integrate/review generic API32 source, qualify cross-instance clipboard
 ownership/notifications, prepare coherent SDK batch, then genuine x64 loader/
 translator runtime. Keep W-CON regression and full goal active.
+
+
+## Generic API32 integrated; cross-instance clipboard diagnostic
+
+Reviewed canonical core commits have fast-forwarded main/origin to537e7f8f94.
+The unpublished work/restricted-domain-work branch was deleted after merge;
+no private ancestry or hardware payloads were imported, no upstream or product
+pin changed. Private source e4b45dc adds optional AROS_PAIR_CLIPBOARD_PROOF=1
+to the independent pair observer: physically copy alpha's actual aWine text,
+activate beta, select its real text and paste; require exact aWine before
+continuing the original document/survivor lifecycle. This is an added criterion,
+not a substitute for the qualified baseline.
+
+artifacts/w-pair-clipboard-boundary is a fresh locked bounded diagnostic; exact
+command/env artifacts/w-pair-observed-pe/clipboard-command.json. On entry live
+controller13676/QEMU14044/observer14045. Revalidate before polling/restarting.
+Source audit: src/aros/WineProcess.c clipboard_window refuses foreign owner
+clients; Wine's server_clipboard.c maps the owner before PC_OPEN and again
+on PC_GET/PC_QUERY. Shared copied bytes exist but same numeric HWND values
+are local to each domain. Do not alias foreign HWND to beta's local window or
+clear authoritative ownership merely to make paste pass. A proper qualified
+foreign identity/routing contract is required; resident storage alone is not
+a shared USER server. Cross-instance export-worker arbitration is also open.
+
+
+## Clipboard source verified; hybrid Wine build
+
+Private5a7ce04 adds real source OpenClipboard/GetClipboardData/GlobalLock
+readback and clipboard/selection observations to the pair fixture. Initial
+probe link failed because the new API import definitions were absent; the
+subsequent builder explicitly supplies pair-only import libraries and produces
+artifacts/w-pair-clipboard-observed-pe/window.exe SHA533272deff965f25b09f054065f9a77c7e975174f66a251e731e1a79a65e09ae.
+artifacts/w-pair-clipboard-source-observed/result.json FAIL is deliberate
+acceptance failure: alpha physical copy yields selection0..13, available1,
+sequence2, exact source GetClipboardData text aWine on AROS. Beta receives
+Ctrl+V (paste1) but remains Wine on AROS. Observer states/registers preserved.
+No VM/controller/observer remains live. Evidence clipboard-pair-evidence.json
+supersedes the weaker initial diagnostic; qualified pair lifecycle unchanged.
+
+Build/w-xlt-wine-ec configures Wine source a8f73ba4 (clean maintained private
+source) for --enable-archs=arm64ec,aarch64 using the pinned LLVM-MinGW toolchain.
+Initial configure rejected macOS system bison; explicit Homebrew BISON succeeds.
+Receipts/logs artifacts/w-xlt-wine-ec-configure/. Wine generates a single hybrid
+aarch64-windows/ntdll.dll from both arch object sets, not a separate
+arm64ec-windows/ntdll.dll target. The first target lookup fails without compiling;
+correct build-command/build-arm64x-command records the actual target.
+Bounded make -j2 build is ongoing; inspect build-arm64x-result.json/processes
+before restarting. This is compile/link evidence only, no translator execution.
+Next runtime prerequisites include PE parser ARM64X metadata/dynamic fixups,
+EcCodeBitMap, TEB CHPE CPU area, hybrid context/syscall dispatch and registry
+selection of box64ec.dll. Existing Native bootstrap does initialize Wine's
+__wine_syscall_dispatcher pointer; never permit Box64's Windows SVC fallback
+to masquerade as an AROS syscall path.
+
+
+## Hybrid ntdll build terminal success
+
+artifacts/w-xlt-wine-ec-configure/build-arm64x-result.json is
+NTDLL_LINKED_NOT_EXECUTED exit0. Build/w-xlt-wine-ec/dlls/ntdll/
+aarch64-windows/ntdll.dll is7012352bytes, machine ARM64X0xa64e.
+llvm-readobj independently reports both native ARM64 code0x10000..0x7e38c
+and ARM64EC0x7f000..0xe7f1c, nonzero CHPEMetadataPointer and dynamic
+relocation table section8/offset0x7b8; its alternate view is ARM64EC0xa641.
+Hash and inspection are indexed by docs/desktop/hybrid-ntdll-build-evidence.json.
+No make/configure remains live. src/pe/image.c currently rejects anything
+except0xaa64, so do not feed this DLL to the existing bootstrap as if compatible.
+Next implement explicit architecture admission and hybrid fixups/metadata
+loading with actual binary negative controls; then CPU-area/bitmap/context
+initialization and the pinned interpreter integration. No x64 runtime claim.

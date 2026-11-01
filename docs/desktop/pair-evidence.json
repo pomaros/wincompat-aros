@@ -87,5 +87,13 @@
     "artifacts/w-pair-qualified/pair-survivor.png": "764536ff06f218644f19cf4b2d51b3040886a959201ef1907cd41efbade37d0c"
   },
   "runtime_sha256": "9ec327bc928e89d1bb3b2ea6cebc30a3b373926321ba06269b260ffb86d66558",
-  "strict_runtime_seconds": 218.7
+  "strict_runtime_seconds": 218.7,
+  "core_integration": {
+    "repository": "pomaros/aros-core",
+    "branch": "main",
+    "commit": "537e7f8f94",
+    "published": true,
+    "product_pins_changed": false,
+    "task_branch_retired": true
+  }
 }

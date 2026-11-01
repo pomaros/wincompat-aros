@@ -1,0 +1,20 @@
+{
+  "status": "HYBRID_NTDLL_LINK_PASS_NOT_EXECUTED",
+  "source_commit": "a8f73ba4a4676ccd66cd8c4119d344c8acf2bad0",
+  "architectures": [
+    "aarch64",
+    "arm64ec"
+  ],
+  "binary": "/Users/jkn/Source/aros-project/Build/w-xlt-wine-ec/dlls/ntdll/aarch64-windows/ntdll.dll",
+  "binary_sha256": "65126c716311cbcf6256fdb3ef1c5a69b7a3e417500473104089bd2aa8782d58",
+  "bytes": 7012352,
+  "configure_receipt": "artifacts/w-xlt-wine-ec-configure/result-bison.json",
+  "build_receipt": "artifacts/w-xlt-wine-ec-configure/build-arm64x-result.json",
+  "inspection": "artifacts/w-xlt-wine-ec-configure/ntdll-inspection.txt",
+  "inspection_sha256": "fe2ea0c9a00cc3c623ca721d4c9a4ce57088d39ea2780567eb135695624e9700",
+  "limitations": [
+    "No hybrid Wine or translated Windows x64 execution under AROS",
+    "Native bootstrap parser and process initialization require hybrid image, bitmap, CPU-area and context adaptation",
+    "No ARM64 regression binary, SDK, image or product pin overwritten"
+  ]
+}

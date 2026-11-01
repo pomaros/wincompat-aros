@@ -187,3 +187,13 @@ A stale HWND event cannot clear a replacement active window. The
 [Native focus gate](desktop/native-focus-evidence.json) checks physical loss and
 return plus exact state/text in the composite editor. Two-process focus and
 shared USER/clipboard behavior remain W-PAIR acceptance requirements.
+
+
+The first translated-console prototype pairs the pinned Box64EC interpreter
+with an ARM64X Wine ntdll containing both native and ARM64EC code. The
+[hybrid build evidence](desktop/hybrid-ntdll-build-evidence.json) establishes
+linking and CHPE metadata only. Bootstrap admission must distinguish ARM64X,
+ARM64EC and AMD64 images explicitly, apply the correct hybrid dynamic fixups
+and initialize code classification, per-thread CPU areas and context transitions
+before any x64 entry. The existing plain ARM64 runtime remains the regression
+cohort; a linked hybrid DLL cannot replace its qualified execution evidence.
