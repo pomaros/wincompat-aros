@@ -942,6 +942,36 @@ struct native_thread {
     int finished,ran,configured,ready,published;
 };
 static struct native_thread *children;
+#if WCON_RESTRICTED_API>=33
+/* Per-thread alert objects for NtWaitForAlertByThreadId and
+ * NtAlertThreadByThreadId: an auto-reset event per Windows thread, waited on
+ * through the ordinary wait coordinator. Its handle is published at
+ * TEB+0x4110 and guarded against guest close until process teardown. */
+#define ALERT_SLOTS 256
+static struct { uint64_t tid,handle; } alerts[ALERT_SLOTS];
+static unsigned alert_count,alerts_closing;
+static uint32_t alert_guard(void *object) { (void)object;return alerts_closing?0u:0xc0000235u; }
+static uint64_t alert_create(uint64_t tid)
+{
+    uint64_t handle=0;
+    CHECK(alert_count<ALERT_SLOTS && tid);
+    CHECK(!wine_aros_event_create(&events,0x1f0003u,1,0,&handle) && handle);
+    CHECK(wine_aros_handle_guard(&handles,handle,alert_guard));
+    alerts[alert_count].tid=tid;alerts[alert_count].handle=handle;++alert_count;
+    return handle;
+}
+static uint64_t alert_handle(uint64_t tid)
+{
+    for(unsigned i=0;i<alert_count;++i)if(alerts[i].tid==tid)return alerts[i].handle;
+    return 0;
+}
+static void alerts_close(void)
+{
+    alerts_closing=1;
+    for(unsigned i=0;i<alert_count;++i)CHECK(!wine_aros_handle_close(&handles,alerts[i].handle));
+    alert_count=0;
+}
+#endif
 /* Utility's serialized boot sequence supplies one ID namespace for Windows
  * processes and threads. Never truncate into a reused32-bit identity. */
 static uint32_t allocate_windows_identity(void)
@@ -1429,7 +1459,7 @@ int main(int argc,char **argv)
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif
 #if WCON_RESTRICTED_API>=33
-            reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;
+            reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;reply[19]=alert_create(wine_aros_thread_id(main_object));
 #endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
@@ -1444,7 +1474,7 @@ int main(int argc,char **argv)
             reply[14]=EC_BITMAP_BASE;ec_stack(&reply[15],&reply[16]);
 #endif
 #if WCON_RESTRICTED_API>=33
-            reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;
+            reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;reply[19]=alert_create(t->id);
 #endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
         } else if(words[0]==21) {
@@ -1596,6 +1626,15 @@ int main(int argc,char **argv)
                 } else { memset(work.bytes,0,256);memcpy(work.bytes,&status,8); }
                 if(!registry_chunk)bug("[WCONPROCESS] named service id=%lx status=%lx pending_names=%u\n",(unsigned long)words[1],(unsigned long)le32(work.bytes),names.count);
                 CHECK(complete_work(&work));
+#if WCON_RESTRICTED_API>=33
+            } else if(words[1]==0x67 && words[2]==1) {
+                /* NtAlertThreadByThreadId: set the target's alert event and let
+                 * the wait coordinator complete a parked NtWaitForAlertByThreadId. */
+                uint64_t handle=alert_handle(words[4]);
+                uint32_t status=handle?wine_aros_event_set(&events,handle,NULL):0xc000000bu;
+                if(!status)CHECK(wine_aros_waits_poll(&waits));
+                memset(work.bytes,0,256);memcpy(work.bytes,&status,4);CHECK(complete_work(&work));
+#endif
             } else if(words[1]==0x93 && words[2]==1) {
                 /* NtFlushInstructionCache. Code reaches execution only through a
                  * W^X protection transition, and the kernel's executable
@@ -1621,7 +1660,11 @@ int main(int argc,char **argv)
     CHECK(!pthread_join(thread,NULL));
     /* Preserve the actual execution failure before strict cleanup can reject
      * resources left by that failure. Cleanup still requires the same zeros. */
+#if WCON_RESTRICTED_API>=33
     bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u denied=%lu rejected=%lu exceptions=%lu; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count,(unsigned long)result.denied,(unsigned long)result.rejected,(unsigned long)result.exceptions);
+#else
+    bug("[WCONPROCESS] returned status=%ld value=%lx calls=%u denied=%lu rejected=%lu; native execution returned\n",(long)result.status,(unsigned long)result.value,nt_count,(unsigned long)result.denied,(unsigned long)result.rejected);
+#endif
     bug("[WCONPROCESS] exit pc=%lx esr=%lx far=%lx\n",(unsigned long)result.pc,(unsigned long)result.esr,(unsigned long)result.far);
 #ifdef WCON_SERVER_CLASSES
     native_surfaces_close();
@@ -1748,6 +1791,9 @@ int main(int argc,char **argv)
     CHECK(!files.reads && !files.read_count);wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&registry);
     CHECK(!registry.nodes && !registry.queries && !registry.query_count && !registry.value_bytes);
     bug("[WCONREG] pending=0 bytes=0 PASS\n");
+#if WCON_RESTRICTED_API>=33
+    alerts_close();
+#endif
     wine_aros_events_destroy(&events);
     wine_aros_namespace_destroy(&object_namespace);
 #ifdef WCON_SHARED_SESSION

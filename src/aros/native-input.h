@@ -65,7 +65,14 @@ static int native_inputs_poll(void)
                 event.y+=(int32_t)w->window->TopEdge;
             }
             switch(class) {
-            case IDCMP_ACTIVEWINDOW:event.kind=WC_ACTIVATE;break;
+            case IDCMP_ACTIVEWINDOW:
+                /* Windows raises the window the user activates; Intuition only
+                 * activates. Bring an active shown Wine top-level to the front,
+                 * so stacking follows activation rather than which process
+                 * happened to show its window last. Native windows are untouched. */
+                event.kind=WC_ACTIVATE;
+                if(w->shown)WindowToFront(w->window);
+                break;
             case IDCMP_INACTIVEWINDOW:event.kind=WC_DEACTIVATE;break;
             case IDCMP_MOUSEMOVE:event.kind=WC_MOUSEMOVE;break;
             case IDCMP_MOUSEBUTTONS:event.kind=WC_MOUSEBUTTON;break;

@@ -112,9 +112,9 @@ def main():
     a = p.parse_args()
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
     gui_bytes=len(gui_output.encode('ascii'))
-    console_output=('[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2')+(' av=1 brk=1' if a.wine_exceptions else '')+(f' cpu=1 simd=0x{a.wine_cpu}' if a.wine_cpu is not None else '')+' PASS\n'
+    console_output=('[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2')+(' av=1 brk=1' if a.wine_exceptions else '')+((' cpu=1 order=1'+(' x87=1' if a.wine_arm64ec else '')+f' simd=0x{a.wine_cpu}') if a.wine_cpu is not None else '')+' PASS\n'
     console_bytes=len(console_output.encode('ascii'))
-    console_threads=2+(6 if a.wine_cpu is not None else 0)
+    console_threads=2+(8 if a.wine_cpu is not None else 0)
     if a.wine_native_api!=31 and not a.wine_process:p.error('Native API selection requires a Windows process profile')
     if a.wine_arm64ec and (not a.wine_process or a.wine_gui_lifecycle or a.wine_pair):p.error('ARM64EC requires a console process and excludes ARM64 GUI/pair profiles')
     if a.wine_gui_lifecycle and not (a.wine_process and a.wine_native_keyboard and a.wine_server_classes and a.debugger_script):
@@ -898,7 +898,7 @@ def main():
                     'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
                     'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
                 if a.wine_exceptions:result['console_checks'].update({'access_violation_continued':1,'breakpoint_continued':1,'native_api':33})
-                if a.wine_cpu is not None:result['console_checks'].update({'cpu_workload':{'atomic_threads':4,'iterations_per_thread':20000,'jit_rewrites':2,'qsort_callback':1,'vector_threads':2,'simd_mask':'0x'+a.wine_cpu}})
+                if a.wine_cpu is not None:result['console_checks'].update({'cpu_workload':{'atomic_threads':4,'iterations_per_thread':20000,'jit_rewrites':2,'qsort_callback':1,'vector_threads':2,'message_passing_rounds':100000,'x87':bool(a.wine_arm64ec),'simd_mask':'0x'+a.wine_cpu}})
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
         if a.wine_arm64ec:result['scope']='Actual Windows x64 console through pinned Box64EC/Wine on AROS; broader W-CPU criteria separate'
         result['guest_result'] = matches[0]

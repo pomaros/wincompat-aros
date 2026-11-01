@@ -3,6 +3,37 @@
 
 # Journal
 
+## 2026-11-02 — W-CPU: x87, memory ordering, thread alerts and a stacking race
+
+The W-CPU fixture now also runs x87 code (division, square root, rounding
+control, FPREM, FYL2X, FLDPI, FCOMI and the default control word) and
+100000 message-passing rounds: plain stores and loads on x64, which must
+respect x86 TSO under the interpreter on a weakly ordered host, and
+acquire/release on ARM64. Ten Windows threads are joined.
+
+The x64 run first stopped on NtWaitForAlertByThreadId, which Wine uses for
+contended critical sections, SRW locks, condition variables and
+WaitOnAddress. Each Windows thread now owns an auto-reset alert event,
+guarded against guest close, published at TEB+0x4110 and waited on through
+the ordinary wait coordinator; NtAlertThreadByThreadId sets it in the
+controller (Wine patch 0125). Then x87 division returned single-precision
+results: Wine's ARM64-to-x64 context conversion zeroed the x87 control word,
+so after the earlier exception tests Box64EC ran with precision control 0.
+Wine patch 0126 uses the Windows default 0x27f there, as capture_context does.
+The hybrid DLLs are rebuilt in `Build/w-cpu-wine-ec`; the EC graph HOST gate
+produces the matching reference image for the startup observer. The final
+x64 line reads `cpu=1 order=1 x87=1 simd=0x1fff`.
+
+The GUI demo regression exposed a race that predates these changes: the
+accepted base passed two of four runs. Wine never asks for a raise during
+the scripted session, so the native stack followed whichever process showed
+its window last, which only matters once beta is enlarged over alpha.
+Windows raises the window the user activates; Intuition only activates. The
+native input bridge now brings an activated, shown Wine top-level to the
+front. The demo then passed three of three, and the accepted native focus
+profile still passes. Depth requests are logged as `[WGUIDEPTH]`.
+[Evidence](docs/desktop/cpu-evidence.json).
+
 ## 2026-11-01 — W-CPU core: one x64 program checks the CPU contract
 
 The console fixture gains a W-CPU workload (`build-wcon-probe.py --cpu`):

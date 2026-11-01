@@ -1,15 +1,17 @@
 {
  "result": "W_CPU_CORE_X64_AND_ARM64_AROS_QEMU_DIAGNOSTIC_PASS",
- "scope": "One genuine Windows console per architecture checks atomics under four-thread contention (fetch-add, CAS spinlock over plain data, 64-bit add, 16-byte CAS), W^X generated code written/executed/rewritten/re-executed after FlushInstructionCache, an ntdll qsort callback into the program, every advertised SIMD/bit-manipulation extension against known values, 64-bit rotates by counts above and below 32, two threads checking per-thread vector state, plus the exception and console workloads. x64 runs through the patched Box64EC interpreter.",
+ "scope": "One genuine Windows console per architecture checks atomics under four-thread contention (fetch-add, CAS spinlock over plain data, 64-bit add, 16-byte CAS), W^X generated code written/executed/rewritten/re-executed after FlushInstructionCache, an ntdll qsort callback into the program, every advertised SIMD/bit-manipulation extension against known values, 64-bit rotates by counts above and below 32, two threads checking per-thread vector state, plus the exception and console workloads. x64 runs through the patched Box64EC interpreter. The workload also checks x87 arithmetic, rounding control, FPREM, FYL2X, constants, FCOMI and the default control word 0x27f, and 100000 message-passing rounds (x86 TSO with plain accesses on x64, acquire/release on ARM64); ten Windows threads are joined.",
  "core_commit": "12316fc48c29561ec37253d592c5e7492676501e",
  "kernel_delta": "artifacts/w-exc-kernel (API33, unchanged since W-EXC)",
- "wine_backend_commit": "28de60334d1fbfa93e5f388c20da67652fbd543a",
+ "wine_backend_commit": "abfbf7bfd00ae3dc4ede164345c49229d1a1d598",
  "wine_patches": [
-  "0124-ntdll-aros-native-processor-features.patch"
+  "0124-ntdll-aros-native-processor-features.patch",
+  "0125-ntdll-aros-thread-alert-wait.patch",
+  "0126-ntdll-arm64ec-default-x87-control-word.patch"
  ],
  "wine_queue_replay": {
-  "patch_count": 124,
-  "tree": "af064e0fc735e6bffeca4ded48e9ba023e0b75ed",
+  "patch_count": 126,
+  "tree": "c190abecb153326268bf2475996c7dfc92af1a00",
   "development_tree_matches": true
  },
  "translator": {
@@ -28,17 +30,18 @@
  "controller": [
   "NtFlushInstructionCache served for the current process: code becomes executable only through a W^X transition whose kernel publication cleans and invalidates caches",
   "kuser ProcessorFeatures from KATTR_HWCap/HWCap2",
-  "joined thread count parametrized (8 for the CPU workload)"
+  "joined thread count parametrized (8 for the CPU workload)",
+  "NtWaitForAlertByThreadId/NtAlertThreadByThreadId: per-thread guarded auto-reset alert event at TEB+0x4110 through the wait coordinator (contended critical sections, SRW locks, condition variables, WaitOnAddress)"
  ],
  "x64": {
   "receipt": "artifacts/w-cpu-x64/result.json",
-  "receipt_sha256": "c1db059a5a23230a4a505953355edd3a9a63b72d9cca1ad18638d5e0a74f2e95",
+  "receipt_sha256": "2ad631af19e6484b47b11ef3c85de8a8b9f78eee679bde4fc43469b081997f11",
   "result": "DIAGNOSTIC_PASS",
-  "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=8 exit=0 stdout_bytes=95 pending=0 retained_pages=0",
+  "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0",
   "error": null,
   "pe": "artifacts/w-cpu-x64-pe/console.exe",
-  "pe_sha256": "f1d1938adb92a16dba74407448b193835b1e849dffb204774d209c56d1d1d976",
-  "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 simd=0x1fff PASS\n",
+  "pe_sha256": "60b3edd6a7315bef7ad664b9d2606ccbe9b196df2480f83b932fcc6abc1bc31a",
+  "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
   "simd_mask": {
    "0x1fff": [
     "SSE2",
@@ -56,7 +59,11 @@
     "LZCNT"
    ]
   },
-  "cpuid_consistency": "SSE2, SSE4.1 and AVX advertisement matches IsProcessorFeaturePresent"
+  "cpuid_consistency": "SSE2, SSE4.1 and AVX advertisement matches IsProcessorFeaturePresent",
+  "found_and_fixed": [
+   "NtWaitForAlertByThreadId unserved (held under ntdll lock contention)",
+   "x87 control word 0 after every exception resume: single precision (Wine context_arm_to_x64)"
+  ]
  },
  "x64_unpatched_negative_control": {
   "receipt": "artifacts/w-cpu-x64-unpatched/result.json",
@@ -69,39 +76,53 @@
  },
  "arm64_control": {
   "receipt": "artifacts/w-cpu-arm64/result.json",
-  "receipt_sha256": "a68e414cd1bd1b660693967cf238ab5b0bf9dfb1c94caad3eb80357aa2548e09",
+  "receipt_sha256": "90e4f3aac0ab47acd67ba27e88d98ddc85dd1f6cc0da92ecbc2cb91d97c1a8b3",
   "result": "DIAGNOSTIC_PASS",
-  "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=8 exit=0 stdout_bytes=97 pending=0 retained_pages=0",
+  "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=10 exit=0 stdout_bytes=105 pending=0 retained_pages=0",
   "error": null,
   "pe": "artifacts/w-cpu-arm64-pe/console.exe",
-  "pe_sha256": "95596027ff0f70c6cec43f30ffd45530ba822693e4aa03866df57b41a7bfc157",
+  "pe_sha256": "dc270da06b402e01b825c9e82511c86cd2acf036c30f8452efcde26785f3082f",
   "neon_advertised": true
  },
  "regressions": {
-  "accepted_x64_console_patched_translator": {
+  "accepted_x64_console_patched_cohort": {
    "receipt": "artifacts/w-cpu-xlt-regression/result.json",
-   "receipt_sha256": "8e54f52f7307e0a192277988e0fffd531d0fd27ba28b5b61b80f81cb37029f56",
+   "receipt_sha256": "2981f08c8b95cbcc5cbc2f6b24b3f093e102dced27c5602b8fd6aade8270df57",
    "result": "DIAGNOSTIC_PASS",
    "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
    "error": null
   },
-  "x64_exceptions_patched_translator": {
+  "x64_exceptions_patched_cohort": {
    "receipt": "artifacts/w-cpu-x64-exceptions/result.json",
-   "receipt_sha256": "c30459ecd42e3ef98df834091c186fd089dcfb1a4d6b41fa07bd7bfbc7d699dd",
+   "receipt_sha256": "9f7dd7203e2cc49b2edce6aabe067c46f6850c32df91d7ab5c3384c15c3ee1e2",
    "result": "DIAGNOSTIC_PASS",
    "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=77 pending=0 retained_pages=0",
    "error": null
   },
+  "x64_exceptions_reference_cohort": {
+   "receipt": "artifacts/w-exc-x64/result.json",
+   "receipt_sha256": "6fb8860c4a064152f745082a9d6ddb116cc5bfd259d73f916e8075f3e4a78909",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=77 pending=0 retained_pages=0",
+   "error": null
+  },
+  "accepted_x64_console_reference_cohort": {
+   "receipt": "artifacts/w-exc-xlt-regression/result.json",
+   "receipt_sha256": "ad430fcbe950171d05d794bbff1bd8076e5b9b47407845694d8eb9055af1baf1",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+   "error": null
+  },
   "arm64_exceptions": {
    "receipt": "artifacts/w-exc-wcon/result.json",
-   "receipt_sha256": "c761d16ee36ffe7be737c9c8ab571ef1bcab7a8aa2dfa25696c2deedab7c5473",
+   "receipt_sha256": "f4294617a667f5dec5b4b83ed0ef4050bfd5482d5b6c653f9554e2474d3b0f18",
    "result": "DIAGNOSTIC_PASS",
    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=79 pending=0 retained_pages=0",
    "error": null
   },
   "accepted_w_con_tls": {
    "receipt": "artifacts/w-exc-wcon-regression/result.json",
-   "receipt_sha256": "96545499739f78c311342c14c0c7802104799601dd850958d6572abc84b7fa18",
+   "receipt_sha256": "651aba0b143165ee7fefe3f339dca7445694ea5c015bf847c6d818e9c3b349da",
    "result": "DIAGNOSTIC_PASS",
    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0",
    "error": null
@@ -112,8 +133,67 @@
  },
  "limits": [
   "Interpreter only (no dynarec): JIT invalidation is exercised at the OS boundary, not as translated-code cache invalidation",
-  "x87, AVX-512, SHA, RDRAND and 32-bit (WoW64) code not covered",
-  "Atomics are checked for totals and pair consistency, not for memory-ordering litmus outcomes",
+  "x87 checked at double-representable results; 80-bit extended precision, AVX-512, SHA, RDRAND and 32-bit (WoW64) code not covered",
+  "One message-passing litmus shape; store-buffering and IRIW shapes not covered",
+  "A custom x87 control word does not survive an exception resume (the ARM64 context carries no x87 state)",
   "AROS/QEMU two-CPU TCG; no M1 run"
- ]
+ ],
+ "hybrid_wine_dlls": {
+  "build": "../Build/w-cpu-wine-ec (same configure as w-xlt-wine-ec, LLVM-MinGW on PATH)",
+  "sha256": {
+   "ntdll": "40127148da5d9c6fe954bd0ab77eeb37c46f4286b88f3a7b1d185b78459d19e9",
+   "kernel32": "ac37df9b922a87b690ce8e144528876db5d78c2eccccaa38844e0ed34e18c165",
+   "kernelbase": "ddf08ef1d3c3e330a22a7e4e2c9b4e92da42e6906e5ff504859e8084e827f577"
+  },
+  "graph_gate": {
+   "receipt": "artifacts/w-cpu-ec-graph/result.json",
+   "receipt_sha256": "27755d2ae5bd04172f717f64e6eaeb76b243ae42e61ce7eddfeeac23ab32ab3b",
+   "result": "HOST_X64_CONSOLE_GRAPH_PASS_NOT_EXECUTED",
+   "guest_result": null,
+   "error": null,
+   "reference_image": "artifacts/w-cpu-ec-graph/before-1.bin"
+  }
+ },
+ "gui_stacking": {
+  "finding": "Accepted GUI demo raced on native window depth: Wine requests no raise in the scripted session, so the stack followed which process showed its window last.",
+  "accepted_base_runs": {
+   "w-cpu-gui-baseline": "PASS_COHERENT_AROS",
+   "w-cpu-gui-baseline2": "FAIL",
+   "w-cpu-gui-baseline3": "FAIL",
+   "w-cpu-gui-baseline4": "PASS_COHERENT_AROS"
+  },
+  "before_fix_runs": {
+   "w-cpu-gui-regression-fail1": "FAIL",
+   "w-cpu-gui-regression": "FAIL",
+   "w-cpu-gui-regression2": "FAIL",
+   "w-cpu-gui-regression3": "FAIL"
+  },
+  "fix": "native input bridge raises an activated, shown Wine top-level (Windows activation semantics)",
+  "after_fix_runs": {
+   "w-cpu-gui-raise1": {
+    "receipt": "artifacts/w-cpu-gui-raise1/result.json",
+    "receipt_sha256": "e0a101780c674e97e04ec950d7729aea9839eb2e4373c1a6ebd8053796d33f0a",
+    "result": "PASS_COHERENT_AROS",
+    "error": null
+   },
+   "w-cpu-gui-raise2": {
+    "receipt": "artifacts/w-cpu-gui-raise2/result.json",
+    "receipt_sha256": "d551be39fb3f668d7c5d404a65e2f3179722eb88bf88b224948c6d7f16830ff4",
+    "result": "PASS_COHERENT_AROS",
+    "error": null
+   },
+   "w-cpu-gui-raise3": {
+    "receipt": "artifacts/w-cpu-gui-raise3/result.json",
+    "receipt_sha256": "b5520480e8843c2662e58852153ceed019846e796588f4f48ade2e24458b7719",
+    "result": "PASS_COHERENT_AROS",
+    "error": null
+   }
+  },
+  "native_focus_regression": {
+   "receipt": "artifacts/w-cpu-focus-regression/result.json",
+   "receipt_sha256": "24a02ebf66044c2358bbd7590a39432148486bad29a058ea4e5e28452ca4d7d3",
+   "result": "PASS_COHERENT_AROS",
+   "error": null
+  }
+ }
 }

@@ -121,6 +121,8 @@ Context:
  str x9,[x18,#0x4100]
  ldr x9,[x28,#144]
  str x9,[x18,#0x4108]
+ ldr x9,[x28,#152]
+ str x9,[x18,#0x4110]
  adr x0,__wine_aros_exception_entry
  svc #0xa551
  cmp x0,#1

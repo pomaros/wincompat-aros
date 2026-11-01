@@ -371,6 +371,93 @@ static unsigned cpu_simd(void)
     return 0;
 }
 #endif
+/* Message passing: once the reader sees flag i, data must be at least i.
+ * x64 checks the TSO contract with plain volatile stores and loads; ARM64
+ * checks its acquire/release contract. */
+#define MP_ROUNDS 100000
+static volatile LONG mp_data, mp_flag;
+static volatile LONG mp_violations;
+static DWORD WINAPI mp_writer(void *unused)
+{
+    (void)unused;
+    for (LONG i = 1; i <= MP_ROUNDS; ++i) {
+#if defined(__x86_64__)
+        mp_data = i;
+        mp_flag = i;
+#else
+        __atomic_store_n(&mp_data, i, __ATOMIC_RELAXED);
+        __atomic_store_n(&mp_flag, i, __ATOMIC_RELEASE);
+#endif
+    }
+    return 0;
+}
+static DWORD WINAPI mp_reader(void *unused)
+{
+    (void)unused;
+    LONG flag, data, violations = 0;
+    do {
+#if defined(__x86_64__)
+        flag = mp_flag;
+        data = mp_data;
+#else
+        flag = __atomic_load_n(&mp_flag, __ATOMIC_ACQUIRE);
+        data = __atomic_load_n(&mp_data, __ATOMIC_RELAXED);
+#endif
+        if (data < flag) ++violations;
+    } while (flag < MP_ROUNDS);
+    mp_violations = violations;
+    return 0;
+}
+static void cpu_ordering(void)
+{
+    HANDLE threads[2];
+    threads[0] = CreateThread(NULL, 0, mp_reader, NULL, 0, NULL);
+    threads[1] = CreateThread(NULL, 0, mp_writer, NULL, 0, NULL);
+    if (!threads[0] || !threads[1]) fail(240);
+    if (WaitForMultipleObjects(2, threads, TRUE, 300000) != WAIT_OBJECT_0) fail(241);
+    for (int i = 0; i < 2; ++i) {
+        DWORD code;
+        if (!GetExitCodeThread(threads[i], &code) || code) fail(242);
+        if (!CloseHandle(threads[i])) fail(243);
+    }
+    if (mp_violations) fail(244);
+}
+#if defined(__x86_64__)
+/* x87 at double-representable results under the default control word:
+ * arithmetic, rounding control, integer store, partial remainder,
+ * logarithm, constants and compares. */
+static void cpu_x87(void)
+{
+    double quotient, root, down, nearest, pi, remainder, logarithm;
+    int stored;
+    unsigned short saved, control;
+    __asm__ volatile("fildl %2\n\tfildl %3\n\tfdivrp\n\tfstpl %0\n\tfildl %4\n\tfsqrt\n\tfstpl %1"
+        : "=m"(quotient), "=m"(root) : "m"((int){7}), "m"((int){3}), "m"((int){16}));
+    volatile double seven = 7.0, three = 3.0;
+    if (quotient != seven / three) fail(230);
+    if (root != 4.0) fail(236);
+    __asm__ volatile("fnstcw %0" : "=m"(saved));
+    if (saved != 0x27f) fail(237);
+    control = (unsigned short)((saved & ~0x0c00) | 0x0400); /* round down */
+    __asm__ volatile("fldcw %1\n\tfldl %2\n\tfrndint\n\tfstpl %0" : "=m"(down) : "m"(control), "m"((double){-1.5}));
+    control = (unsigned short)(saved & ~0x0c00); /* nearest even */
+    __asm__ volatile("fldcw %2\n\tfldl %3\n\tfrndint\n\tfstpl %0\n\tfldl %4\n\tfistpl %1"
+        : "=m"(nearest), "=m"(stored) : "m"(control), "m"((double){2.5}), "m"((double){3.5}));
+    __asm__ volatile("fldcw %0" : : "m"(saved));
+    if (down != -2.0 || nearest != 2.0 || stored != 4) fail(231);
+    __asm__ volatile("fldpi\n\tfstpl %0" : "=m"(pi));
+    if (pi != 3.141592653589793) fail(232);
+    __asm__ volatile("fldl %2\n\tfldl %1\n\t1:\n\tfprem\n\tfnstsw %%ax\n\ttestw $0x400, %%ax\n\tjnz 1b\n\tfstp %%st(1)\n\tfstpl %0"
+        : "=m"(remainder) : "m"((double){10.0}), "m"((double){3.0}) : "ax");
+    if (remainder != 1.0) fail(233);
+    __asm__ volatile("fld1\n\tfldl %1\n\tfyl2x\n\tfstpl %0" : "=m"(logarithm) : "m"((double){8.0}));
+    if (logarithm != 3.0) fail(234);
+    unsigned char below;
+    __asm__ volatile("fldl %2\n\tfldl %1\n\tfcomip %%st(1), %%st\n\tfstp %%st(0)\n\tsetb %0"
+        : "=r"(below) : "m"((double){1.0}), "m"((double){2.0}));
+    if (!below) fail(235);
+}
+#endif
 static void cpu_vectors(void)
 {
     HANDLE threads[2];
@@ -392,5 +479,9 @@ static unsigned cpu_workload(void)
     cpu_callback();
     unsigned mask = cpu_simd();
     cpu_vectors();
+    cpu_ordering();
+#if defined(__x86_64__)
+    cpu_x87();
+#endif
     return mask;
 }

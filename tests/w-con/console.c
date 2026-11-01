@@ -80,7 +80,11 @@ static void exceptions(void)
 #endif
 #ifdef PROBE_CPU
 #include "cpu.h"
-#define PROBE_CPU_OUTPUT " cpu=1 simd=0x0000"
+#if defined(__x86_64__)
+#define PROBE_CPU_OUTPUT " cpu=1 order=1 x87=1 simd=0x0000"
+#else
+#define PROBE_CPU_OUTPUT " cpu=1 order=1 simd=0x0000"
+#endif
 #else
 #define PROBE_CPU_OUTPUT ""
 #endif

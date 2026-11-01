@@ -110,6 +110,7 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
             }
             if(order==1)WindowToFront(w->window);
             else if(order==2)WindowToBack(w->window);
+            if(action==13)bug("[WGUIDEPTH] hwnd=%lx flags=%x after=%lx order=%u\n",(unsigned long)hwnd,(unsigned)flags,(unsigned long)after,order);
         } else {HideWindow(w->window);w->shown=0;}
     }
 success:
