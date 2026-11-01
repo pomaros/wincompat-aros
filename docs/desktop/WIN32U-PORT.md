@@ -205,8 +205,9 @@ creation/destruction, retained class/desktop ownership, actual queue preparation
 parent/owner relationships and shared USER metadata. The diagnostic application
 obtains its main HWND; [scalar metadata](window-info-evidence.json) initializes its styles and
 private storage. [Initial rectangle queries](window-rects-evidence.json) supply its next
-screen-relative reads. The next unsupported request is get_visible_region161
-for the main window, flags0. Native presentation and interactive behavior require further
+screen-relative reads. [Region query integration](clipping-evidence.json) handles the custom-region
+lookup (server161, surface0) and visible-region queries (server160). The next
+observed unsupported request is set_window_pos155. Native presentation and interactive behavior require further
 providers and acceptance beyond this handle allocation.
 
 

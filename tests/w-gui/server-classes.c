@@ -389,6 +389,28 @@ static UINT64 native_window_set(UINT handle,int offset,UINT size,UINT64 value,NT
     } SERVER_END_REQ;
     return old;
 }
+static void native_custom_region(UINT window,BOOL surface)
+{
+    BYTE data[16];memset(data,0xaa,sizeof(data));
+    SERVER_START_REQ(get_window_region) {
+        req->window=window;req->surface=surface;wine_server_set_reply(req,data,sizeof(data));
+        if(wine_server_call(req) || reply->total_size || wine_server_reply_size(reply) || data[0]!=0xaa ||
+           reply->visible_rect.left || reply->visible_rect.top || reply->visible_rect.right || reply->visible_rect.bottom)fail(442);
+    } SERVER_END_REQ;
+}
+static void native_visible_region(UINT window,UINT capacity,NTSTATUS expected)
+{
+    BYTE data[16];memset(data,0xaa,sizeof(data));
+    SERVER_START_REQ(get_visible_region) {
+        req->window=window;req->flags=0;wine_server_set_reply(req,data,capacity);
+        if(wine_server_call(req)!=expected || reply->top_win!=window || reply->total_size!=16 || reply->paint_flags)fail(438);
+        if(expected) {if(data[0]!=0xaa || wine_server_reply_size(reply))fail(439);}
+        else {
+            if(wine_server_reply_size(reply)!=16)fail(440);
+            for(unsigned i=0;i<16;++i)if(data[i])fail(441);
+        }
+    } SERVER_END_REQ;
+}
 static void native_window_rectangles(UINT handle,UINT relative,UINT dpi,NTSTATUS expected)
 {
     SERVER_START_REQ(get_window_rectangles) {
@@ -423,7 +445,7 @@ static void native_window_checks(const void *view)
     WCHAR name[32]=L"v1!Native-0000000000000000";UINT atom=0;
     struct obj_locator cls=create(name,0x2233440000,&atom,0);
     UINT main=native_window_create(root_main[0],0,name,WS_OVERLAPPEDWINDOW);
-    native_window_metadata(main);
+    native_window_metadata(main);native_custom_region(main,FALSE);native_custom_region(main,TRUE);native_visible_region(main,16,0);native_visible_region(main,0,STATUS_BUFFER_OVERFLOW);
     for(unsigned relative=0;relative<4;++relative) {
         native_window_rectangles(main,relative,96,0);native_window_rectangles(main,relative,144,0);
     }

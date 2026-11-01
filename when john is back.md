@@ -3,6 +3,45 @@
 
 # When John is back
 
+## Region queries accepted; next actual window placement/invalidation
+
+Candidate d708aab57f385c3883418cea7b8566f455f37d46 clean,72 patches.
+HOST/layout/AROS compile,72-patch replay, queue regression, PE and strict coherent
+QEMU PASS: docs/desktop/clipping-evidence.json. Native nonzero algebra executes
+with required WCONREGION boolean_ops3/preserved1 marker. Actual Windows verifies
+initial empty/absent region160/161 queries and short replies; nonzero window
+clipping/linkage/custom/RTL/surface/parent/minimize/transparent tests are HOST-only.
+Final source also unions software-surface child contributions beyond a narrow
+parent visible rectangle, clipped to parent client/custom shape. Native link/
+shape/surface helpers own real state but are not server155. Pixel-format surface
+composition explicitly unsupported pending its producer/child-hole implementation.
+
+IMPORTANT correction: pinned protocol asserts get_visible_region160;
+get_window_region161 is custom/surface. Earlier boundary name was wrong; original
+raw traces unchanged, correction hashed in artifacts/w-gui-clipping-host/protocol-name-correction.json
+and linked from old window-rects evidence. Failed preflight40452/desktop5569 caught
+it before QEMU. Old localccc09c7/76a6b7c superseded; no accepted SDK consumed them.
+Intermediate76 did pass its runtime, but final qualification is source d708aab.
+
+Final GUI completes161(surface0) and reaches set_window_pos155. Boundary:
+artifacts/w-gui-after-clipping-final-debug/clipping-boundary.json. Exact wire:
+HWND0x10028, previousTOP0, window/client[80,60,560,380], monitor96,
+SWP0x3c(NOZORDER|NOREDRAW|NOACTIVATE|FRAMECHANGED), paint_flags1(HAS_SURFACE),
+visible[80,60,560,380],surface[80,60,81,61],valid[0,0,0,0].
+Next implement155 from pinned server/window.c handler/helper: validated/staged
+geometry, region/link/visibility state, exposure/update-region ownership, child
+RTL shifts, clipping/cropping, pending paint and queue wake. Initial request is
+hidden/NOREDRAW; hidden-only acceptance cannot substitute full visible/redraw/
+presentation/editor objective. Native OS presentation, message production, input/
+focus/clipboard and translated x64 remain required/unqualified.
+
+All sessions terminal: finalHOST52975,queue58925,replay61146,strict49708,GUI83929.
+IntermediateHOST76772,queue2261,replay64864,strict78625,GUI80293 also terminal.
+Commands artifacts/w-gui-clipping-final-pe/runtime-command.json and debug-command.json.
+Own temporary disks/replay worktrees and /tmp/wine-visible cleaned with lock/
+consumer checks. Accepted OS source/SDK/image and final binaries/receipts retained.
+No core/product pin/M1/Apple/GPU changes. Full editor/two-instance/x64 goal active.
+
 ## Region algebra foundation accepted; wire real visibility next
 
 Candidate 5e82fd1cf04f7650499469447940f942d9f5357b clean,71 patches.
@@ -50,7 +89,7 @@ invalid/stale queries. Native geometry-owner API is not a server155 provider.
 Signed64 symmetric rounding/overflow refusal deliberately avoids wrapped math.
 No nonzero Wine placement/presentation/editor/two-instance/x64 qualification.
 
-Actual GUI now reads main rectangles and reaches server161 get_visible_region,
+Actual GUI now reads main rectangles and reaches server161 get_window_region (custom shape),
 window0x10028,flags0,reply extra capacity256. Boundary artifacts/w-gui-after-window-rects-debug/window-rects-boundary.json.
 Next implement real region/clipping ownership and visible-region serialization,
 then server155 position/link/z-order/exposure/paint invalidation coherently.

@@ -3,6 +3,24 @@
 
 # Journal
 
+## Region queries qualified; actual GUI reaches window placement
+
+Patch0072 adds ordered child linkage, owned custom shapes, visible/client/surface
+clipping and region queries160/161. Final coverage includes software surface
+contributions from children beyond a narrow parent visible rectangle. HOST exercises nonzero sibling order, opaque/
+transparent/minimized ancestors, custom/RTL/surface clipping and short replies.
+Production algebra runs under AROS with nonzero area/count and overflow checks;
+strict WCONREGION marker is required. Windows verifies actual initial empty
+visible regions, absent custom/hidden surface state and short-buffer semantics.
+Layouts/AROS compile,72-patch replay, queue regression, PE and coherent QEMU pass;
+W-CON/prior resource gates drain. A compiled assertion caught the previous name
+error:161 is get_window_region,160 is get_visible_region. Initial preflight
+refused before QEMU; corrected names/layouts and independent trace correction
+are recorded without rewriting original receipts. Actual GUI reaches set_window_pos155:
+[80,60,560,380], flags0x3c, monitor96, surface1 and three extra rectangles.
+No placed/presented window or editor/x64 acceptance. Pixel-format surface
+composition remains explicitly unsupported. Accepted OS/product pins unchanged.
+
 ## Region algebra foundation passes HOST and AROS compilation
 
 Patch0071 adds owned canonical y/x-banded union/intersection/subtraction and

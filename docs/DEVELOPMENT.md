@@ -683,3 +683,11 @@ Use wine-aros/tools/test-regions.py for canonical region algebra and allocator
 failure tests; AROS compilation remains a separate result from execution.
 server_region.h owns the shared rectangle declaration and must be included in
 backend/header receipts. [Evidence](desktop/region-algebra-evidence.json).
+
+
+Region integration links server_region.c into the native controller and all
+relevant fixtures. Require WCONREGION boolean_ops3/preserved1 in class-profile
+runs. Request160 is get_visible_region;161 is get_window_region (custom/surface).
+Keep compiled opcode/layout assertions, short-buffer/empty-versus-absent checks,
+HOST nonzero clipping and queue regressions. [Evidence](desktop/clipping-evidence.json)
+separates Native algebra, initial Windows query execution and nonzero placement.

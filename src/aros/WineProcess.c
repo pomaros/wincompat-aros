@@ -284,6 +284,23 @@ static void release_session_backing(void *object)
 #endif
 
 #ifdef WCON_SERVER_CLASSES
+static void check_region_algebra(void)
+{
+    const struct wine_aros_window_rect ar={0,0,100,100},br={25,25,75,75};
+    struct wine_aros_region a={0},b={0},r={0};
+    CHECK(!wine_aros_region_assign(&a,&ar,1) && !wine_aros_region_assign(&b,&br,1));
+    const uint64_t areas[]={10000,2500,7500};const unsigned counts[]={1,1,4};
+    for(unsigned op=0;op<3;++op) {
+        CHECK(!wine_aros_region_combine(&r,&a,&b,(enum wine_aros_region_op)op));
+        uint64_t area=0;for(size_t j=0;j<r.count;++j)area+=(uint64_t)(r.rects[j].right-r.rects[j].left)*(r.rects[j].bottom-r.rects[j].top);
+        CHECK(area==areas[op] && r.count==counts[op]);
+    }
+    struct wine_aros_window_rect first=r.rects[0];
+    CHECK(wine_aros_region_offset(&r,INT64_MAX,0)==0xc0000095u && !memcmp(&first,r.rects,sizeof(first)));
+    wine_aros_region_destroy(&r);wine_aros_region_destroy(&a);wine_aros_region_destroy(&b);
+    CHECK(!r.rects && !r.count && !a.rects && !b.rects);
+    bug("[WCONREGION] boolean_ops=3 preserved=1 PASS\n");
+}
 static int write_session_backing(void *object,uint64_t offset,const void *data,size_t size)
 {
     CHECK(object==&shared_session_backing && shared_session_backing);
@@ -304,7 +321,7 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     }
     else if(op==113 || op==114 || op==116 || op==117 || op==188)
         status=wine_aros_queues_execute(&server_queues,channel,request,size,reply,capacity,written);
-    else if((op>=166 && op<=169) || (op>=142 && op<=144) || (op>=146 && op<=148) || op==156 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
+    else if((op>=166 && op<=169) || (op>=142 && op<=144) || (op>=146 && op<=148) || op==156 || op==160 || op==161 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
     else if((op>=170 && op<=175) || op==184)
         status=wine_aros_winstations_execute(&server_winstations,channel,request,size,reply,capacity,written);
@@ -780,6 +797,7 @@ int main(void)
     CHECK(wine_aros_users_init(&server_users,&shared_objects));
     CHECK(wine_aros_desktops_roots(&server_desktops,&server_users,&server_classes));
     CHECK(wine_aros_queues_init(&server_queues,&server_desktops,NULL,wait_clock));
+    check_region_algebra();
 
 #endif
 #endif

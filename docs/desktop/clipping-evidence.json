@@ -1,0 +1,52 @@
+{
+  "status": "PASS_COHERENT_AROS",
+  "scope": "Native algebra execution and actual Windows initial visible/custom region queries; nonzero window clipping remains HOST coverage",
+  "wine_backend_commit": "d708aab57f385c3883418cea7b8566f455f37d46",
+  "patch_count": 72,
+  "qualified_core_commit": "d0110a1e1f6d04d65e37884e980eb4532e19bdc7",
+  "restricted_api": 31,
+  "utility_version": "51.0",
+  "host": {
+    "receipt": "artifacts/w-gui-clipping-final-host/result.json",
+    "sha256": "f9d168aa0ec5cbae414c8f00c2c7fd239d01545a3c518372d60709d472971541"
+  },
+  "replay": {
+    "receipt": "artifacts/w-gui-clipping-final-host/replay.json",
+    "sha256": "ac0ee51003f1406c14b1f01bb0d2c4a6bc2be6382f7b005f9a7b689992931e40"
+  },
+  "queue_regression": {
+    "receipt": "artifacts/w-gui-clipping-final-queue-regression/result.json",
+    "sha256": "4ba6a6ed5e3601bb942af02c8f693809f911507ec19c9f351e30afb45ad14f0b"
+  },
+  "pe": {
+    "receipt": "artifacts/w-gui-clipping-final-pe/result.json",
+    "sha256": "21466faac759d003baefbc2333c713a3e45cba21fec4ffb949770bf5b9385d2f"
+  },
+  "runtime": {
+    "receipt": "artifacts/w-gui-clipping-final-runtime/result.json",
+    "sha256": "dbd0d42b0eb22379b543d8c919f360e3a38ad768ad632122a19eb6315345f815"
+  },
+  "gui_boundary": {
+    "receipt": "artifacts/w-gui-after-clipping-final-debug/clipping-boundary.json",
+    "sha256": "ebfe8f9ba9dae76aa00694bf77319deaf3e281c38d734a67ab735787fd3cbeac"
+  },
+  "protocol_correction": {
+    "receipt": "artifacts/w-gui-clipping-host/protocol-name-correction.json",
+    "sha256": "ec2261d2a4cdacc4370e7819ed876ba02095dde065cae1a45d71de0cb4ab3ad4"
+  },
+  "checks": [
+    "HOST sanitizers verify ordered sibling TOP/BOTTOM/TOPMOST, custom/child/parent/surface clipping, transparent siblings, minimized ancestors, RTL and complete linked-window rundown; software surface includes direct-child contributions clipped to parent client/custom bounds",
+    "Region serialization distinguishes absent custom size0 from explicit empty size16; visible empty uses one zero rectangle; short replies report actual total without partial data",
+    "Production region algebra executes under AROS: three nonzero boolean operations checked by area/count and failed translation preserves state; strict WCONREGION marker required",
+    "Actual Windows requests160/161 verify initial empty visible region, short-buffer warning, absent custom shape and hidden surface through real server wire",
+    "Pinned layouts/AROS compilation,72-patch replay, queue regression, PE and coherent QEMU pass with W-CON/prior resource gates drained",
+    "Independent genuine GUI completes custom-region lookup then requests server155 set_window_pos, window[80,60,560,380], monitor96, SWP flags0x3c, surface flag1 and three extra rectangles",
+    "Compiled assertions correct prior name interpretation: opcode161 is get_window_region; get_visible_region is160. Old traces remain unchanged and correction is separately hashed"
+  ],
+  "limits": [
+    "Nonzero window linkage/shape/clipping is HOST Native-state coverage; real Windows qualification covers initial-state queries",
+    "No server155 placement/exposure/paint invalidation or native presentation",
+    "Custom pixel-format surface composition is explicitly unsupported",
+    "No visible interactive editor/two-instance or translated Windows x64 acceptance"
+  ]
+}

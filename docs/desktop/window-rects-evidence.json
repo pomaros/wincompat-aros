@@ -36,12 +36,16 @@
     "Signed64 intermediate arithmetic stages complete replies before copying; no partially returned geometry on overflow",
     "Pinned layouts/AROS compilation,70-patch replay, queue regression, PE and coherent QEMU pass",
     "Actual Windows queries true initial empty rectangles in all four coordinate spaces,96/144/default DPI, invalid relative/handle and stale generation after destruction",
-    "Independent genuine GUI reads its main window rectangles successfully then requests get_visible_region161 for HWND0x10028,flags0",
+    "Independent genuine GUI reads its main window rectangles successfully then requests get_window_region161 (custom shape, surface0) for HWND0x10028,flags0",
     "Original W-CON and previous lifecycle/resource gates drain"
   ],
   "limits": [
     "Nonzero Wine-driven position is not executed; server155 placement/linking/exposure/invalidation remains unsupported",
     "Native geometry setter is exercised on HOST only; actual Windows acceptance is initial-state queries",
     "No native clipping/paint/pixels, interactive editor, two-instance or translated x64 acceptance"
-  ]
+  ],
+  "gui_boundary_name_correction": {
+    "receipt": "artifacts/w-gui-clipping-host/protocol-name-correction.json",
+    "sha256": "ec2261d2a4cdacc4370e7819ed876ba02095dde065cae1a45d71de0cb4ab3ad4"
+  }
 }
