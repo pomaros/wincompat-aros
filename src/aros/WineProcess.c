@@ -71,28 +71,92 @@ static unsigned clipboard_attached;
 static struct pc_worker *clipboard_worker;
 static unsigned char *clipboard_pending;
 static size_t clipboard_pending_bytes;
-static uint64_t clipboard_job,clipboard_exports;
+static uint64_t clipboard_job,clipboard_exports,clipboard_imports;
+static uint64_t clipboard_pending_sequence,clipboard_active_sequence,clipboard_ack_sequence;
+static uint64_t clipboard_sample_sequence;
+static unsigned clipboard_operation,clipboard_refresh_wanted,clipboard_refresh_done;
 static int32_t clipboard_native_version;
+static uint32_t clipboard_request(void *,struct PomClipRequest *);
+static uint32_t clipboard_query(struct PomClipRequest *r)
+{
+    memset(r,0,sizeof(*r));r->size=sizeof(*r);r->client=server_clipboard.client;
+    r->operation=PC_QUERY;return clipboard_request(clipboard_library,r);
+}
+/* A foreign unacknowledged Windows publication must not be overwritten by an
+ * older Native sample. Open ownership is enforced by the Wine provider. */
+static int clipboard_local_pending(const struct PomClipRequest *r)
+{
+    return r->open_client || (r->source==PC_SOURCE_LOCAL && r->sequence &&
+                             r->sequence!=clipboard_ack_sequence);
+}
 static uint32_t clipboard_changed(void *opaque,const void *data,size_t bytes,uint64_t sequence)
 {
-    (void)opaque;(void)sequence;
+    (void)opaque;
     unsigned char *copy=malloc(bytes);if(!copy)return 0xc0000017u;
     memcpy(copy,data,bytes);free(clipboard_pending);
-    clipboard_pending=copy;clipboard_pending_bytes=bytes;return 0;
+    clipboard_pending=copy;clipboard_pending_bytes=bytes;clipboard_pending_sequence=sequence;
+    if(clipboard_job && clipboard_operation==PCW_IMPORT)
+        pc_worker_cancel(clipboard_worker,clipboard_job);
+    return 0;
 }
 static int clipboard_poll(void)
 {
     struct pc_worker_result state;
     if(pc_worker_poll(clipboard_worker,&state) || state.state==PCW_STOPPED)return 0;
     if(state.state==PCW_COMPLETE) {
-        if(!clipboard_job || pc_worker_collect(clipboard_worker,clipboard_job,NULL,0,&state) ||
-           state.status!=PCW_OK || !state.committed || state.version<=0)return 0;
-        clipboard_native_version=state.version;clipboard_exports++;clipboard_job=0;
+        unsigned char *data=NULL;
+        if(!clipboard_job)return 0;
+        if(clipboard_operation==PCW_IMPORT && state.bytes) {
+            data=malloc(state.bytes);if(!data)return 0;
+        }
+        if(pc_worker_collect(clipboard_worker,clipboard_job,data,state.bytes,&state)) {
+            free(data);return 0;
+        }
+        clipboard_job=0;
+        if(clipboard_operation==PCW_EXPORT) {
+            free(data);
+            if(state.status!=PCW_OK || !state.committed || state.version<=0)return 0;
+            clipboard_native_version=state.version;clipboard_exports++;
+            clipboard_ack_sequence=clipboard_active_sequence;
+        } else {
+            struct PomClipRequest r;
+            if(state.status!=PCW_OK && state.status!=PCW_TEXT && state.status!=PCW_CANCELLED) {
+                free(data);return 0;
+            }
+            if(state.status!=PCW_CANCELLED && clipboard_refresh_wanted) {
+                if(clipboard_query(&r)!=PC_OK){free(data);return 0;}
+                if(clipboard_local_pending(&r))clipboard_refresh_done=1;
+                else if(r.sequence==clipboard_sample_sequence) {
+                    if(state.version==clipboard_native_version)clipboard_refresh_done=1;
+                    else {
+                        r.operation=PC_EXTERNAL;r.format=state.status==PCW_OK?13:0;
+                        r.bytes=state.status==PCW_OK?data:NULL;
+                        r.length=state.status==PCW_OK?(uint32_t)state.bytes:0;
+                        uint32_t code=clipboard_request(clipboard_library,&r);
+                        if(code==PC_OK) {
+                            clipboard_native_version=state.version;
+                            clipboard_imports++;clipboard_refresh_done=1;
+                        } else if(code!=PC_BUSY){free(data);return 0;}
+                    }
+                } /* A changed sequence discards this sample; take a fresh one. */
+            }
+            free(data);
+        }
         if(pc_worker_poll(clipboard_worker,&state))return 0;
     }
     if(state.state==PCW_IDLE && clipboard_pending) {
         if(pc_worker_submit(clipboard_worker,PCW_EXPORT,clipboard_pending,clipboard_pending_bytes,&clipboard_job))return 0;
+        clipboard_operation=PCW_EXPORT;clipboard_active_sequence=clipboard_pending_sequence;
         free(clipboard_pending);clipboard_pending=NULL;clipboard_pending_bytes=0;
+    } else if(state.state==PCW_IDLE && clipboard_refresh_wanted && !clipboard_refresh_done) {
+        struct PomClipRequest r;
+        if(clipboard_query(&r)!=PC_OK)return 0;
+        if(clipboard_local_pending(&r))clipboard_refresh_done=1;
+        else {
+            clipboard_sample_sequence=r.sequence;
+            if(pc_worker_submit(clipboard_worker,PCW_IMPORT,NULL,0,&clipboard_job))return 0;
+            clipboard_operation=PCW_IMPORT;
+        }
     }
     return 1;
 }
@@ -423,6 +487,45 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     CHECK(!shared_objects.poisoned && !server_winstations.failed && !server_desktops.failed); /* fail-stop on any partial publication */
     return status;
 }
+#ifdef WCON_CLIPBOARD_DEVICE
+struct clipboard_held_work {
+    struct clipboard_held_work *next;
+    struct AROSRestrictedWork work;
+};
+static struct clipboard_held_work *clipboard_held,**clipboard_tail=&clipboard_held;
+static unsigned clipboard_held_count;
+static int clipboard_hold(const struct AROSRestrictedWork *work)
+{
+    uint32_t opcode;
+    if(!wine_aros_server_inspect(&server_channels,work->channel,work->bytes,&opcode) ||
+       !wine_aros_clipboard_refresh_needed(opcode))return 0;
+    CHECK(clipboard_held_count<WINE_AROS_SERVER_CHANNELS);
+    struct clipboard_held_work *held=malloc(sizeof(*held));CHECK(held);
+    held->next=NULL;held->work=*work;*clipboard_tail=held;clipboard_tail=&held->next;
+    if(!clipboard_held_count)clipboard_refresh_done=0;
+    clipboard_held_count++;clipboard_refresh_wanted=1;return 1;
+}
+static void clipboard_service_held(void)
+{
+    struct clipboard_held_work **link=&clipboard_held,*held;
+    while((held=*link)) {
+        if(api->thread_state(domain,held->work.channel)&AROS_RESTRICTED_THREAD_ACTIVE) {
+            link=&held->next;continue;
+        }
+        if(held==clipboard_held)clipboard_refresh_done=0;
+        *link=held->next;free(held);clipboard_held_count--;
+    }
+    clipboard_tail=link;clipboard_refresh_wanted=clipboard_held!=NULL;
+    if(!clipboard_held || !clipboard_refresh_done)return;
+    held=clipboard_held;clipboard_held=held->next;clipboard_held_count--;
+    if(!clipboard_held)clipboard_tail=&clipboard_held;
+    const struct wine_aros_server_ops ops={NULL,execute_server};
+    wine_aros_server_dispatch(&server_channels,&ops,held->work.channel,held->work.bytes);
+    CHECK(complete_work(&held->work));free(held);
+    clipboard_refresh_done=0;clipboard_refresh_wanted=clipboard_held!=NULL;
+}
+#endif
+
 #endif
 
 #ifdef WCON_SERVER_CLASSES
@@ -967,6 +1070,9 @@ int main(void)
         CHECK(update_kuser());
         CHECK(wine_aros_tls_poll(&tls));
         if(!tls.exclusive)service_children();
+#ifdef WCON_CLIPBOARD_DEVICE
+        if(!tls.exclusive)clipboard_service_held();
+#endif
         if(waits.count)CHECK(wine_aros_waits_poll(&waits));
         struct AROSRestrictedWork work;
         if(!tls.exclusive && deferred_head) {
@@ -1035,6 +1141,9 @@ int main(void)
 #endif
         } else if(words[0]==30) {
             CHECK(published && wine_aros_thread_by_channel(&threads,work.channel));
+#ifdef WCON_CLIPBOARD_DEVICE
+            if(clipboard_hold(&work))continue;
+#endif
 #ifdef WCON_SERVER_ATOMS
             #ifdef WCON_SERVER_CLASSES
             const struct wine_aros_server_ops server_ops={NULL,execute_server};
@@ -1205,6 +1314,10 @@ int main(void)
     bug("[WCONMSG] pending=0 bytes=0 PASS\n");
 #ifdef WCON_CLIPBOARD_LIBRARY
 #ifdef WCON_CLIPBOARD_DEVICE
+    clipboard_service_held();CHECK(!clipboard_held && !clipboard_held_count);
+    clipboard_refresh_wanted=0;clipboard_refresh_done=0;
+    if(clipboard_job && clipboard_operation==PCW_IMPORT)
+        CHECK(!pc_worker_cancel(clipboard_worker,clipboard_job));
     uint64_t clipboard_deadline=wait_clock(NULL)+UINT64_C(5000000);
     while(clipboard_pending || clipboard_job) {
         CHECK(clipboard_poll() && wait_clock(NULL)<clipboard_deadline);KrnSwitch();
@@ -1217,8 +1330,8 @@ int main(void)
     } while(clipboard_state.state!=PCW_STOPPED);
     CHECK(!clipboard_state.ports && !clipboard_state.requests && !clipboard_state.devices && !clipboard_state.native_request);
     CHECK(!pc_worker_join(clipboard_worker));clipboard_worker=NULL;
-    bug("[WGUICLIPWORKER] exports=%llu native_version=%ld queued=0 active=0 joined=1 ports=0 requests=0 devices=0\n",
-        (unsigned long long)clipboard_exports,(long)clipboard_native_version);
+    bug("[WGUICLIPWORKER] exports=%llu native_version=%ld queued=0 active=0 joined=1 ports=0 requests=0 devices=0 imports=%llu held=0\n",
+        (unsigned long long)clipboard_exports,(long)clipboard_native_version,(unsigned long long)clipboard_imports);
 #endif
     CHECK(!wine_aros_clipboard_destroy(&server_clipboard) && !server_clipboard.client && !clipboard_attached);
     CloseLibrary(clipboard_library);clipboard_library=NULL;
