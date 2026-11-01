@@ -2643,3 +2643,32 @@ instances with distinct documents, focus transitions and one remaining usable
 after the other closes. Cross-instance clipboard owner/export arbitration,
 remaining GUI acceptance and actual translated Windows x64 execution stay open.
 See docs/desktop/document-evidence.json and the roadmap.
+
+
+## W-PAIR preparation: qualified session identity
+
+Wincompat source38cd1e9 passes one real Windows alpha session: Native WineRun
+and WineBootstrap validate a lowercase token, command-line parameters carry it
+into Windows and the same PE obtains it via GetCommandLineW. Actual F4/open,
+physical edit, F5/save and erased-control F6/reload use
+VMWORK0:w-gui-document-alpha.txt; independent Native26byte verification passes.
+Stdout and the destructive Native open-info probe have their own alpha paths.
+artifacts/w-gui-session-alpha-qualified/result.json DIAGNOSTIC_PASS;
+artifacts/w-gui-session-wcon/result.json DIAGNOSTIC_PASS for unnamed default
+launch, file roundtrip, exact stdout and two joined workers/zero resources.
+No new Wine patch or frontend DLL was required. The initial alpha attempt only
+failed compilation on a local variable name collision, corrected in38cd1e9;
+its build receipt/log remain. No VM/build remains running; successful profile
+images retired automatically.
+
+This is NOT a two-instance qualification. W-PAIR and docs/desktop/PAIR.md define
+the full next gate. Source inspection finds Native keyboard/pointer subscription
+omits IDCMP_INACTIVEWINDOW, and aros_ProcessEvents in Wine win32u/driver.c
+refuses event kind2. Implement deactivation through Wine activation/focus before
+claiming focus transitions. Bind both domains independently in the debugger:
+their identical virtual PE addresses do not identify a process; retain distinct
+physical probe maps with verified command-line identities and code signatures.
+Then launch alpha/beta in one locked VM, use distinct visible windows/documents,
+physically switch focus, close one cleanly and continue editing the survivor.
+Global clipboard export arbitration/foreign HWND mapping and actual Windows x64
+execution remain open parts of the active full goal.

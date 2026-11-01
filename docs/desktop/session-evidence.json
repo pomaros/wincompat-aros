@@ -1,0 +1,57 @@
+{
+  "result": "NATIVE_TO_WINDOWS_SESSION_DOCUMENT_AROS_QEMU_PASS",
+  "scope": "One real Windows ARM64 editor receives alpha through Native launch/Windows process parameters and GetCommandLineW; exact document roundtrip uses session-qualified paths",
+  "source_commit": "38cd1e9",
+  "wine_source_commit": "c8760d5f3a931f911d5036d95e619883dfec96d6",
+  "session": "alpha",
+  "paths": {
+    "document": "VMWORK0:w-gui-document-alpha.txt",
+    "stdout": "VMWORK0:w-con-stdout-alpha.txt",
+    "open_probe": "VMWORK0:w-con-open-info-probe-alpha.tmp"
+  },
+  "receipts": {
+    "artifacts/w-gui-session-alpha-qualified/result.json": {
+      "sha256": "1590f5ca5cc2b957fcfa727644a3093a03be1a03c5667c0be2bb336d30b84417",
+      "result": "DIAGNOSTIC_PASS"
+    },
+    "artifacts/w-gui-session-pe/result.json": {
+      "sha256": "6369a9c90bca4e19702b3f1bbd38b2a5e7299b401810b83c9ed2280a9bf7f864",
+      "result": "PE_BUILD_PASS_NOT_EXECUTED"
+    },
+    "artifacts/w-gui-session-pe/alpha-qualified-command.json": {
+      "sha256": "4df80c9d13103f4bc3c71da7144d6cf9a89ef96eef0fc5edff84fce86e1a2ee5",
+      "result": null
+    },
+    "artifacts/w-gui-session-wcon/result.json": {
+      "sha256": "a78f9635b04100082077a4da7dd985fe2e9de88ce758f8502a858d7b52daf59b",
+      "result": "DIAGNOSTIC_PASS",
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=68 pending=0 retained_pages=0"
+    }
+  },
+  "source_sha256": {
+    "src/aros/session.h": "4ce1298f41ce58372b2be7b3048077ae9ebb325363aa7f64ba8b1389cf8c66c4",
+    "src/aros/WineProcess.c": "091f78ff8ce2ee0730ffe58959857b49e5d307c758570861a5f869f8662b7217",
+    "src/aros/WineRun.c": "2dfb0d46d8ae61659eb669c17b0a2051e8605aacc92fde78edf73d6a4724c874",
+    "tests/w-gui/window.c": "e3621beded29767b1b3bd11cd4d197fd2f51cfb19cedd05de7c7c3a7cc64c24b",
+    "tools/build-wgui-probe.py": "b9eab000b5e986494b5f8ca32f6436462ee830e45ea2930a5828a0bdf1ad3252",
+    "tools/restricted-vm-diagnostic.py": "a4857f8067e4850c4d1d38296c3b8761ea8c621db165be7429e612a91b2a28e7"
+  },
+  "document": {
+    "open": 1,
+    "save": 1,
+    "reload": 1,
+    "bytes": 26,
+    "text": "aWine on AROS",
+    "physical_input": true,
+    "empty_before_reload": true
+  },
+  "limits": [
+    "This is one instance; simultaneous Windows execution, focus transitions and independence are not yet qualified.",
+    "Session tokens are1..32 lowercase ASCII letters, not arbitrary Windows command-line arguments.",
+    "Global Windows clipboard export arbitration and foreign HWND mapping remain separate."
+  ],
+  "markers": [
+    "[WGUIDOCUMENT] PASS opened=1 edited=1 saved=1 reloaded=1 native_reread=1 bytes=26 producer_exited=1",
+    "[WGUISESSION] PASS name=alpha document_verified=1 stdout=VMWORK0:w-con-stdout-alpha.txt"
+  ]
+}

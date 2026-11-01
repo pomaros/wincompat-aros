@@ -172,3 +172,10 @@ edit, save, erase and reload use real Windows file/control APIs, with exact
 Native byte verification after process exit. The [qualified fixture](desktop/document-evidence.json)
 is bounded and uses a fixed UTF-16LE document; multiple independent documents
 and simultaneous Windows instances require separate acceptance.
+
+
+W-PAIR uses [session-qualified launch identities and independent process
+observation](desktop/PAIR.md). The same Windows PE selects its document from
+GetCommandLineW; Native paths are isolated before launching concurrent processes.
+Pair acceptance includes deactivation, physical focus changes and editing the
+survivor after peer retirement, beyond a pair of visible windows.

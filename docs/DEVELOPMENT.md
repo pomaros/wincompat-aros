@@ -1059,3 +1059,15 @@ supervisor/process/resource verdict, then compare the captured surface/display.
 [Evidence](desktop/document-evidence.json) records the diagnosed admission failure,
 patch106 HOST/layout/AROS checks and the actual successful Windows workload.
 No arbitrary filename, encoding or large-document support is implied.
+
+
+## Session-qualified Windows document launch
+
+Build the document fixture with `--session-proof`, regenerate its frontend
+locator and run the strict document diagnostic with `--wine-session alpha`.
+WineRun and WineBootstrap accept the validated identity as a Native CLI argument.
+The editor must retrieve the same identity through real Windows GetCommandLineW
+and use its suffixed document. Require WGUISESSION together with document and
+ordinary strict resource/exit verdicts. Source inputs include src/aros/session.h.
+The [session evidence](desktop/session-evidence.json) proves one launch; follow
+the [pair acceptance](desktop/PAIR.md) for concurrent-instance qualification.

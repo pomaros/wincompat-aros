@@ -1,0 +1,44 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Concurrent Windows editor instances
+
+Each Native WineRun accepts an optional session identity of1..32 lowercase ASCII
+letters. The launcher and coordinator validate it independently. Document,
+stdout and destructive open-test paths include that identity. WineProcess builds
+the Windows command line in normalized process parameters; the editor obtains
+its identity through genuine GetCommandLineW. The same PE can select its own
+document without recompilation. Unnamed launch preserves the W-CON profile.
+The [single-session evidence](session-evidence.json) qualifies this boundary,
+not simultaneous execution or general Windows argument parsing.
+
+## Pair acceptance
+
+Run two Native coordinator processes and two genuine Windows ARM64 instances
+in one fresh locked VM, with distinct session identities, documents and visible
+windows. Independently identify both address spaces and application states.
+Switch focus with physical QMP clicks; typing must change only the intended
+EDIT. Open/save/reload both documents and verify exact, distinct Native bytes.
+Close one process, require its clean resource retirement, then edit/save the
+surviving instance again before closing it cleanly. Keep W-CON as a regression.
+
+The debugger must distinguish domains even when both PEs use the same virtual
+addresses. Bind each observed process command line and code signatures before
+retaining its physical probe mapping. Never treat one mapping as both instances,
+and never inspect a retired process's freed pages after close. Screenshots alone
+cannot establish independence or focus correctness.
+
+## Focus and clipboard boundaries
+
+The Native keyboard/pointer subscription selects ACTIVEWINDOW and RAWKEY, with
+mouse events in the pointer profile. It omits INACTIVEWINDOW. The Wine event
+consumer handles activation and physical mouse/keyboard, while kind2 Native
+deactivation is unsupported. Source locations are src/aros/native-input.h and
+Wine dlls/win32u/driver.c, aros_ProcessEvents. Pair qualification must implement
+and exercise deactivation through Wine's activation/focus machinery; simply
+subscribing to the event would trigger an explicit unsupported-event failure.
+
+Shared clipboard storage does not supply a global USER handle namespace.
+Foreign owner HWNDs remain refused by the mapper. Concurrent export arbitration,
+foreign ownership and notifications need their own provider/runtime evidence;
+independent window/document execution must not imply clipboard completion.
