@@ -38,7 +38,8 @@ static uint32_t native_query(uint64_t channel,uint32_t hwnd,uint32_t op,unsigned
     uint32_t status=wine_aros_desktops_execute(&server_desktops,channel,(const unsigned char *)req,64,reply,64,&written);
     return status?status:written==64?le32(reply):0xc0000001u;
 }
-static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t hwnd)
+static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t hwnd,
+                                       uint32_t flags,uint32_t after)
 {
     struct native_window **link=&native_windows;while(*link && (*link)->hwnd!=hwnd)link=&(*link)->next;
     struct native_window *w=*link;
@@ -48,14 +49,14 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
         native_surface_retire(channel,hwnd);*link=w->next;native_window_release(w);--native_window_count;
         bug("[WGUIWINDOW] destroy hwnd=%lx live=%u\n",(unsigned long)hwnd,native_window_count);return 0;
     }
-    if(action!=1 && action!=3)return 0xc00000bbu;
+    if(action!=1 && action!=3 && action!=13)return 0xc00000bbu;
     struct wine_aros_root_info info;
     struct wine_aros_thread *thread=wine_aros_thread_by_channel(&threads,channel);
     if(!thread || !wine_aros_desktop_root_info(&server_desktops,hwnd,&info))return 0xc0010578u;
     if(!info.tid)return 0; /* Wine Desktop/Message roots have no native window. */
     if(info.tid!=wine_aros_thread_id(thread))return 0xc0000022u;
     if(w && w->channel!=channel)return 0xc0000022u;
-    if(action==3 && !w)return 0; /* Wine positions before pCreateWindow. */
+    if((action==3 || action==13) && !w)return 0; /* Wine positions before pCreateWindow. */
     if(action==1 && w)return 0xc000000du;
     unsigned char reply[64];uint32_t status=native_query(channel,hwnd,154,reply);if(status)return status;
     uint32_t parent=le32(reply+8);struct wine_aros_root_info pi={0};
@@ -67,6 +68,15 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
         w->hwnd=hwnd;w->channel=channel;
     }
     if(!top && w->window){native_input_detach(w);w->shown=0;CloseWindow(w->window);++native_closed;w->window=NULL;FreeVec(w->title);w->title=NULL;}
+    /* SWP_NOZORDER makes insert-after irrelevant. Topmost bands and sibling
+     * insertion need a shared native ordering service; refuse those requests
+     * before mutating geometry rather than reporting a false success. */
+    unsigned order=0;
+    if(action==13 && top && !(flags&0x0004)) {
+        if(after==0 || after==0xfffffffeu)order=1; /* TOP / NOTOPMOST */
+        else if(after==1)order=2; /* BOTTOM */
+        else {status=0xc00000bbu;goto failed;}
+    }
     if(top) {
         status=native_query(channel,hwnd,156,reply);if(status)goto failed;
         int32_t x=(int32_t)le32(reply+8),y=(int32_t)le32(reply+12);
@@ -98,6 +108,8 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
                 if(!ShowWindow(w->window,NULL)){status=0xc0000001u;goto failed;}
                 WindowToFront(w->window);native_input_announced(w);w->shown=1;
             }
+            if(order==1)WindowToFront(w->window);
+            else if(order==2)WindowToBack(w->window);
         } else {HideWindow(w->window);w->shown=0;}
     }
 success:

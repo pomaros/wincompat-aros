@@ -1432,7 +1432,14 @@ int main(int argc,char **argv)
                 if(!native_surfaces.next)CHECK(native_surfaces_init());
                 wc_surface_packet(&native_surfaces,work.channel,work.bytes);CHECK(complete_work(&work));continue;
             }
-            uint32_t status=words[2]>UINT32_MAX?0xc000000du:native_window_dispatch(work.channel,words[1],(uint32_t)words[2]);
+            unsigned bad_position=0;
+            if(words[1]==13) {
+                bad_position=words[3]>UINT32_MAX || words[4]>UINT32_MAX || words[5]!=1;
+                for(unsigned i=6;i<32;i++)if(words[i])bad_position=1;
+            }
+            uint32_t status=words[2]>UINT32_MAX || bad_position?0xc000000du:
+                native_window_dispatch(work.channel,words[1],(uint32_t)words[2],
+                                       (uint32_t)words[3],(uint32_t)words[4]);
             bug("[WGUIWINDOW] action=%lu hwnd=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)status);
             memset(work.bytes,0,256);memcpy(work.bytes,&status,sizeof(status));CHECK(complete_work(&work));
 #endif

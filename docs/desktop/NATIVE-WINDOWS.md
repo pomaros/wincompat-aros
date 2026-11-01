@@ -5,7 +5,7 @@
 
 The private ARM64 guest Win32u driver uses the existing synchronous copied
 256-byte mailbox transport. Packet word0 is31, word1 is the action (1 create,
-2 destroy,3 placement), and word2 is the full32-bit HWND. No guest pointers or
+2 destroy,3 legacy geometry placement,13 position-v1), and word2 is the full32-bit HWND. No guest pointers or
 native pointers appear in the packet. This is an AROS integration message,
 not an upstream Wine server opcode or a Windows NT service.
 
@@ -41,3 +41,18 @@ cannot turn an incomplete application teardown into a pass.
 qualification from the actual editor's exploratory driver execution. This
 provider handles native frame lifetime; the surface provider owns pixels.
 Native keyboard, mouse, focus and clipboard delivery remain separate.
+
+## Position-v1 ordering
+
+Action13 carries uint32 flags in word3, uint32 insert-after in word4, version1
+in word5 and zero reserved words6..31. Ownership checks precede presentation.
+Legacy action3 retains geometry-only behavior. SWP_NOZORDER ignores insert-after
+and preserves native depth. Supported explicit depth intents are HWND_TOP,
+HWND_BOTTOM and HWND_NOTOPMOST, mapped to native front/back without activation.
+Topmost bands and insertion after a sibling are explicitly unsupported; their
+status is returned and logged by the Wine driver. No guest/native pointer crosses
+the boundary. Complete cross-process sibling ordering needs a shared service.
+
+[Stacking diagnosis](window-stacking-diagnosis.json) and
+[Wine subset/runtime evidence](wine-subset-evidence.json) retain the original
+failure separately from the corrected qualification.
