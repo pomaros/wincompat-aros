@@ -1,5 +1,5 @@
 {
- "result": "FEX_ARM64EC_EXPLORATION_BLOCKED_ON_JIT_PAGES",
+ "result": "FEX_ARM64EC_PAST_JIT_AND_LAZY_COMMIT_BLOCKED_ON_NTDUPLICATEOBJECT",
  "scope": "Unmodified FEX ARM64EC translator (libarm64ecfex.dll) loaded as the amd64 emulator by the genuine hybrid Wine ntdll on AROS/QEMU with the accepted x64 console. Exploration, not acceptance.",
  "build_evidence": "docs/desktop/fex-build-evidence.json",
  "fixed_on_the_way": [
@@ -14,14 +14,34 @@
   {
    "gap": "No CentralProcessor CP registry values; FEX FetchHostFeatures asserts (HLT, STATUS_ILLEGAL_INSTRUCTION)",
    "fix": "kernel AROS_APPLE_KATTR_CPU_ID_REGISTERS, Wine patch 0128 REG_QWORD, controller publishes CP 4000/5801/4020/4021/4024/4030-4032/4038-403A per processor"
+  },
+  {
+   "gap": "PAGE_EXECUTE_READWRITE JIT buffer refused (restricted W^X)",
+   "fix": "kernel API 34 JIT pages, Wine 0129 (docs/desktop/jit-evidence.json)"
+  },
+  {
+   "gap": "NtAllocateVirtualMemoryEx with MEM_EXTENDED_PARAMETER_EC_CODE unserved",
+   "fix": "Wine 0129 + controller EC code bitmap ranges"
+  },
+  {
+   "gap": "NtGetCurrentProcessorNumber unserved",
+   "fix": "kernel THREAD_INFO x2, Wine 0130"
+  },
+  {
+   "gap": "each commit scanned every backing page (minutes for a 4 MiB commit beside a 512 MiB reservation)",
+   "fix": "kernel per-region backing index"
+  },
+  {
+   "gap": "FEX commits whole reserved regions on first touch (272 MiB) expecting lazy commit",
+   "fix": "kernel FAULT_DECLINE + owned-stack resume, Wine 0131 lazy commit, bootstrap fault repair"
   }
  ],
  "current_stop": {
   "receipt": "artifacts/w-fex-xlt/result.json",
-  "service": "NtAllocateVirtualMemoryEx (0x6b) with MEM_COMMIT|MEM_RESERVE|MEM_TOP_DOWN and PAGE_EXECUTE_READWRITE: the JIT code buffer",
-  "blocker": "Restricted domains enforce W^X; the generic mapping engine refuses W+X and the JIT class (arch/aarch64-all/kernel/mapping.h). FEX writes and executes native ARM64 code in the same pages without toggling."
+  "service": "NtDuplicateObject (0x3c) of the current-thread pseudo-handle into the current process (access 0x4a)",
+  "blocker": "the controller handle table has no duplication; a generic NtDuplicateObject across object types is the next work item",
+  "observer": "tools/inspect-ec-startup.py also failed parsing a register while the guest was held (ValueError in fromhex)"
  },
- "proposal": "Extend the D-135 JIT page class to restricted domains: protect/commit with read+write+execute only when the kernel JIT mode allows it; genuine RWX in RWX mode (VM guests); in SPRR mode (M1) a per-thread W/X switch taken on the faulting access, since Windows translators do not toggle. Then serve NtAllocateVirtualMemoryEx.",
  "tools": [
   "tools/inspect-exceptions.py: records ESR/FAR/PC of the first delivered exceptions through the independent debugger (AROS_EXCEPTION_ENTRY)"
  ],

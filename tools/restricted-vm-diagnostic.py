@@ -61,6 +61,7 @@ def main():
     p.add_argument('--dynamic-domain-proof', action='store_true', help='require API v17 twelve-domain allocation and cleanup')
     p.add_argument('--region-fault-proof', action='store_true', help='require API v16 dynamic-region guard/write fault repair')
     p.add_argument('--exception-proof', action='store_true', help='require API33 synchronous exception delivery, denial while active and restore continuation')
+    p.add_argument('--jit-proof', action='store_true', help='require API34 JIT pages: written, flushed and executed, data/code transitions, RWX mode on the VM')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
     p.add_argument('--shared-copy-proof', action='store_true', help='require API31 controller copies, read-only guest visibility and owner/executable refusals')
     p.add_argument('--memory-proof', action='store_true', help='require API v14 private memory lifecycle and guard workload')
@@ -90,7 +91,7 @@ def main():
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
     p.add_argument('--wine-loader-memory',type=int,choices=[128,256,384,512],help='diagnostic-only stage-two reservation MiB; original image/pins preserved')
-    p.add_argument('--wine-native-api',type=int,choices=[31,32,33],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override;33 requires a receipted --kernel-delta and registers the exception entry')
+    p.add_argument('--wine-native-api',type=int,choices=[31,32,33,34],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override;33 requires a receipted --kernel-delta and registers the exception entry;34 adds JIT pages (PAGE_EXECUTE_READWRITE) when the kernel has a JIT mode')
     p.add_argument('--wine-cpu',metavar='MASK',help='console fixture built with --cpu: W-CPU workload; MASK is the four-digit hex SIMD set the pinned translator advertises and the fixture verifies (0000 on ARM64)')
     p.add_argument('--wine-exceptions',action='store_true',help='console fixture built with --exceptions: vectored access-violation and breakpoint continuation; requires Native API33')
     p.add_argument('--wine-native-clipboard',action='store_true',help='use the exact clipboard device already supplied by the coherent SDK/distribution')
@@ -130,9 +131,10 @@ def main():
         p.error('Native clipboard reread requires the strict clipboard GUI fixture and device')
     if a.wine_loader_memory and not a.wine_domain_work:p.error('loader memory diagnostic requires the explicit domain-work kernel profile')
     if a.exception_proof and not a.kernel_delta:p.error('--exception-proof requires a receipted --kernel-delta supplying API33')
-    if a.wine_native_api==33 and not (a.kernel_delta and a.wine_process):p.error('Native API33 requires a receipted --kernel-delta and a Windows process')
+    if a.jit_proof and not a.kernel_delta:p.error('--jit-proof requires a receipted --kernel-delta supplying API34')
+    if a.wine_native_api>=33 and not (a.kernel_delta and a.wine_process):p.error('Native API33 and later require a receipted --kernel-delta and a Windows process')
     if a.wine_cpu is not None and (not a.wine_exceptions or not re.fullmatch('[0-9a-f]{4}',a.wine_cpu)):p.error('--wine-cpu requires --wine-exceptions and a four-digit lowercase hex mask')
-    if a.wine_exceptions and (a.wine_native_api!=33 or a.wine_gui_lifecycle or a.wine_pair):p.error('--wine-exceptions requires Native API33 and the console process profile')
+    if a.wine_exceptions and (a.wine_native_api<33 or a.wine_gui_lifecycle or a.wine_pair):p.error('--wine-exceptions requires Native API33 or later and the console process profile')
     if a.kernel_delta and (a.wine_domain_work or not a.coherent):p.error('--kernel-delta requires a verified coherent base and excludes --wine-domain-work')
     if a.wine_pair and (not a.wine_document or a.wine_session or a.wine_clipboard_native_proof):p.error('pair requires documents and its own session/observer profile')
     if a.wine_session and (not a.wine_document or not re.fullmatch('[a-z]{1,32}',a.wine_session)):p.error('session requires document fixture and1..32 lowercase letters')
@@ -436,9 +438,10 @@ def main():
         if not re.search(r'AROSRestrictedAPI\s*=\s*\{32\s*,',api_source.read_text()) or 'take_domain' not in api_header.read_text():
             raise RuntimeError('selected source/SDK does not supply Native API32')
         inputs += [api_source,api_header]
-    if native_api==33:
+    if native_api>=33:
         delta_header=a.kernel_delta.resolve(strict=True)/'api-include/aros/apple/restricted.h'
         if 'AROS_RESTRICTED_EXCEPTION_HANDLER' not in delta_header.read_text():raise RuntimeError('receipted kernel delta does not supply Native API33')
+        if native_api==34 and "version 34's JIT pages" not in delta_header.read_text():raise RuntimeError('receipted kernel delta does not supply Native API34')
     result['native_restricted_api']=native_api
     domain_header=None;delta_include=None
     if a.wine_domain_work or a.kernel_delta:
@@ -714,6 +717,7 @@ def main():
         result['large_code_proof']=a.large_code_proof
         result['region_fault_proof']=a.region_fault_proof
         result['exception_proof']=a.exception_proof
+        result['jit_proof']=a.jit_proof
         result['shared_memory_proof']=a.shared_memory_proof
         result['shared_copy_proof']=a.shared_copy_proof
         result['memory_proof']=a.memory_proof
@@ -807,6 +811,8 @@ def main():
             *(['--expect',r'\[ISOVM\] replaced-fault held_handler=2 replaced_page=2 re_reserved=1 stale_resume_refused=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] region-fault guard_read=1 readonly_write=1 alternate_stack=2 unrepaired_refused=2 resumed=2 retained_pages=0 PASS'] if a.region_fault_proof else []),
             *(['--expect',r'\[ISOVM\] exceptions data_abort=1 brk=1 restored=2 denied_while_active=2 unregistered=1 unhandled=1 fault_stack_restore_refused=1 retained_pages=0 PASS'] if a.exception_proof else []),
+            *(['--expect',r'\[ISOVM\] jit mode=2 written_executed=4 data_fetch_refused=1 code_write_refused=1 to_code=1 retained_pages=0 PASS',
+               '--expect',r'\[ISOVM\] fault-decline declined=1 delivered=1 forged_refused=1 retained_pages=0 PASS'] if a.jit_proof else []),
             *(['--expect',r'\[ISOVM\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS'] if a.shared_memory_proof else []),
             *(['--expect',r'\[ISOVM\] shared-copy cross_page=1 readonly_updates=2 foreign_refused=2 executable_refused=1 closed_refused=3 retained_pages=0 PASS'] if a.shared_copy_proof else []),
             *(['--expect',r'\[ISOVM\] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS'] if a.memory_proof else []),
@@ -834,11 +840,14 @@ def main():
         if status['running'] or 'PC=' not in regs: raise RuntimeError('stopped debugger preflight failed')
         result['independent_preflight'] = {'status':status,'registers':regs,'ready_before_guest':True}
         (out/'preflight.json').write_text(json.dumps(result['independent_preflight'],indent=2)+'\n')
+        # AROS_EC_OBSERVER_SECONDS: the hybrid observer's overall deadline
+        # (default 100 s); slow JIT translators under TCG need more.
+        ec_observer_seconds=float(os.environ.get('AROS_EC_OBSERVER_SECONDS','100'))
         if a.debugger_script:
             monitor.close(); monitor = None
             try:
                 debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
-                    capture_output=True, text=True, timeout=120 if a.wine_arm64ec else (220 if a.wine_pair else (120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))))
+                    capture_output=True, text=True, timeout=ec_observer_seconds+20 if a.wine_arm64ec else (220 if a.wine_pair else (120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))))
             except subprocess.TimeoutExpired as error:
                 partial=lambda value:value.decode(errors='replace') if isinstance(value,bytes) else value or ''
                 (out/'debugger.log').write_text(partial(error.stdout)+partial(error.stderr))
@@ -872,7 +881,7 @@ def main():
             time.sleep(0.1)
             input_command('send-key',{'keys':[{'type':'qcode','data':'a'}],'hold-time':80})
         monitor.close(); monitor = None
-        if process.wait(timeout=240 if a.wine_arm64ec else 120): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
+        if process.wait(timeout=ec_observer_seconds+140 if a.wine_arm64ec else 120): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
         verdict = json.loads((runtime/'verdict.json').read_text())
         result['runtime_verdict'] = verdict
         serial = (runtime/'serial.log').read_text(errors='replace')
@@ -901,7 +910,7 @@ def main():
                     'stdout':application+'\n','file_roundtrip':True,'windows_threads':console_threads,
                     'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
                     'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
-                if a.wine_exceptions:result['console_checks'].update({'access_violation_continued':1,'breakpoint_continued':1,'native_api':33})
+                if a.wine_exceptions:result['console_checks'].update({'access_violation_continued':1,'breakpoint_continued':1,'native_api':native_api})
                 if a.wine_cpu is not None:result['console_checks'].update({'cpu_workload':{'atomic_threads':4,'iterations_per_thread':20000,'jit_rewrites':2,'qsort_callback':1,'vector_threads':2,'message_passing_rounds':100000,'x87':bool(a.wine_arm64ec),'simd_mask':'0x'+a.wine_cpu}})
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
         if a.wine_arm64ec:result['scope']='Actual Windows x64 console through pinned Box64EC/Wine on AROS; broader W-CPU criteria separate'

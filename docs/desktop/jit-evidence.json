@@ -1,0 +1,77 @@
+{
+ "result": "JIT_PAGES_AND_LAZY_COMMIT_QEMU_DIAGNOSTIC_PASS",
+ "scope": "Restricted API 34 on AROS/QEMU (RWX JIT mode): D-135 JIT pages in restricted domains, lazy commit through fault repair, Wine JIT/Ex/lazy-commit patches. SPRR switching on the M1 is implemented but not run on hardware.",
+ "decision": "John approved JIT pages in restricted domains on 2026-11-02 (D-135 extension).",
+ "kernel": {
+  "repository": "pomaros/aros-core",
+  "commit": "2c4256c3531d42a70040870d91c0c5215a34fded",
+  "delta": "artifacts/w-jit-kernel",
+  "delta_result": "AROS_API32_KERNEL_LINKED_NOT_EXECUTED",
+  "changes": [
+   "commit/protect read+write+execute = exact JIT class (EL0 writable, UXN clear, PXN set) when the JIT mode allows it; shared views and partial classes refused",
+   "JIT commit installs the page as data first (execute cache maintenance needs the resident native alias)",
+   "JIT execute identity proves ownership and generation, so exceptions in JIT code restore",
+   "SPRR mode: per-thread write/execute switch on the faulting access; a JIT-page instruction writing a JIT page faults",
+   "THREAD_INFO returns the executing CPU in x2",
+   "per-region open-addressed index replaces the O(all pages) alias scan on every commit",
+   "FAULT_DECLINE 0xa552 turns an unrepaired fault into a synchronous exception; fault resume and stack admission accept owned stacks and owned reserved pages below SP"
+  ],
+  "host_suites": "aarch64_mapping_host (15 mutants), mapping_host virtual (JIT class), restricted_space_host (JIT, index, 7 new mutants), alias/dispatch/wait/restore/exception/continuation fixtures updated; restricted_admission_host and restricted_lifecycle_host were already broken at base 537e7f8f94",
+  "restricted_vm_proof": {
+   "receipt": "artifacts/w-jit-proof/result.json",
+   "result": "DIAGNOSTIC_PASS",
+   "receipt_sha256": "f5efc5018fe7fff22492aacd5389fd4163c73df9374208ebf73145beeb8567fc"
+  }
+ },
+ "wine": {
+  "patches": [
+   "0129-ntdll-aros-jit-pages.patch",
+   "0130-ntdll-aros-processor-number.patch",
+   "0131-ntdll-aros-lazy-commit.patch"
+  ],
+  "replay_tree": "1eca9610bfa1380a16b8f71c69f9644900f26f02"
+ },
+ "controller": [
+  "vm.jit and vm.lazy with API 34",
+  "NtAllocateVirtualMemoryEx routed; EC code attribute marks the ARM64EC code bitmap",
+  "command 40 demand repair from the bootstrap fault handler (TEB+0x4800 scratch)",
+  "bootstrap parameter region committed eagerly (kernel service output)"
+ ],
+ "regressions_api34": {
+  "w-cpu-arm64": {
+   "receipt": "artifacts/w-cpu-arm64/result.json",
+   "result": "DIAGNOSTIC_PASS",
+   "receipt_sha256": "fce6d99ec77f12853253a19491000ddd091fbd1711496db46d5c77d2acd51cae"
+  },
+  "w-cpu-x64": {
+   "receipt": "artifacts/w-cpu-x64/result.json",
+   "result": "DIAGNOSTIC_PASS",
+   "receipt_sha256": "600eb045b252af9a6304ee8944b689fc66202e1e12753512fe4d420bce760ddf"
+  },
+  "w-exc-wcon-regression": {
+   "receipt": "artifacts/w-exc-wcon-regression/result.json",
+   "result": "DIAGNOSTIC_PASS",
+   "receipt_sha256": "8b71dd04564e7d31e09e5ac9597bb930d78459a043df69d5483721329881632f"
+  },
+  "w-cpu-xlt-regression": {
+   "receipt": "artifacts/w-cpu-xlt-regression/result.json",
+   "result": "DIAGNOSTIC_PASS",
+   "receipt_sha256": "e8db96d45c49726a5165877ecfcfbfbf6d1db637703b5460c05311e0d4f61206"
+  },
+  "w-exc-x64": {
+   "receipt": "artifacts/w-exc-x64/result.json",
+   "result": "DIAGNOSTIC_PASS",
+   "receipt_sha256": "e1e869726c8d75625a54cabe1860840c6827155252f68463c678b6c01918f45f"
+  },
+  "w-exc-wcon": {
+   "receipt": "artifacts/w-exc-wcon/result.json",
+   "result": "DIAGNOSTIC_PASS",
+   "receipt_sha256": "9db8c8cb8fade44665bdd53eca64f495d960472bf6f0a2d4325dd279760d6c50"
+  }
+ },
+ "observer": {
+  "reference_image": "artifacts/w-jit-ec-graph/before-1.bin",
+  "reference_sha256": "d475046670f51584723d5fe5a97ef7091da95c96c9d96be0c3fa4a1c9cd90de2",
+  "note": "regenerated for the rebuilt hybrid ntdll; AROS_EC_OBSERVER_SECONDS extends the deadline and periodic interrupts resume the guest"
+ }
+}

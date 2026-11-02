@@ -1313,6 +1313,27 @@ fixture is `tools/build-wcon-probe.py --exceptions` (ARM64 or x64), run with
 [Evidence](desktop/exception-evidence.json) records the accepted ARM64 run,
 the W-CON regression and the diagnosed x64 continuation gap.
 
+## JIT pages (API34)
+
+The kernel delta from aros-core 7e54061c21 onward provides restricted API 34:
+commit/protect with read+write+execute give private D-135 JIT pages when the
+kernel has a JIT mode (RWX on VM guests, SPRR switching on the faulting
+access on Apple silicon), the thread-info call returns the executing CPU, and
+backing-page alias refusal is constant-time. Profiles on that delta pass
+`--wine-native-api 34`; the controller checks the API version exactly, so
+API33 profiles need the API33 delta. The restricted workload proof adds
+`--jit-proof` (written, flushed and rewritten code, data/code transitions).
+With API 34 the controller sets the Wine VM's `jit` flag (PAGE_EXECUTE_READWRITE
+as native JIT pages), serves NtAllocateVirtualMemoryEx and records ranges
+allocated with the ARM64EC code attribute in the EC code bitmap.
+It also sets `vm.lazy`: MEM_COMMIT charges pages and every thread's bootstrap
+fault repair (command 40) backs them on first access; refused repairs decline
+into Windows access violations. The bootstrap parameter region stays eager
+because the kernel writes it as service output. x64 profiles use the observer
+reference `artifacts/w-jit-ec-graph/before-1.bin` for the rebuilt hybrid
+ntdll; `AROS_EC_OBSERVER_SECONDS` extends the observer deadline (FEX: 420).
+[Evidence](desktop/jit-evidence.json).
+
 ## W-CPU workload
 
 Build `tools/build-wcon-probe.py --cpu --machine x64|arm64` (implies

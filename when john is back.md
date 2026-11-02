@@ -110,6 +110,12 @@ the JIT class there (`arch/aarch64-all/kernel/mapping.h`). Proposal, in line
 with D-135: allow the JIT page class in restricted domains when the kernel
 JIT mode permits it; genuinely RWX on VM guests (as for native JITs), and on
 the M1 an SPRR write/execute switch per thread taken on the faulting access,
-because Windows translators never toggle. Ordinary pages keep W^X; code
-identity checks stay refused on JIT pages. Question: go ahead?
-Evidence: docs/desktop/fex-exploration-evidence.json.
+because Windows translators never toggle. Ordinary pages keep W^X.
+Answered 2026-11-02: John said go. Done as restricted API 34 (aros-core),
+Wine patches 0129-0131 and the controller; QEMU proof and every console
+regression pass (docs/desktop/jit-evidence.json). The JIT execute identity
+proves ownership and generation rather than being refused, so exceptions in
+JIT code can resume. On the way FEX also needed lazy commit (it commits whole
+reserved regions on first touch); that is done through the kernel fault
+repair. FEX now stops at NtDuplicateObject, a handle table feature. The M1
+SPRR path is written but has not run on hardware.

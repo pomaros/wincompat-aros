@@ -48,6 +48,14 @@ Child:
 Initialize:
  add x28,x19,#512
  ldr x18,[x28,#8]
+#if WCON_RESTRICTED_API>=34
+ /* API34: lazily committed pages are backed on first access, before this
+  * thread touches any Windows memory. */
+ adr x0,WineFaultEntry
+ svc #0xa545
+ cmp x0,#1
+ b.ne Failed
+#endif
  add x9,x18,#4,lsl #12
  str x9,[x18,#0x378]
  str x18,[x18,#0x30]
@@ -147,6 +155,43 @@ Failed:
  mov x0,#-9
  svc #0xa541
  b Failed
+#if WCON_RESTRICTED_API>=34
+/* Fault repair on the kernel fault stack: x0 = FAR, x1 = ESR, x2 = PC,
+ * x3 = generation; every other register is the faulting thread's, so x18 is
+ * its TEB. Ask the controller to back the page (command 40, TEB+0x4800
+ * scratch, never the syscall mailbox the fault may have interrupted), then
+ * resume; anything it refuses becomes a Windows exception. */
+WineFaultEntry:
+ mov x4,x2
+ mov x5,x3
+ add x9,x18,#4,lsl #12
+ add x9,x9,#0x800
+ mov x10,#40
+ stp x10,x0,[x9]
+ str x1,[x9,#16]
+ mov x0,x9
+ add x1,x9,#0x100
+ mov x2,#256
+ mov x3,#0
+ svc #0xa542
+ cbz x0,FaultDecline
+ mov x6,x0
+FaultCollect:
+ mov x0,x6
+ svc #0xa543
+ cbz x0,FaultCollect
+ ldr w10,[x9,#0x100]
+ cbnz w10,FaultDecline
+ mov x0,x4
+ mov x1,x5
+ svc #0xa547
+FaultDecline:
+ mov x0,x4
+ mov x1,x5
+ svc #0xa552
+ mov x0,#-10
+ svc #0xa541
+#endif
 Request:
  mov x27,x30
  mov x2,#256

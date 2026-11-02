@@ -45,6 +45,9 @@
 #include <stdio.h>
 #include <aros/apple/startup.h>
 #endif
+#if WCON_RESTRICTED_API>=34
+#include <aros/apple/jit.h>
+#endif
 #include "../pe/image.h"
 #include "session.h"
 #ifdef WGUI_LIFECYCLE
@@ -691,6 +694,11 @@ static size_t ec_bitmap_bytes;
 static unsigned char *ec_bitmap_data;
 static struct wcon_pe_module ec_initial;
 static struct image_view *ec_views;
+/* Private allocations made with MEM_EXTENDED_PARAMETER_EC_CODE (a JIT
+ * translator's code buffer): whole reservations, marked page by page. */
+#define EC_PRIVATE_MAX 64
+static struct { uint64_t base,size; } ec_private[EC_PRIVATE_MAX];
+static unsigned ec_private_count;
 static int ec_bitmap_refresh(void)
 {
     size_t count=1;for(struct image_view *v=ec_views;v;v=v->ec_next)++count;
@@ -700,6 +708,11 @@ static int ec_bitmap_refresh(void)
     for(struct image_view *v=ec_views;v;v=v->ec_next)modules[i++]=(struct wcon_pe_module){"mapped-ec.dll",&v->ec_pe,v->ec_snapshot,v->size,v->base};
     size_t needed=0;int status=wcon_pe_arm64ec_bitmap(modules,count,AROS_RESTRICTED_CODE_END,ec_bitmap_data,ec_bitmap_bytes,&needed);free(modules);
     if(status || needed!=ec_bitmap_bytes)return 0;
+    for(unsigned i=0;i<ec_private_count;++i)
+        for(uint64_t page=ec_private[i].base>>12;page<(ec_private[i].base+ec_private[i].size)>>12;++page) {
+            if(page>>3>=ec_bitmap_bytes)return 0;
+            ec_bitmap_data[page>>3]|=(unsigned char)(1u<<(page&7));
+        }
     for(size_t offset=0;offset<ec_bitmap_bytes;) {
         size_t length=ec_bitmap_bytes-offset;if(length>65536)length=65536;
         if(!api->write_shared(ec_bitmap_backing,offset,ec_bitmap_data+offset,length))return 0;
@@ -1265,6 +1278,15 @@ int main(int argc,char **argv)
 #else
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_NATIVE_ARM64));
 #endif
+#if WCON_RESTRICTED_API>=34
+    /* PAGE_EXECUTE_READWRITE becomes a native JIT page when the kernel has a
+     * JIT mode (RWX on VM guests, SPRR switching on Apple silicon). */
+    vm.jit=KrnGetSystemAttr(AROS_APPLE_KATTR_JIT_MODE)!=AROS_APPLE_JIT_NONE;
+    /* Every thread registers the bootstrap's fault repair (command 40), so
+     * MEM_COMMIT charges pages and the first access backs them. */
+    vm.lazy=1;
+    bug("[WCONVM] jit pages=%u lazy commit=%u\n",vm.jit,vm.lazy);
+#endif
     for(unsigned i=0;i<2;++i) reserve(regions[i].base,regions[i].size);
     reserve(TEB,6*4096);reserve(PEB,3*4096);
     static const uint16_t image[]={'C',':','\\','c','o','n','s','o','l','e','.','e','x','e'};
@@ -1293,7 +1315,11 @@ int main(int argc,char **argv)
     params.strings[WINE_AROS_DLL_PATH]=(struct wine_aros_string){dlls,sizeof(dlls)/2};
     size_t param_bytes=wine_aros_params_size(&params);CHECK(param_bytes);
     regions[2].size=param_bytes;
+    /* The kernel writes the bootstrap copy into these pages as service output,
+     * before any fault repair exists: commit them eagerly. */
+    unsigned lazy=vm.lazy;vm.lazy=0;
     CHECK(!wine_aros_vm_allocate(&vm,&regions[2].base,&regions[2].size,0x3000,4));
+    vm.lazy=lazy;
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
@@ -1507,6 +1533,16 @@ int main(int argc,char **argv)
             reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;reply[19]=alert_create(t->id);
 #endif
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
+#if WCON_RESTRICTED_API>=34
+        } else if(words[0]==40) {
+            /* Fault repair: first access to a lazily committed page. */
+            static unsigned long demanded,declined;
+            uint32_t status=wine_aros_vm_demand(&vm,words[1]);
+            if(status && ++declined<=8)bug("[WCONVM] demand declined address=%lx esr=%lx status=%x\n",(unsigned long)words[1],(unsigned long)words[2],status);
+            if(!status)++demanded;
+            if(!status && !(demanded&(demanded-1)))bug("[WCONVM] demand pages=%lu\n",demanded);
+            memset(work.bytes,0,256);memcpy(work.bytes,&status,4);CHECK(complete_work(&work));
+#endif
         } else if(words[0]==21) {
             struct native_thread *t=children;
             while(t && t->channel!=work.channel)t=t->next;
@@ -1572,10 +1608,28 @@ int main(int argc,char **argv)
                 wine_aros_tls_dispatch(&tls,work.channel,work.bytes);
                 CHECK(!tls.failed_release);
                 CHECK(complete_work(&work));
-            } else if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
-                if(words[1]==0x18 || words[1]==0x1e)bug("[WCONVM] request id=%lx base=%lx size=%lx\n",(unsigned long)words[1],(unsigned long)words[12],(unsigned long)words[13]);
+            } else if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e || words[1]==0x6b)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
+                if(words[1]==0x18 || words[1]==0x1e || words[1]==0x6b)bug("[WCONVM] request id=%lx base=%lx size=%lx\n",(unsigned long)words[1],(unsigned long)words[12],(unsigned long)words[13]);
+                uint64_t request=words[1],release=words[1]==0x1e && (words[7]&0x8000);
                 wine_aros_vm_dispatch(&vm,work.bytes);
-                if(words[1]==0x18 || words[1]==0x1e || words[1]==0x50)bug("[WCONVM] id=%lx status=%x word1=%lx word2=%lx\n",(unsigned long)words[1],(unsigned)le32(work.bytes),(unsigned long)(le32(work.bytes+8)|((uint64_t)le32(work.bytes+12)<<32)),(unsigned long)(le32(work.bytes+16)|((uint64_t)le32(work.bytes+20)<<32)));
+#ifdef WCON_ARM64EC
+                {
+                    uint64_t reply[4];memcpy(reply,work.bytes,sizeof(reply));
+                    if(!reply[0] && request==0x6b && reply[3]) {
+                        CHECK(ec_private_count<EC_PRIVATE_MAX);
+                        ec_private[ec_private_count].base=reply[1];ec_private[ec_private_count++].size=reply[2];
+                        CHECK(ec_bitmap_refresh());
+                        bug("[WCONVM] ec code base=%lx size=%lx\n",(unsigned long)reply[1],(unsigned long)reply[2]);
+                    } else if(!reply[0] && release) {
+                        for(unsigned i=0;i<ec_private_count;++i)if(ec_private[i].base==reply[1]) {
+                            ec_private[i]=ec_private[--ec_private_count];CHECK(ec_bitmap_refresh());break;
+                        }
+                    }
+                }
+#else
+                (void)request;(void)release;
+#endif
+                if(words[1]==0x18 || words[1]==0x1e || words[1]==0x50 || words[1]==0x6b)bug("[WCONVM] id=%lx status=%x word1=%lx word2=%lx\n",(unsigned long)words[1],(unsigned)le32(work.bytes),(unsigned long)(le32(work.bytes+8)|((uint64_t)le32(work.bytes+12)<<32)),(unsigned long)(le32(work.bytes+16)|((uint64_t)le32(work.bytes+20)<<32)));
                 CHECK(complete_work(&work));
             } else if((words[1]==4 || words[1]==0x5b) && words[2]==19) {
                 CHECK(wine_aros_thread_by_channel(&threads,work.channel));
