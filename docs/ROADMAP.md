@@ -99,11 +99,11 @@ unsupported Windows semantics.
 
 The [W-CON ownership/review classification](console/UPSTREAM-REVIEW.md) identifies
 DOS/FAT correctness and API candidates separately from architectural extensions.
-After each milestone, classify generic patches as suitable for upstream,
-PomAROS-maintained, or private integration. Prepare standalone tests and describe
-benefits beyond Wine. Record prior POSIX refusal and review each change on its
-own merits. Actual submission requires separate authorization and is never a
-prerequisite for advancing this roadmap.
+After each milestone, classify generic patches as PomAROS-maintained or private
+integration, and list upstream defects we fixed in the owning queue's
+docs/BUGS.md. A submission goes only to a project that accepts LLM-written code,
+with John's go-ahead ([rule](SOURCES.md#our-patch-queues-and-upstream-contributions));
+it is never a prerequisite for advancing this roadmap.
 
 ## Evidence and stop conditions
 

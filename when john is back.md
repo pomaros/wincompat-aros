@@ -95,9 +95,11 @@ and extracted guest application/startup files; see its RETENTION.md.
 The W-CPU workload found LLP64 width bugs in Box64EC (POPCNT/LZCNT with
 REX.W, 64-bit ROL/ROR/RORX). The fix lives in a new local patch queue,
 `../box64-aros` (one patch, replay verified); it has no remote yet.
-Questions: create the private origin `pomaros/box64-aros`? And may the patch
-go upstream to ptitSeb/box64? It is generic (any LLP64 build), small, and
-carries its own reproduction. Nothing was created or submitted.
+Answered 2026-11-02: the private origin `pomaros/box64-aros` exists. John's
+rule: we keep our own patch queues and a list of the upstream bugs we fix
+(`docs/BUGS.md` in each queue), and submit upstream only where the project
+accepts LLM-written code. Box64, Wine and FEX refuse it, so nothing is
+submitted; see docs/SOURCES.md.
 
 ## JIT pages for Windows translators (2026-11-02)
 

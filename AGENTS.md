@@ -8,8 +8,12 @@ Follow the wincompat-aros plan and roadmap; do not claim a working port from
 bootstrap files. Generic OS changes belong in the existing aros-core, whose
 own instructions apply. Do not duplicate its POSIX implementation or import
 private ancestry into it. No target access without the native product's current
-hold check and target-control procedure. External upstreams are fetch-only;
-submissions and visibility changes require John's authorization.
+hold check and target-control procedure. External upstreams are fetch-only.
+Third-party code we change is carried as our own patch queue; upstream defects
+we fix go in that queue's docs/BUGS.md. Submit upstream only to a project whose
+contribution policy accepts LLM-written code, and only with John's go-ahead
+([policy table](docs/SOURCES.md#our-patch-queues-and-upstream-contributions)).
+Visibility changes require John's authorization.
 
 John owns the Ferail/Zed GPU and physical M1 work; this project owns QEMU.
 Read ../pomaros-qemu/AGENTS.md before QEMU work. Use a fresh isolated profile

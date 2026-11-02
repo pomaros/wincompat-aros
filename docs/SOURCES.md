@@ -24,6 +24,27 @@ needs them. No upstream build scripts or downloaded game/runtime bundles are run
 by the bootstrap. Never treat the checked-out ref name as a substitute for the
 locked commit.
 
+## Our patch queues and upstream contributions
+
+A third-party project we modify is carried as our own patch queue on its
+pinned clone: [wine-aros](https://github.com/pomaros/wine-aros) for Wine,
+[box64-aros](https://github.com/pomaros/box64-aros) for Box64. FEX runs
+unmodified; its first patch creates `pomaros/fex-aros` on the same model.
+Our fixes never wait on upstream. Every defect in upstream code that we find
+and fix is listed in the queue's `docs/BUGS.md`, with the upstream commit at
+which it was last seen; recheck each entry when the lock moves.
+
+We submit a fix upstream only to a project whose contribution policy accepts
+LLM-written code, and only with John's go-ahead for that submission. Check
+the policy again before proposing a submission. A project that refuses gets
+no pull request; the bug list stays in our queue.
+
+| Project | LLM-written contributions | Checked | Source |
+|---|---|---|---|
+| Wine | Refused | 2026-11-02 | wine-devel "AI Assisted Code Contributions Policy" |
+| Box64 | Refused when fully or predominantly AI-generated | 2026-11-01, main 22f67f2 | CONTRIBUTING.md, AGENTS.md |
+| FEX | Refused ("No AI/ML/LLM/etc code contributions") | 2026-10-29, d321f49 | CONTRIBUTING.md, AGENTS.md |
+
 ## Existing sources to reuse
 
 - Canonical generic OS: ../aros-core. Read its own instructions before editing.
