@@ -3,6 +3,34 @@
 
 # Journal
 
+## 2026-11-02 — FEX ARM64EC as the JIT translator: first contact
+
+Box64EC builds only its interpreter for ARM64EC and upstream has no dynarec
+work there, so the performance path is FEX, whose ARM64EC JIT is the one
+Wine distributions use. The unmodified `libarm64ecfex.dll` builds with the
+pinned LLVM-MinGW (`Build/w-fex-arm64ec-build`, generic tuning) and the
+controller now registers either translator (`--x64-translator`). FEX's
+contribution rules forbid AI-written code; it is used unmodified and nothing
+is contributed.
+
+Three gaps were fixed on the way. MEM_TOP_DOWN was refused, so FEX's
+rpmalloc wrote through a null heap (Wine patch 0127 places top-down
+reservations). FEX reserves a 512 MiB code buffer, larger than the 256 MiB
+ARM64EC window, which now spans the free 4 GiB below the bootstrap code.
+FEX reads the CPU's identification registers from the CentralProcessor
+"CP" registry values, as on Windows ARM64; the kernel exposes them
+(AROS_APPLE_KATTR_CPU_ID_REGISTERS), Wine patch 0128 provisions REG_QWORD
+and the controller publishes them per processor. `tools/inspect-exceptions.py`
+records the first delivered exceptions through the debugger and located each
+fault in FEX by symbol.
+
+FEX now stops at NtAllocateVirtualMemoryEx for its JIT buffer with
+PAGE_EXECUTE_READWRITE. Restricted domains enforce W^X and the generic
+mapping engine refuses the JIT class there by design. Extending D-135's JIT
+pages to restricted domains is a kernel decision for John. All previous
+consoles and the restricted proof chain pass with these changes.
+[Exploration](docs/desktop/fex-exploration-evidence.json).
+
 ## 2026-11-02 — W-CPU: x87, memory ordering, thread alerts and a stacking race
 
 The W-CPU fixture now also runs x87 code (division, square root, rounding

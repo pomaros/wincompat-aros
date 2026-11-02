@@ -1324,3 +1324,16 @@ its DLL hash, here `docs/desktop/box64ec-patched-build-evidence.json`; the
 default evidence stays bound to the accepted W-XLT receipts. The controller
 joins eight Windows threads for this workload.
 [Evidence](desktop/cpu-evidence.json).
+
+## x64 translator selection
+
+`--x64-translator box64ec|fex` registers the ARM64EC emulator DLL under
+`HKLM\Software\Microsoft\Wow64\amd64`; the matching `--box64ec-evidence` or
+`--fex-evidence` binds its hash to the pinned source in `sources.lock.json`.
+FEX is built unmodified from `Build/w-fex-source` with LLVM-MinGW on PATH
+(`docs/desktop/fex-build-evidence.json`). Kernel deltas built by
+`build-restricted-domain-kernel.py` now recompile every changed kernel source
+and export every changed Apple header; every guest build compiles against
+them. For exploration, `tools/inspect-exceptions.py` (with
+`AROS_EXCEPTION_ENTRY` set to the guest address of
+`__wine_aros_exception_entry`) records the first delivered exceptions.

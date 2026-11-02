@@ -106,6 +106,8 @@ def main():
     p.add_argument('--wine-gui-lifecycle',action='store_true',help='strict typed editor/system-close output and generic zero-resource rundown; preserves console profile')
     p.add_argument('--wine-process', type=Path, help='exploratory real Wine loader startup with this console PE; unsupported calls stop for debugger')
     p.add_argument('--wine-arm64ec',action='store_true',help='explicit hybrid Wine/Box64EC x64 console profile; no ARM64 fallback')
+    p.add_argument('--x64-translator',choices=['box64ec','fex'],default='box64ec',help='ARM64EC emulator DLL registered as the amd64 translator')
+    p.add_argument('--fex-evidence',type=Path,default=ROOT/'docs/desktop/fex-build-evidence.json',help='build evidence binding libarm64ecfex.dll to the pinned FEX source')
     p.add_argument('--box64ec-evidence',type=Path,default=ROOT/'docs/desktop/box64ec-build-evidence.json',help='build evidence binding the box64ec.dll hash to the pinned upstream source (and downstream queue)')
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
@@ -165,10 +167,12 @@ def main():
         if not re.fullmatch(r'[a-z0-9_.-]+\.dll',name) or name in wine_modules:p.error('invalid or duplicate system DLL name')
         if module.read_bytes()[:2]!=b'MZ':p.error('system DLL must be a PE file')
         wine_modules[name]=module
+    translator_dll={'box64ec':'box64ec.dll','fex':'libarm64ecfex.dll'}[a.x64_translator]
+    translator_evidence=(a.box64ec_evidence if a.x64_translator=='box64ec' else a.fex_evidence).resolve()
     if a.wine_arm64ec:
-        interpreter=json.loads(a.box64ec_evidence.resolve(strict=True).read_text())
-        pinned=next(x for x in json.loads((ROOT/'sources.lock.json').read_text())['sources'] if x['name']=='box64')
-        if interpreter['source_commit']!=pinned['commit'] or 'box64ec.dll' not in wine_modules or sha(wine_modules['box64ec.dll'])!=interpreter['binary']['sha256']:p.error('ARM64EC requires the pinned Box64EC build')
+        interpreter=json.loads(translator_evidence.read_text())
+        pinned=next(x for x in json.loads((ROOT/'sources.lock.json').read_text())['sources'] if x['name']==('box64' if a.x64_translator=='box64ec' else 'fex'))
+        if interpreter['source_commit']!=pinned['commit'] or translator_dll not in wine_modules or sha(wine_modules[translator_dll])!=interpreter['binary']['sha256']:p.error('ARM64EC requires the pinned and evidenced translator build')
 
     if a.wine_process and (not a.wine_virtual or not a.wine_heap or a.wine_query): p.error('--wine-process requires virtual/heap layout checks and excludes query diagnostic')
     if a.wine_query and not a.wine_heap: p.error('--wine-query requires --wine-heap')
@@ -364,7 +368,7 @@ def main():
     inputs += list(paired.values())+list(wine_modules.values())+list(wine_data.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
-    if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',a.box64ec_evidence.resolve()]
+    if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',translator_evidence]
     if a.wine_arm64ec and a.debugger_script:inputs += [ROOT/'tools/inspect-wgui-pair.py']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
     if a.wine_virtual: inputs += [wine_virtual,wine_virtual.parent/'virtual.h']
@@ -618,7 +622,6 @@ def main():
         for name in [probe,runner]:
             sources = [str(source/(name+'.c'))]
             if name == 'RestrictedTasks': sources += [str(source/'payload.S')]
-            if name == 'RestrictedTasks' and delta_include: sources = ['-I'+str(delta_include)]+sources
             if name == 'WineBootstrap': sources += [str(source/'payload.S'),str(ROOT/'src/pe/image.c'),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"']
             if name == 'WineBootstrap' and wine_dispatcher: sources += ['-DWCON_WINE_DISPATCHER=\"'+str(wine_dispatcher)+'\"']
             if name == 'WineBootstrap' and a.wine_heap: sources += ['-DWCON_WINE_HEAP=1']
@@ -641,11 +644,12 @@ def main():
             if a.wine_exceptions and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:
-                sources += ['-DWCON_ARM64EC']
+                sources += ['-DWCON_ARM64EC','-DWCON_X64_TRANSLATOR="'+translator_dll+'"']
                 if name=='WineBootstrap':sources += [str(ROOT/'src/pe/hybrid.c')]
             if a.wine_pair and name=='WineBootstrap':sources += ['-DWCON_PAIR_PROCESS']
             if a.wine_pair and name=='WineRun':sources += ['-DWGUI_PAIR_VERIFY','-isystem',str(sdk/'include/aros/posixc')]
             if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
+            if delta_include: sources = ['-I'+str(delta_include)]+sources
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
                 '-B'+str(host),'-L'+str(sdk/'lib'),'-L'+str(cross/'lib/generic'),str(sdk/'lib/startup.o'),*sources,'-o',str(out/name),

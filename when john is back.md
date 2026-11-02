@@ -98,3 +98,16 @@ REX.W, 64-bit ROL/ROR/RORX). The fix lives in a new local patch queue,
 Questions: create the private origin `pomaros/box64-aros`? And may the patch
 go upstream to ptitSeb/box64? It is generic (any LLP64 build), small, and
 carries its own reproduction. Nothing was created or submitted.
+
+## JIT pages for Windows translators (2026-11-02)
+
+FEX's ARM64EC JIT (the realistic path to playable x64 performance) loads and
+initializes on AROS/QEMU, then asks for a read-write-execute code buffer.
+Restricted domains are strictly W^X and the generic mapping engine refuses
+the JIT class there (`arch/aarch64-all/kernel/mapping.h`). Proposal, in line
+with D-135: allow the JIT page class in restricted domains when the kernel
+JIT mode permits it; genuinely RWX on VM guests (as for native JITs), and on
+the M1 an SPRR write/execute switch per thread taken on the faulting access,
+because Windows translators never toggle. Ordinary pages keep W^X; code
+identity checks stay refused on JIT pages. Question: go ahead?
+Evidence: docs/desktop/fex-exploration-evidence.json.

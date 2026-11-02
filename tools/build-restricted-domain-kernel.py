@@ -32,10 +32,16 @@ try:
  common=shlex.split(flags.read_text());assert common.pop()=='-iquote';compiler=Path(common[0])
  dependencies={Path(__file__).resolve(),Path(__file__).with_name('elf_resource.py').resolve(),compiler,a.gmake.resolve(),mapfile,b/'vm-build-environment.json',*protected}
  dependencies.update(Path(f) for f in make_inputs.read_text().split())
- include=out/'api-include/aros/apple';include.mkdir(parents=True);header=core/'arch/aarch64-apple/include/aros/apple/restricted.h';shutil.copyfile(header,include/'restricted.h');dependencies.add(header)
+ include=out/'api-include/aros/apple';include.mkdir(parents=True);header=core/'arch/aarch64-apple/include/aros/apple/restricted.h'
+ # Every Apple header and kernel source the candidate changes relative to the baseline.
+ changed=git(core,'diff','--name-only',r['baseline_commit'],r['core_commit']).split()
+ headers=sorted({'arch/aarch64-apple/include/aros/apple/restricted.h',*[f for f in changed if f.startswith('arch/aarch64-apple/include/aros/apple/') and f.endswith('.h')]})
+ for f in headers:shutil.copyfile(core/f,include/Path(f).name);dependencies.add(core/f)
+ names=sorted({'restricted','restricted_service',*[Path(f).stem for f in changed if f.startswith('arch/aarch64-apple/kernel/') and f.endswith('.c') and '/' not in f[len('arch/aarch64-apple/kernel/'):]]})
+ r['headers']=headers;r['objects']=names
  for label,source in [('baseline',base),('candidate',core)]:
   replacements={}
-  for name in ['restricted','restricted_service']:
+  for name in names:
    folder=source/'arch/aarch64-apple/kernel';cmd=[x.replace(str(base),str(source)) for x in common]
    if label=='candidate':cmd[1:1]=['-I'+str(out/'api-include')]
    target=out/(label+'-'+name+'.o');dep=out/(label+'-'+name+'.d')

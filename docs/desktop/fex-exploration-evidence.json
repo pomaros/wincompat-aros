@@ -1,0 +1,36 @@
+{
+ "result": "FEX_ARM64EC_EXPLORATION_BLOCKED_ON_JIT_PAGES",
+ "scope": "Unmodified FEX ARM64EC translator (libarm64ecfex.dll) loaded as the amd64 emulator by the genuine hybrid Wine ntdll on AROS/QEMU with the accepted x64 console. Exploration, not acceptance.",
+ "build_evidence": "docs/desktop/fex-build-evidence.json",
+ "fixed_on_the_way": [
+  {
+   "gap": "MEM_TOP_DOWN reservations refused (STATUS_NOT_SUPPORTED); FEX rpmalloc then wrote through a null heap",
+   "fix": "Wine patch 0127: top-down placement"
+  },
+  {
+   "gap": "FEX reserves a 512 MiB JIT code buffer; the ARM64EC process window was 256 MiB",
+   "fix": "ARM64EC virtual memory window moved to the free 4 GiB [0x300000000,0x400000000)"
+  },
+  {
+   "gap": "No CentralProcessor CP registry values; FEX FetchHostFeatures asserts (HLT, STATUS_ILLEGAL_INSTRUCTION)",
+   "fix": "kernel AROS_APPLE_KATTR_CPU_ID_REGISTERS, Wine patch 0128 REG_QWORD, controller publishes CP 4000/5801/4020/4021/4024/4030-4032/4038-403A per processor"
+  }
+ ],
+ "current_stop": {
+  "receipt": "artifacts/w-fex-xlt/result.json",
+  "service": "NtAllocateVirtualMemoryEx (0x6b) with MEM_COMMIT|MEM_RESERVE|MEM_TOP_DOWN and PAGE_EXECUTE_READWRITE: the JIT code buffer",
+  "blocker": "Restricted domains enforce W^X; the generic mapping engine refuses W+X and the JIT class (arch/aarch64-all/kernel/mapping.h). FEX writes and executes native ARM64 code in the same pages without toggling."
+ },
+ "proposal": "Extend the D-135 JIT page class to restricted domains: protect/commit with read+write+execute only when the kernel JIT mode allows it; genuine RWX in RWX mode (VM guests); in SPRR mode (M1) a per-thread W/X switch taken on the faulting access, since Windows translators do not toggle. Then serve NtAllocateVirtualMemoryEx.",
+ "tools": [
+  "tools/inspect-exceptions.py: records ESR/FAR/PC of the first delivered exceptions through the independent debugger (AROS_EXCEPTION_ENTRY)"
+ ],
+ "regressions_after_changes": {
+  "w-cpu-x64": "DIAGNOSTIC_PASS",
+  "w-cpu-arm64": "DIAGNOSTIC_PASS",
+  "w-cpu-xlt-regression": "DIAGNOSTIC_PASS",
+  "w-exc-x64": "DIAGNOSTIC_PASS",
+  "w-exc-wcon-regression": "DIAGNOSTIC_PASS",
+  "w-exc-proof": "DIAGNOSTIC_PASS"
+ }
+}

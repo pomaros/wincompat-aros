@@ -41,6 +41,10 @@
 #define WCON_CONSOLE_BYTES 68
 #endif
 #endif
+#if WCON_RESTRICTED_API>=33
+#include <stdio.h>
+#include <aros/apple/startup.h>
+#endif
 #include "../pe/image.h"
 #include "session.h"
 #ifdef WGUI_LIFECYCLE
@@ -1254,7 +1258,10 @@ int main(int argc,char **argv)
     domain=api->create_domain(WineBootstrap,WineBootstrapEnd-WineBootstrap,0);CHECK(domain);
     const struct wine_aros_vm_ops ops={NULL,reserve_vm,commit_vm,decommit_vm,release_vm,protect_vm};
 #ifdef WCON_ARM64EC
-    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_INTERPRETED_X64));
+    /* ARM64EC translators reserve large JIT and heap spans (FEX: 512MiB
+     * code buffer, top-down). Use the free 4GiB above the shared-object and
+     * image-view ranges and below the bootstrap code window. */
+    CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x300000000),UINT64_C(0x400000000),WINE_AROS_VM_INTERPRETED_X64));
 #else
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_NATIVE_ARM64));
 #endif
@@ -1301,10 +1308,33 @@ int main(int argc,char **argv)
     CHECK(wine_aros_registry_key(&registry,session_key));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
+#if WCON_RESTRICTED_API>=33
+    /* Windows ARM64 describes each processor with its identification registers
+     * as "CP xxxx" REG_QWORD values (the system-register encoding). Translators
+     * such as FEX read them to choose code paths; publish the kernel's values. */
+    {
+        intptr_t ids=KrnGetSystemAttr(AROS_APPLE_KATTR_CPU_ID_REGISTERS);
+        if(ids!=-1 && ids) {
+            const struct AROSAppleCPUIDRegisters *id=(const void *)ids;
+            static const char *const names[]={"CP 4000","CP 5801","CP 4020","CP 4021","CP 4024","CP 4030","CP 4031","CP 4032","CP 4038","CP 4039","CP 403A"};
+            const uint64_t values[]={id->midr,id->ctr,id->pfr0,id->pfr1,id->zfr0,id->isar0,id->isar1,id->isar2,id->mmfr0,id->mmfr1,id->mmfr2};
+            unsigned count=KrnGetCPUCount();CHECK(count && count<=64);
+            for(unsigned cpu=0;cpu<count;++cpu) {
+                char key[96];snprintf(key,sizeof(key),"\\Registry\\Machine\\Hardware\\Description\\System\\CentralProcessor\\%u",cpu);
+                CHECK(wine_aros_registry_key(&registry,key));CHECK(wine_aros_registry_key_access(&registry,key,0x20019));
+                for(unsigned i=0;i<sizeof(values)/sizeof(values[0]);++i)CHECK(wine_aros_registry_qword(&registry,key,names[i],values[i]));
+            }
+            bug("[WCONCPU] processors=%u midr=%lx isar0=%lx pfr0=%lx\n",count,(unsigned long)id->midr,(unsigned long)id->isar0,(unsigned long)id->pfr0);
+        }
+    }
+#endif
 #ifdef WCON_ARM64EC
     const char *interpreter_key="\\Registry\\Machine\\Software\\Microsoft\\Wow64\\amd64";
     CHECK(wine_aros_registry_key(&registry,interpreter_key));
-    CHECK(wine_aros_registry_string(&registry,interpreter_key,"","box64ec.dll"));
+#ifndef WCON_X64_TRANSLATOR
+#define WCON_X64_TRANSLATOR "box64ec.dll"
+#endif
+    CHECK(wine_aros_registry_string(&registry,interpreter_key,"",WCON_X64_TRANSLATOR));
 #endif
 #ifdef WCON_SERVER_CLASSES
     /* This process owns its private volatile display metadata. Wine populates
@@ -1543,7 +1573,10 @@ int main(int argc,char **argv)
                 CHECK(!tls.failed_release);
                 CHECK(complete_work(&work));
             } else if((words[2]==2 && (words[1]==0x18 || words[1]==0x1e)) || (words[2]==3 && words[1]==0x23) || (words[2]==10 && words[1]==0x50)) {
-                wine_aros_vm_dispatch(&vm,work.bytes);CHECK(complete_work(&work));
+                if(words[1]==0x18 || words[1]==0x1e)bug("[WCONVM] request id=%lx base=%lx size=%lx\n",(unsigned long)words[1],(unsigned long)words[12],(unsigned long)words[13]);
+                wine_aros_vm_dispatch(&vm,work.bytes);
+                if(words[1]==0x18 || words[1]==0x1e || words[1]==0x50)bug("[WCONVM] id=%lx status=%x word1=%lx word2=%lx\n",(unsigned long)words[1],(unsigned)le32(work.bytes),(unsigned long)(le32(work.bytes+8)|((uint64_t)le32(work.bytes+12)<<32)),(unsigned long)(le32(work.bytes+16)|((uint64_t)le32(work.bytes+20)<<32)));
+                CHECK(complete_work(&work));
             } else if((words[1]==4 || words[1]==0x5b) && words[2]==19) {
                 CHECK(wine_aros_thread_by_channel(&threads,work.channel));
                 CHECK(wine_aros_waits_dispatch(&waits,work.channel,work.bytes));CHECK(complete_work(&work));
