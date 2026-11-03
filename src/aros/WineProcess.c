@@ -1986,7 +1986,17 @@ int main(int argc,char **argv)
     CHECK(wine_aros_classes_destroy(&server_classes));
     CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
 #ifndef WGUI_LIFECYCLE
-    CHECK(server_atoms.user_live==28);
+    bug("[WCONATOMS] user_live=%u\n",(unsigned)server_atoms.user_live);
+    for(uint32_t atom=0xc001;atom<=0xffff;++atom) {
+        unsigned char name[510];unsigned bytes=0;uint32_t count=0;char text[64];unsigned n=0;
+        if(wine_aros_user_atom_info(&server_atoms,atom,name,&bytes,&count))continue;
+        for(unsigned i=0;i+1<bytes && n<sizeof(text)-1;i+=2)text[n++]=name[i+1]?'?':(char)name[i];
+        text[n]=0;bug("[WCONATOMS] atom=%lx count=%lu name=%s\n",(unsigned long)atom,(unsigned long)count,text);
+        /* Registered window messages (imm32's MSIME set) live until process exit by design;
+         * a retained reference is the leak. */
+        CHECK(count==1);
+    }
+    CHECK(server_atoms.user_live>=28);
 #endif
     CHECK(wine_aros_shared_destroy(&shared_objects));
     CHECK(!shared_objects.slots && !shared_objects.live && !shared_objects.write);
