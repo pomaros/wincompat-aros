@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Upstream defects fixed in our third-party queues
+
+The W-GFX Windows stack carries two small queues in this directory:
+`mesa-26.0.0-venus-windows.diff` (Mesa's Venus driver as the Vulkan library
+of a Windows process on AROS) and `dxvk-2.7.1-llvm-mingw.diff`.
+`tools/build-gfx-windows.sh` applies them. Most of the Mesa queue is our own
+design (the avs transport, the `vulkan-1.dll` name, semaphores signalled by
+an empty batch); the entries below are defects in upstream code, each with the
+release at which it was last seen. Recheck them when a pin moves. Nothing is
+submitted upstream without John's go-ahead and a contribution policy that
+accepts LLM-written code ([SOURCES](../docs/SOURCES.md#our-patch-queues-and-upstream-contributions)).
+
+| Project | Last seen | Defect | Our fix |
+|---|---|---|---|
+| Mesa | 26.0.0 | `src/util/detect_arch.h` excludes ARM64EC only through `_M_ARM64EC`; LLVM-MinGW's ARM64EC compiler defines `__arm64ec__`, `__x86_64__` and `__x86_64` instead, so Mesa compiles SSE paths and fails in `mmintrin.h`. | Treat `__arm64ec__` as AArch64/ARM64EC and never as x86-64. |
+| Mesa | 26.0.0 | Venus builds its WSI for Windows but its instance extension table has no `VK_KHR_win32_surface`, so DXVK's instance creation fails. | Advertise `VK_KHR_win32_surface` when `VK_USE_PLATFORM_WIN32_KHR`. |
+| DXVK | 2.7.1 | `src/util/config/config.cpp` uses `std::transform` without `<algorithm>`; LLVM-MinGW's libc++ does not provide it transitively. | Include `<algorithm>`. |
+| DXVK | 2.7.1 | `DxvkPipelineManager::createNullFsPipelineLibrary` emplaces with an empty key tuple; libc++'s key extraction instantiates `tuple_element<0, tuple<>>` and fails to compile. | Pass the (default) key in the key tuple. |

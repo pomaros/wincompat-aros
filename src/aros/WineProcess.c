@@ -315,7 +315,7 @@ APTR KernelBase,TaskResBase;
 struct UtilityBase *UtilityBase;
 static uint64_t main_affinity;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
-extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[];
+extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[],__wine_aros_unix_call[];
 static const struct AROSRestrictedAPI *api;
 static uint64_t domain;
 static struct AROSRestrictedResult result;
@@ -367,6 +367,9 @@ static int complete_work(struct AROSRestrictedWork *work)
 #define PEB UINT64_C(0x201010000)
 #define STACK_BYTES (256*1024)
 struct region { uint64_t base,size; unsigned char *bytes; };
+/* Bootstrap regions: ntdll, the executable, the process parameters and, when
+ * system32 holds apisetschema.dll, the apiset map */
+static unsigned region_count=3;
 static uint32_t le32(const unsigned char *p) { return p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24; }
 static int reserve_vm(void *p,uint64_t a,uint64_t n) { (void)p;return api->reserve_memory(domain,a,n); }
 static int commit_vm(void *p,uint64_t a,unsigned n) { (void)p;return api->commit_memory(domain,a,n); }
@@ -428,6 +431,36 @@ static void close_directory(void *unused,uint64_t native)
 {
     (void)unused;UnLock((BPTR)native);
 }
+/* PEB.ApiSetMap, as Wine's Unix loader finds it: the .apiset section of
+ * system32\\apisetschema.dll. Its entries are offsets from the map, so the
+ * section is copied as is. Without the DLL the map stays absent. */
+static void load_apiset(struct region *r)
+{
+    BPTR file=Open((CONST_STRPTR)"VMWORK0:windows/system32/apisetschema.dll",MODE_OLDFILE);
+    struct FileInfoBlock info;unsigned char *image;
+    if(!file)return;
+    CHECK(ExamineFH(file,&info) && info.fib_Size>0x200 && info.fib_Size<=0x1000000);
+    image=malloc(info.fib_Size);CHECK(image);
+    CHECK(Read(file,image,info.fib_Size)==info.fib_Size);Close(file);
+    uint32_t nt=le32(image+0x3c);CHECK(nt+24<(uint32_t)info.fib_Size && le32(image+nt)==0x4550);
+    unsigned sections=image[nt+6]|image[nt+7]<<8,optional=image[nt+20]|image[nt+21]<<8;
+    const unsigned char *sec=image+nt+24+optional;
+    for(unsigned i=0;i<sections;++i,sec+=40) {
+        CHECK(sec+40<=image+info.fib_Size);
+        if(memcmp(sec,".apiset",8))continue;
+        uint32_t bytes=le32(sec+8),raw=le32(sec+20);
+        CHECK(raw<(uint32_t)info.fib_Size && bytes<=(uint32_t)info.fib_Size-raw && le32(image+raw)==6 && le32(image+raw+4)<=bytes);
+        r->base=0;r->size=bytes;
+        unsigned lazy=vm.lazy;vm.lazy=0;
+        CHECK(!wine_aros_vm_allocate(&vm,&r->base,&r->size,0x3000,4));
+        vm.lazy=lazy;
+        r->bytes=calloc(1,r->size);CHECK(r->bytes);memcpy(r->bytes,image+raw,bytes);
+        region_count=4;
+        bug("[WCONPROCESS] apiset map=%lx bytes=%u\n",(unsigned long)r->base,(unsigned)bytes);
+        break;
+    }
+    CHECK(region_count==4);free(image);
+}
 static uint32_t open_file(void *unused,const char *relative,uint64_t *native,uint64_t *size)
 {
     (void)unused;char name[272];struct FileInfoBlock info;
@@ -486,7 +519,16 @@ static uint32_t write_output(void *opaque,uint64_t native,const void *buffer,siz
     LONG actual=length?Write(o->handle,(APTR)buffer,(LONG)length):0;
     if(actual<0)return dos_status(IoErr());
     if((size_t)actual>length)return 0xc0000001u;
-    o->bytes+=(uint64_t)actual;*written=(size_t)actual;return 0;
+    o->bytes+=(uint64_t)actual;*written=(size_t)actual;
+#ifdef WCON_VENUS
+    /* Graphics programs report their verdict on stdout: echo it */
+    for(LONG at=0;at<actual;) {
+        char line[129];LONG n=actual-at<128?actual-at:128;
+        memcpy(line,(const char *)buffer+at,n);line[n]=0;at+=n;
+        bug("[WCONSTDOUT] %s",line);
+    }
+#endif
+    return 0;
 }
 static void release_output(void *opaque,uint64_t native)
 {
@@ -494,6 +536,25 @@ static void release_output(void *opaque,uint64_t native)
     /* Output() belongs to our native caller; release only the borrowed lease. */
     o->leases=0;
 }
+#ifdef WCON_VENUS
+/* Standard error goes to the debug log: graphics drivers report there */
+static unsigned stderr_leases;
+static uint32_t write_debug(void *opaque,uint64_t native,const void *buffer,size_t length,size_t *written)
+{
+    if(opaque!=&stderr_leases || !stderr_leases || native!=(uint64_t)(uintptr_t)&stderr_leases)return 0xc0000008u;
+    for(size_t at=0;at<length;) {
+        char line[129];size_t n=length-at<128?length-at:128;
+        memcpy(line,(const char *)buffer+at,n);line[n]=0;at+=n;
+        bug("[WCONSTDERR] %s",line);
+    }
+    *written=length;return 0;
+}
+static void release_debug(void *opaque,uint64_t native)
+{
+    CHECK(opaque==&stderr_leases && stderr_leases==1 && native==(uint64_t)(uintptr_t)&stderr_leases);
+    stderr_leases=0;
+}
+#endif
 static void close_file(void *unused,uint64_t native) {(void)unused;CHECK(Close((BPTR)native));}
 static uint32_t same_file(void *unused,uint64_t first,uint64_t second)
 {
@@ -870,6 +931,9 @@ static uint32_t publish_view(void *unused,void *object)
     bug("[WCONPROCESS] %s view published base=%lx bytes=%lu\n",v->data?"data":"image",(unsigned long)v->base,(unsigned long)v->size);
     return 0;
 }
+#ifdef WCON_VENUS
+#include "venus_host.c"
+#endif
 static int release_view(void *unused,void *object)
 {
     (void)unused;struct image_view *v=object;
@@ -1153,7 +1217,7 @@ static void service_children(void)
 static void *client(void *unused)
 {
     (void)unused;__atomic_store_n(&main_affinity,native_schedule(),__ATOMIC_RELEASE);
-    CHECK(api->run_domain_stacks(domain,3,STACK_BYTES,4096,&result));
+    CHECK(api->run_domain_stacks(domain,region_count,STACK_BYTES,4096,&result));
     __atomic_store_n(&finished,1,__ATOMIC_RELEASE);return NULL;
 }
 #ifdef WCON_SERVER_CLASSES
@@ -1229,7 +1293,7 @@ int main(int argc,char **argv)
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);
 #endif
-    struct region regions[3]={{NTDLL,pe[0].image_size,NULL},{EXE,pe[1].image_size,NULL},{0,0,NULL}};
+    struct region regions[4]={{NTDLL,pe[0].image_size,NULL},{EXE,pe[1].image_size,NULL},{0,0,NULL},{0,0,NULL}};
     for(unsigned i=0;i<2;++i) {
         regions[i].bytes=malloc(regions[i].size);CHECK(regions[i].bytes);
         if(i) CHECK(wcon_pe_copy_image(&pe[i],regions[i].bytes,regions[i].size)==WCON_PE_OK);
@@ -1252,6 +1316,11 @@ int main(int argc,char **argv)
     uint64_t dispatcher_va=UINT64_C(0x400000000)+(__wine_aros_dispatcher-WineBootstrap);
     CHECK(dispatcher-NTDLL<=pe[0].image_size-8);
     memcpy(regions[0].bytes+dispatcher-NTDLL,&dispatcher_va,8);
+    /* ntdll's unix calls: debug output reaches the controller (call 0x1001) */
+    uint64_t unix_dispatcher=symbol(&pe[0],regions[0].bytes,"__wine_unix_call_dispatcher",3);
+    uint64_t unix_va=UINT64_C(0x400000000)+(__wine_aros_unix_call-WineBootstrap);
+    CHECK(unix_dispatcher-NTDLL<=pe[0].image_size-8);
+    memcpy(regions[0].bytes+unix_dispatcher-NTDLL,&unix_va,8);
     uint64_t ldr=symbol(&pe[0],regions[0].bytes,"LdrInitializeThunk",5);
 #if WCON_RESTRICTED_API>=33
     uint64_t exception_dispatcher=symbol(&pe[0],regions[0].bytes,"KiUserExceptionDispatcher",5);
@@ -1305,9 +1374,28 @@ int main(int argc,char **argv)
     uint64_t stdout_handle;
     CHECK(!wine_aros_file_bind_output(&files,&output_ops,(uint64_t)stdout_binding.handle,&stdout_handle));
     stdout_binding.leases=1;
+#ifdef WCON_VENUS
+    const struct wine_aros_output_ops debug_ops={&stderr_leases,write_debug,release_debug};
+    uint64_t stderr_handle;
+    CHECK(!wine_aros_file_bind_output(&files,&debug_ops,(uint64_t)(uintptr_t)&stderr_leases,&stderr_handle));
+    stderr_leases=1;
+#endif
     struct wine_aros_process_params params={0};
     params.stdout_handle=stdout_handle;
+#ifdef WCON_VENUS
+    params.stderr_handle=stderr_handle;
+#endif
     params.environment=env;params.environment_units=2;
+#ifdef WCON_ENVIRONMENT
+    /* KEY=VALUE pairs separated by '|' (ASCII), for exploration */
+    static uint16_t environment[1024];size_t environment_units=0;
+    for(const char *p=WCON_ENVIRONMENT;*p;++p) {
+        CHECK(environment_units<sizeof(environment)/2-2);
+        environment[environment_units++]=*p=='|'?0:(unsigned char)*p;
+    }
+    environment[environment_units++]=0;environment[environment_units++]=0;
+    params.environment=environment;params.environment_units=environment_units;
+#endif
     params.strings[WINE_AROS_IMAGE_PATH]=(struct wine_aros_string){image,sizeof(image)/2};
     uint16_t command_line[64];size_t command_units=sizeof(image)/2;
     memcpy(command_line,image,sizeof(image));
@@ -1327,6 +1415,7 @@ int main(int argc,char **argv)
     vm.lazy=lazy;
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
+    load_apiset(&regions[3]);
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     CHECK(wine_aros_events_init(&events,&handles));
     sections.files=&files;sections.validate=validate_section;sections.create_shared=create_anonymous_shared;
@@ -1473,6 +1562,9 @@ int main(int argc,char **argv)
         if(!tls.exclusive)clipboard_service_held();
 #endif
         if(waits.count)CHECK(wine_aros_waits_poll(&waits));
+#ifdef WCON_VENUS
+        venus_poll();
+#endif
         struct AROSRestrictedWork work;
         if(!tls.exclusive && deferred_head) {
             struct deferred_work *held=deferred_head;deferred_head=held->next;
@@ -1494,16 +1586,16 @@ int main(int argc,char **argv)
         if(tls.exclusive && !(words[0]==3 && words[1]==0xd && words[2]==21))
             CHECK(wine_aros_tls_cancel(&tls,work.channel)); /* owner is stopped at this request */
         if(words[0]==10) {
-            CHECK(index<3 && !described && words[1]==index && !published);
+            CHECK(index<region_count && !described && words[1]==index && !published);
             memset(work.bytes,0,256);memcpy(work.bytes,&regions[index].base,8);memcpy(work.bytes+8,&regions[index].size,8);
             described=1;CHECK(complete_work(&work));
         } else if(words[0]==11) {
-            CHECK(index<3 && described && words[1]==index && words[2]==offset && offset<regions[index].size && !published);
+            CHECK(index<region_count && described && words[1]==index && words[2]==offset && offset<regions[index].size && !published);
             memcpy(work.bytes,regions[index].bytes+offset,256);offset+=256;
             if(offset==regions[index].size) { ++index;offset=0;described=0; }
             CHECK(complete_work(&work));
         } else if(words[0]==12) {
-            CHECK(index==3 && !published && words[1]>=STACK_BYTES && !(words[1]&15));publish(&pe[0],&regions[0]);publish(&pe[1],&regions[1]);published=1;
+            CHECK(index==region_count && !published && words[1]>=STACK_BYTES && !(words[1]&15));publish(&pe[0],&regions[0]);publish(&pe[1],&regions[1]);published=1;
             CHECK(wine_aros_thread_bind(&threads,main_object,work.channel,TEB));
             CHECK(wine_aros_thread_set_schedule(&threads,main_object,__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),8,8));
             uint64_t memory=(uint64_t)AvailMem(MEMF_TOTAL);
@@ -1522,6 +1614,7 @@ int main(int argc,char **argv)
 #if WCON_RESTRICTED_API>=33
             reply[17]=exception_dispatcher;reply[18]=emulation_dispatcher;reply[19]=alert_create(wine_aros_thread_id(main_object));
 #endif
+            reply[20]=regions[3].base;
             memcpy(work.bytes,reply,256);CHECK(complete_work(&work));
             bug("[WCONPROCESS] entering real LdrInitializeThunk\n");
         } else if(words[0]==20) {
@@ -1600,13 +1693,19 @@ int main(int argc,char **argv)
             int registry_chunk=words[2]==24 || words[2]==22 || (words[2]==6 && words[15]);
             /* Count NT calls, not internal packet fragments; supervisor bounds runtime. */
             if(!view_chunk && !tls_chunk && !registry_chunk)CHECK(++nt_count);
-            if(!view_chunk && !tls_chunk && !registry_chunk)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
+            /* Yields and Venus calls are too frequent to trace */
+            if(!view_chunk && !tls_chunk && !registry_chunk && words[1]!=0x46 && words[1]!=0x1000 && words[1]!=0x1001)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
 #ifdef WCON_SERVER_ATOMS
             if((words[1]==0x20 && words[2]==25) || (words[1]==0xc5 && words[2]==26)) {
                 wine_aros_mutants_dispatch(&mutants,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0xbf && (words[2]==23 || words[2]==24)) {
                 CHECK(wine_aros_thread_by_channel(&threads,work.channel));
                 wine_aros_atom_query_dispatch(&atom_queries,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else
+#endif
+#ifdef WCON_VENUS
+            if(words[1]==AVS_SYSCALL && words[2]==1) {
+                venus_dispatch(&work,words);
             } else
 #endif
             if(words[1]==0xd && words[2]==21) {
@@ -1647,6 +1746,17 @@ int main(int argc,char **argv)
                 wine_aros_thread_object_query_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x25 && words[2]==1) {
                 wine_aros_thread_query_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==0x1001 && words[2]==1) {
+                /* __wine_dbg_write text, at most 192 bytes per request */
+                uint64_t length=words[4]<=192?words[4]:192;char text[193];
+                memcpy(text,work.bytes+64,length);text[length]=0;bug("%s",text);
+                memset(work.bytes,0,256);CHECK(complete_work(&work));
+            } else if(words[1]==0x46 && words[2]==1) {
+                /* NtYieldExecution: the controller yields as well, so the
+                 * native renderer threads the caller waits for can run */
+                memset(work.bytes,0,256);CHECK(complete_work(&work));KrnSwitch();
+            } else if(words[1]==0x9a && words[2]==1) {
+                wine_aros_thread_next_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x3c && words[2]==1) {
                 /* NtDuplicateObject within this process (shared handle objects). */
                 wine_aros_duplicate_dispatch(&threads,work.channel,work.bytes);
@@ -1665,7 +1775,7 @@ int main(int argc,char **argv)
             } else if(words[1]==0x43 && words[2]==14) {
                 const struct wine_aros_context_ops context_ops={NULL,test_user_apcs};
                 wine_aros_context_dispatch(&context_ops,work.channel,work.bytes);
-                bug("[WCONPROCESS] continue admission status=%lx\n",(unsigned long)le32(work.bytes));
+                bug("[WCONPROCESS] continue admission status=%lx flags=%lx\n",(unsigned long)le32(work.bytes),(unsigned long)words[12]);
                 CHECK(complete_work(&work));
             } else if(((words[1]==6 || words[1]==8) && words[2]==15) ||
                       ((words[1]==0x11 || words[1]==0x27) && words[2]==16) ||
@@ -1777,6 +1887,7 @@ int main(int argc,char **argv)
 #ifdef WGUI_LIFECYCLE
     CHECK(!joined_workers && !worker_exits && stdout_binding.bytes==sizeof(WGUI_LIFECYCLE_OUTPUT)-1);
 #else
+    bug("[WCONPROCESS] workers joined=%u exits=%u stdout_bytes=%lu\n",joined_workers,(unsigned)worker_exits,(unsigned long)stdout_binding.bytes);
     CHECK(joined_workers==WCON_CONSOLE_THREADS && !worker_exits && stdout_binding.bytes==WCON_CONSOLE_BYTES);
 #endif
     CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
@@ -1886,7 +1997,11 @@ int main(int argc,char **argv)
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
     CHECK(wine_aros_views_destroy(&views));
     wine_aros_sections_destroy(&sections);CHECK(!anonymous_shared_live);
-    CHECK(!files.reads && !files.read_count);wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&registry);
+    CHECK(!files.reads && !files.read_count);wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);
+#ifdef WCON_VENUS
+    CHECK(!stderr_leases);
+#endif
+CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&registry);
     CHECK(!registry.nodes && !registry.queries && !registry.query_count && !registry.value_bytes);
     bug("[WCONREG] pending=0 bytes=0 PASS\n");
 #if WCON_RESTRICTED_API>=33
@@ -1908,6 +2023,9 @@ int main(int argc,char **argv)
     CHECK(wine_aros_vm_forget_image(&vm,EC_BITMAP_BASE));
     CHECK(api->release_memory(domain,EC_BITMAP_BASE));CHECK(api->close_shared(ec_bitmap_backing));ec_bitmap_backing=0;
     free(ec_bitmap_data);ec_bitmap_data=NULL;
+#endif
+#ifdef WCON_VENUS
+    venus_shutdown();
 #endif
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
     for(unsigned i=0;i<3;++i) free(regions[i].bytes);

@@ -18,6 +18,24 @@ static uint32_t native_surface_authorize(void *unused,uint64_t channel,uint32_t 
     if(info.style&0x40000000u)return 0xc00000bbu; /* children use the parent's DIB */
     return 0;
 }
+#ifdef WCON_VENUS
+/* What the AROS window shows after a present: its pixels read back from the
+ * window, as a CRC-32 of their RGB bytes (the screen may have no alpha) */
+static void native_surface_verify(struct native_window *w,UWORD x,UWORD y,UWORD width,UWORD height)
+{
+    UBYTE *back=AllocVec((ULONG)width*height*4,MEMF_PUBLIC);uint32_t crc=0xffffffffu;
+    if(!back)return;
+    /* RECTFMT_ARGB: bytes A, R, G, B */
+    ReadPixelArray(back,0,0,(UWORD)(width*4),w->window->RPort,x,y,width,height,RECTFMT_ARGB);
+    for(ULONG i=0;i<(ULONG)width*height*4;++i) {
+        if(!(i&3))continue;
+        crc^=back[i];
+        for(unsigned bit=0;bit<8;++bit)crc=(crc>>1)^(0xedb88320u&-(crc&1u));
+    }
+    FreeVec(back);
+    bug("[WGFXWINDOW] hwnd=%lx rect=%u,%u %ux%u rgb_crc=%08lx\n",(unsigned long)w->hwnd,x,y,width,height,(unsigned long)~crc);
+}
+#endif
 static uint32_t native_surface_present(void *unused,uint64_t channel,uint32_t hwnd,const void *pixels,
                                        uint32_t width,uint32_t height,int32_t x,int32_t y)
 {
@@ -32,6 +50,9 @@ static uint32_t native_surface_present(void *unused,uint64_t channel,uint32_t hw
     /* Entire copied backing is MEMF_PUBLIC. Coordinates/stride fit UWORD. */
     WritePixelArray((APTR)pixels,(UWORD)(l-x),(UWORD)(t-y),(UWORD)(width*4),w->window->RPort,
                     (UWORD)l,(UWORD)t,(UWORD)(r-l),(UWORD)(b-t),RECTFMT_BGR032);
+#ifdef WCON_VENUS
+    native_surface_verify(w,(UWORD)l,(UWORD)t,(UWORD)(r-l),(UWORD)(b-t));
+#endif
     return 0;
 }
 static int native_surfaces_init(void)

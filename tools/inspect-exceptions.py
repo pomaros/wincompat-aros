@@ -18,7 +18,7 @@ for root in roots:
 reg=lambda name:int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
 u64=lambda a:int.from_bytes(memory(a,8),'little')
 assert cmd(f'Z1,{entry:x},4')=='OK'
-deadline=time.monotonic()+150
+deadline=time.monotonic()+float(os.environ.get('AROS_EXCEPTION_SECONDS','150'))
 try:
  while len(hits)<limit and time.monotonic()<deadline:
   s.settimeout(40)

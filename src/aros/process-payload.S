@@ -85,6 +85,8 @@ Initialize:
  str x9,[x26,#0x10]
  ldr x9,[x28,#48]
  str x9,[x26,#0x20]
+ ldr x9,[x28,#160] /* apiset map, or zero */
+ str x9,[x26,#0x68]
  ldr w9,[x28,#104] /* actual process CPU count from native basic profile */
  str w9,[x26,#0xb8]
  mov w9,#2

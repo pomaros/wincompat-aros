@@ -1,0 +1,198 @@
+--- a/meson.build
++++ b/meson.build
+@@ -642,7 +642,7 @@
+ endif
+ 
+ dep_dxheaders = null_dep
+-if with_gallium_d3d12 or with_microsoft_clc or with_microsoft_vk or with_gfxstream_vk and host_machine.system() == 'windows'
++if with_gallium_d3d12 or with_microsoft_clc or with_microsoft_vk or with_gfxstream_vk and host_machine.system() == 'windows' or with_virtio_vk and host_machine.system() == 'windows'
+   dep_dxheaders = dependency('directx-headers', required : false)
+   if not dep_dxheaders.found()
+     dep_dxheaders = dependency('DirectX-Headers',
+--- a/src/util/detect_arch.h
++++ b/src/util/detect_arch.h
+@@ -58,9 +58,9 @@
+ #define DETECT_ARCH_X86 1
+ #endif
+ 
+-#if defined(__x86_64__) /* gcc */ || \
++#if (defined(__x86_64__) && !defined(__arm64ec__)) /* gcc; clang's mingw ARM64EC defines it */ || \
+     ((defined(_M_X64) || defined(_M_AMD64)) && !defined(_M_ARM64EC)) /* msvc */ || \
+-    defined(__x86_64) /* Sun cc */
++    (defined(__x86_64) && !defined(__arm64ec__)) /* Sun cc */
+ #define DETECT_ARCH_X86_64 1
+ #endif
+ 
+@@ -87,11 +87,11 @@
+ #define DETECT_ARCH_ARM 1
+ #endif
+ 
+-#if defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC)
++#if defined(__aarch64__) || defined(_M_ARM64) || defined(_M_ARM64EC) || defined(__arm64ec__)
+ #define DETECT_ARCH_AARCH64 1
+ #endif
+ 
+-#if defined(_M_ARM64EC)
++#if defined(_M_ARM64EC) || defined(__arm64ec__)
+ #define DETECT_ARCH_ARM64EC 1
+ #endif
+ 
+--- a/src/virtio/vulkan/meson.build
++++ b/src/virtio/vulkan/meson.build
+@@ -108,6 +108,10 @@
+ 
+ if not with_platform_windows
+   libvn_files += files('vn_renderer_vtest.c')
++else
++  # A Windows process on AROS: the avs transport to the native renderer
++  libvn_files += files('vn_renderer_aros.c', 'avs_guest.c')
++  vn_c_args += '-DVN_AROS_TRANSPORT'
+ endif
+ 
+ if system_has_kms_drm
+@@ -136,8 +140,12 @@
+ endif
+ 
+ libvulkan_virtio = shared_library(
+-  'vulkan_virtio',
++  # On AROS, Windows programs find Venus as their Vulkan library
++  host_machine.system() == 'windows' ? 'vulkan-1' : 'vulkan_virtio',
+   [libvn_files, vn_entrypoints, sha1_h],
++  # The ICD's entry points for the Vulkan loader on Windows
++  vs_module_defs : host_machine.system() == 'windows' ? 'vulkan_virtio.def' : null,
++  name_prefix : host_machine.system() == 'windows' ? '' : [],
+   include_directories : vn_incs,
+   link_with : vn_libs,
+   dependencies : vn_deps,
+--- a/src/virtio/vulkan/vn_common.h
++++ b/src/virtio/vulkan/vn_common.h
+@@ -50,6 +50,10 @@
+ 
+ #if DETECT_OS_WINDOWS
+ #include <processthreadsapi.h>
++/* No sync files on Windows: every operation reports that it is unsupported */
++static inline int sync_wait(int fd, int timeout) { (void)fd; (void)timeout; return -1; }
++static inline bool sync_valid_fd(int fd) { (void)fd; return false; }
++static inline int sync_merge(const char *name, int fd1, int fd2) { (void)name; (void)fd1; (void)fd2; return -1; }
+ #else
+ #include <sys/syscall.h>
+ 
+@@ -58,6 +62,16 @@
+ #endif
+ 
+ #include "vn_entrypoints.h"
++
++/* The AROS renderer has no sync files: a wait semaphore imported as signaled
++ * is signaled on the renderer by an empty batch on the queue that waits for
++ * it, which also lets WSI and VK_KHR_synchronization2 work without sync fd
++ * semaphore import. */
++#ifdef VN_AROS_TRANSPORT
++#define VN_SIGNAL_IMPORTED_BY_SUBMIT true
++#else
++#define VN_SIGNAL_IMPORTED_BY_SUBMIT false
++#endif
+ 
+ #define VN_DEFAULT_ALIGN             8
+ #define VN_WATCHDOG_REPORT_PERIOD_US 3000000
+--- a/src/virtio/vulkan/vn_device.c
++++ b/src/virtio/vulkan/vn_device.c
+@@ -327,7 +327,8 @@
+    }
+ 
+    /* see vn_queue_submission_count_batch_semaphores */
+-   if (!app_exts->KHR_external_semaphore_fd && has_wsi) {
++   if (!app_exts->KHR_external_semaphore_fd && has_wsi &&
++       !VN_SIGNAL_IMPORTED_BY_SUBMIT) {
+       assert(physical_dev->renderer_sync_fd.semaphore_importable);
+       extra_exts[extra_count++] = VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME;
+    }
+--- a/src/virtio/vulkan/vn_instance.c
++++ b/src/virtio/vulkan/vn_instance.c
+@@ -47,6 +47,9 @@
+ #ifdef VK_USE_PLATFORM_WAYLAND_KHR
+       .KHR_wayland_surface = true,
+ #endif
++#ifdef VK_USE_PLATFORM_WIN32_KHR
++      .KHR_win32_surface = true,
++#endif
+ #ifdef VK_USE_PLATFORM_XCB_KHR
+       .KHR_xcb_surface = true,
+ #endif
+--- a/src/virtio/vulkan/vn_physical_device.c
++++ b/src/virtio/vulkan/vn_physical_device.c
+@@ -1209,7 +1209,8 @@
+ #endif /* VK_USE_PLATFORM_ANDROID_KHR */
+ 
+ #ifdef VN_USE_WSI_PLATFORM
+-   if (physical_dev->renderer_sync_fd.semaphore_importable) {
++   if (physical_dev->renderer_sync_fd.semaphore_importable ||
++       VN_SIGNAL_IMPORTED_BY_SUBMIT) {
+       exts->KHR_incremental_present = true;
+ #ifndef VK_USE_PLATFORM_WIN32_KHR
+       exts->KHR_present_id = true;
+@@ -1265,7 +1266,8 @@
+     * dropped by implementing external semaphore purely on the driver side
+     * (aka no corresponding renderer side object).
+     */
+-   const bool can_sync2 = physical_dev->renderer_sync_fd.semaphore_importable;
++   const bool can_sync2 = physical_dev->renderer_sync_fd.semaphore_importable ||
++                          VN_SIGNAL_IMPORTED_BY_SUBMIT;
+ #else
+    static const bool can_sync2 = true;
+ #endif
+--- a/src/virtio/vulkan/vn_queue.c
++++ b/src/virtio/vulkan/vn_queue.c
+@@ -404,6 +404,17 @@
+       if (!vn_semaphore_wait_external(dev, sem))
+          return VK_ERROR_DEVICE_LOST;
+ 
++      if (VN_SIGNAL_IMPORTED_BY_SUBMIT) {
++         const VkSubmitInfo signal = {
++            .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
++            .signalSemaphoreCount = 1,
++            .pSignalSemaphores = &sem_handle,
++         };
++         vn_async_vkQueueSubmit(dev->primary_ring, submit->queue_handle, 1,
++                                &signal, VK_NULL_HANDLE);
++         continue;
++      }
++
+       assert(dev->physical_device->renderer_sync_fd.semaphore_importable);
+ 
+       const VkImportSemaphoreResourceInfoMESA res_info = {
+--- a/src/virtio/vulkan/vn_renderer.h
++++ b/src/virtio/vulkan/vn_renderer.h
+@@ -240,13 +240,23 @@
+ vn_renderer_create_vtest(struct vn_instance *instance,
+                          const VkAllocationCallbacks *alloc,
+                          struct vn_renderer **renderer);
++
++#ifdef VN_AROS_TRANSPORT
++/* The avs transport: a Windows process on AROS reaches the native renderer */
++VkResult
++vn_renderer_create_aros(struct vn_instance *instance,
++                        const VkAllocationCallbacks *alloc,
++                        struct vn_renderer **renderer);
++#endif
+ 
+ static inline VkResult
+ vn_renderer_create(struct vn_instance *instance,
+                    const VkAllocationCallbacks *alloc,
+                    struct vn_renderer **renderer)
+ {
+-#ifdef HAVE_LIBDRM
++#if defined(VN_AROS_TRANSPORT)
++   return vn_renderer_create_aros(instance, alloc, renderer);
++#elif defined(HAVE_LIBDRM)
+    if (VN_DEBUG(VTEST)) {
+       VkResult result = vn_renderer_create_vtest(instance, alloc, renderer);
+       if (result == VK_SUCCESS)
+--- a/src/virtio/vulkan/vulkan_virtio.def
++++ b/src/virtio/vulkan/vulkan_virtio.def
+@@ -0,0 +1,6 @@
++EXPORTS
++vk_icdGetInstanceProcAddr
++vk_icdGetPhysicalDeviceProcAddr
++vk_icdNegotiateLoaderICDInterfaceVersion
++; Programs reach every other command through vkGetInstanceProcAddr
++vkGetInstanceProcAddr = vk_icdGetInstanceProcAddr

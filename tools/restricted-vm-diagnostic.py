@@ -62,6 +62,10 @@ def main():
     p.add_argument('--region-fault-proof', action='store_true', help='require API v16 dynamic-region guard/write fault repair')
     p.add_argument('--exception-proof', action='store_true', help='require API33 synchronous exception delivery, denial while active and restore continuation')
     p.add_argument('--jit-proof', action='store_true', help='require API34 JIT pages: written, flushed and executed, data/code transitions, RWX mode on the VM')
+    p.add_argument('--venus-sdk',type=Path,help='AROS tree of a build with venusrenderer.library, vulkan.hidd and lavapipe.hidd: the controller serves Venus (API35)')
+    p.add_argument('--wine-console-text',help='exact console line the Windows process prints (without newline), verified in place of the W-CON line')
+    p.add_argument('--wine-env',action='append',default=[],metavar='KEY=VALUE',help='environment variable of the Windows process (exploration)')
+    p.add_argument('--wine-console-threads',type=int,help='worker threads the Windows process joins, in place of the W-CON count')
     p.add_argument('--shared-view-proof', action='store_true', help='require API35 native views of shared objects: both directions, one view, refusals, orphan reaping')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
     p.add_argument('--shared-copy-proof', action='store_true', help='require API31 controller copies, read-only guest visibility and owner/executable refusals')
@@ -117,8 +121,11 @@ def main():
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
     gui_bytes=len(gui_output.encode('ascii'))
     console_output=('[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2')+(' av=1 brk=1' if a.wine_exceptions else '')+((' cpu=1 order=1'+(' x87=1' if a.wine_arm64ec else '')+f' simd=0x{a.wine_cpu}') if a.wine_cpu is not None else '')+' PASS\n'
+    if a.wine_console_text is not None:console_output=a.wine_console_text+'\n'
     console_bytes=len(console_output.encode('ascii'))
     console_threads=2+(8 if a.wine_cpu is not None else 0)
+    if a.wine_console_threads is not None:console_threads=a.wine_console_threads
+    if a.venus_sdk and (a.wine_native_api<35 or not a.kernel_delta):p.error('--venus-sdk requires --wine-native-api 35 and its --kernel-delta')
     if a.wine_native_api!=31 and not a.wine_process:p.error('Native API selection requires a Windows process profile')
     if a.wine_arm64ec and (not a.wine_process or a.wine_gui_lifecycle or a.wine_pair):p.error('ARM64EC requires a console process and excludes ARM64 GUI/pair profiles')
     if a.wine_gui_lifecycle and not (a.wine_process and a.wine_native_keyboard and a.wine_server_classes and a.debugger_script):
@@ -646,7 +653,12 @@ def main():
             if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
             if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
             if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
-            if a.wine_exceptions and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
+            if (a.wine_exceptions or a.wine_console_text is not None) and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
+            if a.wine_console_threads is not None and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_THREADS='+str(console_threads)]
+            if a.wine_env and name=='WineBootstrap':sources += ['-DWCON_ENVIRONMENT='+json.dumps('|'.join(a.wine_env))]
+            if a.venus_sdk and name=='WineBootstrap':
+                sources += ['-DWCON_VENUS',*([] if a.wine_exceptions else ['-DWCON_CONSOLE_CLASSES=0']),'-idirafter',str(a.venus_sdk.resolve()/'Developer/include'),
+                            '-L'+str(a.venus_sdk.resolve()/'Developer/lib'),'-lvenusrenderer']
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:
                 sources += ['-DWCON_ARM64EC','-DWCON_X64_TRANSLATOR="'+translator_dll+'"']
@@ -758,14 +770,23 @@ def main():
             if run_image!=staged_image:raise RuntimeError('loader budget requires an owned workload image')
             result['loader_memory_delta']=loader_budget.prepare(staged_image,out/'loader-budget',a.wine_loader_memory)
             result['workload_image']['sha256']=sha(staged_image)
+        # Debug sections only: an AROS module is ET_REL and keeps its relocations
+        venus_staged=[]
+        if a.venus_sdk:
+            (out/'venus-staged').mkdir(exist_ok=True)
+            for f in ['Devs/Drivers/vulkan.hidd','Devs/Drivers/lavapipe.hidd','Libs/venusrenderer.library']:
+                venus_staged.append(out/'venus-staged'/Path(f).name)
+                subprocess.run([str(ROOT.parent/'aros-crosstools/bin/llvm-strip'),'--strip-debug','-o',str(venus_staged[-1]),str(a.venus_sdk.resolve()/f)],check=True)
         cmd = [str(harness),str(runtime),'--image',str(run_image),'--firmware',str(res/'edk2-aarch64-code.fd'),
             *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
-            '--accel','tcg','--cpus',str(cpus),'--timeout',('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('180' if a.wine_arm64ec else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90')),'--gdb',str(port),'--gdb-wait',
+            '--accel','tcg','--cpus',str(cpus),'--timeout',os.environ.get('AROS_VM_TIMEOUT') or (('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('180' if a.wine_arm64ec else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'))),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
+            *([arg for f in venus_staged for arg in ['--file','System/Libs/'+f.name+'='+str(f)]]+
+              ['--run','Assign LIBS: VMWORK0:System/Libs ADD','--linger-until',r'\[WCONBOOT\] (FAIL|observed-command-rc=)|\[WXLTFILE\] FAIL|\[WCONPROCESS\] FAIL|held for debugger',*(['--memory',os.environ['AROS_VM_MEMORY']] if os.environ.get('AROS_VM_MEMORY') else []),'--expect',r'\[WCONVENUS\] closed regions_left=0 PASS'] if a.venus_sdk else []),
             *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS','--expect',r'\[WCONSENT\] threads=0 sending=0 receiving=0 PASS'] if clipboard_library else []),
             *(['--file','System/Devs/clipboard.device='+str(clipboard_device)] if clipboard_device and not a.wine_native_clipboard else []),
             *(['--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),
@@ -775,7 +796,7 @@ def main():
             *(['--expect',r'\[WGUICLIPFEED\] published=1 text=Natif_on_AROS native_version=[1-9][0-9]*','--expect',r'\[WGUICLIPFEED\] joined=1 ports=0 requests=0 devices=0','--expect',r'\[WGUICLIPWORKER\].* imports=1 held=0'] if a.wine_clipboard_roundtrip else []),
             *(['--expect',r'\[WGUICLIPNATIVE\] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0'] if a.wine_clipboard_native_proof else []),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
-            *(['--linger','200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45')))] if smp else []),
+            *(['--linger',os.environ.get('AROS_VM_LINGER') or ('200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))))] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner+(' pair' if a.wine_pair else (' '+a.wine_session if a.wine_session else '')),
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[WXLTFILE\] bytes=32 verified=1'] if a.wine_arm64ec else []),
@@ -852,7 +873,7 @@ def main():
             monitor.close(); monitor = None
             try:
                 debug = subprocess.run(['python3', str(a.debugger_script.resolve()), str(port), str(out)],
-                    capture_output=True, text=True, timeout=ec_observer_seconds+20 if a.wine_arm64ec else (220 if a.wine_pair else (120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))))
+                    capture_output=True, text=True, timeout=ec_observer_seconds+20 if a.wine_arm64ec else (float(os.environ['AROS_VM_TIMEOUT']) if os.environ.get('AROS_VM_TIMEOUT') else 220 if a.wine_pair else (120 if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else (150 if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else (90 if os.environ.get('AROS_NATIVE_CLOSE')=='1' else 65)))))
             except subprocess.TimeoutExpired as error:
                 partial=lambda value:value.decode(errors='replace') if isinstance(value,bytes) else value or ''
                 (out/'debugger.log').write_text(partial(error.stdout)+partial(error.stderr))
@@ -886,7 +907,7 @@ def main():
             time.sleep(0.1)
             input_command('send-key',{'keys':[{'type':'qcode','data':'a'}],'hold-time':80})
         monitor.close(); monitor = None
-        if process.wait(timeout=ec_observer_seconds+140 if a.wine_arm64ec else 120): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
+        if process.wait(timeout=ec_observer_seconds+140 if a.wine_arm64ec else (float(os.environ['AROS_VM_TIMEOUT'])+60 if os.environ.get('AROS_VM_TIMEOUT') else 120)): raise RuntimeError('runtime harness failed; inspect stopped-guest capture')
         verdict = json.loads((runtime/'verdict.json').read_text())
         result['runtime_verdict'] = verdict
         serial = (runtime/'serial.log').read_text(errors='replace')
