@@ -22,14 +22,14 @@
  "fex_runs": {
   "w-fex-xlt": {
    "receipt": "artifacts/w-fex-xlt/result.json",
-   "receipt_sha256": "1efa04808f48fae848ef741a20d9fcc99aefc3bfa41a3f756b137d8dcef01164",
+   "receipt_sha256": "b778ee15e8c6cef2eec5c33e9f752515e8b81002f76f0356cf142cd3e0538c57",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
    "cpu_workload": null
   },
   "w-fex-cpu": {
    "receipt": "artifacts/w-fex-cpu/result.json",
-   "receipt_sha256": "f602b12e6abacf8684d7e2eb9aa6b1d8a2d3a71b34c7a34f7f2a113966e485a5",
+   "receipt_sha256": "8fbb1a9f8d839572a5f7ad7644fe770a861715520d0a5ceff6d8d68c76d602c9",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
    "cpu_workload": {
@@ -121,5 +121,31 @@
  ],
  "notes": [
   "Host load can starve TCG and fail the boot-time SMP self-test; run verification sequentially on an idle host."
- ]
+ ],
+ "fex_runs_first_pass": {
+  "w-fex-xlt": {
+   "receipt": "artifacts/fex-first-pass/w-fex-xlt.json",
+   "receipt_sha256": "1efa04808f48fae848ef741a20d9fcc99aefc3bfa41a3f756b137d8dcef01164",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+   "cpu_workload": null
+  },
+  "w-fex-cpu": {
+   "receipt": "artifacts/fex-first-pass/w-fex-cpu.json",
+   "receipt_sha256": "f602b12e6abacf8684d7e2eb9aa6b1d8a2d3a71b34c7a34f7f2a113966e485a5",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
+   "cpu_workload": {
+    "atomic_threads": 4,
+    "iterations_per_thread": 20000,
+    "jit_rewrites": 2,
+    "qsort_callback": 1,
+    "vector_threads": 2,
+    "message_passing_rounds": 100000,
+    "x87": true,
+    "simd_mask": "0x1fff"
+   }
+  }
+ },
+ "repeatability": "both FEX profiles passed twice in a row on the final state, with identical output"
 }
