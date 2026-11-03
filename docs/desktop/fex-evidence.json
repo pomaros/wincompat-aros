@@ -1,0 +1,125 @@
+{
+ "result": "FEX_ARM64EC_X64_QEMU_DIAGNOSTIC_PASS",
+ "scope": "Unmodified FEX ARM64EC JIT (libarm64ecfex.dll, FEX d321f49) as the amd64 emulator of the genuine hybrid Wine ntdll on AROS/QEMU, restricted API 34. The x64 reference console and the full W-CPU workload run to a clean exit with output identical to Box64EC. QEMU only; the M1 SPRR JIT path has not run on hardware.",
+ "fex": {
+  "dll": "../Build/w-fex-arm64ec-build/Bin/libarm64ecfex.dll",
+  "dll_sha256": "96b6b68a79ab10a408e4fb166241b3042ba5459d454fde86e30894a859ddbaf7",
+  "build_evidence": "docs/desktop/fex-build-evidence.json"
+ },
+ "kernel": {
+  "repository": "pomaros/aros-core",
+  "commit": "c01992a639e90a225859c05afcccaca4337ec135",
+  "delta": "artifacts/w-jit-kernel",
+  "restricted_vm_proof": {
+   "receipt": "artifacts/w-jit-proof/result.json",
+   "result": "DIAGNOSTIC_PASS"
+  }
+ },
+ "wine": {
+  "patches": "wine-aros 0001-0133",
+  "replay_tree": "098d25c85f757ad8df5255a52bb9314301a8803c"
+ },
+ "fex_runs": {
+  "w-fex-xlt": {
+   "receipt": "artifacts/w-fex-xlt/result.json",
+   "receipt_sha256": "1efa04808f48fae848ef741a20d9fcc99aefc3bfa41a3f756b137d8dcef01164",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+   "cpu_workload": null
+  },
+  "w-fex-cpu": {
+   "receipt": "artifacts/w-fex-cpu/result.json",
+   "receipt_sha256": "f602b12e6abacf8684d7e2eb9aa6b1d8a2d3a71b34c7a34f7f2a113966e485a5",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
+   "cpu_workload": {
+    "atomic_threads": 4,
+    "iterations_per_thread": 20000,
+    "jit_rewrites": 2,
+    "qsort_callback": 1,
+    "vector_threads": 2,
+    "message_passing_rounds": 100000,
+    "x87": true,
+    "simd_mask": "0x1fff"
+   }
+  }
+ },
+ "box64ec_reference": {
+  "w-cpu-xlt-regression": {
+   "receipt": "artifacts/w-cpu-xlt-regression/result.json",
+   "receipt_sha256": "cceb24fc7386025b43f2214096328d27d3bb032436a02eaf957dc8ffc7752746",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+   "cpu_workload": null
+  },
+  "w-cpu-x64": {
+   "receipt": "artifacts/w-cpu-x64/result.json",
+   "receipt_sha256": "5cc51c662f37d60090dcce88c4114edd7c3cf84f6a2aebb237fcc05d1bddc21d",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
+   "cpu_workload": {
+    "atomic_threads": 4,
+    "iterations_per_thread": 20000,
+    "jit_rewrites": 2,
+    "qsort_callback": 1,
+    "vector_threads": 2,
+    "message_passing_rounds": 100000,
+    "x87": true,
+    "simd_mask": "0x1fff"
+   }
+  }
+ },
+ "regressions": {
+  "w-cpu-arm64": {
+   "receipt": "artifacts/w-cpu-arm64/result.json",
+   "receipt_sha256": "4df6d236731bbdaa9aa31b929637784f42bde961f143766b659b4ee43e6eb779",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 simd=0x0000 PASS\n",
+   "cpu_workload": {
+    "atomic_threads": 4,
+    "iterations_per_thread": 20000,
+    "jit_rewrites": 2,
+    "qsort_callback": 1,
+    "vector_threads": 2,
+    "message_passing_rounds": 100000,
+    "x87": false,
+    "simd_mask": "0x0000"
+   }
+  },
+  "w-exc-wcon-regression": {
+   "receipt": "artifacts/w-exc-wcon-regression/result.json",
+   "receipt_sha256": "4b2024a5f44f4959cd7fa9db0f6dd97af79768925d568fd8399223bec463f444",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+   "cpu_workload": null
+  },
+  "w-exc-x64": {
+   "receipt": "artifacts/w-exc-x64/result.json",
+   "receipt_sha256": "cb0573e1550a7c765db20463e2da20fd765575beb4f0661e5899e132b2aacaf5",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
+   "cpu_workload": null
+  },
+  "w-exc-wcon": {
+   "receipt": "artifacts/w-exc-wcon/result.json",
+   "receipt_sha256": "d40760914b2d23b3385b5a5a8d5558baa7d695ec423e7ac26ae87a81cf6b9ed2",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
+   "cpu_workload": null
+  }
+ },
+ "gaps_closed": [
+  "JIT pages (kernel API 34, Wine 0129)",
+  "NtAllocateVirtualMemoryEx with the EC code attribute (Wine 0129, controller EC bitmap)",
+  "guest instruction cache flush (Wine 0129)",
+  "NtGetCurrentProcessorNumber (kernel THREAD_INFO, Wine 0130)",
+  "constant-time backing alias refusal (kernel index)",
+  "lazy commit (kernel FAULT_DECLINE, Wine 0131, bootstrap repair)",
+  "NtDuplicateObject (Wine 0132)",
+  "high reservation window for per-thread translator caches (kernel, Wine 0133)",
+  "observer: deadline, periodic interrupts, stale stop packets"
+ ],
+ "notes": [
+  "Host load can starve TCG and fail the boot-time SMP self-test; run verification sequentially on an idle host."
+ ]
+}

@@ -6,6 +6,13 @@ from pathlib import Path
 out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 wire=Path(__file__).with_name('inspect-wgui-pair.py');tree=ast.parse(wire.read_text())
 exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {'receive','send','cmd','xml','memory','u64'}],type_ignores=[]),str(wire),'exec'))
+# An interrupt that crosses a breakpoint leaves a second stop reply queued:
+# data reads skip stale stop packets instead of decoding them as values.
+def data_cmd(value):
+ answer=cmd(value)
+ while answer[:1] in ('T','S'):answer=receive()
+ return answer
+def memory(address,size):return bytes.fromhex(data_cmd(f'm{address:x},{size:x}'))
 reference=Path(os.environ['AROS_EC_REFERENCE_IMAGE']);image=reference.read_bytes();base=0x200000000
 u32=lambda at:struct.unpack_from('<I',image,at)[0]
 nt=u32(60);optional=nt+24;directory=u32(optional+112)
@@ -34,7 +41,7 @@ try:
  regs={};index=0
  for root in roots:
   for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
- def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
+ def reg(name):return int.from_bytes(bytes.fromhex(data_cmd(f'p{regs[name]:x}')),'little')
  for site in (ldr,terminate,allocate,section,thread_context,read_file):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
  # Translators that JIT under TCG start slowly: AROS_EC_OBSERVER_SECONDS
  # extends the overall deadline. A periodic interrupt away from every armed

@@ -1,5 +1,5 @@
 {
- "result": "FEX_ARM64EC_PAST_JIT_AND_LAZY_COMMIT_BLOCKED_ON_NTDUPLICATEOBJECT",
+ "result": "SUPERSEDED_BY_FEX_EVIDENCE",
  "scope": "Unmodified FEX ARM64EC translator (libarm64ecfex.dll) loaded as the amd64 emulator by the genuine hybrid Wine ntdll on AROS/QEMU with the accepted x64 console. Exploration, not acceptance.",
  "build_evidence": "docs/desktop/fex-build-evidence.json",
  "fixed_on_the_way": [
@@ -37,10 +37,7 @@
   }
  ],
  "current_stop": {
-  "receipt": "artifacts/w-fex-xlt/result.json",
-  "service": "NtDuplicateObject (0x3c) of the current-thread pseudo-handle into the current process (access 0x4a)",
-  "blocker": "the controller handle table has no duplication; a generic NtDuplicateObject across object types is the next work item",
-  "observer": "tools/inspect-ec-startup.py also failed parsing a register while the guest was held (ValueError in fromhex)"
+  "note": "none: FEX runs the x64 console and W-CPU workload to a clean exit"
  },
  "tools": [
   "tools/inspect-exceptions.py: records ESR/FAR/PC of the first delivered exceptions through the independent debugger (AROS_EXCEPTION_ENTRY)"
@@ -52,5 +49,6 @@
   "w-exc-x64": "DIAGNOSTIC_PASS",
   "w-exc-wcon-regression": "DIAGNOSTIC_PASS",
   "w-exc-proof": "DIAGNOSTIC_PASS"
- }
+ },
+ "superseded_by": "docs/desktop/fex-evidence.json"
 }

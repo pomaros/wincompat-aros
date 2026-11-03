@@ -117,5 +117,8 @@ regression pass (docs/desktop/jit-evidence.json). The JIT execute identity
 proves ownership and generation rather than being refused, so exceptions in
 JIT code can resume. On the way FEX also needed lazy commit (it commits whole
 reserved regions on first touch); that is done through the kernel fault
-repair. FEX now stops at NtDuplicateObject, a handle table feature. The M1
+repair. Then NtDuplicateObject and a high reservation window (FEX reserves
+about 784 MiB per thread). Unmodified FEX now runs the x64 console and the
+full W-CPU workload to a clean exit with output identical to Box64EC, and
+every regression passes (docs/desktop/fex-evidence.json). QEMU only: the M1
 SPRR path is written but has not run on hardware.

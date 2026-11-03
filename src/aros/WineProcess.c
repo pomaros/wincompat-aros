@@ -1285,7 +1285,12 @@ int main(int argc,char **argv)
     /* Every thread registers the bootstrap's fault repair (command 40), so
      * MEM_COMMIT charges pages and the first access backs them. */
     vm.lazy=1;
-    bug("[WCONVM] jit pages=%u lazy commit=%u\n",vm.jit,vm.lazy);
+    /* The kernel's high window (64-128 GiB) takes large reservations such as
+     * per-thread translator caches; ARM64EC code stays in the main window,
+     * which the EC code bitmap covers. */
+    vm.high_begin=UINT64_C(0x1000000000);vm.high_end=UINT64_C(0x2000000000);
+    bug("[WCONVM] jit pages=%u lazy commit=%u high=%lx-%lx\n",vm.jit,vm.lazy,
+        (unsigned long)vm.high_begin,(unsigned long)vm.high_end);
 #endif
     for(unsigned i=0;i<2;++i) reserve(regions[i].base,regions[i].size);
     reserve(TEB,6*4096);reserve(PEB,3*4096);
@@ -1642,6 +1647,12 @@ int main(int argc,char **argv)
                 wine_aros_thread_object_query_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x25 && words[2]==1) {
                 wine_aros_thread_query_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==0x3c && words[2]==1) {
+                /* NtDuplicateObject within this process (shared handle objects). */
+                wine_aros_duplicate_dispatch(&threads,work.channel,work.bytes);
+                bug("[WCONPROCESS] duplicate source=%lx status=%x handle=%lx\n",(unsigned long)words[5],(unsigned)le32(work.bytes),
+                    (unsigned long)(le32(work.bytes+8)|((uint64_t)le32(work.bytes+12)<<32)));
+                CHECK(complete_work(&work));
             } else if(words[1]==0x85 && words[2]==18) {
                 create_thread(&work);
             } else if(words[1]==0x52 && words[2]==1) {

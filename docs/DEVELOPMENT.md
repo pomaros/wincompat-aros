@@ -1332,7 +1332,11 @@ into Windows access violations. The bootstrap parameter region stays eager
 because the kernel writes it as service output. x64 profiles use the observer
 reference `artifacts/w-jit-ec-graph/before-1.bin` for the rebuilt hybrid
 ntdll; `AROS_EC_OBSERVER_SECONDS` extends the observer deadline (FEX: 420).
-[Evidence](desktop/jit-evidence.json).
+The controller also adds the kernel's high window [0x1000000000,0x2000000000)
+to the Wine pool. Run FEX profiles with `--x64-translator fex` and the
+`w-fex-xlt` / `w-fex-cpu` arguments of the x64 profiles; verify on an idle
+host, since TCG starvation fails the boot-time SMP self-test.
+[JIT evidence](desktop/jit-evidence.json), [FEX evidence](desktop/fex-evidence.json).
 
 ## W-CPU workload
 
