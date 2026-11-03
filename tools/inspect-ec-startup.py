@@ -44,17 +44,21 @@ try:
  def reg(name):return int.from_bytes(bytes.fromhex(data_cmd(f'p{regs[name]:x}')),'little')
  for site in (ldr,terminate,allocate,section,thread_context,read_file):assert cmd(f'Z1,{site:x},4')=='OK';armed.add(site)
  # Translators that JIT under TCG start slowly: AROS_EC_OBSERVER_SECONDS
- # extends the overall deadline. A periodic interrupt away from every armed
- # site only polls the deadline and resumes the guest.
+ # extends the overall deadline. The guest is never interrupted: an interrupt
+ # crossing a breakpoint queues two stop replies. Each continue waits for the
+ # next armed site until the deadline.
  deadline=time.monotonic()+float(os.environ.get('AROS_EC_OBSERVER_SECONDS','100'))
  while time.monotonic()<deadline:
-  s.settimeout(30);interrupted=False
+  s.settimeout(max(1.0,deadline-time.monotonic()));interrupted=False
   try:stop=cmd('c')
-  except TimeoutError:s.sendall(b'\x03');stop=receive();interrupted=True
+  except TimeoutError:raise RuntimeError('hybrid startup observation deadline')
   s.settimeout(60)
   if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
   state={name:reg(name) for name in ('pc','sp','x0','x1','x2','x3','x16','x18','x30','cpsr')}
   if interrupted and state['pc'] not in armed:continue
+  # Every armed site is Windows code at EL0; a stop reported at EL1 (firmware
+  # or kernel, e.g. a stop packet left by an interrupt race) is spurious.
+  if state['cpsr']&0xc:continue
   if state['pc']==ldr:
    teb=state['x18'];peb=u64(teb+0x60);cpu=u64(teb+0x1788);bitmap=u64(peb+0x368)
    assert teb==0x201000000 and peb==0x201010000 and cpu==teb+0x5000

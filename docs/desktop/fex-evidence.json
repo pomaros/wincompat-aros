@@ -22,14 +22,14 @@
  "fex_runs": {
   "w-fex-xlt": {
    "receipt": "artifacts/w-fex-xlt/result.json",
-   "receipt_sha256": "b778ee15e8c6cef2eec5c33e9f752515e8b81002f76f0356cf142cd3e0538c57",
+   "receipt_sha256": "4e95f70da59102905eccda3350e721bd8fe7899fcda7603332316b33ee1d8e72",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
    "cpu_workload": null
   },
   "w-fex-cpu": {
    "receipt": "artifacts/w-fex-cpu/result.json",
-   "receipt_sha256": "8fbb1a9f8d839572a5f7ad7644fe770a861715520d0a5ceff6d8d68c76d602c9",
+   "receipt_sha256": "03eae32cef15b821724e4f138464f0c0f037001bf408f219c6c8220133f2714c",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
    "cpu_workload": {
@@ -47,14 +47,14 @@
  "box64ec_reference": {
   "w-cpu-xlt-regression": {
    "receipt": "artifacts/w-cpu-xlt-regression/result.json",
-   "receipt_sha256": "cceb24fc7386025b43f2214096328d27d3bb032436a02eaf957dc8ffc7752746",
+   "receipt_sha256": "1a1c307f1321f84e216dc1dab706a7c8366ba66be8b5724d19d8c1d77343aea3",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
    "cpu_workload": null
   },
   "w-cpu-x64": {
    "receipt": "artifacts/w-cpu-x64/result.json",
-   "receipt_sha256": "5cc51c662f37d60090dcce88c4114edd7c3cf84f6a2aebb237fcc05d1bddc21d",
+   "receipt_sha256": "7bb2c55ec2c2e26b7b47e983e5c9d0f7bd225d65df2882d563e5c8fa1662d764",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
    "cpu_workload": {
@@ -72,7 +72,7 @@
  "regressions": {
   "w-cpu-arm64": {
    "receipt": "artifacts/w-cpu-arm64/result.json",
-   "receipt_sha256": "4df6d236731bbdaa9aa31b929637784f42bde961f143766b659b4ee43e6eb779",
+   "receipt_sha256": "bacdbcbab3acc9cbb8569aacfd5bb872c5ffdcaae0ff2079ed7dde7d787abbc0",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 simd=0x0000 PASS\n",
    "cpu_workload": {
@@ -88,21 +88,21 @@
   },
   "w-exc-wcon-regression": {
    "receipt": "artifacts/w-exc-wcon-regression/result.json",
-   "receipt_sha256": "4b2024a5f44f4959cd7fa9db0f6dd97af79768925d568fd8399223bec463f444",
+   "receipt_sha256": "a5b9e85f99fe7ec67fdcc44901c3329193e8f8a81f5f1cfa1c6195b57e5fdad6",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
    "cpu_workload": null
   },
   "w-exc-x64": {
    "receipt": "artifacts/w-exc-x64/result.json",
-   "receipt_sha256": "cb0573e1550a7c765db20463e2da20fd765575beb4f0661e5899e132b2aacaf5",
+   "receipt_sha256": "ed9ee3746a93bde60e74ce74b4fee104202b96c2691939e66c13d6a2ab6e59b6",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
    "cpu_workload": null
   },
   "w-exc-wcon": {
    "receipt": "artifacts/w-exc-wcon/result.json",
-   "receipt_sha256": "d40760914b2d23b3385b5a5a8d5558baa7d695ec423e7ac26ae87a81cf6b9ed2",
+   "receipt_sha256": "b109baea0d8100c7618f124a275030854e1e5fe9250dfc55c7d6fb5a736ec7e3",
    "result": "DIAGNOSTIC_PASS",
    "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
    "cpu_workload": null
@@ -147,5 +147,97 @@
    }
   }
  },
- "repeatability": "both FEX profiles passed twice in a row on the final state, with identical output"
+ "repeatability": "FEX profiles passed in three consecutive batches on the final kernel (first pass and second pass receipts kept); the last batch ran every check together",
+ "single_batch": {
+  "note": "restricted VM proof and all eight profiles in one sequential batch on an idle host, observer without periodic interrupts",
+  "w-jit-proof": {
+   "receipt": "artifacts/w-jit-proof/result.json",
+   "receipt_sha256": "ca564fa4267738fd5ce1e2e279df9557a2525de869f18ffb4fbdc498230473f9",
+   "result": "DIAGNOSTIC_PASS"
+  },
+  "w-fex-xlt": {
+   "receipt": "artifacts/w-fex-xlt/result.json",
+   "receipt_sha256": "4e95f70da59102905eccda3350e721bd8fe7899fcda7603332316b33ee1d8e72",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+   "cpu_workload": null
+  },
+  "w-fex-cpu": {
+   "receipt": "artifacts/w-fex-cpu/result.json",
+   "receipt_sha256": "03eae32cef15b821724e4f138464f0c0f037001bf408f219c6c8220133f2714c",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
+   "cpu_workload": {
+    "atomic_threads": 4,
+    "iterations_per_thread": 20000,
+    "jit_rewrites": 2,
+    "qsort_callback": 1,
+    "vector_threads": 2,
+    "message_passing_rounds": 100000,
+    "x87": true,
+    "simd_mask": "0x1fff"
+   }
+  },
+  "w-cpu-arm64": {
+   "receipt": "artifacts/w-cpu-arm64/result.json",
+   "receipt_sha256": "bacdbcbab3acc9cbb8569aacfd5bb872c5ffdcaae0ff2079ed7dde7d787abbc0",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 simd=0x0000 PASS\n",
+   "cpu_workload": {
+    "atomic_threads": 4,
+    "iterations_per_thread": 20000,
+    "jit_rewrites": 2,
+    "qsort_callback": 1,
+    "vector_threads": 2,
+    "message_passing_rounds": 100000,
+    "x87": false,
+    "simd_mask": "0x0000"
+   }
+  },
+  "w-cpu-x64": {
+   "receipt": "artifacts/w-cpu-x64/result.json",
+   "receipt_sha256": "7bb2c55ec2c2e26b7b47e983e5c9d0f7bd225d65df2882d563e5c8fa1662d764",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 x87=1 simd=0x1fff PASS\n",
+   "cpu_workload": {
+    "atomic_threads": 4,
+    "iterations_per_thread": 20000,
+    "jit_rewrites": 2,
+    "qsort_callback": 1,
+    "vector_threads": 2,
+    "message_passing_rounds": 100000,
+    "x87": true,
+    "simd_mask": "0x1fff"
+   }
+  },
+  "w-exc-wcon-regression": {
+   "receipt": "artifacts/w-exc-wcon-regression/result.json",
+   "receipt_sha256": "a5b9e85f99fe7ec67fdcc44901c3329193e8f8a81f5f1cfa1c6195b57e5fdad6",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+   "cpu_workload": null
+  },
+  "w-cpu-xlt-regression": {
+   "receipt": "artifacts/w-cpu-xlt-regression/result.json",
+   "receipt_sha256": "1a1c307f1321f84e216dc1dab706a7c8366ba66be8b5724d19d8c1d77343aea3",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+   "cpu_workload": null
+  },
+  "w-exc-x64": {
+   "receipt": "artifacts/w-exc-x64/result.json",
+   "receipt_sha256": "ed9ee3746a93bde60e74ce74b4fee104202b96c2691939e66c13d6a2ab6e59b6",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
+   "cpu_workload": null
+  },
+  "w-exc-wcon": {
+   "receipt": "artifacts/w-exc-wcon/result.json",
+   "receipt_sha256": "b109baea0d8100c7618f124a275030854e1e5fe9250dfc55c7d6fb5a736ec7e3",
+   "result": "DIAGNOSTIC_PASS",
+   "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 PASS\n",
+   "cpu_workload": null
+  }
+ },
+ "observer": "tools/inspect-ec-startup.py waits for armed sites until the deadline without interrupting the guest (an interrupt crossing a breakpoint queued duplicate stop replies) and resumes on EL1 stops"
 }
