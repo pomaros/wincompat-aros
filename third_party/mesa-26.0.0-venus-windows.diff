@@ -96,7 +96,23 @@
  #define VN_WATCHDOG_REPORT_PERIOD_US 3000000
 --- a/src/virtio/vulkan/vn_device.c
 +++ b/src/virtio/vulkan/vn_device.c
-@@ -327,7 +327,8 @@
+@@ -48,6 +48,7 @@
+    if (queue->sparse_semaphore != VK_NULL_HANDLE) {
+       vn_DestroySemaphore(dev_handle, queue->sparse_semaphore, NULL);
+    }
++   simple_mtx_destroy(&queue->submit_mutex);
+    vn_cached_storage_fini(&queue->storage);
+    vn_queue_base_fini(&queue->base);
+ }
+@@ -65,6 +66,7 @@
+       return result;
+ 
+    vn_cached_storage_init(&queue->storage, &dev->base.vk.alloc);
++   simple_mtx_init(&queue->submit_mutex, mtx_plain);
+ 
+    if (dev->physical_device->emulate_second_queue ==
+           queue_info->queueFamilyIndex &&
+@@ -327,7 +329,8 @@
     }
  
     /* see vn_queue_submission_count_batch_semaphores */
@@ -160,6 +176,34 @@
        assert(dev->physical_device->renderer_sync_fd.semaphore_importable);
  
        const VkImportSemaphoreResourceInfoMESA res_info = {
+@@ -988,7 +999,7 @@
+ }
+ 
+ static VkResult
+-vn_queue_submit(struct vn_queue_submission *submit)
++vn_queue_submit_unlocked(struct vn_queue_submission *submit)
+ {
+    struct vn_queue *queue = vn_queue_from_handle(submit->queue_handle);
+    struct vn_device *dev = vn_device_from_vk(queue->base.vk.base.device);
+@@ -1075,6 +1086,18 @@
+    return VK_SUCCESS;
+ }
+ 
++/* AROS: see vn_queue::submit_mutex */
++static VkResult
++vn_queue_submit(struct vn_queue_submission *submit)
++{
++   struct vn_queue *queue = vn_queue_from_handle(submit->queue_handle);
++
++   simple_mtx_lock(&queue->submit_mutex);
++   VkResult result = vn_queue_submit_unlocked(submit);
++   simple_mtx_unlock(&queue->submit_mutex);
++   return result;
++}
++
+ VKAPI_ATTR VkResult VKAPI_CALL
+ vn_QueueSubmit(VkQueue queue,
+                uint32_t submitCount,
 --- a/src/virtio/vulkan/vn_renderer.h
 +++ b/src/virtio/vulkan/vn_renderer.h
 @@ -240,13 +240,23 @@
@@ -196,3 +240,15 @@
 +vk_icdNegotiateLoaderICDInterfaceVersion
 +; Programs reach every other command through vkGetInstanceProcAddr
 +vkGetInstanceProcAddr = vk_icdGetInstanceProcAddr
+--- a/src/virtio/vulkan/vn_queue.h
++++ b/src/virtio/vulkan/vn_queue.h
+@@ -36,6 +36,9 @@
+ 
+    /* for vn_queue_submission storage */
+    struct vn_cached_storage storage;
++   /* AROS: the async present thread submits on the queue outside the
++    * application's own synchronization; this serializes storage use */
++   simple_mtx_t submit_mutex;
+ 
+    /* for async queue present */
+    struct {
