@@ -41,5 +41,27 @@
     "leak": "AvailMem across the third cycle after two warming cycles = 0"
   },
   "components": "task.resource and posixc.library from the GFX build replace the image bundle modules (diagnostic delta)",
-  "scope": "QEMU TCG, two CPUs, lavapipe over llvmpipe with LLVM 20.1.0; no Windows code"
+  "scope": "QEMU TCG, two CPUs, lavapipe over llvmpipe with LLVM 20.1.0; no Windows code",
+  "venus_loopback": {
+    "result": "GFX_VENUS_LOOPBACK_AROS_QEMU_PASS (twice)",
+    "path": "VulkanTriangle -> venus.hidd (Mesa Venus, AROS transport) -> venusrenderer.library (vkr, avs) -> lavapipe.hidd, one process",
+    "core_commits": [
+      "45e3479a5f vulkan.hidd FindDriver, mesa_icd",
+      "a60e036f4a venusrenderer.library",
+      "4c71dbb56f venus.hidd"
+    ],
+    "runs": [
+      {
+        "artifact": "artifacts/w-gfx-venus-2",
+        "result": "GFX_VENUS_LOOPBACK_AROS_QEMU_PASS",
+        "line": "[W-GFX] native device=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) api=1.4.334 pixels=4096 mismatches=0 window=1 window_mismatches=0 sync=1 leak=0 PASS"
+      },
+      {
+        "artifact": "artifacts/w-gfx-venus-3",
+        "result": "GFX_VENUS_LOOPBACK_AROS_QEMU_PASS",
+        "line": "[W-GFX] native device=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) api=1.4.334 pixels=4096 mismatches=0 window=1 window_mismatches=0 sync=1 leak=0 PASS"
+      }
+    ],
+    "native_regression": "artifacts/w-gfx-native-14 GFX_NATIVE_VULKAN_AROS_QEMU_PASS after the callback refactor"
+  }
 }

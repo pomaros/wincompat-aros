@@ -21,6 +21,8 @@ p.add_argument('--resources', type=Path, default=ROOT / 'artifacts/w-final-coher
 p.add_argument('--out', type=Path, required=True)
 p.add_argument('--timeout', type=int, default=600)
 p.add_argument('--gdb', type=int)
+p.add_argument('--driver', choices=('lavapipe', 'venus'), default='lavapipe',
+               help='venus: the Venus driver and its renderer over lavapipe, in one process')
 p.add_argument('--component', action='append', default=[], metavar='NAME=PATH',
                help='replace a boot bundle module by a newer build (a diagnostic delta over the image)')
 a = p.parse_args()
@@ -32,7 +34,11 @@ files = {
     'System/Libs/lavapipe.hidd': target / 'Devs/Drivers/lavapipe.hidd',
     'System/C/VulkanTriangle': target / 'Developer/Debug/Tests/vulkan/VulkanTriangle',
 }
-marker = (r'\[W-GFX\] native device=llvmpipe[^\n]* api=1\.[34]\.\d+ pixels=4096 mismatches=0 window=1 '
+if a.driver == 'venus':
+    files['System/Libs/venus.hidd'] = target / 'Devs/Drivers/venus.hidd'
+    files['System/Libs/venusrenderer.library'] = target / 'Libs/venusrenderer.library'
+device = 'Venus' if a.driver == 'venus' else 'llvmpipe'
+marker = (r'\[W-GFX\] native device=[^\n]*' + device + r'[^\n]* api=1\.[34]\.\d+ pixels=4096 mismatches=0 window=1 '
           r'window_mismatches=0 sync=1 leak=-?\d+ PASS')
 components = dict(c.split('=', 1) for c in a.component)
 inputs = {str(path): sha(path) for path in files.values()}
@@ -56,7 +62,7 @@ with (out / 'profile.lock').open('w') as lock:
            *[arg for name, path in components.items() for arg in ('--component', f'{name}={path}')],
            *[arg for dest, path in files.items() for arg in ('--file', f'{dest}={path}')],
            '--run', 'Assign LIBS: VMWORK0:System/Libs ADD',
-           '--run', 'SetEnv SYS/Vulkan.default lavapipe.hidd',
+           '--run', f'SetEnv SYS/Vulkan.default {a.driver}.hidd',
            '--run', 'VMWORK0:System/C/VulkanTriangle',
            '--expect', marker]
     if a.gdb:
@@ -67,7 +73,7 @@ with (out / 'profile.lock').open('w') as lock:
     vpath = out / 'runtime/verdict.json'
     verdict = json.loads(vpath.read_text()) if vpath.exists() else None
     ok = run.returncode == 0 and verdict and verdict['result'] == 'PASS'
-    result = {'result': 'GFX_NATIVE_VULKAN_AROS_QEMU_PASS' if ok else 'FAIL', 'exit': run.returncode,
+    result = {'result': ('GFX_VENUS_LOOPBACK_AROS_QEMU_PASS' if a.driver == 'venus' else 'GFX_NATIVE_VULKAN_AROS_QEMU_PASS') if ok else 'FAIL', 'exit': run.returncode,
               'runtime_verdict': verdict, 'inputs': inputs,
               'scope': 'Native AROS Vulkan through the loader and lavapipe.hidd; no Windows code'}
     (out / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
