@@ -1,0 +1,45 @@
+{
+  "gate": "W-GFX step 1: native AROS Vulkan",
+  "result": "GFX_NATIVE_VULKAN_AROS_QEMU_PASS (twice)",
+  "core": {
+    "repository": "pomaros/aros-core",
+    "commits": [
+      "1e5b5dd421 task slot storage",
+      "2ed55bd0d7 posixc bases",
+      "84940d9dbc pthread stack",
+      "d53060d666 llvm JIT pages",
+      "3e126dcb3f lavapipe"
+    ]
+  },
+  "runs": [
+    {
+      "artifact": "artifacts/w-gfx-native-12",
+      "result": "GFX_NATIVE_VULKAN_AROS_QEMU_PASS",
+      "line": "[W-GFX] native device=llvmpipe (LLVM 20.1.0, 128 bits) api=1.4.335 pixels=4096 mismatches=0 window=1 window_mismatches=0 sync=1 leak=0 PASS",
+      "seconds": 24.3
+    },
+    {
+      "artifact": "artifacts/w-gfx-native-13",
+      "result": "GFX_NATIVE_VULKAN_AROS_QEMU_PASS",
+      "line": "[W-GFX] native device=llvmpipe (LLVM 20.1.0, 128 bits) api=1.4.335 pixels=4096 mismatches=0 window=1 window_mismatches=0 sync=1 leak=0 PASS",
+      "seconds": 24.3
+    }
+  ],
+  "inputs": {
+    "/Users/jkn/Source/aros-project/Build/w-gfx-sdk/bin/apple-aarch64/AROS/Devs/Drivers/vulkan.hidd": "e4a9b5a147ccbf49041d26d1eca312a0255a22bbcfcd4a051f55829d1dab3ff2",
+    "/Users/jkn/Source/aros-project/Build/w-gfx-sdk/bin/apple-aarch64/AROS/Devs/Drivers/lavapipe.hidd": "32853cf813fc963d357ad9635b990d11737382f3466ed86eb85d00c1e4224f5d",
+    "/Users/jkn/Source/aros-project/Build/w-gfx-sdk/bin/apple-aarch64/AROS/Developer/Debug/Tests/vulkan/VulkanTriangle": "14e48311a76443eab80564b9c66cc5ea011d022718c43543eab1fb0471cded5d",
+    "/Users/jkn/Source/aros-project/Build/w-gfx-sdk/bin/apple-aarch64/AROS/Libs/posixc.library": "e40e5dccbaa15ee0c8fdb2a59d4294f0d3105957933b335da31f2f35567ea27c",
+    "/Users/jkn/Source/aros-project/Build/w-gfx-sdk/bin/apple-aarch64/AROS/Devs/task.resource": "56eda2d173a9417c4312a15ea4e530a72b6f720f78c738db2efb524fda19e043",
+    "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-final-coherent-distribution/Resources/System.img": "caff377c665c0964dcd373a4974c769845fbacfd601bf85f932ada3d1298e669",
+    "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-final-coherent-distribution/Resources/edk2-aarch64-code.fd": "47765fe344818cbc464b1c14ae658fb4b854f5c2ceffa982411731eb4865594d"
+  },
+  "checks": {
+    "pixels": "4096 per cycle against exact coverage, three cycles",
+    "window": "Intuition window written and read back, RGB compared (24-bit screen has no alpha)",
+    "sync": "fence and timeline semaphore value 7",
+    "leak": "AvailMem across the third cycle after two warming cycles = 0"
+  },
+  "components": "task.resource and posixc.library from the GFX build replace the image bundle modules (diagnostic delta)",
+  "scope": "QEMU TCG, two CPUs, lavapipe over llvmpipe with LLVM 20.1.0; no Windows code"
+}
