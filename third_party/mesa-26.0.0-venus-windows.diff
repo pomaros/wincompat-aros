@@ -204,6 +204,18 @@
  VKAPI_ATTR VkResult VKAPI_CALL
  vn_QueueSubmit(VkQueue queue,
                 uint32_t submitCount,
+--- a/src/virtio/vulkan/vn_queue.h
++++ b/src/virtio/vulkan/vn_queue.h
+@@ -36,6 +36,9 @@
+ 
+    /* for vn_queue_submission storage */
+    struct vn_cached_storage storage;
++   /* AROS: the async present thread submits on the queue outside the
++    * application's own synchronization; this serializes storage use */
++   simple_mtx_t submit_mutex;
+ 
+    /* for async queue present */
+    struct {
 --- a/src/virtio/vulkan/vn_renderer.h
 +++ b/src/virtio/vulkan/vn_renderer.h
 @@ -240,13 +240,23 @@
@@ -240,15 +252,50 @@
 +vk_icdNegotiateLoaderICDInterfaceVersion
 +; Programs reach every other command through vkGetInstanceProcAddr
 +vkGetInstanceProcAddr = vk_icdGetInstanceProcAddr
---- a/src/virtio/vulkan/vn_queue.h
-+++ b/src/virtio/vulkan/vn_queue.h
-@@ -36,6 +36,9 @@
+--- a/src/vulkan/util/vk_entrypoints_gen.py
++++ b/src/vulkan/util/vk_entrypoints_gen.py
+@@ -65,6 +65,17 @@
+ #define VK_ENTRY_WEAK
+ #endif
  
-    /* for vn_queue_submission storage */
-    struct vn_cached_storage storage;
-+   /* AROS: the async present thread submits on the queue outside the
-+    * application's own synchronization; this serializes storage use */
-+   simple_mtx_t submit_mutex;
++/* clang targeting ARM64EC names every implementation "#name" and makes the
++ * plain name an anti-dependency alias; a weak reference to the plain name
++ * resolves to its 0 default even when the implementation exists. The
++ * entrypoint tables therefore reference the mangled name directly, which the
++ * linker resolves to the implementation or, when absent, to NULL. */
++#if !defined(_MSC_VER) && defined(VK_ENTRY_USE_WEAK) && defined(__arm64ec__)
++#define VK_ENTRY_ASM(name) __asm__("#" #name)
++#else
++#define VK_ENTRY_ASM(name)
++#endif
++
+ /* On Unix, we explicitly declare the symbols as hidden, as -fvisibility=hidden
+  * only applies to definitions, not declarations.
+  * Windows uses hidden visibility by default (requiring dllexport for public
+@@ -98,7 +109,7 @@
+ #ifdef ${e.guard}
+   % endif
+   % for p in physical_device_prefixes:
+-  VKAPI_ATTR ${e.return_type} VKAPI_CALL ${p}_${e.name}(${e.decl_params()}) VK_ENTRY_WEAK VK_ENTRY_HIDDEN;
++  VKAPI_ATTR ${e.return_type} VKAPI_CALL ${p}_${e.name}(${e.decl_params()}) VK_ENTRY_ASM(${p}_${e.name}) VK_ENTRY_WEAK VK_ENTRY_HIDDEN;
+   % endfor
+   % if e.guard is not None:
+ #endif // ${e.guard}
+@@ -110,7 +121,7 @@
+ #ifdef ${e.guard}
+   % endif
+   % for p in physical_device_prefixes:
+-  VKAPI_ATTR ${e.return_type} VKAPI_CALL ${p}_${e.name}(${e.decl_params()}) VK_ENTRY_WEAK VK_ENTRY_HIDDEN;
++  VKAPI_ATTR ${e.return_type} VKAPI_CALL ${p}_${e.name}(${e.decl_params()}) VK_ENTRY_ASM(${p}_${e.name}) VK_ENTRY_WEAK VK_ENTRY_HIDDEN;
+   % endfor
+   % if e.guard is not None:
+ #endif // ${e.guard}
+@@ -122,7 +133,7 @@
+ #ifdef ${e.guard}
+   % endif
+   % for p in device_prefixes:
+-  VKAPI_ATTR ${e.return_type} VKAPI_CALL ${p}_${e.name}(${e.decl_params()}) VK_ENTRY_WEAK VK_ENTRY_HIDDEN;
++  VKAPI_ATTR ${e.return_type} VKAPI_CALL ${p}_${e.name}(${e.decl_params()}) VK_ENTRY_ASM(${p}_${e.name}) VK_ENTRY_WEAK VK_ENTRY_HIDDEN;
+   % endfor
  
-    /* for async queue present */
-    struct {
+   % if tmpl_prefix:

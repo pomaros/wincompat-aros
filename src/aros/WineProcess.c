@@ -1324,6 +1324,13 @@ int main(int argc,char **argv)
     uint64_t unix_va=UINT64_C(0x400000000)+(__wine_aros_unix_call-WineBootstrap);
     CHECK(unix_dispatcher-NTDLL<=pe[0].image_size-8);
     memcpy(regions[0].bytes+unix_dispatcher-NTDLL,&unix_va,8);
+#ifdef WCON_ARM64EC
+    /* ARM64EC code reaches unix calls through its own dispatcher pointer; its
+     * default is a stub that loads this pointer and loops. */
+    uint64_t unix_dispatcher_ec=symbol(&pe[0],regions[0].bytes,"__wine_unix_call_dispatcher_arm64ec",3);
+    CHECK(unix_dispatcher_ec-NTDLL<=pe[0].image_size-8);
+    memcpy(regions[0].bytes+unix_dispatcher_ec-NTDLL,&unix_va,8);
+#endif
     uint64_t ldr=symbol(&pe[0],regions[0].bytes,"LdrInitializeThunk",5);
 #if WCON_RESTRICTED_API>=33
     uint64_t exception_dispatcher=symbol(&pe[0],regions[0].bytes,"KiUserExceptionDispatcher",5);
@@ -1974,9 +1981,10 @@ int main(int argc,char **argv)
     CHECK(!server_winstations.live && !server_winstations.head && !server_winstations.current);
     bug("[WCONWINSTA] live=0 current=0 PASS\n");
     CHECK(!shared_objects.poisoned);
-#ifdef WCON_ARM64EC
+#if defined(WCON_ARM64EC) && !defined(WCON_VENUS)
     /* The pinned x64 graph imports kernel32/kernelbase/ntdll only. No user32
-     * class cache is created by this console; require its exact absence. */
+     * class cache is created by this console; require its exact absence. A
+     * Venus x64 program loads user32 through dxgi, like the ARM64 one. */
     CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
 #elif WCON_CONSOLE_CLASSES
     CHECK(shared_objects.next_id>=6);

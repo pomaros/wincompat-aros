@@ -36,6 +36,13 @@ try:
    if not previous or previous<=fp:break
    fp=previous
   sp=reg('sp');hit['sp']=hex(sp);hit['fp']=hex(reg('x29'));hit['stack']=[]
+  hit['pointed']={}
+  for i in range(2):
+   address=int(hit['args'][i],16);words=[]
+   for offset in range(0,512,8):
+    try:words.append(hex(u64(address+offset)))
+    except ValueError:break
+   hit['pointed'][hit['args'][i]]=words
   for offset in range(0,4096,8):
    try:hit['stack'].append(hex(u64(sp+offset)))
    except ValueError:break

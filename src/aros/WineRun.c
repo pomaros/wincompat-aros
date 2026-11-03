@@ -225,7 +225,8 @@ int main(int argc,char **argv)
 #ifdef WGUI_CLIPBOARD_NATIVE_VERIFY
     if(rc || !verify_native_clipboard()) {bug("[WCONBOOT] FAIL Native clipboard verification\n");return 20;}
 #endif
-#ifdef WCON_ARM64EC
+#if defined(WCON_ARM64EC) && !defined(WCON_VENUS)
+    /* The x64 console graph writes this file; a Venus program renders instead. */
     static const char expected_file[]="PomAROS Wine x64 file roundtrip\n";
     char file_bytes[sizeof(expected_file)]={0};
     BPTR file_input=Open((CONST_STRPTR)"VMWORK0:w-con-roundtrip.txt",MODE_OLDFILE);
