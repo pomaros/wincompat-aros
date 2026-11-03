@@ -8,12 +8,13 @@
 | Layer | Runs in | Component |
 |---|---|---|
 | Direct3D 12 | Windows guest | vkd3d-proton `d3d12.dll`/`d3d12core.dll`, DXVK `dxgi.dll` |
-| Vulkan for Windows | Windows guest | Mesa's Venus driver as `vulkan-1.dll` (ARM64, or ARM64EC for x64 programs) |
+| Vulkan for Windows | Windows guest | Wine's `vulkan-1.dll` and `winevulkan.dll`, with win32u's Vulkan driver (ARM64, or ARM64X for x64 programs) |
+| Host Vulkan of win32u | Windows guest | Mesa's Venus driver as `venusvk.dll` (ARM64, or ARM64EC for x64 programs) |
 | Command transport | Windows guest | avs calls (private syscall 0x1000) to the process controller |
 | Command execution | Native AROS service | virglrenderer's Venus renderer (`vkr_renderer_*`) |
 | Vulkan for AROS | Native AROS | `vulkan.hidd` loader, any registered driver |
 | Driver | Native AROS | `lavapipe.hidd` (Mesa lavapipe over llvmpipe); later a GPU driver |
-| Presentation | Native AROS | WSI surface bound to the Intuition window that owns the Windows HWND |
+| Presentation | Wine's AROS user driver, then native AROS | The driver's Vulkan surface hands each frame to the controller, which writes the Intuition window of the HWND |
 
 ## Native Vulkan
 
@@ -66,10 +67,12 @@ a resident service. The same transport later carries a GPU driver unchanged.
 
 ## Venus in a Windows process
 
-A Windows program loads `vulkan-1.dll`, Mesa's Venus driver built with
-LLVM-MinGW (`tools/build-gfx-windows.sh`, queue in `third_party/`). It
-exports `vkGetInstanceProcAddr`, which is all vkd3d-proton, DXVK and plain
-Vulkan programs ask for, besides the ICD entry points. Its renderer interface
+A Windows program loads Wine's `vulkan-1.dll` and `winevulkan.dll`, the guest
+build that holds both halves of winevulkan in one module
+(`wine-aros/tools/build-guest-winevulkan.py`). Through win32u's Vulkan driver
+they reach `venusvk.dll`, Mesa's Venus driver built with LLVM-MinGW
+(`tools/build-gfx-windows.sh`, queue in `third_party/`), which win32u loads as
+its host Vulkan. Its renderer interface
 is the avs API of `../aros-core` (`venus/avs.h`); `src/guest/venus` implements
 it in the guest. Every avs call is the private syscall 0x1000 through ntdll's
 `__wine_syscall_dispatcher`; results come back in the TEB mailbox, and larger
@@ -108,7 +111,42 @@ joined before exit.
 
 ## Presentation
 
-Wine's AROS user driver creates the host surface for a window in its
-`vulkan_surface_create` callback. The surface names the native Intuition window
-of the HWND; the native renderer creates a WSI surface on that window and
-presents there. Win32u's client surface tracks moves and resizes.
+The AROS user driver in the guest win32u implements Wine's Vulkan driver
+interface (`pVulkanInit`). Venus has no presentation protocol: its WSI lives in
+the process and swapchain images are CPU-mapped device memory. So the driver's
+`vulkan_surface_create` creates a Win32 surface on Venus with a private
+structure in its `pNext`, a present hook. Mesa's WSI refuses a surface without
+one; its GDI path is gone, and `venusvk.dll` imports no `gdi32`.
+
+`vkQueuePresentKHR` goes through win32u and Venus's WSI. Once the frame's fence
+has signalled, the hook sends the frame's guest address, pitch, size and the
+client area's offset as packet 14. It may come from any thread of the process,
+as Venus presents from its own thread. The controller accepts a range only
+inside one mapped Venus region, reads it through its own alias, never through a
+guest pointer, and copies it to the window with `WritePixelArray`. The packet is
+synchronous, so the image goes idle only after the copy.
+
+The last frame stays with the native window. It replaces the window's DIB when
+the window opens, moves or repaints. Win32u's client surface recomputes the
+client offset before each present.
+
+The controller reads every Vulkan frame back from the window. `d3d12tri` built
+with `W_GFX_PRESENT` computes the CRC-32 of the expected RGB bytes from the exact
+coverage and prints it; `--wine-window-crc` builds the same value into the
+controller. Any frame that differs fails the rundown, and the gate requires at
+least three frames from `source=vulkan`.
+
+## The desktop session window
+
+The kernel's desktop hold ends the guest's session: when it expires it stops
+every CPU. The hold loop runs at priority -5, so a busy guest starves it past its
+deadline and it fires at the first idle moment, which looks like a hang in
+whatever was about to block. The base image's window is 120 s. Venus runs ask
+for a longer one (`qemu-product-check --session`).
+
+## Reservations
+
+FEX reserves 512 MiB at a time, a dozen times in a Direct3D 12 process. The
+kernel keeps no per-page record for a reservation: records and the backing ledger
+are chunks of 512 pages attached at the first commit, and the alias index is one
+table of the service, sized by the page arena.

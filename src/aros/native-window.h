@@ -12,6 +12,10 @@ struct native_window {
     unsigned shown,events;
     struct Window *window;
     char *title;
+    /* The last Vulkan frame, top-down BGRX, drawn in place of the window's DIB */
+    UBYTE *vulkan_frame;
+    uint32_t vulkan_width,vulkan_height;
+    int32_t vulkan_x,vulkan_y;
 };
 static struct native_window *native_windows;
 static unsigned native_window_count,native_opened,native_closed;
@@ -24,6 +28,7 @@ static void native_window_release(struct native_window *w)
 {
     if(w->window){native_input_detach(w);CloseWindow(w->window);++native_closed;w->shown=0;}
     if(w->title)FreeVec(w->title);
+    if(w->vulkan_frame)FreeVec(w->vulkan_frame);
     free(w);
 }
 static void native_windows_close(void)

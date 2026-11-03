@@ -1665,6 +1665,13 @@ int main(int argc,char **argv)
             if(words[1]>=10 && words[1]<=12) {
                 native_input_packet(work.channel,work.bytes);CHECK(complete_work(&work));continue;
             }
+#ifdef WCON_VENUS
+            if(words[1]==14) {
+                uint32_t status=native_vulkan_present((uint32_t)words[2],words[3],words[4],(uint32_t)(words[5]>>32),(uint32_t)words[5],
+                                                      (int32_t)(words[6]>>32),(int32_t)words[6]);
+                memset(work.bytes,0,256);memcpy(work.bytes,&status,sizeof(status));CHECK(complete_work(&work));continue;
+            }
+#endif
             if(words[1]>=4 && words[1]<=9) {
                 if(!native_surfaces.next)CHECK(native_surfaces_init());
                 wc_surface_packet(&native_surfaces,work.channel,work.bytes);CHECK(complete_work(&work));continue;

@@ -56,7 +56,7 @@
  libvulkan_virtio = shared_library(
 -  'vulkan_virtio',
 +  # On AROS, Windows programs find Venus as their Vulkan library
-+  host_machine.system() == 'windows' ? 'vulkan-1' : 'vulkan_virtio',
++  host_machine.system() == 'windows' ? 'venusvk' : 'vulkan_virtio',
    [libvn_files, vn_entrypoints, sha1_h],
 +  # The ICD's entry points for the Vulkan loader on Windows
 +  vs_module_defs : host_machine.system() == 'windows' ? 'vulkan_virtio.def' : null,
@@ -245,13 +245,14 @@
        if (result == VK_SUCCESS)
 --- a/src/virtio/vulkan/vulkan_virtio.def
 +++ b/src/virtio/vulkan/vulkan_virtio.def
-@@ -0,0 +1,6 @@
+@@ -0,0 +1,7 @@
 +EXPORTS
 +vk_icdGetInstanceProcAddr
 +vk_icdGetPhysicalDeviceProcAddr
 +vk_icdNegotiateLoaderICDInterfaceVersion
 +; Programs reach every other command through vkGetInstanceProcAddr
 +vkGetInstanceProcAddr = vk_icdGetInstanceProcAddr
++vkGetDeviceProcAddr = vn_GetDeviceProcAddr
 --- a/src/vulkan/util/vk_entrypoints_gen.py
 +++ b/src/vulkan/util/vk_entrypoints_gen.py
 @@ -65,6 +65,17 @@
@@ -299,3 +300,150 @@
    % endfor
  
    % if tmpl_prefix:
+--- a/src/vulkan/wsi/wsi_common_win32.cpp
++++ b/src/vulkan/wsi/wsi_common_win32.cpp
+@@ -33,6 +33,17 @@
+ #include "wsi_common_entrypoints.h"
+ #include "wsi_common_private.h"
+ 
++/* The Wine AROS user driver's present hook, the only way a frame leaves this
++ * WSI: Venus has no presentation protocol, and the driver owns the window. Same
++ * definition in Wine's dlls/win32u/vulkan.c of the wine-aros queue. */
++#define VK_STRUCTURE_TYPE_AROS_SURFACE_PRESENT_INFO ((VkStructureType)1000999000)
++struct aros_surface_present_info {
++   VkStructureType sType;
++   const void *pNext;
++   VkResult (*present)(void *context, const void *pixels, uint32_t pitch, uint32_t width, uint32_t height);
++   void *context;
++};
++
+ #define D3D12_IGNORE_SDK_LAYERS
+ #include <dxgi1_4.h>
+ #include <directx/d3d12.h>
+@@ -72,16 +83,11 @@
+    struct {
+       ID3D12Resource *swapchain_res;
+    } dxgi;
+-   struct {
+-      HDC dc;
+-      HBITMAP bmp;
+-      int bmp_row_pitch;
+-      void *ppvBits;
+-   } sw;
+ };
+ 
+ struct wsi_win32_surface {
+    VkIcdSurfaceWin32 base;
++   struct aros_surface_present_info aros;
+ 
+    /* The first time a swapchain is created against this surface, a DComp
+     * target/visual will be created for it and that swapchain will be bound.
+@@ -104,7 +110,6 @@
+    VkResult                     status;
+    VkExtent2D                 extent;
+    HWND wnd;
+-   HDC chain_dc;
+    struct wsi_win32_image     images[0];
+ };
+ 
+@@ -125,9 +130,17 @@
+ {
+    VK_FROM_HANDLE(vk_instance, instance, _instance);
+    wsi_win32_surface *surface;
++   const struct aros_surface_present_info *aros = NULL;
+ 
+    assert(pCreateInfo->sType == VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR);
+ 
++   vk_foreach_struct_const(ext, pCreateInfo->pNext) {
++      if ((uint32_t)ext->sType == (uint32_t)VK_STRUCTURE_TYPE_AROS_SURFACE_PRESENT_INFO)
++         aros = (const struct aros_surface_present_info *)ext;
++   }
++   if (!aros || !aros->present)
++      return VK_ERROR_INITIALIZATION_FAILED;
++
+    surface = (wsi_win32_surface *)vk_zalloc2(&instance->alloc, pAllocator, sizeof(*surface), 8,
+                         VK_SYSTEM_ALLOCATION_SCOPE_OBJECT);
+ 
+@@ -138,6 +151,7 @@
+ 
+    surface->base.hinstance = pCreateInfo->hinstance;
+    surface->base.hwnd = pCreateInfo->hwnd;
++   surface->aros = *aros;
+ 
+    *pSurface = VkIcdSurfaceBase_to_handle(&surface->base.base);
+ 
+@@ -529,32 +543,6 @@
+    chain->wnd = win32_surface->hwnd;
+    image->chain = chain;
+ 
+-   if (chain->dxgi)
+-      return VK_SUCCESS;
+-
+-   chain->chain_dc = GetDC(chain->wnd);
+-   image->sw.dc = CreateCompatibleDC(chain->chain_dc);
+-   HBITMAP bmp = NULL;
+-
+-   BITMAPINFO info = { 0 };
+-   info.bmiHeader.biSize = sizeof(BITMAPINFO);
+-   info.bmiHeader.biWidth = create_info->imageExtent.width;
+-   info.bmiHeader.biHeight = -create_info->imageExtent.height;
+-   info.bmiHeader.biPlanes = 1;
+-   info.bmiHeader.biBitCount = 32;
+-   info.bmiHeader.biCompression = BI_RGB;
+-
+-   bmp = CreateDIBSection(image->sw.dc, &info, DIB_RGB_COLORS, &image->sw.ppvBits, NULL, 0);
+-   assert(bmp && image->sw.ppvBits);
+-
+-   SelectObject(image->sw.dc, bmp);
+-
+-   BITMAP header;
+-   int status = GetObject(bmp, sizeof(BITMAP), &header);
+-   (void)status;
+-   image->sw.bmp_row_pitch = header.bmWidthBytes;
+-   image->sw.bmp = bmp;
+-
+    return VK_SUCCESS;
+ }
+ 
+@@ -566,10 +554,6 @@
+    if (image->dxgi.swapchain_res)
+       image->dxgi.swapchain_res->Release();
+ 
+-   if (image->sw.dc)
+-      DeleteDC(image->sw.dc);
+-   if(image->sw.bmp)
+-      DeleteObject(image->sw.bmp);
+    wsi_destroy_image(&chain->base, &image->base);
+ }
+ 
+@@ -583,8 +567,6 @@
+    for (uint32_t i = 0; i < chain->base.image_count; i++)
+       wsi_win32_image_finish(chain, allocator, &chain->images[i]);
+ 
+-   DeleteDC(chain->chain_dc);
+-
+    if (chain->surface->current_swapchain == chain)
+       chain->surface->current_swapchain = NULL;
+ 
+@@ -724,16 +706,11 @@
+    if (chain->dxgi)
+       return wsi_win32_queue_present_dxgi(chain, image, damage);
+ 
+-   char *ptr = (char *)image->base.cpu_map;
+-   char *dptr = (char *)image->sw.ppvBits;
+-
+-   for (unsigned h = 0; h < chain->extent.height; h++) {
+-      memcpy(dptr, ptr, chain->extent.width * 4);
+-      dptr += image->sw.bmp_row_pitch;
+-      ptr += image->base.row_pitches[0];
+-   }
+-   if (!StretchBlt(chain->chain_dc, 0, 0, chain->extent.width, chain->extent.height, image->sw.dc, 0, 0, chain->extent.width, chain->extent.height, SRCCOPY))
+-      chain->status = VK_ERROR_MEMORY_MAP_FAILED;
++   VkResult present = chain->surface->aros.present(chain->surface->aros.context, image->base.cpu_map,
++                                                   image->base.row_pitches[0], chain->extent.width,
++                                                   chain->extent.height);
++   if (present != VK_SUCCESS)
++      chain->status = present;
+ 
+    image->state = WSI_IMAGE_IDLE;
+ 

@@ -7,8 +7,8 @@ The W-GFX Windows stack carries two small queues in this directory:
 `mesa-26.0.0-venus-windows.diff` (Mesa's Venus driver as the Vulkan library
 of a Windows process on AROS) and `dxvk-2.7.1-llvm-mingw.diff`.
 `tools/build-gfx-windows.sh` applies them. Most of the Mesa queue is our own
-design (the avs transport, the `vulkan-1.dll` name, semaphores signalled by
-an empty batch); the entries below are defects in upstream code, each with the
+design (the avs transport, the `venusvk.dll` name, the present hook of the Wine
+user driver in place of GDI, semaphores signalled by an empty batch); the entries below are defects in upstream code, each with the
 release at which it was last seen. Recheck them when a pin moves. Nothing is
 submitted upstream without John's go-ahead and a contribution policy that
 accepts LLM-written code ([SOURCES](../docs/SOURCES.md#our-patch-queues-and-upstream-contributions)).

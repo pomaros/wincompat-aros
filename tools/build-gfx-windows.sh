@@ -3,7 +3,8 @@
 # Copyright (c) 2026 John Knipper
 #
 # Builds the Windows side of W-GFX from pinned sources into OUT:
-#   mesa-<arch>/src/virtio/vulkan/vulkan-1.dll   Venus over the avs transport
+#   mesa-<arch>/src/virtio/vulkan/venusvk.dll    Venus over the avs transport,
+#                                                the host Vulkan of Wine's win32u
 #   vkd3d-<arch>/libs/d3d12{,core}/*.dll         vkd3d-proton v3.1, unmodified
 #   dxvk-<arch>/src/dxgi/dxgi.dll                DXVK v2.7.1 dxgi, our queue
 # for arm64 (ARM64 processes) and arm64ec/arm64x (x64 processes under an
@@ -92,5 +93,5 @@ for arch in arm64 arm64x; do
     ninja -C "$OUT/dxvk-$arch" > "$OUT/dxvk-$arch-ninja.log"
 done
 
-shasum -a 256 "$OUT"/mesa-*/src/virtio/vulkan/vulkan-1.dll "$OUT"/vkd3d-*/libs/d3d12*/d3d12*.dll \
+shasum -a 256 "$OUT"/mesa-*/src/virtio/vulkan/venusvk.dll "$OUT"/vkd3d-*/libs/d3d12*/d3d12*.dll \
     "$OUT"/dxvk-*/src/dxgi/dxgi.dll | sed "s#$OUT/##" | tee "$OUT/SHA256SUMS"

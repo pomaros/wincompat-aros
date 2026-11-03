@@ -53,6 +53,26 @@ static ULONG expected(int x, int y)
     return 0xffff0000UL;        /* the clear colour R=0 G=0 B=255 A=255 */
 }
 
+#ifdef W_GFX_PRESENT
+/* The window must show exactly that: the CRC-32 of its RGB bytes, row by row,
+ * which the AROS controller compares with what it reads back. */
+static ULONG window_crc(void)
+{
+    ULONG crc = 0xffffffffUL;
+    int x, y, channel, bit;
+
+    for (y = 0; y < SIZE; y++)
+        for (x = 0; x < SIZE; x++)
+            for (channel = 0; channel < 3; channel++)
+            {
+                crc ^= (expected(x, y) >> (8 * channel)) & 0xff;
+                for (bit = 0; bit < 8; bit++)
+                    crc = (crc >> 1) ^ (0xedb88320UL & -(crc & 1));
+            }
+    return ~crc;
+}
+#endif
+
 struct vertex { float position[3]; float colour[4]; };
 
 static const struct vertex vertices[3] =
@@ -398,7 +418,12 @@ int main(void)
         released = released && cycles[i].released;
     }
     pass = mismatches == 0 && sync && released;
+#ifdef W_GFX_PRESENT
+    verdict("[W-GFX] d3d12 %s%s adapter=%s pixels=%d mismatches=%lu sync=%d released=%d cycles=3 window_crc=%08lx %s\n",
+           ARCH, MODE, cycles[2].adapter, PIXELS, (unsigned long)mismatches, sync, released, window_crc(), pass ? "PASS" : "FAIL");
+#else
     verdict("[W-GFX] d3d12 %s%s adapter=%s pixels=%d mismatches=%lu sync=%d released=%d cycles=3 %s\n",
            ARCH, MODE, cycles[2].adapter, PIXELS, (unsigned long)mismatches, sync, released, pass ? "PASS" : "FAIL");
+#endif
     return pass ? 0 : 1;
 }

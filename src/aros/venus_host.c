@@ -200,6 +200,21 @@ static void region_maybe_free(int i)
     memset(r, 0, sizeof(*r));
 }
 
+/* The native alias of a mapped guest range, wholly inside one region */
+static const void *venus_guest_range(uint64_t guest, uint64_t bytes)
+{
+    unsigned i;
+
+    for (i = 0; i < VENUS_REGIONS; i++)
+    {
+        const struct venus_region *r = &venus_regions[i];
+
+        if (r->used && r->maps && r->native && guest >= r->guest && bytes <= r->size && guest - r->guest <= r->size - bytes)
+            return (const char *)r->native + (guest - r->guest);
+    }
+    return NULL;
+}
+
 static struct venus_region *region_of(int handle)
 {
     return handle >= 0 && handle < VENUS_REGIONS && venus_regions[handle].used ?
