@@ -62,6 +62,7 @@ def main():
     p.add_argument('--region-fault-proof', action='store_true', help='require API v16 dynamic-region guard/write fault repair')
     p.add_argument('--exception-proof', action='store_true', help='require API33 synchronous exception delivery, denial while active and restore continuation')
     p.add_argument('--jit-proof', action='store_true', help='require API34 JIT pages: written, flushed and executed, data/code transitions, RWX mode on the VM')
+    p.add_argument('--shared-view-proof', action='store_true', help='require API35 native views of shared objects: both directions, one view, refusals, orphan reaping')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
     p.add_argument('--shared-copy-proof', action='store_true', help='require API31 controller copies, read-only guest visibility and owner/executable refusals')
     p.add_argument('--memory-proof', action='store_true', help='require API v14 private memory lifecycle and guard workload')
@@ -91,7 +92,7 @@ def main():
     p.add_argument('--wine-clipboard-device',type=Path,help='explicit cancellable Native clipboard device for asynchronous publication')
     p.add_argument('--wine-clipboard-device-receipt',type=Path,help='isolated device build receipt; requires clipboard device')
     p.add_argument('--wine-loader-memory',type=int,choices=[128,256,384,512],help='diagnostic-only stage-two reservation MiB; original image/pins preserved')
-    p.add_argument('--wine-native-api',type=int,choices=[31,32,33,34],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override;33 requires a receipted --kernel-delta and registers the exception entry;34 adds JIT pages (PAGE_EXECUTE_READWRITE) when the kernel has a JIT mode')
+    p.add_argument('--wine-native-api',type=int,choices=[31,32,33,34,35],default=31,help='explicit SDK Native API selection;32 uses domain-owned work without a kernel override;33 requires a receipted --kernel-delta and registers the exception entry;34 adds JIT pages (PAGE_EXECUTE_READWRITE) when the kernel has a JIT mode;35 adds native views of shared objects')
     p.add_argument('--wine-cpu',metavar='MASK',help='console fixture built with --cpu: W-CPU workload; MASK is the four-digit hex SIMD set the pinned translator advertises and the fixture verifies (0000 on ARM64)')
     p.add_argument('--wine-exceptions',action='store_true',help='console fixture built with --exceptions: vectored access-violation and breakpoint continuation; requires Native API33')
     p.add_argument('--wine-native-clipboard',action='store_true',help='use the exact clipboard device already supplied by the coherent SDK/distribution')
@@ -132,6 +133,7 @@ def main():
     if a.wine_loader_memory and not a.wine_domain_work:p.error('loader memory diagnostic requires the explicit domain-work kernel profile')
     if a.exception_proof and not a.kernel_delta:p.error('--exception-proof requires a receipted --kernel-delta supplying API33')
     if a.jit_proof and not a.kernel_delta:p.error('--jit-proof requires a receipted --kernel-delta supplying API34')
+    if a.shared_view_proof and not a.kernel_delta:p.error('--shared-view-proof requires a receipted --kernel-delta supplying API35')
     if a.wine_native_api>=33 and not (a.kernel_delta and a.wine_process):p.error('Native API33 and later require a receipted --kernel-delta and a Windows process')
     if a.wine_cpu is not None and (not a.wine_exceptions or not re.fullmatch('[0-9a-f]{4}',a.wine_cpu)):p.error('--wine-cpu requires --wine-exceptions and a four-digit lowercase hex mask')
     if a.wine_exceptions and (a.wine_native_api<33 or a.wine_gui_lifecycle or a.wine_pair):p.error('--wine-exceptions requires Native API33 or later and the console process profile')
@@ -718,6 +720,7 @@ def main():
         result['region_fault_proof']=a.region_fault_proof
         result['exception_proof']=a.exception_proof
         result['jit_proof']=a.jit_proof
+        result['shared_view_proof']=a.shared_view_proof
         result['shared_memory_proof']=a.shared_memory_proof
         result['shared_copy_proof']=a.shared_copy_proof
         result['memory_proof']=a.memory_proof
@@ -814,6 +817,7 @@ def main():
             *(['--expect',r'\[ISOVM\] jit mode=2 windows=2 written_executed=4 data_fetch_refused=1 code_write_refused=1 to_code=1 retained_pages=0 PASS',
                '--expect',r'\[ISOVM\] fault-decline declined=1 delivered=1 forged_refused=1 retained_pages=0 PASS',
                '--expect',r'\[ISOVM\] high-window base=0x1000000000 private_memory=1 edge=1 outside_refused=3 PASS'] if a.jit_proof else []),
+            *(['--expect',r'\[ISOVM\] shared-view native_reads=2 native_writes=2 one_view=1 copy_alias_refused=1 exec_refused=1 close_refused=1 orphan_reaped=1 retained_pages=0 PASS'] if a.shared_view_proof else []),
             *(['--expect',r'\[ISOVM\] shared-memory domains=2 views=2 shared_values=5 private_permissions=1 decommit_preserved=1 orphan=1 retained_pages=0 PASS'] if a.shared_memory_proof else []),
             *(['--expect',r'\[ISOVM\] shared-copy cross_page=1 readonly_updates=2 foreign_refused=2 executable_refused=1 closed_refused=3 retained_pages=0 PASS'] if a.shared_copy_proof else []),
             *(['--expect',r'\[ISOVM\] private-memory domains=2 fixed=2 zero=3 isolated=2 recommit=1 guard_fault=1 foreign=5 close_regions=2 retained_pages=0 PASS'] if a.memory_proof else []),
