@@ -79,7 +79,9 @@ static struct wine_aros_server_channels server_channels;
 #include "server_atoms.h"
 #include "atom_query.h"
 #include "mutant.h"
+#include "semaphore.h"
 static struct wine_aros_mutants mutants;
+static struct wine_aros_semaphores semaphores;
 static struct wine_aros_atom_queries atom_queries;
 static struct wine_aros_atoms server_atoms;
 #ifdef WCON_SERVER_CLASSES
@@ -348,6 +350,7 @@ static int finished;
 static uint32_t acquire_extra_wait(void *unused,uint64_t handle,struct wine_aros_waitable *out)
 {
     (void)unused;uint32_t status=wine_aros_mutant_wait(&mutants,handle,out);
+    if(status==0xc0000008u)status=wine_aros_semaphore_wait(&semaphores,handle,out);
 #ifdef WCON_SERVER_CLASSES
     if(status==0xc0000008u)status=wine_aros_queue_wait(&server_queues,handle,out);
 #endif
@@ -1506,6 +1509,7 @@ int main(int argc,char **argv)
     for(unsigned i=0;i<sizeof(object_dirs)/sizeof(object_dirs[0]);++i)
         CHECK(wine_aros_namespace_directory(&object_namespace,object_dirs[i],0xf000f));
     CHECK(wine_aros_mutants_init(&mutants,&threads,&object_namespace,&server_atoms));
+    CHECK(wine_aros_semaphores_init(&semaphores,&handles));
     waits.extra_opaque=NULL;waits.extra_acquire=acquire_extra_wait;
 #ifdef WCON_SERVER_CLASSES
     const char *station_dirs[]={"\\Sessions\\0\\Windows",WINE_AROS_WINSTATIONS_DIRECTORY};
@@ -1768,6 +1772,12 @@ int main(int argc,char **argv)
             } else if(words[1]==0x52 && words[2]==1) {
                 const struct wine_aros_thread_ops thread_ops={NULL,resume_thread};
                 wine_aros_thread_resume_dispatch(&threads,&thread_ops,work.bytes);CHECK(complete_work(&work));
+#ifdef WCON_SERVER_ATOMS
+            } else if((words[1]==0x83 && words[2]==17) || (words[1]==0xa && words[2]==1)) {
+                wine_aros_semaphores_dispatch(&semaphores,work.bytes);
+                CHECK(wine_aros_waits_poll(&waits));
+                CHECK(complete_work(&work));
+#endif
             } else if((words[1]==0x48 && words[2]==17) || (words[1]==0xe && words[2]==1)) {
                 wine_aros_events_dispatch(&events,work.bytes);
                 CHECK(wine_aros_waits_poll(&waits));
@@ -1808,6 +1818,11 @@ int main(int argc,char **argv)
                 wine_aros_luid_dispatch(&ops,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x31 && words[2]==32) {
                 wine_aros_performance_dispatch(NULL,wait_clock,work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==0xcc && words[2]==33) {
+                wine_aros_timer_resolution_dispatch(work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==0xf0 && words[2]==34) {
+                static int timer_resolution_requested;
+                wine_aros_set_timer_resolution_dispatch(&timer_resolution_requested,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x5a && words[2]==20) {
                 const struct wine_aros_realtime_ops realtime_ops={NULL,realtime_snapshot};
                 wine_aros_realtime_dispatch(&realtime_ops,work.bytes);CHECK(complete_work(&work));
@@ -1978,6 +1993,7 @@ int main(int argc,char **argv)
     bug("[WCONSHARED] live=0 slots=0 PASS\n");
     bug("[WCONCLASS] live=0 poisoned=0 PASS\n");
 #endif
+    wine_aros_semaphores_destroy(&semaphores);
     CHECK(wine_aros_mutants_destroy(&mutants));
     CHECK(!mutants.head && !mutants.live && !mutants.name_bytes);
     bug("[WCONMUTANT] live=0 names=0 PASS\n");

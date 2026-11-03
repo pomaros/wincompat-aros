@@ -18,7 +18,11 @@
 #include <proto/vulkan.h>
 #include <proto/venusrenderer.h>
 #include <venus/avs.h>
+#include <exec/execbase.h>
+#include <aros/macros.h>
+#include <pthread.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "../guest/venus/avs_wire.h"
 
@@ -73,6 +77,10 @@ static struct venus_free_range venus_free[VENUS_REGIONS];
 static unsigned venus_free_count;
 static struct venus_client venus_clients[VENUS_CLIENTS];
 static struct venus_wait venus_waits[VENUS_WAITS];
+static uint64_t venus_last_call;
+static pthread_t venus_reporter;
+static int venus_reporter_stop, venus_reporter_started;
+static void *venus_reporter_main(void *unused);
 static struct venus_call venus_call;
 static struct Task *venus_controller;
 static const struct VulkanDriverCallbacks *venus_native;
@@ -335,6 +343,12 @@ static avs_void_function venus_native_gipa(void *instance, const char *name)
     return (avs_void_function)venus_native->GetInstanceProcAddr(instance, name, venus_native_data);
 }
 
+static void venus_vkr_line(const char *line, void *data)
+{
+    (void)data;
+    bug("[WGFXVKR] %s\n", line);
+}
+
 static int venus_start(void)
 {
     struct Library *HiddVulkanBase;
@@ -353,6 +367,7 @@ static int venus_start(void)
     if (!avs_server_init(&venus_memory, venus_native_gipa))
         return 0;
     venus_started = 1;
+    avs_set_logger(venus_vkr_line, NULL);
     bug("[WCONVENUS] renderer over lavapipe\n");
     return 1;
 }
@@ -417,6 +432,10 @@ static void venus_dispatch(struct AROSRestrictedWork *work, const uint64_t *word
 {
     /* words[4..11] are x0..x7: operation, client, arguments */
     uint64_t op = words[4], id = words[5], a2 = words[6], a3 = words[7], a4 = words[8], a5 = words[9];
+
+    __atomic_store_n(&venus_last_call, venus_now(), __ATOMIC_RELEASE);
+    if (!venus_reporter_started && !pthread_create(&venus_reporter, NULL, venus_reporter_main, NULL))
+        venus_reporter_started = 1;
     int c = venus_client(id);
     struct avs_client *client = c >= 0 ? venus_clients[c].client : NULL;
     uint8_t *data;
@@ -535,11 +554,102 @@ static void venus_dispatch(struct AROSRestrictedWork *work, const uint64_t *word
     venus_reply(work, 0xc0000002u, 0, 0, 0);
 }
 
+/* No Venus call for this long: report who waits for what. Software rendering
+ * under TCG can be this slow, so this is a diagnostic and never a verdict. */
+#define VENUS_STALL_NS (30ULL * 1000000000)
+
+static void venus_dump_line(const char *line, void *data)
+{
+    (void)data;
+    bug("[WGFXRING] %s\n", line);
+}
+
+static void venus_stall_report(uint64_t now)
+{
+    struct { const char *name; ULONG wait, received; UBYTE state; IPTR sp; } tasks[48];
+    unsigned count = 0, i;
+    struct Task *task;
+
+    Disable();
+    ForeachNode(&SysBase->TaskWait, task)
+    {
+        if (count == sizeof(tasks) / sizeof(*tasks))
+            break;
+        tasks[count].name = task->tc_Node.ln_Name;
+        tasks[count].wait = task->tc_SigWait;
+        tasks[count].received = task->tc_SigRecvd;
+        tasks[count].state = task->tc_State;
+        tasks[count++].sp = (IPTR)task->tc_SPReg;
+    }
+    ForeachNode(&SysBase->TaskReady, task)
+    {
+        if (count == sizeof(tasks) / sizeof(*tasks))
+            break;
+        tasks[count].name = task->tc_Node.ln_Name;
+        tasks[count].wait = task->tc_SigWait;
+        tasks[count].received = task->tc_SigRecvd;
+        tasks[count].state = task->tc_State;
+        tasks[count++].sp = (IPTR)task->tc_SPReg;
+    }
+    Enable();
+    bug("[WGFXSTALL] idle_s=%lu carried=%d tasks_waiting=%u\n", (unsigned long)((now - __atomic_load_n(&venus_last_call, __ATOMIC_ACQUIRE)) / 1000000000),
+        (int)__atomic_load_n(&venus_call.pending, __ATOMIC_ACQUIRE), count);
+    for (i = 0; i < count; i++)
+        bug("[WGFXSTALL] task=%s state=%u wait=%08lx received=%08lx sp=%lx\n", tasks[i].name ? tasks[i].name : "?",
+            (unsigned)tasks[i].state, (unsigned long)tasks[i].wait, (unsigned long)tasks[i].received, (unsigned long)tasks[i].sp);
+    /* Native thread stacks, with one known code address per module to place them */
+    bug("[WGFXSTALL] code avs_connect=%lx lavapipe_gipa=%lx\n",
+        (unsigned long)__AROS_GETVECADDR(VenusRendererBase, 5),
+        (unsigned long)venus_native->GetInstanceProcAddr);
+    avs_dump_state(venus_dump_line, NULL);
+    for (i = 0; i < count; i++)
+    {
+        const IPTR *sp = (const IPTR *)tasks[i].sp;
+        unsigned word;
+
+        if (!tasks[i].name || strncmp(tasks[i].name, "pthread", 7) || tasks[i].sp >= UINT64_C(0x100000000))
+            continue;
+        bug("[WGFXSTACK] sp=%lx", (unsigned long)tasks[i].sp);
+        for (word = 0; word < 400; word++)
+            if (sp[word] >= 0x40000000 && sp[word] < 0x80000000 && !(sp[word] & 3))
+                bug(" %lx", (unsigned long)sp[word]);
+        bug("\n");
+    }
+    for (i = 0; i < VENUS_WAITS; i++)
+        if (venus_waits[i].used)
+            bug("[WGFXSTALL] sync_wait slot=%u client=%u count=%u first_id=%u first_value=%lu\n", i,
+                (unsigned)venus_waits[i].client, (unsigned)venus_waits[i].count, (unsigned)venus_waits[i].ids[0],
+                (unsigned long)venus_waits[i].values[0]);
+}
+
+/* Its own thread: the controller itself may be the one that is stuck */
+static void *venus_reporter_main(void *unused)
+{
+    uint64_t reported = 0;
+
+    (void)unused;
+    while (!__atomic_load_n(&venus_reporter_stop, __ATOMIC_ACQUIRE))
+    {
+        uint64_t last, now;
+
+        usleep(1000000);
+        last = __atomic_load_n(&venus_last_call, __ATOMIC_ACQUIRE);
+        now = venus_now();
+        if (now > last && now - last >= VENUS_STALL_NS && now - reported >= VENUS_STALL_NS)
+        {
+            reported = now;
+            venus_stall_report(now);
+        }
+    }
+    return NULL;
+}
+
 /* Each controller loop pass: carried memory calls, then the pending waits */
 static void venus_poll(void)
 {
     uint64_t now = 0;
     unsigned i;
+
 
     if (__atomic_load_n(&venus_call.pending, __ATOMIC_ACQUIRE))
     {
@@ -574,6 +684,12 @@ static void venus_shutdown(void)
 {
     unsigned i, left = 0;
 
+    if (venus_reporter_started)
+    {
+        __atomic_store_n(&venus_reporter_stop, 1, __ATOMIC_RELEASE);
+        pthread_join(venus_reporter, NULL);
+        venus_reporter_started = 0;
+    }
     if (venus_started <= 0)
         return;
     for (i = 0; i < VENUS_CLIENTS; i++)
