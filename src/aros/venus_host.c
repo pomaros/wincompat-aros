@@ -21,6 +21,7 @@
 #include <exec/execbase.h>
 #include <aros/macros.h>
 #include <pthread.h>
+#include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -80,6 +81,27 @@ static struct venus_wait venus_waits[VENUS_WAITS];
 static uint64_t venus_last_call;
 static pthread_t venus_reporter;
 static int venus_reporter_stop, venus_reporter_started;
+
+/* SUBMIT streams run on a task of their own, in order, like a virtqueue: a
+ * stream may wait for a ring (vkWaitRingSeqnoMESA) whose thread needs the
+ * controller for a memory region, so the controller must stay in its loop.
+ * The caller's slot stays its own until the reply, so the streams and sync
+ * arrays are read in place. */
+struct venus_job
+{
+    struct venus_job *next;
+    struct AROSRestrictedWork work;
+    int client;
+    uint32_t count, status;
+    struct avs_batch batches[16];
+    uint32_t ids[16][64];
+    uint64_t values[16][64];
+};
+static struct venus_job *venus_jobs_head, **venus_jobs_tail = &venus_jobs_head, *venus_jobs_done;
+static pthread_mutex_t venus_jobs_lock;
+static pthread_cond_t venus_jobs_cond;
+static pthread_t venus_worker;
+static int venus_worker_stop, venus_worker_started;
 static void *venus_reporter_main(void *unused);
 static struct venus_call venus_call;
 static struct Task *venus_controller;
@@ -397,14 +419,14 @@ static int venus_client(uint64_t id)
 }
 
 /* SUBMIT: batch records, streams and sync arrays inside the client's slots */
-static uint32_t venus_submit(int client, uint64_t slot, uint64_t count)
+static uint32_t venus_submit(int client, uint64_t slot, uint64_t count, struct venus_job *job)
 {
     uint64_t room = AVS_STAGING_BYTES - (slot < AVS_STAGING_SLOTS ? slot * AVS_STAGING_SLOT_BYTES : AVS_STAGING_BYTES);
     uint8_t *base = venus_staging(client, slot, 0);
     struct avs_wire_batch *wire = (struct avs_wire_batch *)base;
-    struct avs_batch batches[16];
-    uint32_t ids[16][64];
-    uint64_t values[16][64];
+    struct avs_batch *batches = job->batches;
+    uint32_t (*ids)[64] = job->ids;
+    uint64_t (*values)[64] = job->values;
     uint64_t i;
 
     if (!base || !count || count > 16 || count * sizeof(*wire) > room)
@@ -425,7 +447,52 @@ static uint32_t venus_submit(int client, uint64_t slot, uint64_t count)
             .sync_ids = ids[i], .sync_values = values[i],
         };
     }
-    return avs_submit(venus_clients[client].client, batches, (uint32_t)count) ? 0 : 0xc0000001u;
+    job->client = client;
+    job->count = (uint32_t)count;
+    return 0;
+}
+
+static void *venus_worker_main(void *arg)
+{
+    (void)arg;
+    pthread_mutex_lock(&venus_jobs_lock);
+    for (;;)
+    {
+        struct venus_job *job;
+
+        while (!venus_jobs_head && !__atomic_load_n(&venus_worker_stop, __ATOMIC_ACQUIRE))
+            pthread_cond_wait(&venus_jobs_cond, &venus_jobs_lock);
+        if (!(job = venus_jobs_head))
+            break;
+        if (!(venus_jobs_head = job->next))
+            venus_jobs_tail = &venus_jobs_head;
+        pthread_mutex_unlock(&venus_jobs_lock);
+        job->status = avs_submit(venus_clients[job->client].client, job->batches, job->count) ? 0 : 0xc0000001u;
+        pthread_mutex_lock(&venus_jobs_lock);
+        job->next = venus_jobs_done;
+        venus_jobs_done = job;
+    }
+    pthread_mutex_unlock(&venus_jobs_lock);
+    return NULL;
+}
+
+/* The controller answers finished streams from its loop */
+static void venus_jobs_poll(void)
+{
+    struct venus_job *done, *job;
+
+    if (!__atomic_load_n(&venus_jobs_done, __ATOMIC_ACQUIRE))
+        return;
+    pthread_mutex_lock(&venus_jobs_lock);
+    done = venus_jobs_done;
+    venus_jobs_done = NULL;
+    pthread_mutex_unlock(&venus_jobs_lock);
+    while ((job = done))
+    {
+        done = job->next;
+        venus_reply(&job->work, job->status, 0, 0, 0);
+        free(job);
+    }
 }
 
 static void venus_dispatch(struct AROSRestrictedWork *work, const uint64_t *words)
@@ -548,8 +615,29 @@ static void venus_dispatch(struct AROSRestrictedWork *work, const uint64_t *word
         return; /* completed by venus_poll */
     }
     case AVS_OP_SUBMIT:
-        venus_reply(work, venus_submit(c, a2, a3), 0, 0, 0);
-        return;
+    {
+        struct venus_job *job = malloc(sizeof(*job));
+        uint32_t status = job ? venus_submit(c, a2, a3, job) : 0xc0000017u;
+
+        if (!venus_worker_started && !pthread_mutex_init(&venus_jobs_lock, NULL) &&
+            !pthread_cond_init(&venus_jobs_cond, NULL) &&
+            !pthread_create(&venus_worker, NULL, venus_worker_main, NULL))
+            venus_worker_started = 1;
+        if (status || !venus_worker_started)
+        {
+            free(job);
+            venus_reply(work, status ? status : 0xc0000001u, 0, 0, 0);
+            return;
+        }
+        job->next = NULL;
+        job->work = *work;
+        pthread_mutex_lock(&venus_jobs_lock);
+        *venus_jobs_tail = job;
+        venus_jobs_tail = &job->next;
+        pthread_cond_signal(&venus_jobs_cond);
+        pthread_mutex_unlock(&venus_jobs_lock);
+        return; /* completed by venus_poll */
+    }
     }
     venus_reply(work, 0xc0000002u, 0, 0, 0);
 }
@@ -650,6 +738,7 @@ static void venus_poll(void)
     uint64_t now = 0;
     unsigned i;
 
+    venus_jobs_poll();
 
     if (__atomic_load_n(&venus_call.pending, __ATOMIC_ACQUIRE))
     {
@@ -689,6 +778,16 @@ static void venus_shutdown(void)
         __atomic_store_n(&venus_reporter_stop, 1, __ATOMIC_RELEASE);
         pthread_join(venus_reporter, NULL);
         venus_reporter_started = 0;
+    }
+    if (venus_worker_started)
+    {
+        pthread_mutex_lock(&venus_jobs_lock);
+        __atomic_store_n(&venus_worker_stop, 1, __ATOMIC_RELEASE);
+        pthread_cond_signal(&venus_jobs_cond);
+        pthread_mutex_unlock(&venus_jobs_lock);
+        pthread_join(venus_worker, NULL);
+        venus_worker_started = 0;
+        venus_jobs_poll();
     }
     if (venus_started <= 0)
         return;
