@@ -65,7 +65,7 @@ def main():
     p.add_argument('--venus-sdk',type=Path,help='AROS tree of a build with venusrenderer.library, vulkan.hidd and lavapipe.hidd: the controller serves Venus (API35)')
     p.add_argument('--wine-console-text',help='exact console line the Windows process prints (without newline), verified in place of the W-CON line')
     p.add_argument('--wine-env',action='append',default=[],metavar='KEY=VALUE',help='environment variable of the Windows process (exploration)')
-    p.add_argument('--wine-window-crc',help='with --venus-sdk: the CRC-32 (hex) the AROS window must show after every Vulkan present, from the exact coverage; the Wine driver must have presented at least three frames')
+    p.add_argument('--wine-window-reference',action='store_true',help='with --venus-sdk: the AROS window must match the exact image of tests/w-gfx/d3d12tri_reference.h, pixel by pixel, after each of three frames the Wine driver presents')
     p.add_argument('--wine-console-threads',type=int,help='worker threads the Windows process joins, in place of the W-CON count')
     p.add_argument('--shared-view-proof', action='store_true', help='require API35 native views of shared objects: both directions, one view, refusals, orphan reaping')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
@@ -659,7 +659,7 @@ def main():
             if a.wine_env and name=='WineBootstrap':sources += ['-DWCON_ENVIRONMENT='+json.dumps('|'.join(a.wine_env))]
             if a.venus_sdk and name=='WineRun':sources += ['-DWCON_VENUS']
             if a.venus_sdk and name=='WineBootstrap':
-                sources += ['-DWCON_VENUS',*(['-DWCON_WINDOW_CRC=0x'+a.wine_window_crc+'u'] if a.wine_window_crc else []),*([] if a.wine_exceptions else ['-DWCON_CONSOLE_CLASSES=0']),'-idirafter',str(a.venus_sdk.resolve()/'Developer/include'),
+                sources += ['-DWCON_VENUS',*(['-DWCON_WINDOW_REFERENCE'] if a.wine_window_reference else []),*([] if a.wine_exceptions else ['-DWCON_CONSOLE_CLASSES=0']),'-idirafter',str(a.venus_sdk.resolve()/'Developer/include'),
                             '-L'+str(a.venus_sdk.resolve()/'Developer/lib'),'-lvenusrenderer']
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:
@@ -788,7 +788,7 @@ def main():
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
             *([arg for f in venus_staged for arg in ['--file','System/Libs/'+f.name+'='+str(f)]]+
-              ['--run','Assign LIBS: VMWORK0:System/Libs ADD','--session','1500','--boot-stall','150','--linger-until',r'\[WCONBOOT\] (FAIL|observed-command-rc=)|\[WXLTFILE\] FAIL|\[WCONPROCESS\] FAIL|held for debugger',*(['--memory',os.environ['AROS_VM_MEMORY']] if os.environ.get('AROS_VM_MEMORY') else []),'--expect',r'\[WCONVENUS\] closed regions_left=0 PASS',*(['--expect',r'\[WGFXPRESENT\] frames=[3-9] window_mismatches=0','--expect',r'\[WGFXWINDOW\] source=vulkan hwnd=[0-9a-f]+ rect=0,0 64x64 rgb_crc='+a.wine_window_crc] if a.wine_window_crc else [])] if a.venus_sdk else []),
+              ['--run','Assign LIBS: VMWORK0:System/Libs ADD','--session','1500','--boot-stall','150','--linger-until',r'\[WCONBOOT\] (FAIL|observed-command-rc=)|\[WXLTFILE\] FAIL|\[WCONPROCESS\] FAIL|held for debugger',*(['--memory',os.environ['AROS_VM_MEMORY']] if os.environ.get('AROS_VM_MEMORY') else []),'--expect',r'\[WCONVENUS\] closed regions_left=0 PASS',*(['--expect',r'\[WGFXPRESENT\] frames=3 pixels=12288 window_mismatches=0'] if a.wine_window_reference else [])] if a.venus_sdk else []),
             *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS','--expect',r'\[WCONSENT\] threads=0 sending=0 receiving=0 PASS'] if clipboard_library else []),
             *(['--file','System/Devs/clipboard.device='+str(clipboard_device)] if clipboard_device and not a.wine_native_clipboard else []),
             *(['--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),

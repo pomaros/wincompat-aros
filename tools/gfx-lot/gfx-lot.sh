@@ -6,7 +6,7 @@ cd "$HERE/../.." || exit 2
 S=$HERE
 B=${1:?batch name}; mkdir -p "artifacts/$B"; ST=../Build/w-gfx-x64-stage; W=../Build/w-con-wine-tools/dlls
 ADAPTER='Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits))'
-export KERNEL_DELTA=artifacts/w-gfx-kernel NATIVE_API=35; unset AROS_VM_TIMEOUT AROS_VM_LINGER
+export KERNEL_DELTA=${KERNEL_DELTA:-artifacts/w-gfx-kernel} NATIVE_API=35; unset AROS_VM_TIMEOUT AROS_VM_LINGER
 log(){ echo "[$(date +%H:%M:%S)] $*" | tee -a "artifacts/$B/batch.log"; }
 result(){ python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(d.get('result'),str(d.get('guest_result') or d.get('error'))[-160:])" "artifacts/$1/result.json" 2>&1 | tail -1; }
 boot_stalled(){ # a boot that froze in the firmware never reached AROS: not a verdict on the stack
@@ -23,11 +23,11 @@ run $B-vktri $S/venus-run.sh $B-vktri --wine-system-dll $W/apisetschema/aarch64-
 wait
 # 3. D3D12 ARM64 offscreen + window
 run $B-d3d12 $S/d3d12-run.sh $B-d3d12 --wine-process artifacts/w-gfx-d3d12tri-pe/d3d12tri.exe --wine-console-text "[W-GFX] d3d12 arm64 adapter=$ADAPTER pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS" --wine-console-threads 12 &
-run $B-d3d12win $S/d3d12-run.sh $B-d3d12win --wine-system-dll $W/ole32/aarch64-windows/ole32.dll --wine-system-dll $W/combase/aarch64-windows/combase.dll --wine-system-dll $W/coml2/aarch64-windows/coml2.dll --wine-process artifacts/w-gfx-d3d12win-pe/d3d12win.exe --wine-console-text "[W-GFX] d3d12 arm64 window adapter=$ADAPTER pixels=4096 mismatches=0 sync=1 released=1 cycles=3 window_crc=f02bc465 PASS" --wine-console-threads 18 --wine-window-crc f02bc465 &
+run $B-d3d12win $S/d3d12-run.sh $B-d3d12win --wine-system-dll $W/ole32/aarch64-windows/ole32.dll --wine-system-dll $W/combase/aarch64-windows/combase.dll --wine-system-dll $W/coml2/aarch64-windows/coml2.dll --wine-process artifacts/w-gfx-d3d12win-pe/d3d12win.exe --wine-console-text "[W-GFX] d3d12 arm64 window adapter=$ADAPTER pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS" --wine-console-threads 18 --wine-window-reference &
 wait
 # 4. D3D12 x64 under FEX, offscreen + window
 run $B-x64 $S/fex-d3d12-run.sh $B-x64 --wine-process artifacts/w-gfx-d3d12tri-x64-pe/d3d12tri.exe --wine-console-text "[W-GFX] d3d12 x64 adapter=$ADAPTER pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS" --wine-console-threads 12 &
-run $B-x64win $S/fex-d3d12-run.sh $B-x64win --wine-system-dll $ST/ole32.dll --wine-system-dll $ST/combase.dll --wine-system-dll $ST/coml2.dll --wine-process artifacts/w-gfx-d3d12win-x64-pe/d3d12win.exe --wine-console-text "[W-GFX] d3d12 x64 window adapter=$ADAPTER pixels=4096 mismatches=0 sync=1 released=1 cycles=3 window_crc=f02bc465 PASS" --wine-console-threads 18 --wine-window-crc f02bc465 &
+run $B-x64win $S/fex-d3d12-run.sh $B-x64win --wine-system-dll $ST/ole32.dll --wine-system-dll $ST/combase.dll --wine-system-dll $ST/coml2.dll --wine-process artifacts/w-gfx-d3d12win-x64-pe/d3d12win.exe --wine-console-text "[W-GFX] d3d12 x64 window adapter=$ADAPTER pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS" --wine-console-threads 18 --wine-window-reference &
 wait
 # 5. regressions: ARM64, Box64EC, FEX x64, on the same kernel delta
 run w-cpu-arm64 $S/jit-regress.sh w-cpu-arm64 &

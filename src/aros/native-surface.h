@@ -19,12 +19,16 @@ static uint32_t native_surface_authorize(void *unused,uint64_t channel,uint32_t 
     return 0;
 }
 #ifdef WCON_VENUS
+#ifdef WCON_WINDOW_REFERENCE
+#include "../../tests/w-gfx/d3d12tri_reference.h"
+#endif
 /* What the AROS window shows after a present: its pixels read back from the
- * window, as a CRC-32 of their RGB bytes (the screen may have no alpha) */
-static unsigned native_vulkan_frames,native_vulkan_mismatches;
+ * window. A Vulkan frame must match the test's exact image, pixel by pixel. The
+ * CRC-32 of the RGB bytes (the screen may have no alpha) identifies it in the log. */
+static unsigned native_vulkan_frames,native_vulkan_pixels,native_vulkan_mismatches;
 static void native_surface_verify(struct native_window *w,UWORD x,UWORD y,UWORD width,UWORD height,int vulkan)
 {
-    UBYTE *back=AllocVec((ULONG)width*height*4,MEMF_PUBLIC);uint32_t crc=0xffffffffu;
+    UBYTE *back=AllocVec((ULONG)width*height*4,MEMF_PUBLIC);uint32_t crc=0xffffffffu;unsigned mismatches=0;
     if(!back)return;
     /* RECTFMT_ARGB: bytes A, R, G, B */
     ReadPixelArray(back,0,0,(UWORD)(width*4),w->window->RPort,x,y,width,height,RECTFMT_ARGB);
@@ -33,12 +37,19 @@ static void native_surface_verify(struct native_window *w,UWORD x,UWORD y,UWORD 
         crc^=back[i];
         for(unsigned bit=0;bit<8;++bit)crc=(crc>>1)^(0xedb88320u&-(crc&1u));
     }
-    FreeVec(back);
-    bug("[WGFXWINDOW] source=%s hwnd=%lx rect=%u,%u %ux%u rgb_crc=%08lx\n",vulkan?"vulkan":"dib",(unsigned long)w->hwnd,x,y,width,height,(unsigned long)~crc);
-#ifdef WCON_WINDOW_CRC
-    if(vulkan && ~crc!=WCON_WINDOW_CRC)++native_vulkan_mismatches;
+#ifdef WCON_WINDOW_REFERENCE
+    if(vulkan) {
+        if(width!=W_GFX_SIZE || height!=W_GFX_SIZE)mismatches=(unsigned)width*height;
+        else for(int row=0;row<height;++row)for(int column=0;column<width;++column) {
+            const UBYTE *p=back+((size_t)row*width+column)*4;
+            if((unsigned)((p[1]<<16)|(p[2]<<8)|p[3])!=w_gfx_expected_rgb(column,row))++mismatches;
+        }
+    }
 #endif
-    if(vulkan)++native_vulkan_frames;
+    FreeVec(back);
+    bug("[WGFXWINDOW] source=%s hwnd=%lx rect=%u,%u %ux%u pixels=%u mismatches=%u rgb_crc=%08lx\n",vulkan?"vulkan":"dib",
+        (unsigned long)w->hwnd,x,y,width,height,(unsigned)width*height,mismatches,(unsigned long)~crc);
+    if(vulkan){++native_vulkan_frames;native_vulkan_pixels+=(unsigned)width*height;native_vulkan_mismatches+=mismatches;}
 }
 #endif
 static uint32_t native_pixels_draw(struct native_window *w,const void *pixels,uint32_t width,uint32_t height,int32_t x,int32_t y,int vulkan)
@@ -106,7 +117,7 @@ static void native_surfaces_close(void)
     bug("[WGUISURFACE] rundown live=%u bytes=%lu uploads=%u forced=%u pending=%u commits=%u\n",
         native_surfaces.live,(unsigned long)native_surfaces.bytes,native_surfaces.uploads,left,uploads,native_surfaces.commits);
 #ifdef WCON_VENUS
-    bug("[WGFXPRESENT] frames=%u window_mismatches=%u\n",native_vulkan_frames,native_vulkan_mismatches);
+    bug("[WGFXPRESENT] frames=%u pixels=%u window_mismatches=%u\n",native_vulkan_frames,native_vulkan_pixels,native_vulkan_mismatches);
     CHECK(!native_vulkan_mismatches);
 #endif
     CHECK(!left && !uploads && !native_surfaces.bytes);

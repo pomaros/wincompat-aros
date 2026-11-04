@@ -27,7 +27,8 @@
 
 #include "d3d12tri_shaders.h"
 
-#define SIZE 64
+#include "d3d12tri_reference.h"
+#define SIZE W_GFX_SIZE
 #define PIXELS (SIZE * SIZE)
 /* Software rendering under QEMU TCG can take minutes; the harness bounds the run */
 #define WAIT_MS 300000
@@ -44,34 +45,12 @@
 #define MODE ""
 #endif
 
-/* The coverage of VulkanTriangle: corners a quarter pixel off the grid, so
- * no pixel centre lies on an edge. D3D's NDC y points up, Vulkan's down. */
+/* D3D's NDC y points up, Vulkan's down. Little-endian RGBA. */
 static ULONG expected(int x, int y)
 {
-    if (x >= 8 && y >= 8 && x + y <= 63)
-        return 0xff0000ffUL;    /* R=255 G=0 B=0 A=255, little-endian RGBA */
-    return 0xffff0000UL;        /* the clear colour R=0 G=0 B=255 A=255 */
+    unsigned rgb = w_gfx_expected_rgb(x, y);
+    return 0xff000000UL | ((rgb & 0xff) << 16) | (rgb & 0xff00) | (rgb >> 16);
 }
-
-#ifdef W_GFX_PRESENT
-/* The window must show exactly that: the CRC-32 of its RGB bytes, row by row,
- * which the AROS controller compares with what it reads back. */
-static ULONG window_crc(void)
-{
-    ULONG crc = 0xffffffffUL;
-    int x, y, channel, bit;
-
-    for (y = 0; y < SIZE; y++)
-        for (x = 0; x < SIZE; x++)
-            for (channel = 0; channel < 3; channel++)
-            {
-                crc ^= (expected(x, y) >> (8 * channel)) & 0xff;
-                for (bit = 0; bit < 8; bit++)
-                    crc = (crc >> 1) ^ (0xedb88320UL & -(crc & 1));
-            }
-    return ~crc;
-}
-#endif
 
 struct vertex { float position[3]; float colour[4]; };
 
@@ -418,12 +397,7 @@ int main(void)
         released = released && cycles[i].released;
     }
     pass = mismatches == 0 && sync && released;
-#ifdef W_GFX_PRESENT
-    verdict("[W-GFX] d3d12 %s%s adapter=%s pixels=%d mismatches=%lu sync=%d released=%d cycles=3 window_crc=%08lx %s\n",
-           ARCH, MODE, cycles[2].adapter, PIXELS, (unsigned long)mismatches, sync, released, window_crc(), pass ? "PASS" : "FAIL");
-#else
     verdict("[W-GFX] d3d12 %s%s adapter=%s pixels=%d mismatches=%lu sync=%d released=%d cycles=3 %s\n",
            ARCH, MODE, cycles[2].adapter, PIXELS, (unsigned long)mismatches, sync, released, pass ? "PASS" : "FAIL");
-#endif
     return pass ? 0 : 1;
 }

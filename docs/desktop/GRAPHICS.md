@@ -130,11 +130,11 @@ The last frame stays with the native window. It replaces the window's DIB when
 the window opens, moves or repaints. Win32u's client surface recomputes the
 client offset before each present.
 
-The controller reads every Vulkan frame back from the window. `d3d12tri` built
-with `W_GFX_PRESENT` computes the CRC-32 of the expected RGB bytes from the exact
-coverage and prints it; `--wine-window-crc` builds the same value into the
-controller. Any frame that differs fails the rundown, and the gate requires at
-least three frames from `source=vulkan`.
+The controller reads every Vulkan frame back from the window and compares each
+pixel with the exact image in `tests/w-gfx/d3d12tri_reference.h`, the same
+reference the test checks its readback against. Any differing pixel fails the
+rundown, and `--wine-window-reference` requires three frames of 4096 pixels each,
+all from `source=vulkan`.
 
 ## The desktop session window
 
