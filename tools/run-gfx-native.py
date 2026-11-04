@@ -37,9 +37,9 @@ files = {
 if a.driver == 'venus':
     files['System/Libs/venus.hidd'] = target / 'Devs/Drivers/venus.hidd'
     files['System/Libs/venusrenderer.library'] = target / 'Libs/venusrenderer.library'
-device = 'Venus' if a.driver == 'venus' else 'llvmpipe'
-marker = (r'\[W-GFX\] native device=[^\n]*' + device + r'[^\n]* api=1\.[34]\.\d+ pixels=4096 mismatches=0 window=1 '
-          r'window_mismatches=0 sync=1 leak=-?\d+ PASS')
+device = r'Virtio-GPU Venus \(llvmpipe' if a.driver == 'venus' else r'llvmpipe'
+marker = (r'\[W-GFX\] native device=' + device + r'[^\n]* api=1\.[34]\.\d+ pixels=4096 mismatches=0 window=1 '
+          r'window_mismatches=0 sync=1 leak=0 PASS')
 components = dict(c.split('=', 1) for c in a.component)
 inputs = {str(path): sha(path) for path in files.values()}
 inputs.update({path: sha(Path(path)) for path in components.values()})
@@ -62,7 +62,6 @@ with (out / 'profile.lock').open('w') as lock:
            *[arg for name, path in components.items() for arg in ('--component', f'{name}={path}')],
            *[arg for dest, path in files.items() for arg in ('--file', f'{dest}={path}')],
            '--run', 'Assign LIBS: VMWORK0:System/Libs ADD',
-           '--run', f'SetEnv SYS/Vulkan.default {a.driver}.hidd',
            '--run', 'VMWORK0:System/C/VulkanTriangle',
            '--expect', marker]
     if a.gdb:
@@ -75,7 +74,7 @@ with (out / 'profile.lock').open('w') as lock:
     ok = run.returncode == 0 and verdict and verdict['result'] == 'PASS'
     result = {'result': ('GFX_VENUS_LOOPBACK_AROS_QEMU_PASS' if a.driver == 'venus' else 'GFX_NATIVE_VULKAN_AROS_QEMU_PASS') if ok else 'FAIL', 'exit': run.returncode,
               'runtime_verdict': verdict, 'inputs': inputs,
-              'scope': 'Native AROS Vulkan through the loader and lavapipe.hidd; no Windows code'}
+              'scope': 'Native AROS Vulkan through OOP loader admission and the staged lavapipe/Venus modules; no Windows code'}
     (out / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
 print(result['result'])
 raise SystemExit(not ok)

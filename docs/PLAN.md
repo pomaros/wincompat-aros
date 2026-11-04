@@ -241,3 +241,13 @@ input descriptors/images immutable during construction. Publishing the table
 through PEB.EcCodeBitMap and choosing a production range consistent with the
 process address-space contract belong to process initialization. The test range
 is not a product ABI limit.
+
+## Graphics integration acceptance
+
+The [graphics design](desktop/GRAPHICS.md) follows upstream's Vulkan subclass
+interface. [Sync evidence](desktop/gfx-sync-evidence.json) records the working
+QEMU native/Wine/D3D12/FEX cohort. Main integration requires a fresh matching SDK,
+reconciled MorphOS DOS64 consumers and AFS+ packet checks, native Vulkan and
+Windows triangle/window gates, pixel negative controls, and CPU/console
+regressions. Native AGX interface admission and DXVK D3D11 extend this ladder.
+Product pins and physical hardware acceptance require their own integration.

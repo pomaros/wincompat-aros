@@ -66,6 +66,7 @@ def main():
     p.add_argument('--wine-console-text',help='exact console line the Windows process prints (without newline), verified in place of the W-CON line')
     p.add_argument('--wine-env',action='append',default=[],metavar='KEY=VALUE',help='environment variable of the Windows process (exploration)')
     p.add_argument('--wine-window-reference',action='store_true',help='with --venus-sdk: the AROS window must match the exact image of tests/w-gfx/d3d12tri_reference.h, pixel by pixel, after each of three frames the Wine driver presents')
+    p.add_argument('--wine-window-reference-diagonal',type=int,choices=[62,63],default=63,help='native expected triangle diagonal;62 is an explicit negative control, leaving the Windows executable unchanged')
     p.add_argument('--wine-console-threads',type=int,help='worker threads the Windows process joins, in place of the W-CON count')
     p.add_argument('--shared-view-proof', action='store_true', help='require API35 native views of shared objects: both directions, one view, refusals, orphan reaping')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
@@ -119,6 +120,7 @@ def main():
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    if a.wine_window_reference_diagonal!=63 and not a.wine_window_reference:p.error('negative diagonal requires --wine-window-reference')
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
     gui_bytes=len(gui_output.encode('ascii'))
     console_output=('[W-XLT] x64 file=roundtrip threads=2 synchronized=1 joined=2' if a.wine_arm64ec else '[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2')+(' av=1 brk=1' if a.wine_exceptions else '')+((' cpu=1 order=1'+(' x87=1' if a.wine_arm64ec else '')+f' simd=0x{a.wine_cpu}') if a.wine_cpu is not None else '')+' PASS\n'
@@ -659,7 +661,7 @@ def main():
             if a.wine_env and name=='WineBootstrap':sources += ['-DWCON_ENVIRONMENT='+json.dumps('|'.join(a.wine_env))]
             if a.venus_sdk and name=='WineRun':sources += ['-DWCON_VENUS']
             if a.venus_sdk and name=='WineBootstrap':
-                sources += ['-DWCON_VENUS',*(['-DWCON_WINDOW_REFERENCE'] if a.wine_window_reference else []),*([] if a.wine_exceptions else ['-DWCON_CONSOLE_CLASSES=0']),'-idirafter',str(a.venus_sdk.resolve()/'Developer/include'),
+                sources += ['-DWCON_VENUS',*(['-DWCON_WINDOW_REFERENCE','-DW_GFX_REFERENCE_DIAGONAL='+str(a.wine_window_reference_diagonal)] if a.wine_window_reference else []),*([] if a.wine_exceptions else ['-DWCON_CONSOLE_CLASSES=0']),'-idirafter',str(a.venus_sdk.resolve()/'Developer/include'),
                             '-L'+str(a.venus_sdk.resolve()/'Developer/lib'),'-lvenusrenderer','-loop']
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:

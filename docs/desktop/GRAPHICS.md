@@ -18,18 +18,27 @@
 
 ## Native Vulkan
 
-`vulkan.hidd` opens the drivers named in `ENV:SYS/Vulkan.default`; each one
-registers a GPU with its callbacks. Global functions are the loader's. Once an
-instance or device exists, `vkGetInstanceProcAddr` and `vkGetDeviceProcAddr`
-return the driver's own functions, as an ICD loader does, so an application
-gets every Vulkan function with the driver's exact semantics.
+`vulkan.hidd` uses upstream's OOP subclass interface, version 4. The loader
+asks the default public screen's display driver for a `CLID_Hidd_Vulkan`
+object through `CreateObject`. A missing object selects the software
+`hidd.vulkan.lavapipe` fallback. The application's instance-create information
+reaches the driver through the version-4 interface. Driver entry points are
+resolved through `GetInstanceProcAddr` and `GetDeviceProcAddr`.
 
-`lavapipe.hidd` links Mesa lavapipe statically with llvmpipe, gallivm, the
-Vulkan runtime and the target-side LLVM. It registers one software GPU and
-resolves every callback through lavapipe's ICD entry point. The llvmpipe screen
-uses the null software winsys: lavapipe owns its images and presentation copies
-them out. Mesa allocates through stdc and posixc directly, with no allocator
-override, and LLVM's JIT code lives in kernel pages that are executable at EL0.
+`lavapipe.hidd` supplies an OOP subclass backed by Mesa 26.2.5 lavapipe,
+llvmpipe, gallivm and the target LLVM. It uses stdc/posixc allocation and EL0
+executable JIT pages. `venus.hidd` supplies `hidd.vulkan.venus`; the virtio-gpu
+display returns that object when available. This AROS Venus path uses a local
+renderer over lavapipe. John's question to Nick concerns that local renderer's
+fit with the display-driver model; the question has been sent.
+
+The Wine controller is a headless consumer. It opens `lavapipe.hidd`, creates
+`hidd.vulkan.lavapipe` directly with the interface-version tag and supplies its
+instance entry point to `venusrenderer.library`. Driver selection for this
+consumer can adopt upstream's compute registry when that interface is provided.
+There is no callback registration table or `ENV:SYS/Vulkan.default` selection
+in this model. The private AGX Vulkan driver requires its own interface-4 port
+and native qualification after a native pin update.
 
 `VulkanTriangle` is the native gate. It renders one triangle whose vertices sit
 a quarter pixel off the grid, so no pixel centre lies on an edge and the exact
@@ -63,7 +72,8 @@ The Venus renderer interface is small: submit and wait, shared memory create and
 destroy, buffer objects from device memory, and sync objects. The AROS backend
 implements it over restricted-domain services, as `vn_renderer_vtest.c` does
 over a socket. The native side embeds virglrenderer's `vkr_renderer_*` API in
-a resident service. The same transport later carries a GPU driver unchanged.
+a resident service. The transport can carry a GPU driver once native driver admission and selection
+are implemented and qualified.
 
 ## Venus in a Windows process
 
@@ -80,7 +90,7 @@ data (capsets, command streams, wait lists) in a 4 MiB staging region shared
 with the controller.
 
 The controller (`src/aros/venus_host.c`, built with `--venus-sdk`) opens
-`vulkan.hidd`, finds lavapipe and hosts `venusrenderer.library` over it. Blob
+`lavapipe.hidd`, creates its OOP object and hosts `venusrenderer.library` over it. Blob
 memory and the staging region are restricted-domain shared objects: the guest
 maps them, the controller holds a native view of each one (API35 `map_shared`)
 for the renderer. Sync waits never block the controller: it defers them and
@@ -155,7 +165,7 @@ table of the service, sized by the page arena.
 
 ## The lot
 
-`tools/gfx-lot/gfx-lot.sh NAME` runs the whole gate on one kernel delta and one
+The gate family in `tools/gfx-lot/` exercises one kernel cohort and one
 Windows stack: native Vulkan, the Windows ARM64 Vulkan triangle, D3D12 ARM64
 offscreen and in a window, the same program in x64 under FEX, then the ARM64,
 Box64EC and FEX regressions. `build-stack.sh` builds its inputs. Evidence:
@@ -165,3 +175,13 @@ EDK2 occasionally never leaves its logo, polling a delay loop before its boot
 manager. `qemu-product-check --boot-stall` ends such a run; the lot relaunches it
 once and logs it. It is a stall before AROS exists, not a verdict on the stack.
 
+
+## Qualification cohorts
+
+[Sync-branch evidence](gfx-sync-evidence.json) binds native lavapipe, Venus,
+ARM64 Vulkan/D3D12, displayed D3D12, FEX x64, CPU/exception regressions and the
+negative pixel control to core `fed9e79be2`. These are QEMU results.
+The integration review uses a fresh SDK for the merge with upstream
+`6fabae71cb` and the two local policy commits. Its new runtime evidence is
+recorded separately; historical receipt identities retain their original commits.
+DXVK D3D11 and the physical M1 require their own gates.

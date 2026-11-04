@@ -1362,3 +1362,20 @@ and export every changed Apple header; every guest build compiles against
 them. For exploration, `tools/inspect-exceptions.py` (with
 `AROS_EXCEPTION_ENTRY` set to the guest address of
 `__wine_aros_exception_entry`) records the first delivered exceptions.
+
+## Graphics main integration review
+
+Use a fresh matching SDK and experimental lock for the candidate commit. Preserve
+its source while the build consumes it. Run the native lavapipe/Venus gates,
+ARM64 and FEX x64 D3D12 offscreen/window checks, the wrong-reference control and
+CPU/exception/console regressions sequentially in fresh locked profiles.
+`tools/capture-gfx-triangle.py --run artifacts/<window-profile>` observes the
+actual framebuffer during presentation and checks the visible4096-pixel image.
+The64-pixel triangle uses reference diagonal63; the explicit native-reference
+option62 must fail with48 differences per frame, with the Windows PE unchanged.
+
+After an upstream DOS64 ABI change, check the independent AFS+ translator against
+both source headers and the built SDK. `tools/test-dos64-consumers.py` tests the
+actual core packet cases against sparse host IO/models and fails on the old
+handlers. It is HOST evidence. Main promotion requires the new runtime receipts;
+product pins, Native AGX admission and hardware tests have their own gates.

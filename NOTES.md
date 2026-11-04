@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-11-05 — Prepare the graphics main integration review
+
+John authorized advancing core main and confirmed AFS+ main contains the new
+DOS64 packet translator. The candidate integrates fed9e79be2, both main policy
+commits and upstream6fabae71cb. Corebe6ff43 reconciles stat/lstat, List, exFAT and
+Hosted pointer packets; HOST metadata mutations and source-body packet checks
+pass, with unported controls failing. AFS+3e677b2 passes its development matrix
+against the merged headers. The full source-bound SDK is building separately.
+Runtime qualification and main promotion follow that build.
+
+The native gate follows OOP driver admission, requires the chosen adapter's exact
+prefix and zero leak, and removes the obsolete Vulkan.default command. The
+window comparison offers an explicit62-diagonal negative reference while the
+Windows PE remains unchanged. A read-only QMP observer captures the actual
+framebuffer and checks all4096 triangle pixels. The selected Windows stack is
+retained; two obsolete Windows build copies are retired with source diffs/logs
+under Build/w-gfx-main-review/retired-windows-builds. Core/native product pins
+and the M1 are unchanged by this preparation.
+
 ## 2026-11-02 — FEX ARM64EC as the JIT translator: first contact
 
 Box64EC builds only its interpreter for ARM64EC and upstream has no dynarec

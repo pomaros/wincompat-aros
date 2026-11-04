@@ -39,6 +39,10 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Graphics integration design](docs/desktop/GRAPHICS.md) and [sync cohort](docs/desktop/gfx-sync-evidence.json): OOP Vulkan admission, ARM64/FEX D3D12 and explicit remaining native/D3D11 gates.
+- [Framebuffer capture observer](tools/capture-gfx-triangle.py): captures a real presented triangle through QMP and compares4096 visible pixels.
+- [DOS64 consumer check](tools/test-dos64-consumers.py): source-body packet cases, sparse host IO and unported negative controls; HOST evidence has separate scope from guest execution.
+
 - [Complete source-built technical cohort](docs/desktop/coherent-runtime-evidence.json): genuine paired ARM64 editors, dialogues/resize/redraw, bidirectional and Native clipboard, Native focus, W-CON/TLS and pinned translated x64 console pass coherent QEMU qualification. [Executable and replay command](docs/desktop/FINAL-QUALIFICATION.md#executable-delivery) deliver the simple instrumented Windows demonstration requested by John.
 
 - [Actual clipboard transfer between Windows editors](docs/desktop/clipboard-owner-evidence.json): physical copy/paste, canonical new EDIT owner, real notification to the old owner and clean paired shutdown pass QEMU.

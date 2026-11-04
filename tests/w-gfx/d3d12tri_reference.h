@@ -7,9 +7,12 @@
 #ifndef W_GFX_D3D12TRI_REFERENCE_H
 #define W_GFX_D3D12TRI_REFERENCE_H
 #define W_GFX_SIZE 64
+#ifndef W_GFX_REFERENCE_DIAGONAL
+#define W_GFX_REFERENCE_DIAGONAL 63
+#endif
 /* 0xRRGGBB: red triangle on the clear colour, blue */
 static inline unsigned w_gfx_expected_rgb(int x, int y)
 {
-    return x >= 8 && y >= 8 && x + y <= 63 ? 0xff0000u : 0x0000ffu;
+    return x >= 8 && y >= 8 && x + y <= W_GFX_REFERENCE_DIAGONAL ? 0xff0000u : 0x0000ffu;
 }
 #endif
