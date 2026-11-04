@@ -10,7 +10,8 @@
 # for arm64 (ARM64 processes) and arm64ec/arm64x (x64 processes under an
 # ARM64EC emulator). Mesa: Build/portssources/mesa-26.0.0.tar.xz plus
 # third_party/mesa-26.0.0-venus-windows.diff, the avs guest transport of
-# src/guest/venus and the AROS transport of ../aros-core.
+# src/guest/venus and the AROS transport of ../aros-core at the last commit
+# written for Mesa 26.0.0's renderer interface.
 #
 # usage: build-gfx-windows.sh OUT [LLVM_MINGW_BIN]
 set -euo pipefail
@@ -19,6 +20,7 @@ PROJECT=$(cd "$ROOT/.." && pwd)
 OUT=${1:?usage: build-gfx-windows.sh OUT [LLVM_MINGW_BIN]}
 TOOLS=${2:-$PROJECT/Build/w-xlt-toolchain/llvm-mingw-20261020-ucrt-macos-universal/bin}
 export PATH=$PROJECT/build-venv/bin:$PATH
+AVS_CORE=faa3ed9891158d102dfc2687769c793194ba1001
 [ -e "$OUT" ] && { echo "fresh output required: $OUT" >&2; exit 2; }
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
@@ -60,8 +62,8 @@ patch -s -d "$OUT/mesa-26.0.0" -p1 < "$ROOT/third_party/mesa-26.0.0-venus-window
 V=$OUT/mesa-26.0.0/src/virtio/vulkan
 cp "$ROOT/src/guest/venus/avs_guest.c" "$ROOT/src/guest/venus/avs_wire.h" "$V/"
 mkdir -p "$V/venus"
-cp "$PROJECT/aros-core/workbench/libs/virglrenderer/include/venus/avs.h" "$V/venus/"
-cp "$PROJECT/aros-core/workbench/libs/mesa/vn_renderer_aros.c" "$V/"
+git -C "$PROJECT/aros-core" show "$AVS_CORE:workbench/libs/virglrenderer/include/venus/avs.h" > "$V/venus/avs.h"
+git -C "$PROJECT/aros-core" show "$AVS_CORE:workbench/libs/mesa/vn_renderer_aros.c" > "$V/vn_renderer_aros.c"
 # Mesa's ARM64X link needs a preprocessor that takes -marm64x: ARM64EC suffices
 # for x64 processes, ARM64 serves ARM64 ones.
 for arch in arm64 arm64ec; do

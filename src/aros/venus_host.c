@@ -15,7 +15,7 @@
  */
 
 #include <hidd/vulkan_hidd.h>
-#include <proto/vulkan.h>
+#include <proto/oop.h>
 #include <proto/venusrenderer.h>
 #include <venus/avs.h>
 #include <exec/execbase.h>
@@ -105,9 +105,10 @@ static int venus_worker_stop, venus_worker_started;
 static void *venus_reporter_main(void *unused);
 static struct venus_call venus_call;
 static struct Task *venus_controller;
-static const struct VulkanDriverCallbacks *venus_native;
-static APTR venus_native_data;
-static struct Library *venus_vulkan_hidd, *venus_lavapipe;
+static OOP_Object *venus_native;
+static OOP_MethodID venus_native_gipa_id;
+static avs_void_function venus_native_code;
+static struct Library *venus_lavapipe;
 static int venus_started;
 
 static uint64_t venus_now(void)
@@ -377,7 +378,11 @@ static const struct avs_memory_ops venus_memory =
 
 static avs_void_function venus_native_gipa(void *instance, const char *name)
 {
-    return (avs_void_function)venus_native->GetInstanceProcAddr(instance, name, venus_native_data);
+    struct pHidd_Vulkan_GetInstanceProcAddr msg = {
+        .mID = venus_native_gipa_id, .instance = instance, .pName = name,
+    };
+
+    return (avs_void_function)OOP_DoMethod(venus_native, (OOP_Msg)&msg);
 }
 
 static void venus_vkr_line(const char *line, void *data)
@@ -388,19 +393,26 @@ static void venus_vkr_line(const char *line, void *data)
 
 static int venus_start(void)
 {
-    struct Library *HiddVulkanBase;
+    struct TagItem tags[] = { { 0, VULKAN_INTERFACE_VERSION }, { TAG_DONE, 0 } };
+    OOP_AttrBase attrs;
 
     if (venus_started)
         return venus_started > 0;
     venus_started = -1;
     venus_controller = FindTask(NULL);
     InitSemaphore(&venus_call.lock);
-    if (!(HiddVulkanBase = venus_vulkan_hidd = OpenLibrary((CONST_STRPTR)"vulkan.hidd", 0)))
+    /* A headless consumer: no display to ask, the software driver directly.
+       Its class comes with lavapipe.hidd, which opens vulkan.hidd. */
+    if (!(venus_lavapipe = OpenLibrary((CONST_STRPTR)"lavapipe.hidd", 0)) ||
+        !(attrs = OOP_ObtainAttrBase((CONST_STRPTR)IID_Hidd_Vulkan)))
         return 0;
-    venus_lavapipe = OpenLibrary((CONST_STRPTR)"lavapipe.hidd", 0);
-    venus_native = VulkanHidd_FindDriver(CLID_Hidd_Vulkan_Lavapipe, &venus_native_data);
+    tags[0].ti_Tag = attrs + aoHidd_Vulkan_InterfaceVersion;
+    venus_native = OOP_NewObject(NULL, (CONST_STRPTR)"hidd.vulkan.lavapipe", tags);
+    OOP_ReleaseAttrBase((CONST_STRPTR)IID_Hidd_Vulkan);
     if (!venus_native || !(VenusRendererBase = OpenLibrary((CONST_STRPTR)"venusrenderer.library", 0)))
         return 0;
+    venus_native_gipa_id = OOP_GetMethodID((CONST_STRPTR)IID_Hidd_Vulkan, moHidd_Vulkan_GetInstanceProcAddr);
+    venus_native_code = venus_native_gipa(NULL, "vkGetInstanceProcAddr");
     if (!avs_server_init(&venus_memory, venus_native_gipa))
         return 0;
     venus_started = 1;
@@ -703,7 +715,7 @@ static void venus_stall_report(uint64_t now)
     /* Native thread stacks, with one known code address per module to place them */
     bug("[WGFXSTALL] code avs_connect=%lx lavapipe_gipa=%lx\n",
         (unsigned long)__AROS_GETVECADDR(VenusRendererBase, 5),
-        (unsigned long)venus_native->GetInstanceProcAddr);
+        (unsigned long)venus_native_code);
     avs_dump_state(venus_dump_line, NULL);
     for (i = 0; i < count; i++)
     {
@@ -826,9 +838,9 @@ static void venus_shutdown(void)
     for (i = 0; i < VENUS_WAITS; i++)
         CHECK(!venus_waits[i].used);
     CloseLibrary(VenusRendererBase);
-    if (venus_lavapipe)
-        CloseLibrary(venus_lavapipe);
-    CloseLibrary(venus_vulkan_hidd);
+    OOP_DisposeObject(venus_native);
+    venus_native = NULL;
+    CloseLibrary(venus_lavapipe);
     venus_started = 0;
     bug("[WCONVENUS] closed regions_left=%u PASS\n", left);
 }

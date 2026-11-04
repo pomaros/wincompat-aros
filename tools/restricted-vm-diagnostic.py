@@ -660,7 +660,7 @@ def main():
             if a.venus_sdk and name=='WineRun':sources += ['-DWCON_VENUS']
             if a.venus_sdk and name=='WineBootstrap':
                 sources += ['-DWCON_VENUS',*(['-DWCON_WINDOW_REFERENCE'] if a.wine_window_reference else []),*([] if a.wine_exceptions else ['-DWCON_CONSOLE_CLASSES=0']),'-idirafter',str(a.venus_sdk.resolve()/'Developer/include'),
-                            '-L'+str(a.venus_sdk.resolve()/'Developer/lib'),'-lvenusrenderer']
+                            '-L'+str(a.venus_sdk.resolve()/'Developer/lib'),'-lvenusrenderer','-loop']
             if domain_header:sources += ['-DWCON_DOMAIN_HEADER=\"'+str(domain_header)+'\"']
             if a.wine_arm64ec:
                 sources += ['-DWCON_ARM64EC','-DWCON_X64_TRANSLATOR="'+translator_dll+'"']
