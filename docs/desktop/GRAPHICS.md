@@ -135,6 +135,8 @@ pixel with the exact image in `tests/w-gfx/d3d12tri_reference.h`, the same
 reference the test checks its readback against. Any differing pixel fails the
 rundown, and `--wine-window-reference` requires three frames of 4096 pixels each,
 all from `source=vulkan`.
+A controller built with the reference off by one diagonal counts the 48 pixels
+of that diagonal in each frame and fails, with the program unchanged.
 
 ## The desktop session window
 
