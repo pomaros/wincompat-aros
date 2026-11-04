@@ -1,0 +1,103 @@
+{
+ "scope": "Wine graphics on the upstream sync branch, QEMU TCG with 2 CPUs; every gate on one core commit",
+ "core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893",
+ "wincompat_commit": "45f22aa48c5eddb7afecf689b3b172a048cf0f1b",
+ "core_branch": "sync/upstream-2026-11-04",
+ "runs": {
+  "gate-lavapipe": {
+   "path": "Build/w-gfx-sync-work/gate-lavapipe-fed9e79be2",
+   "result": "GFX_NATIVE_VULKAN_AROS_QEMU_PASS",
+   "line": "[W-GFX] native device=llvmpipe (LLVM 20.1.0, 128 bits) api=1.4.354 pixels=4096 mismatches=0 window=1 window_mismatches=0 sync=1 leak=0 PASS"
+  },
+  "gate-venus": {
+   "path": "Build/w-gfx-sync-work/gate-venus-fed9e79be2",
+   "result": "GFX_VENUS_LOOPBACK_AROS_QEMU_PASS",
+   "line": "[W-GFX] native device=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) api=1.4.343 pixels=4096 mismatches=0 window=1 window_mismatches=0 sync=1 leak=0 PASS"
+  },
+  "ws-d3d12-a": {
+   "path": "wincompat-aros/artifacts/ws-d3d12-a",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=12 exit=0 stdout_bytes=137 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "ws-d3d12-b": {
+   "path": "wincompat-aros/artifacts/ws-d3d12-b",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=12 exit=0 stdout_bytes=137 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "ws-vktri": {
+   "path": "wincompat-aros/artifacts/ws-vktri",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=136 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "ws-d3d12win": {
+   "path": "wincompat-aros/artifacts/ws-d3d12win",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=18 exit=0 stdout_bytes=144 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "ws-x64": {
+   "path": "wincompat-aros/artifacts/ws-x64",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=12 exit=0 stdout_bytes=135 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "ws-x64win": {
+   "path": "wincompat-aros/artifacts/ws-x64win",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=18 exit=0 stdout_bytes=142 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "w-cpu-arm64": {
+   "path": "wincompat-aros/artifacts/w-cpu-arm64",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=10 exit=0 stdout_bytes=105 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "w-exc-wcon": {
+   "path": "wincompat-aros/artifacts/w-exc-wcon",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=79 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "w-cpu-x64": {
+   "path": "wincompat-aros/artifacts/w-cpu-x64",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "w-cpu-xlt-regression": {
+   "path": "wincompat-aros/artifacts/w-cpu-xlt-regression",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "w-fex-xlt": {
+   "path": "wincompat-aros/artifacts/w-fex-xlt",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "w-fex-cpu": {
+   "path": "wincompat-aros/artifacts/w-fex-cpu",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0",
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  },
+  "ws-negative": {
+   "path": "wincompat-aros/artifacts/ws-negative",
+   "result": "FAIL",
+   "guest_result": null,
+   "sdk_core_commit": "fed9e79be2249ad1b9c69d7ce9ca68997febe893"
+  }
+ },
+ "negative_control": "ws-negative compares the window with a reference changed by one diagonal: 48 mismatches per frame, 144 in all, FAIL as required",
+ "firmware_stalls": "The first ws-d3d12-a and w-exc-wcon runs froze in the EDK2 firmware before AROS, were recognised by the absent AROS boot line and rerun once",
+ "not_run": [
+  "M1 hardware",
+  "DXVK D3D11",
+  "hosted"
+ ]
+}
