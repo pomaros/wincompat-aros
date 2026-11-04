@@ -150,3 +150,16 @@ FEX reserves 512 MiB at a time, a dozen times in a Direct3D 12 process. The
 kernel keeps no per-page record for a reservation: records and the backing ledger
 are chunks of 512 pages attached at the first commit, and the alias index is one
 table of the service, sized by the page arena.
+
+## The lot
+
+`tools/gfx-lot/gfx-lot.sh NAME` runs the whole gate on one kernel delta and one
+Windows stack: native Vulkan, the Windows ARM64 Vulkan triangle, D3D12 ARM64
+offscreen and in a window, the same program in x64 under FEX, then the ARM64,
+Box64EC and FEX regressions. `build-stack.sh` builds its inputs. Evidence:
+[gfx-windows-evidence.json](gfx-windows-evidence.json).
+
+EDK2 occasionally never leaves its logo, polling a delay loop before its boot
+manager. `qemu-product-check --boot-stall` ends such a run; the lot relaunches it
+once and logs it. It is a stall before AROS exists, not a verdict on the stack.
+

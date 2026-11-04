@@ -1,0 +1,185 @@
+{
+ "gate": "W-GFX: Windows x64 Direct3D 12 under FEX, presented in an AROS window by Wine's Vulkan driver",
+ "scope": "QEMU TCG, two CPUs, lavapipe over llvmpipe with LLVM 20.1.0. Not run on hardware. DIAGNOSTIC_PASS is the harness verdict for a run with a development kernel delta and SDK modules.",
+ "lot": "w-gfx-lot-3",
+ "script": "tools/gfx-lot/gfx-lot.sh",
+ "log": [
+  "[00:47:32] start w-gfx-lot-3-native",
+  "[00:47:32] start w-gfx-lot-3-vktri",
+  "[00:47:57] end w-gfx-lot-3-native: GFX_NATIVE_VULKAN_AROS_QEMU_PASS None",
+  "[00:48:51] end w-gfx-lot-3-vktri: DIAGNOSTIC_PASS [WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=136 pending=0 retained_pages=0",
+  "[00:48:51] start w-gfx-lot-3-d3d12",
+  "[00:48:51] start w-gfx-lot-3-d3d12win",
+  "[00:51:24] end w-gfx-lot-3-d3d12win: DIAGNOSTIC_PASS [WCONPROCESS] PASS windows_arm64=1 threads_joined=18 exit=0 stdout_bytes=164 pending=0 retained_pages=0",
+  "[00:51:34] firmware boot stall w-gfx-lot-3-d3d12: retry",
+  "[00:53:28] end w-gfx-lot-3-d3d12: DIAGNOSTIC_PASS [WCONPROCESS] PASS windows_arm64=1 threads_joined=12 exit=0 stdout_bytes=137 pending=0 retained_pages=0",
+  "[00:53:28] start w-gfx-lot-3-x64",
+  "[00:53:28] start w-gfx-lot-3-x64win",
+  "[00:56:11] firmware boot stall w-gfx-lot-3-x64: retry",
+  "[00:57:07] end w-gfx-lot-3-x64win: DIAGNOSTIC_PASS [WXLTPROCESS] PASS windows_x64=1 threads_joined=18 exit=0 stdout_bytes=162 pending=0 retained_pages=0",
+  "[00:58:30] end w-gfx-lot-3-x64: DIAGNOSTIC_PASS [WXLTPROCESS] PASS windows_x64=1 threads_joined=12 exit=0 stdout_bytes=135 pending=0 retained_pages=0",
+  "[00:58:30] start w-cpu-arm64",
+  "[00:58:30] start w-cpu-x64",
+  "[00:59:44] end w-cpu-x64: DIAGNOSTIC_PASS [WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0",
+  "[00:59:44] end w-cpu-arm64: DIAGNOSTIC_PASS [WCONPROCESS] PASS windows_arm64=1 threads_joined=10 exit=0 stdout_bytes=105 pending=0 retained_pages=0",
+  "[00:59:44] start w-exc-wcon",
+  "[00:59:44] start w-fex-xlt",
+  "[01:00:58] end w-exc-wcon: DIAGNOSTIC_PASS [WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=79 pending=0 retained_pages=0",
+  "[01:00:58] end w-fex-xlt: DIAGNOSTIC_PASS [WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+  "[01:00:58] start w-fex-cpu",
+  "[01:00:58] start w-cpu-xlt-regression",
+  "[01:02:13] end w-cpu-xlt-regression: DIAGNOSTIC_PASS [WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+  "[01:02:13] end w-fex-cpu: DIAGNOSTIC_PASS [WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0"
+ ],
+ "presentation": "Wine vulkan-1 + winevulkan -> win32u vulkan.c -> AROS user driver surface -> Venus WSI present hook -> packet {31,14} -> controller -> Intuition window. venusvk.dll imports no gdi32; every window frame is source=vulkan.",
+ "reference": "readback: all 4096 pixels against the exact coverage. Window: CRC-32 of the RGB bytes read back from the AROS window, against the CRC the test computes from the same coverage; any difference fails the rundown.",
+ "steps": [
+  {
+   "step": "native AROS Vulkan",
+   "artifact": "artifacts/w-gfx-lot-3-native",
+   "result": "GFX_NATIVE_VULKAN_AROS_QEMU_PASS",
+   "line": "[W-GFX] native device=llvmpipe (LLVM 20.1.0, 128 bits) api=1.4.335 pixels=4096 mismatches=0 window=1 window_mismatches=0 sync=1 leak=0 PASS",
+   "close": [],
+   "loaded": []
+  },
+  {
+   "step": "Windows ARM64 Vulkan through Wine",
+   "artifact": "artifacts/w-gfx-lot-3-vktri",
+   "result": "DIAGNOSTIC_PASS",
+   "line": "[W-GFX] wine venus device=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) api=1.4.334 pixels=4096 mismatches=0 sync=1 cycles=3 PASS",
+   "close": [
+    "[WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=136 pending=0 retained_pages=0",
+    "[WCONVENUS] closed regions_left=0 PASS",
+    "[WGFXPRESENT] frames=0 window_mismatches=0"
+   ],
+   "loaded": [
+    "venusvk.dll",
+    "vulkan-1.dll",
+    "winevulkan.dll"
+   ]
+  },
+  {
+   "step": "D3D12 ARM64 offscreen",
+   "artifact": "artifacts/w-gfx-lot-3-d3d12",
+   "result": "DIAGNOSTIC_PASS",
+   "line": "[W-GFX] d3d12 arm64 adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS",
+   "close": [
+    "[WCONPROCESS] PASS windows_arm64=1 threads_joined=12 exit=0 stdout_bytes=137 pending=0 retained_pages=0",
+    "[WCONVENUS] closed regions_left=0 PASS",
+    "[WGFXPRESENT] frames=0 window_mismatches=0"
+   ],
+   "loaded": [
+    "d3d12core.dll",
+    "venusvk.dll",
+    "winevulkan.dll"
+   ]
+  },
+  {
+   "step": "D3D12 ARM64 window",
+   "artifact": "artifacts/w-gfx-lot-3-d3d12win",
+   "result": "DIAGNOSTIC_PASS",
+   "line": "[W-GFX] d3d12 arm64 window adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 window_crc=f02bc465 PASS",
+   "close": [
+    "[WCONPROCESS] PASS windows_arm64=1 threads_joined=18 exit=0 stdout_bytes=164 pending=0 retained_pages=0",
+    "[WCONVENUS] closed regions_left=0 PASS",
+    "[WGFXPRESENT] frames=3 window_mismatches=0"
+   ],
+   "loaded": [
+    "d3d12core.dll",
+    "venusvk.dll",
+    "winevulkan.dll"
+   ]
+  },
+  {
+   "step": "D3D12 x64 under FEX offscreen",
+   "artifact": "artifacts/w-gfx-lot-3-x64",
+   "result": "DIAGNOSTIC_PASS",
+   "line": "[W-GFX] d3d12 x64 adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS",
+   "close": [
+    "[WCONVENUS] closed regions_left=0 PASS",
+    "[WGFXPRESENT] frames=0 window_mismatches=0",
+    "[WXLTPROCESS] PASS windows_x64=1 threads_joined=12 exit=0 stdout_bytes=135 pending=0 retained_pages=0"
+   ],
+   "loaded": [
+    "d3d12core.dll",
+    "libarm64ecfex.dll",
+    "venusvk.dll",
+    "winevulkan.dll"
+   ]
+  },
+  {
+   "step": "D3D12 x64 under FEX window",
+   "artifact": "artifacts/w-gfx-lot-3-x64win",
+   "result": "DIAGNOSTIC_PASS",
+   "line": "[W-GFX] d3d12 x64 window adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 window_crc=f02bc465 PASS",
+   "close": [
+    "[WCONVENUS] closed regions_left=0 PASS",
+    "[WGFXPRESENT] frames=3 window_mismatches=0",
+    "[WXLTPROCESS] PASS windows_x64=1 threads_joined=18 exit=0 stdout_bytes=162 pending=0 retained_pages=0"
+   ],
+   "loaded": [
+    "d3d12core.dll",
+    "libarm64ecfex.dll",
+    "venusvk.dll",
+    "winevulkan.dll"
+   ]
+  }
+ ],
+ "regressions": [
+  {
+   "kind": "ARM64",
+   "profile": "w-cpu-arm64",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=10 exit=0 stdout_bytes=105 pending=0 retained_pages=0"
+  },
+  {
+   "kind": "ARM64",
+   "profile": "w-exc-wcon",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=79 pending=0 retained_pages=0"
+  },
+  {
+   "kind": "Box64EC",
+   "profile": "w-cpu-x64",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0"
+  },
+  {
+   "kind": "Box64EC",
+   "profile": "w-cpu-xlt-regression",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0"
+  },
+  {
+   "kind": "FEX x64",
+   "profile": "w-fex-xlt",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0"
+  },
+  {
+   "kind": "FEX x64",
+   "profile": "w-fex-cpu",
+   "result": "DIAGNOSTIC_PASS",
+   "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0"
+  }
+ ],
+ "firmware_boot_stalls": "two boots of this lot froze in EDK2 before the loader and were relaunched by the script, as the log records; both then passed",
+ "sources": {
+  "wincompat-aros": "13d0ed1c4c96f2c869c4bbe89d8dfc54b1607c89",
+  "wine-aros": "3131766e957c98d936c1d7c774c807fe4fab355c",
+  "wine_replay_tree": "5339269f289f95f92f1a50a7fdaffaedd108d00a",
+  "kernel_tree": "e2a33c21838c5b45a7ff6842463bd64e9d72c69e",
+  "aros-core_local_commit_not_pushed": "faa3ed9891158d102dfc2687769c793194ba1001",
+  "pomaros-native": "b9e6c64f8a80333d09f7762f6846dbfc1f84117d"
+ },
+ "windows_stack_sha256": {
+  "mesa-arm64/src/virtio/vulkan/venusvk.dll": "724af5bf323939adfdac5a8247f43d731f57eb58f45ba637b64974d858ffa41e",
+  "mesa-arm64ec/src/virtio/vulkan/venusvk.dll": "b82e770dc7d8d5262e586c9320dd0ce798ab1cbf6e80b936008d7e8131b71a58",
+  "vkd3d-arm64/libs/d3d12/d3d12.dll": "2e1c2b08461e9bf634324f61627998691c0b223346683e40d0ac9977a1d458f2",
+  "vkd3d-arm64/libs/d3d12core/d3d12core.dll": "c48acd353a73841512b1593bad3bae54d70069bb0dba02ada6d58434fa492f01",
+  "vkd3d-arm64x/libs/d3d12/d3d12.dll": "1fe877451d055308334e90a0df037849f13467c613898e3eed98eef2c8379245",
+  "vkd3d-arm64x/libs/d3d12core/d3d12core.dll": "0c0678cff1f2ac0abebf22af3b0fdd30734f2449eed9933306bd9b34c3b076b5",
+  "dxvk-arm64/src/dxgi/dxgi.dll": "b3591a9f6793f537505449da503c7af9669721edb4928c505ea857928b3780e1",
+  "dxvk-arm64x/src/dxgi/dxgi.dll": "2a1ba21b02c2e04dbe43ed108597413ecbf1982abf817be481fa1a0a59e4096d"
+ }
+}
