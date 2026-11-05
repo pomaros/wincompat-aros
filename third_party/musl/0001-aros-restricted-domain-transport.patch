@@ -1,0 +1,750 @@
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/arch/aarch64/syscall_arch.h ../musl-1.2.5/arch/aarch64/syscall_arch.h
+--- musl-1.2.5/arch/aarch64/syscall_arch.h	2024-03-01 03:07:33
++++ ../musl-1.2.5/arch/aarch64/syscall_arch.h	2026-11-05 19:58:55
+@@ -1,78 +1,17 @@
+ #define __SYSCALL_LL_E(x) (x)
+ #define __SYSCALL_LL_O(x) (x)
+ 
+-#define __asm_syscall(...) do { \
+-	__asm__ __volatile__ ( "svc 0" \
+-	: "=r"(x0) : __VA_ARGS__ : "memory", "cc"); \
+-	return x0; \
+-	} while (0)
++/* PomAROS: Linux syscalls are carried to the native controller through the
++ * restricted domain's service mailbox; see src/aros/transport.c. */
++__attribute__((__visibility__("hidden")))
++long __aros_syscall6(long n, long a, long b, long c, long d, long e, long f);
+ 
+-static inline long __syscall0(long n)
+-{
+-	register long x8 __asm__("x8") = n;
+-	register long x0 __asm__("x0");
+-	__asm_syscall("r"(x8));
+-}
+-
+-static inline long __syscall1(long n, long a)
+-{
+-	register long x8 __asm__("x8") = n;
+-	register long x0 __asm__("x0") = a;
+-	__asm_syscall("r"(x8), "0"(x0));
+-}
+-
+-static inline long __syscall2(long n, long a, long b)
+-{
+-	register long x8 __asm__("x8") = n;
+-	register long x0 __asm__("x0") = a;
+-	register long x1 __asm__("x1") = b;
+-	__asm_syscall("r"(x8), "0"(x0), "r"(x1));
+-}
+-
+-static inline long __syscall3(long n, long a, long b, long c)
+-{
+-	register long x8 __asm__("x8") = n;
+-	register long x0 __asm__("x0") = a;
+-	register long x1 __asm__("x1") = b;
+-	register long x2 __asm__("x2") = c;
+-	__asm_syscall("r"(x8), "0"(x0), "r"(x1), "r"(x2));
+-}
+-
+-static inline long __syscall4(long n, long a, long b, long c, long d)
+-{
+-	register long x8 __asm__("x8") = n;
+-	register long x0 __asm__("x0") = a;
+-	register long x1 __asm__("x1") = b;
+-	register long x2 __asm__("x2") = c;
+-	register long x3 __asm__("x3") = d;
+-	__asm_syscall("r"(x8), "0"(x0), "r"(x1), "r"(x2), "r"(x3));
+-}
+-
+-static inline long __syscall5(long n, long a, long b, long c, long d, long e)
+-{
+-	register long x8 __asm__("x8") = n;
+-	register long x0 __asm__("x0") = a;
+-	register long x1 __asm__("x1") = b;
+-	register long x2 __asm__("x2") = c;
+-	register long x3 __asm__("x3") = d;
+-	register long x4 __asm__("x4") = e;
+-	__asm_syscall("r"(x8), "0"(x0), "r"(x1), "r"(x2), "r"(x3), "r"(x4));
+-}
+-
+-static inline long __syscall6(long n, long a, long b, long c, long d, long e, long f)
+-{
+-	register long x8 __asm__("x8") = n;
+-	register long x0 __asm__("x0") = a;
+-	register long x1 __asm__("x1") = b;
+-	register long x2 __asm__("x2") = c;
+-	register long x3 __asm__("x3") = d;
+-	register long x4 __asm__("x4") = e;
+-	register long x5 __asm__("x5") = f;
+-	__asm_syscall("r"(x8), "0"(x0), "r"(x1), "r"(x2), "r"(x3), "r"(x4), "r"(x5));
+-}
+-
+-#define VDSO_USEFUL
+-#define VDSO_CGT_SYM "__kernel_clock_gettime"
+-#define VDSO_CGT_VER "LINUX_2.6.39"
++static inline long __syscall0(long n) { return __aros_syscall6(n,0,0,0,0,0,0); }
++static inline long __syscall1(long n, long a) { return __aros_syscall6(n,a,0,0,0,0,0); }
++static inline long __syscall2(long n, long a, long b) { return __aros_syscall6(n,a,b,0,0,0,0); }
++static inline long __syscall3(long n, long a, long b, long c) { return __aros_syscall6(n,a,b,c,0,0,0); }
++static inline long __syscall4(long n, long a, long b, long c, long d) { return __aros_syscall6(n,a,b,c,d,0,0); }
++static inline long __syscall5(long n, long a, long b, long c, long d, long e) { return __aros_syscall6(n,a,b,c,d,e,0); }
++static inline long __syscall6(long n, long a, long b, long c, long d, long e, long f) { return __aros_syscall6(n,a,b,c,d,e,f); }
+ 
+ #define IPC_64 0
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/aarch64/entry.s ../musl-1.2.5/src/aros/aarch64/entry.s
+--- musl-1.2.5/src/aros/aarch64/entry.s	1970-01-01 01:00:00
++++ ../musl-1.2.5/src/aros/aarch64/entry.s	2026-11-05 19:58:34
+@@ -0,0 +1,8 @@
++// Kernel exception entry: x0 = record on the fault stack, sp below it.
++.global __aros_exception_entry
++.hidden __aros_exception_entry
++.type __aros_exception_entry,%function
++__aros_exception_entry:
++	.hidden __aros_exception
++	bl __aros_exception
++1:	b 1b
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/aarch64/fork.s ../musl-1.2.5/src/aros/aarch64/fork.s
+--- musl-1.2.5/src/aros/aarch64/fork.s	1970-01-01 01:00:00
++++ ../musl-1.2.5/src/aros/aarch64/fork.s	2026-11-05 20:20:04
+@@ -0,0 +1,43 @@
++// long __aros_fork(void): parent gets the child pid, the child gets 0.
++// The block of callee-saved registers is copied with the address space;
++// the child starts in __aros_fork_child with x0 = sp = that block.
++.global __aros_fork
++.hidden __aros_fork
++.type __aros_fork,%function
++__aros_fork:
++	sub sp, sp, #176
++	stp x19, x20, [sp, #0]
++	stp x21, x22, [sp, #16]
++	stp x23, x24, [sp, #32]
++	stp x25, x26, [sp, #48]
++	stp x27, x28, [sp, #64]
++	stp x29, x30, [sp, #80]
++	stp d8, d9, [sp, #96]
++	stp d10, d11, [sp, #112]
++	stp d12, d13, [sp, #128]
++	stp d14, d15, [sp, #144]
++	mov x0, sp
++	.hidden __aros_fork_request
++	bl __aros_fork_request
++	ldp x29, x30, [sp, #80]
++	add sp, sp, #176
++	ret
++
++.global __aros_fork_child
++.hidden __aros_fork_child
++.type __aros_fork_child,%function
++__aros_fork_child:
++	mov sp, x0
++	ldp x19, x20, [sp, #0]
++	ldp x21, x22, [sp, #16]
++	ldp x23, x24, [sp, #32]
++	ldp x25, x26, [sp, #48]
++	ldp x27, x28, [sp, #64]
++	ldp x29, x30, [sp, #80]
++	ldp d8, d9, [sp, #96]
++	ldp d10, d11, [sp, #112]
++	ldp d12, d13, [sp, #128]
++	ldp d14, d15, [sp, #144]
++	add sp, sp, #176
++	mov x0, #0
++	ret
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/signal.c ../musl-1.2.5/src/aros/signal.c
+--- musl-1.2.5/src/aros/signal.c	1970-01-01 01:00:00
++++ ../musl-1.2.5/src/aros/signal.c	2026-11-05 20:20:04
+@@ -0,0 +1,217 @@
++/* PomAROS: signals inside the restricted domain. Hardware exceptions arrive
++ * through the kernel's exception handler on the fault stack; this code turns
++ * them into Linux signal frames and resumes the thread in its handler.
++ * Copyright (c) 2026 John Knipper. MIT, like the rest of musl. */
++#define _GNU_SOURCE
++#include <errno.h>
++#include <signal.h>
++#include <string.h>
++#include <sys/syscall.h>
++#include "ksigaction.h"
++#include "lock.h"
++#include "transport.h"
++
++#define NSIG 65
++static struct k_sigaction actions[NSIG];
++static volatile int actions_lock[1];
++
++#define FPSIMD_MAGIC 0x46508001
++#define ESR_MAGIC 0x45535201
++
++struct aros_ctx_header { unsigned int magic, size; };
++struct aros_fpsimd { struct aros_ctx_header head; unsigned int fpsr, fpcr; uint64_t vregs[64]; };
++struct aros_esr { struct aros_ctx_header head; uint64_t esr; };
++
++/* The frame the handler runs on: Linux siginfo and ucontext, then the
++ * kernel record that __aros_sigreturn rebuilds and restores. */
++struct aros_sigframe {
++	siginfo_t info;
++	ucontext_t uc;
++	struct aros_context restore;
++};
++
++static void lock(void) { LOCK(actions_lock); }
++static void unlock(void) { UNLOCK(actions_lock); }
++
++long __aros_signal_syscall(long n, long a, long b, long c, long d)
++{
++	struct aros_thread_state *t = __aros_thread();
++	if (n == SYS_rt_sigaction) {
++		int sig = (int)a;
++		const struct k_sigaction *set = (const void *)b;
++		struct k_sigaction *old = (void *)c;
++		if (sig < 1 || sig >= NSIG || d != 8) return -EINVAL;
++		if (sig == SIGKILL || sig == SIGSTOP) return set ? -EINVAL : 0;
++		lock();
++		if (old) *old = actions[sig];
++		if (set) actions[sig] = *set;
++		unlock();
++		return 0;
++	}
++	if (n == SYS_rt_sigprocmask) {
++		const unsigned long *set = (const void *)b;
++		unsigned long *old = (void *)c;
++		if (d != 8) return -EINVAL;
++		unsigned long previous = t->mask;
++		if (set) {
++			if (a == SIG_BLOCK) t->mask |= *set;
++			else if (a == SIG_UNBLOCK) t->mask &= ~*set;
++			else if (a == SIG_SETMASK) t->mask = *set;
++			else return -EINVAL;
++			t->mask &= ~((1UL << (SIGKILL - 1)) | (1UL << (SIGSTOP - 1)));
++		}
++		if (old) *old = previous;
++		return 0;
++	}
++	if (n == SYS_sigaltstack) {
++		const stack_t *set = (const void *)a;
++		stack_t *old = (void *)b;
++		if (old) { old->ss_sp = t->alt_sp; old->ss_size = t->alt_size; old->ss_flags = t->alt_flags; }
++		if (set) {
++			if (set->ss_flags & SS_DISABLE) { t->alt_sp = 0; t->alt_size = 0; t->alt_flags = SS_DISABLE; }
++			else {
++				if (set->ss_size < MINSIGSTKSZ) return -ENOMEM;
++				t->alt_sp = set->ss_sp; t->alt_size = set->ss_size; t->alt_flags = 0;
++			}
++		}
++		return 0;
++	}
++	return -ENOSYS;
++}
++
++static int on_altstack(const struct aros_thread_state *t, uint64_t sp)
++{
++	return t->alt_sp && sp - (uintptr_t)t->alt_sp < t->alt_size;
++}
++
++static _Noreturn void restore(struct aros_context *c)
++{
++	register uint64_t x0 __asm__("x0") = (uint64_t)(uintptr_t)c;
++	register uint64_t x1 __asm__("x1") = sizeof(*c);
++	__asm__ __volatile__("svc #0xa550" : "+r"(x0) : "r"(x1) : "memory", "cc");
++	/* Refused: nothing sane remains for this thread. */
++	for (;;) __asm__ __volatile__("svc #0xa541" : : : "memory", "cc");
++}
++
++static void fatal(int sig, uint64_t pc, uint64_t far)
++{
++	/* Runs in normal state on the faulting stack: report, then end. */
++	uint64_t *mb = __aros_mailbox();
++	mb[0] = AROS_REQUEST_LINUX; mb[1] = 0x10000; /* AROS: fatal signal report */
++	mb[2] = sig; mb[3] = pc; mb[4] = far; mb[5] = mb[6] = mb[7] = 0; mb[8] = 0;
++	__aros_transact(mb);
++	__aros_syscall6(SYS_exit_group, 128 + sig, 0, 0, 0, 0, 0);
++}
++
++static void classify(const struct aros_exception *e, int *sig, int *code, uint64_t *addr)
++{
++	unsigned ec = (e->esr >> 26) & 63, dfsc = e->esr & 63;
++	*addr = e->far;
++	switch (ec) {
++	case 0x20: case 0x21: case 0x24: case 0x25: /* instruction/data abort */
++		*sig = SIGSEGV;
++		*code = (dfsc & 0x3c) == 0x0c ? SEGV_ACCERR : SEGV_MAPERR;
++		if ((dfsc & 0x3c) == 0x10 || (dfsc & 0x3c) == 0x14) { *sig = SIGBUS; *code = BUS_ADRERR; }
++		break;
++	case 0x22: case 0x26: *sig = SIGBUS; *code = BUS_ADRALN; break; /* PC/SP alignment */
++	case 0x2c: *sig = SIGFPE; *code = FPE_FLTINV; *addr = e->context.pc; break;
++	case 0x3c: *sig = SIGTRAP; *code = TRAP_BRKPT; *addr = e->context.pc; break;
++	case 0x00: case 0x0e: default: *sig = SIGILL; *code = ILL_ILLOPC; *addr = e->context.pc; break;
++	}
++}
++
++/* Entered on the fault stack with x0 = the kernel's record. Builds the
++ * signal frame on the thread's stack and resumes there, in normal state. */
++hidden _Noreturn void __aros_exception(struct aros_exception *e)
++{
++	struct aros_thread_state *t = __aros_thread();
++	int sig, code; uint64_t addr;
++	classify(e, &sig, &code, &addr);
++	struct k_sigaction act = actions[sig];
++	uint64_t sp;
++	int handled = act.handler != SIG_DFL && act.handler != SIG_IGN && !(t->mask & (1UL << (sig - 1)));
++	if (handled && (act.flags & SA_ONSTACK) && t->alt_sp && !on_altstack(t, e->context.sp))
++		sp = (uintptr_t)t->alt_sp + t->alt_size;
++	else sp = e->context.sp;
++	sp = (sp - sizeof(struct aros_sigframe)) & ~(uint64_t)15;
++	struct aros_sigframe *f = (void *)(uintptr_t)sp;
++	memset(f, 0, offsetof(struct aros_sigframe, restore));
++	f->info.si_signo = sig; f->info.si_code = code; f->info.si_addr = (void *)(uintptr_t)addr;
++	f->uc.uc_stack.ss_sp = t->alt_sp; f->uc.uc_stack.ss_size = t->alt_size; f->uc.uc_stack.ss_flags = t->alt_flags;
++	memcpy(&f->uc.uc_sigmask, &t->mask, sizeof(t->mask));
++	mcontext_t *m = &f->uc.uc_mcontext;
++	m->fault_address = e->far;
++	memcpy(m->regs, e->context.x, sizeof(m->regs));
++	m->sp = e->context.sp; m->pc = e->context.pc; m->pstate = e->context.nzcv & 0xf0000000;
++	unsigned char *extra = (unsigned char *)m->__reserved;
++	struct aros_fpsimd *fp = (void *)extra;
++	fp->head.magic = FPSIMD_MAGIC; fp->head.size = sizeof(*fp);
++	fp->fpsr = (unsigned)e->context.fpsr; fp->fpcr = (unsigned)e->context.fpcr;
++	memcpy(fp->vregs, e->context.simd, sizeof(fp->vregs));
++	struct aros_esr *esr = (void *)(extra + sizeof(*fp));
++	esr->head.magic = ESR_MAGIC; esr->head.size = sizeof(*esr); esr->esr = e->esr;
++	/* terminating header is already zero */
++	struct aros_context *c = &f->restore;
++	memset(c, 0, sizeof(*c));
++	c->sp = sp;
++	if (handled) {
++		c->pc = (uintptr_t)act.handler;
++		c->x[0] = sig; c->x[1] = (uintptr_t)&f->info; c->x[2] = (uintptr_t)&f->uc;
++		extern hidden void __restore_rt(void);
++		c->x[30] = (uintptr_t)__restore_rt;
++		t->mask |= act.mask[0] | (act.flags & SA_NODEFER ? 0 : 1UL << (sig - 1));
++		t->mask &= ~((1UL << (SIGKILL - 1)) | (1UL << (SIGSTOP - 1)));
++	} else {
++		c->pc = (uintptr_t)fatal;
++		c->x[0] = sig; c->x[1] = e->context.pc; c->x[2] = e->far;
++		c->x[30] = 0;
++	}
++	c->fpcr = e->context.fpcr; c->fpsr = e->context.fpsr;
++	restore(c);
++}
++
++/* __restore_rt enters here with sp = the handler frame. */
++_Noreturn void __aros_sigreturn(void *sp)
++{
++	struct aros_sigframe *f = sp;
++	struct aros_thread_state *t = __aros_thread();
++	struct aros_context *c = &f->restore;
++	mcontext_t *m = &f->uc.uc_mcontext;
++	memcpy(c->x, m->regs, sizeof(c->x));
++	c->sp = m->sp; c->pc = m->pc; c->nzcv = m->pstate & 0xf0000000;
++	struct aros_fpsimd *fp = (void *)m->__reserved;
++	if (fp->head.magic == FPSIMD_MAGIC) {
++		memcpy(c->simd, fp->vregs, sizeof(c->simd));
++		c->fpsr = fp->fpsr; c->fpcr = fp->fpcr;
++	}
++	memcpy(&t->mask, &f->uc.uc_sigmask, sizeof(t->mask));
++	restore(c);
++}
++
++/* A signal reported with a syscall reply: run its handler now, in normal
++ * context, as if it had arrived at the syscall's return. */
++static const unsigned long default_ignore = (1UL << (SIGCHLD - 1)) | (1UL << (SIGWINCH - 1)) | (1UL << (SIGURG - 1)) | (1UL << (SIGCONT - 1));
++void __aros_async_signal(int sig)
++{
++	struct aros_thread_state *t = __aros_thread();
++	if (sig < 1 || sig >= NSIG) return;
++	struct k_sigaction act = actions[sig];
++	if (act.handler == SIG_IGN) return;
++	if (act.handler == SIG_DFL) {
++		if (default_ignore & (1UL << (sig - 1))) return;
++		__aros_syscall6(SYS_exit_group, 128 + sig, 0, 0, 0, 0, 0);
++		return;
++	}
++	if (t->mask & (1UL << (sig - 1))) return; /* blocked: dropped (no queue yet) */
++	struct { siginfo_t info; ucontext_t uc; } f;
++	memset(&f, 0, sizeof(f));
++	f.info.si_signo = sig;
++	f.info.si_code = SI_TKILL;
++	memcpy(&f.uc.uc_sigmask, &t->mask, sizeof(t->mask));
++	f.uc.uc_mcontext.sp = (uintptr_t)__builtin_frame_address(0);
++	f.uc.uc_mcontext.pc = (uintptr_t)__builtin_return_address(0);
++	unsigned long saved = t->mask;
++	t->mask |= act.mask[0] | (act.flags & SA_NODEFER ? 0 : 1UL << (sig - 1));
++	((void (*)(int, siginfo_t *, void *))act.handler)(sig, &f.info, &f.uc);
++	t->mask = saved;
++}
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/transport.c ../musl-1.2.5/src/aros/transport.c
+--- musl-1.2.5/src/aros/transport.c	1970-01-01 01:00:00
++++ ../musl-1.2.5/src/aros/transport.c	2026-11-05 20:20:04
+@@ -0,0 +1,132 @@
++/* PomAROS: Linux syscalls over the restricted domain's service mailbox.
++ * Copyright (c) 2026 John Knipper. MIT, like the rest of musl. */
++#include <errno.h>
++#include <string.h>
++#include <sys/syscall.h>
++#include "transport.h"
++
++/* Before the thread pointer exists (dynamic linker start-up, static init),
++ * the single thread uses this mailbox in the image's own data. */
++static uint64_t early_mailbox[32] __attribute__((aligned(256)));
++static struct aros_thread_state early_state;
++
++struct aros_thread_state *__aros_thread(void)
++{
++	if (!__get_tp()) return &early_state;
++	return &__pthread_self()->aros;
++}
++
++uint64_t *__aros_mailbox(void)
++{
++	if (!__get_tp()) return early_mailbox;
++	return (uint64_t *)__pthread_self()->aros_mailbox;
++}
++
++static inline uint64_t svc_submit(uint64_t *mb)
++{
++	register uint64_t x0 __asm__("x0") = (uint64_t)(uintptr_t)mb;
++	register uint64_t x1 __asm__("x1") = (uint64_t)(uintptr_t)mb;
++	register uint64_t x2 __asm__("x2") = 256;
++	register uint64_t x3 __asm__("x3") = 0;
++	__asm__ __volatile__("svc #0xa542" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3) : "memory", "cc");
++	return x0;
++}
++
++static inline uint64_t svc_collect(uint64_t token)
++{
++	register uint64_t x0 __asm__("x0") = token;
++	__asm__ __volatile__("svc #0xa543" : "+r"(x0) : : "memory", "cc");
++	return x0;
++}
++
++static _Noreturn void svc_exit(void)
++{
++	for (;;) __asm__ __volatile__("svc #0xa541" : : : "memory", "cc");
++}
++
++void __aros_register_exceptions(void)
++{
++	struct aros_thread_state *t = __aros_thread();
++	if (t->registered) return;
++	register uint64_t x0 __asm__("x0") = (uint64_t)(uintptr_t)__aros_exception_entry;
++	__asm__ __volatile__("svc #0xa551" : "+r"(x0) : : "memory", "cc");
++	t->registered = 1;
++}
++
++/* One request/reply round trip on this thread's mailbox. The kernel copies
++ * the request out at submit and the reply in before collect reports it. */
++long __aros_transact(uint64_t *mb)
++{
++	__aros_register_exceptions();
++	uint64_t token = svc_submit(mb);
++	if (!token) return -ENOSYS;
++	while (!svc_collect(token)) ;
++	return (long)mb[0];
++}
++
++long __aros_syscall6(long n, long a, long b, long c, long d, long e, long f)
++{
++	switch (n) {
++	case SYS_rt_sigaction:
++	case SYS_rt_sigprocmask:
++	case SYS_sigaltstack:
++		return __aros_signal_syscall(n, a, b, c, d);
++	case SYS_rt_sigreturn:
++		__aros_sigreturn(__builtin_frame_address(0));
++	}
++	uint64_t *mb = __aros_mailbox();
++	mb[0] = AROS_REQUEST_LINUX; mb[1] = n;
++	mb[2] = a; mb[3] = b; mb[4] = c; mb[5] = d; mb[6] = e; mb[7] = f;
++	mb[8] = 0; mb[9] = 0; mb[10] = 0;
++	long r = __aros_transact(mb);
++	if (mb[1] == AROS_EXIT_THREAD || n == SYS_exit || n == SYS_exit_group) svc_exit();
++	if (mb[31]) __aros_async_signal((int)mb[31]);
++	return r;
++}
++
++_Noreturn void __aros_syscall1_noreturn(long n, long a)
++{
++	__aros_syscall6(n, a, 0, 0, 0, 0, 0);
++	svc_exit();
++}
++
++extern hidden void __aros_clone_child(void);
++
++int __aros_clone(int (*func)(void *), void *stack, int flags, void *arg, int *ptid, void *tls, int *ctid)
++{
++	uint64_t *mb = __aros_mailbox();
++	mb[0] = AROS_REQUEST_LINUX; mb[1] = SYS_clone;
++	/* __clone is variadic: ptid, tls and ctid exist only when flags say so */
++	mb[2] = (unsigned)flags; mb[3] = (uintptr_t)stack & ~(uintptr_t)15;
++	mb[4] = (flags & 0x100000) ? (uintptr_t)ptid : 0;
++	mb[5] = (flags & 0x80000) ? (uintptr_t)tls : __get_tp();
++	mb[6] = (flags & 0x1200000) ? (uintptr_t)ctid : 0; mb[7] = 0;
++	mb[8] = (uintptr_t)__aros_clone_child; mb[9] = (uintptr_t)func; mb[10] = (uintptr_t)arg;
++	long r = __aros_transact(mb);
++	if (mb[31]) __aros_async_signal((int)mb[31]);
++	return (int)r;
++}
++
++/* Called by __aros_fork with the saved-register block (which is also the
++ * child's stack pointer); the child resumes in __aros_fork_child. */
++extern hidden void __aros_fork_child(void);
++long __aros_fork_request(void *saved)
++{
++	uint64_t *mb = __aros_mailbox();
++	mb[0] = AROS_REQUEST_LINUX; mb[1] = SYS_clone;
++	mb[2] = 17; /* SIGCHLD */ mb[3] = 0; mb[4] = 0; mb[5] = 0; mb[6] = 0; mb[7] = 0;
++	mb[8] = (uintptr_t)__aros_fork_child; mb[9] = (uintptr_t)saved; mb[10] = __get_tp();
++	long r = __aros_transact(mb);
++	if (mb[31]) __aros_async_signal((int)mb[31]);
++	return r;
++}
++
++_Noreturn void __aros_unmapself(void *base, size_t size)
++{
++	uint64_t *mb = __aros_mailbox();
++	mb[0] = AROS_REQUEST_LINUX; mb[1] = SYS_munmap;
++	mb[2] = (uintptr_t)base; mb[3] = size; mb[4] = mb[5] = mb[6] = mb[7] = 0;
++	mb[8] = 1; mb[9] = 0; mb[10] = 0;
++	__aros_transact(mb);
++	svc_exit();
++}
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/transport.h ../musl-1.2.5/src/aros/transport.h
+--- musl-1.2.5/src/aros/transport.h	1970-01-01 01:00:00
++++ ../musl-1.2.5/src/aros/transport.h	2026-11-05 20:20:04
+@@ -0,0 +1,44 @@
++#ifndef AROS_TRANSPORT_H
++#define AROS_TRANSPORT_H
++#include <stdint.h>
++#include <stddef.h>
++#include "pthread_impl.h"
++
++/* Restricted domain services of the PomAROS kernel. */
++#define AROS_SVC_EXIT 0xa541
++#define AROS_SVC_SUBMIT 0xa542
++#define AROS_SVC_COLLECT 0xa543
++#define AROS_SVC_RESTORE_CONTEXT 0xa550
++#define AROS_SVC_EXCEPTION_HANDLER 0xa551
++
++/* Request word 0 marks a Linux syscall; the reply's word 0 is the result. */
++#define AROS_REQUEST_LINUX 1
++/* Reply word 1: the controller ends this thread (exec, exit, process death). */
++#define AROS_EXIT_THREAD 0x7e7e
++/* Word 8 of a clone request: the child entry; words 9/10: func and arg. */
++/* Word 8 of a munmap request: 1 means "then end this thread". */
++
++struct aros_context {
++	uint64_t x[31], sp, pc, nzcv;
++	uint64_t simd[64], fpcr, fpsr;
++};
++struct aros_exception {
++	struct aros_context context;
++	uint64_t esr, far, generation, reserved;
++};
++
++hidden struct aros_thread_state *__aros_thread(void);
++hidden uint64_t *__aros_mailbox(void);
++hidden long __aros_transact(uint64_t *mb);
++hidden long __aros_syscall6(long n, long a, long b, long c, long d, long e, long f);
++hidden _Noreturn void __aros_syscall1_noreturn(long n, long a);
++hidden int __aros_clone(int (*func)(void *), void *stack, int flags, void *arg, int *ptid, void *tls, int *ctid);
++hidden _Noreturn void __aros_unmapself(void *base, size_t size);
++hidden _Noreturn void __aros_sigreturn(void *sp);
++hidden void __aros_exception_entry(void);
++hidden long __aros_signal_syscall(long n, long a, long b, long c, long d);
++hidden void __aros_register_exceptions(void);
++hidden void __aros_async_signal(int sig);
++hidden long __aros_fork_request(void *saved);
++hidden long __aros_fork(void);
++#endif
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/internal/pthread_impl.h ../musl-1.2.5/src/internal/pthread_impl.h
+--- musl-1.2.5/src/internal/pthread_impl.h	2024-03-01 03:07:33
++++ ../musl-1.2.5/src/internal/pthread_impl.h	2026-11-05 19:58:23
+@@ -15,6 +15,15 @@
+ 
+ #define pthread __pthread
+ 
++/* PomAROS: per-thread transport state, see src/aros/transport.c. */
++struct aros_thread_state {
++	int registered;
++	void *alt_sp;
++	size_t alt_size;
++	int alt_flags;
++	unsigned long mask;
++};
++
+ struct pthread {
+ 	/* Part 1 -- these fields may be external or
+ 	 * internal (accessed via asm) ABI. Do not change. */
+@@ -58,6 +67,9 @@
+ 	volatile int killlock[1];
+ 	char *dlerror_buf;
+ 	void *stdio_locks;
++	/* PomAROS transport: this thread's service mailbox and signal state. */
++	unsigned char aros_mailbox[256] __attribute__((aligned(256)));
++	struct aros_thread_state aros;
+ 
+ 	/* Part 3 -- the positions of these fields relative to
+ 	 * the end of the structure is external and internal ABI. */
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/process/_Fork.c ../musl-1.2.5/src/process/_Fork.c
+--- musl-1.2.5/src/process/_Fork.c	2024-03-01 03:07:33
++++ ../musl-1.2.5/src/process/_Fork.c	2026-11-05 20:20:14
+@@ -7,6 +7,8 @@
+ #include "aio_impl.h"
+ #include "fork_impl.h"
+ 
++hidden long __aros_fork(void);
++
+ static void dummy(int x) { }
+ weak_alias(dummy, __aio_atfork);
+ 
+@@ -32,11 +34,7 @@
+ 	sigset_t set;
+ 	__block_all_sigs(&set);
+ 	LOCK(__abort_lock);
+-#ifdef SYS_fork
+-	ret = __syscall(SYS_fork);
+-#else
+-	ret = __syscall(SYS_clone, SIGCHLD, 0);
+-#endif
++	ret = __aros_fork(); /* PomAROS: the controller duplicates the domain */
+ 	__post_Fork(ret);
+ 	__restore_sigs(&set);
+ 	return __syscall_ret(ret);
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/process/aarch64/vfork.s ../musl-1.2.5/src/process/aarch64/vfork.s
+--- musl-1.2.5/src/process/aarch64/vfork.s	2024-03-01 03:07:33
++++ ../musl-1.2.5/src/process/aarch64/vfork.s	2026-11-05 19:56:16
+@@ -1,9 +1,16 @@
+ .global vfork
+ .type vfork,%function
+ vfork:
+-	mov x8, 220    // SYS_clone
+-	mov x0, 0x4111 // SIGCHLD | CLONE_VM | CLONE_VFORK
+-	mov x1, 0
+-	svc 0
++	mov x0,#220 // SYS_clone
++	mov x1,#0x4111 // SIGCHLD | CLONE_VM | CLONE_VFORK: refused by the controller
++	mov x2,#0
++	mov x3,#0
++	mov x4,#0
++	mov x5,#0
++	mov x6,#0
++	stp x29,x30,[sp,#-16]!
++	.hidden __aros_syscall6
++	bl __aros_syscall6
++	ldp x29,x30,[sp],#16
+ 	.hidden __syscall_ret
+ 	b __syscall_ret
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/signal/aarch64/restore.s ../musl-1.2.5/src/signal/aarch64/restore.s
+--- musl-1.2.5/src/signal/aarch64/restore.s	2024-03-01 03:07:33
++++ ../musl-1.2.5/src/signal/aarch64/restore.s	2026-11-05 19:56:16
+@@ -6,5 +6,6 @@
+ .hidden __restore_rt
+ .type __restore_rt,%function
+ __restore_rt:
+-	mov x8,#139 // SYS_rt_sigreturn
+-	svc 0
++	mov x0,sp
++	.hidden __aros_sigreturn
++	b __aros_sigreturn
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread/aarch64/__unmapself.s ../musl-1.2.5/src/thread/aarch64/__unmapself.s
+--- musl-1.2.5/src/thread/aarch64/__unmapself.s	2024-03-01 03:07:33
++++ ../musl-1.2.5/src/thread/aarch64/__unmapself.s	2026-11-05 19:56:16
+@@ -1,7 +1,5 @@
+ .global __unmapself
+ .type   __unmapself,%function
+ __unmapself:
+-	mov x8,#215 // SYS_munmap
+-	svc 0
+-	mov x8,#93 // SYS_exit
+-	svc 0
++	.hidden __aros_unmapself
++	b __aros_unmapself
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread/aarch64/clone.s ../musl-1.2.5/src/thread/aarch64/clone.s
+--- musl-1.2.5/src/thread/aarch64/clone.s	2024-03-01 03:07:33
++++ ../musl-1.2.5/src/thread/aarch64/clone.s	2026-11-05 19:56:16
+@@ -1,30 +1,21 @@
+-// __clone(func, stack, flags, arg, ptid, tls, ctid)
+-//         x0,   x1,    w2,    x3,  x4,   x5,  x6
+-
+-// syscall(SYS_clone, flags, stack, ptid, tls, ctid)
+-//         x8,        x0,    x1,    x2,   x3,  x4
+-
++// PomAROS: __clone(func, stack, flags, arg, ptid, tls, ctid) is served by the
++// controller; the child starts in __aros_clone_child with x0=func x1=arg x2=tls.
+ .global __clone
+ .hidden __clone
+ .type   __clone,%function
+ __clone:
+-	// align stack and save func,arg
+-	and x1,x1,#-16
+-	stp x0,x3,[x1,#-16]!
++	.hidden __aros_clone
++	b __aros_clone
+ 
+-	// syscall
+-	uxtw x0,w2
+-	mov x2,x4
+-	mov x3,x5
+-	mov x4,x6
+-	mov x8,#220 // SYS_clone
+-	svc #0
+-
+-	cbz x0,1f
+-	// parent
+-	ret
+-	// child
+-1:	ldp x1,x0,[sp],#16
+-	blr x1
+-	mov x8,#93 // SYS_exit
+-	svc #0
++.global __aros_clone_child
++.hidden __aros_clone_child
++.type   __aros_clone_child,%function
++__aros_clone_child:
++	msr tpidr_el0,x2
++	mov x19,x0
++	mov x0,x1
++	blr x19
++	mov x1,x0
++	mov x0,#93 // SYS_exit
++	.hidden __aros_syscall1_noreturn
++	b __aros_syscall1_noreturn
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread/aarch64/syscall_cp.s ../musl-1.2.5/src/thread/aarch64/syscall_cp.s
+--- musl-1.2.5/src/thread/aarch64/syscall_cp.s	2024-03-01 03:07:33
++++ ../musl-1.2.5/src/thread/aarch64/syscall_cp.s	2026-11-05 19:56:16
+@@ -1,9 +1,5 @@
+ // __syscall_cp_asm(&self->cancel, nr, u, v, w, x, y, z)
+ //                  x0             x1  x2 x3 x4 x5 x6 x7
+-
+-// syscall(nr, u, v, w, x, y, z)
+-//         x8  x0 x1 x2 x3 x4 x5
+-
+ .global __cp_begin
+ .hidden __cp_begin
+ .global __cp_end
+@@ -18,14 +14,18 @@
+ __cp_begin:
+ 	ldr w0,[x0]
+ 	cbnz w0,__cp_cancel
+-	mov x8,x1
+-	mov x0,x2
+-	mov x1,x3
+-	mov x2,x4
+-	mov x3,x5
+-	mov x4,x6
+-	mov x5,x7
+-	svc 0
++	stp x29,x30,[sp,#-16]!
++	mov x29,sp
++	mov x0,x1
++	mov x1,x2
++	mov x2,x3
++	mov x3,x4
++	mov x4,x5
++	mov x5,x6
++	mov x6,x7
++	.hidden __aros_syscall6
++	bl __aros_syscall6
++	ldp x29,x30,[sp],#16
+ __cp_end:
+ 	ret
+ __cp_cancel:

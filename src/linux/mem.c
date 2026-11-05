@@ -1,0 +1,635 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper
+ *
+ * Linux address-space semantics over restricted-domain reservations.
+ * A private mapping is one kernel reservation; a shared mapping of a memory
+ * file is one reservation per 64 KiB chunk, each attached to that chunk's
+ * shared object, so the same bytes appear in every process that maps it. */
+#include <stdlib.h>
+#include <string.h>
+#include "host.h"
+
+#define LOW_BASE 0x10000ULL
+#define LOW_END 0x200000000ULL
+#define DYN_BASE 0x200000000ULL
+#define DYN_END 0x400000000ULL
+#define HIGH_BASE 0x500000000ULL
+#define HIGH_END 0x2000000000ULL
+#define WIDE_BASE 0x10000000000ULL
+#define WIDE_END 0x400000000000ULL
+
+#define ST_COMMITTED 0x80
+#define ST_LAZY 0x40 /* uncommitted, demand commit with the low bits */
+#define STATE_CHUNK 512ULL /* pages per lazily allocated state block */
+
+#define EFAULT_ 14
+#define ENOMEM_ 12
+#define EINVAL_ 22
+#define EEXIST_ 17
+
+/* Per-page state is kept in blocks of STATE_CHUNK pages, allocated on first
+ * commit, so huge PROT_NONE reservations cost almost nothing. */
+struct state_blocks { size_t n; unsigned char **block; };
+static struct state_blocks *blocks_of(struct region *r) { return (struct state_blocks *)r->state; }
+
+static unsigned char page_state(struct region *r, uint64_t page)
+{
+    struct state_blocks *b = blocks_of(r);
+    size_t i = page / STATE_CHUNK;
+    if (!b || i >= b->n || !b->block[i]) return 0;
+    return b->block[i][page % STATE_CHUNK];
+}
+static int set_state(struct region *r, uint64_t page, unsigned char v)
+{
+    struct state_blocks *b = blocks_of(r);
+    size_t i = page / STATE_CHUNK;
+    if (!b) {
+        size_t n = (r->len / PAGE + STATE_CHUNK - 1) / STATE_CHUNK;
+        b = calloc(1, sizeof(*b));
+        if (!b) return 0;
+        b->block = calloc(n ? n : 1, sizeof(*b->block));
+        if (!b->block) { free(b); return 0; }
+        b->n = n;
+        r->state = (unsigned char *)b;
+    }
+    if (!b->block[i]) {
+        if (!v) return 1;
+        b->block[i] = calloc(STATE_CHUNK, 1);
+        if (!b->block[i]) return 0;
+    }
+    b->block[i][page % STATE_CHUNK] = v;
+    return 1;
+}
+static void free_state(struct region *r)
+{
+    struct state_blocks *b = blocks_of(r);
+    if (!b) return;
+    for (size_t i = 0; i < b->n; ++i) free(b->block[i]);
+    free(b->block);
+    free(b);
+    r->state = NULL;
+}
+
+static int window_of(uint64_t a, uint64_t len, uint64_t *lo, uint64_t *hi)
+{
+    static const uint64_t w[4][2] = {{LOW_BASE, LOW_END}, {DYN_BASE, DYN_END}, {HIGH_BASE, HIGH_END}, {WIDE_BASE, WIDE_END}};
+    for (int i = 0; i < 4; ++i)
+        if (a >= w[i][0] && a < w[i][1] && len <= w[i][1] - a) {
+            if (lo) *lo = w[i][0];
+            if (hi) *hi = w[i][1];
+            return 1;
+        }
+    return 0;
+}
+
+/* Kernel protection for a Linux PROT_* combination. */
+static unsigned kprot(int prot)
+{
+    int r = prot & 1, w = prot & 2, x = prot & 4;
+    if (!r && !w && !x) return 0;
+    if (x && w) return 7;
+    if (x) return 5;
+    if (w) return 3;
+    return 1;
+}
+
+int mm_init(struct mm *mm, uint64_t domain)
+{
+    memset(mm, 0, sizeof(*mm));
+    mm->domain = domain;
+    mm->next_dynamic = DYN_END;
+    return 1;
+}
+
+static void region_unlink(struct mm *mm, struct region *r)
+{
+    for (struct region **l = &mm->regions; *l; l = &(*l)->next)
+        if (*l == r) { *l = r->next; return; }
+}
+static void region_insert(struct mm *mm, struct region *r)
+{
+    struct region **l = &mm->regions;
+    while (*l && (*l)->start < r->start) l = &(*l)->next;
+    r->next = *l;
+    *l = r;
+}
+
+static void release_region(struct mm *mm, struct region *r)
+{
+    if (r->mf) {
+        api->release_memory(mm->domain, r->start);
+        memfile_put(r->mf);
+    } else {
+        for (int tries = 0; tries < 1000 && !api->release_memory(mm->domain, r->start); ++tries) ;
+    }
+    free_state(r);
+}
+
+void mm_destroy(struct mm *mm)
+{
+    while (mm->regions) {
+        struct region *r = mm->regions;
+        mm->regions = r->next;
+        release_region(mm, r);
+        free(r);
+    }
+}
+
+int mm_read(struct mm *mm, uint64_t addr, void *buf, size_t n)
+{
+    unsigned char *p = buf;
+    while (n) {
+        size_t k = n > 65536 ? 65536 : n;
+        if (!api->read_domain(mm->domain, addr, p, k)) return 0;
+        addr += k; p += k; n -= k;
+    }
+    return 1;
+}
+int mm_write(struct mm *mm, uint64_t addr, const void *buf, size_t n)
+{
+    const unsigned char *p = buf;
+    while (n) {
+        size_t k = n > 65536 ? 65536 : n;
+        if (!api->write_domain(mm->domain, addr, p, k)) return 0;
+        addr += k; p += k; n -= k;
+    }
+    return 1;
+}
+int mm_string(struct mm *mm, uint64_t addr, char *buf, size_t cap)
+{
+    size_t got = 0;
+    while (got < cap) {
+        size_t k = PAGE - ((addr + got) & (PAGE - 1));
+        if (k > cap - got) k = cap - got;
+        if (!api->read_domain(mm->domain, addr + got, buf + got, k)) {
+            /* the string may end before an unreadable page: read bytewise */
+            size_t i;
+            for (i = 0; i < k; ++i)
+                if (!api->read_domain(mm->domain, addr + got + i, buf + got + i, 1)) return 0;
+                else if (!buf[got + i]) return 1;
+            return 0;
+        }
+        for (size_t i = 0; i < k; ++i) if (!buf[got + i]) return 1;
+        got += k;
+    }
+    return 0;
+}
+
+static struct region *find(struct mm *mm, uint64_t a)
+{
+    for (struct region *r = mm->regions; r; r = r->next)
+        if (a >= r->start && a - r->start < r->len) return r;
+    return NULL;
+}
+int mm_is_mapped(struct mm *mm, uint64_t addr, uint64_t len)
+{
+    for (uint64_t a = addr & ~(PAGE - 1); a < addr + len; a += PAGE)
+        if (!find(mm, a)) return 0;
+    return 1;
+}
+static int overlaps(struct mm *mm, uint64_t a, uint64_t len)
+{
+    for (struct region *r = mm->regions; r; r = r->next)
+        if (a < r->start + r->len && r->start < a + len) return 1;
+    return 0;
+}
+
+/* Commit one private page with the final Linux protection. */
+static int commit_page(struct mm *mm, struct region *r, uint64_t a, int prot)
+{
+    unsigned k = kprot(prot);
+    unsigned first = k == 5 ? 1 : k;
+    if (!api->commit_memory(mm->domain, a, first)) return 0;
+    if (k != first && !api->protect_memory(mm->domain, a, k)) return 0;
+    return set_state(r, (a - r->start) / PAGE, ST_COMMITTED | (prot & 7));
+}
+
+/* Allocate a free range: top-down in the dynamic window, then the high window. */
+static int window_refused[3];
+static uint64_t pick(struct mm *mm, uint64_t len, uint64_t align)
+{
+    static const uint64_t w[3][2] = {{WIDE_BASE, WIDE_END - 0x100000000ULL}, {HIGH_BASE, HIGH_END}, {DYN_BASE, DYN_END}};
+    for (int i = 0; i < 3; ++i) {
+        if (window_refused[i]) continue;
+        uint64_t top = w[i][1];
+        for (;;) {
+            if (top < w[i][0] + len) break;
+            uint64_t cand = (top - len) & ~(align - 1);
+            if (cand < w[i][0]) break;
+            struct region *hit = NULL;
+            for (struct region *r = mm->regions; r; r = r->next)
+                if (cand < r->start + r->len && r->start < cand + len) { if (!hit || r->start < hit->start) hit = r; }
+            if (!hit) {
+                /* probe the window once: the kernel admits it per domain */
+                if (!window_refused[i] && api->reserve_memory(mm->domain, cand, len)) { api->release_memory(mm->domain, cand); return cand; }
+                LOG("[LX] window %d refused at %llx\n", i, (unsigned long long)cand);
+                window_refused[i] = 1;
+                break;
+            }
+            top = hit->start;
+        }
+    }
+    return 0;
+}
+
+/* A shared mapping is one reservation per piece of a 64 KiB chunk of the
+ * file, attached at the piece's page offset inside that chunk's object. */
+static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct memfile *mf, uint64_t offset)
+{
+    if (mf->nchunks * CHUNK < offset + len) {
+        uint64_t keep = mf->size;
+        if (!memfile_resize(mf, offset + len)) return -ENOMEM_;
+        mf->size = keep;
+    }
+    unsigned k = (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
+    uint64_t done = 0;
+    while (done < len) {
+        uint64_t pos = offset + done, in = pos % CHUNK, n = CHUNK - in;
+        if (n > len - done) n = len - done;
+        uint64_t va = a + done;
+        if (!api->reserve_memory(mm->domain, va, n) ||
+            !api->attach_shared_at(mm->domain, va, mf->obj[pos / CHUNK], in / PAGE)) {
+            LOG("[LX] shared attach failed at %llx offset %llx\n", (unsigned long long)va, (unsigned long long)pos);
+            api->release_memory(mm->domain, va);
+            if (done) mm_munmap(mm, a, done);
+            return -ENOMEM_;
+        }
+        if (k) for (uint64_t pg = 0; pg < n; pg += PAGE) api->commit_shared(mm->domain, va + pg, k);
+        struct region *r = calloc(1, sizeof(*r));
+        r->start = va; r->len = n; r->mf = mf; r->mf_off = pos; r->shared_prot = prot;
+        ++mf->refs;
+        region_insert(mm, r);
+        done += n;
+    }
+    return (long)a;
+}
+
+long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, struct memfile *shared, uint64_t offset)
+{
+    const int FIXED = 0x10, NOREPLACE = 0x100000;
+    if (!len) return -EINVAL_;
+    len = (len + PAGE - 1) & ~(PAGE - 1);
+    uint64_t align = PAGE;
+    uint64_t a;
+    if (flags & (FIXED | NOREPLACE)) {
+        a = addr;
+        if (a & (align - 1)) return -EINVAL_;
+        if (!window_of(a, len, NULL, NULL)) return -ENOMEM_; /* beyond the address space, as Linux */
+        if (overlaps(mm, a, len)) {
+            if (flags & NOREPLACE) return -EEXIST_;
+            mm_munmap(mm, a, len);
+        }
+    } else {
+        a = 0;
+        if (addr && !(addr & (align - 1)) && window_of(addr, len, NULL, NULL) && !overlaps(mm, addr, len)) a = addr;
+        if (!a) a = pick(mm, len, align);
+        if (!a) return -ENOMEM_;
+    }
+    if (shared) return map_shared(mm, a, len, prot, shared, offset);
+    if (!api->reserve_memory(mm->domain, a, len)) return (flags & NOREPLACE) ? -EEXIST_ : -ENOMEM_;
+    struct region *r = calloc(1, sizeof(*r));
+    if (!r) { api->release_memory(mm->domain, a); return -ENOMEM_; }
+    r->start = a; r->len = len;
+    region_insert(mm, r);
+    if ((flags & 0x4000) || len >= (64ULL << 20)) { r->lazy = 1; r->lazy_prot = prot & 7; return (long)a; }
+    if (prot & 7) {
+        for (uint64_t p = 0; p < len; p += PAGE)
+            if (!commit_page(mm, r, a + p, prot)) {
+                LOG("[LX] commit failed at %llx (len %llx)\n", (unsigned long long)(a + p), (unsigned long long)len);
+                mm_munmap(mm, a, len);
+                return -ENOMEM_;
+            }
+    }
+    return (long)a;
+}
+
+/* Save committed readable pages of [a,b) of r, to restore after a re-reservation. */
+struct saved_page { uint64_t addr; unsigned char state; unsigned char *data; };
+
+static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t ub)
+{
+    /* keep [r->start, ua) and [ub, end); only pages with state matter, and
+     * those live in the allocated state blocks */
+    uint64_t end = r->start + r->len;
+    size_t count = 0, cap = 0;
+    struct saved_page *saved = NULL;
+    struct state_blocks *b = blocks_of(r);
+    for (size_t bi = 0; b && bi < b->n; ++bi) {
+        if (!b->block[bi]) continue;
+        for (uint64_t i = 0; i < STATE_CHUNK; ++i) {
+            unsigned char st = b->block[bi][i];
+            if (!st) continue;
+            uint64_t a = r->start + (bi * STATE_CHUNK + i) * PAGE;
+            if (a >= end || (a >= ua && a < ub)) continue;
+            if (count == cap) {
+                cap = cap ? cap * 2 : 64;
+                struct saved_page *n = realloc(saved, cap * sizeof(*n));
+                if (!n) { free(saved); return -ENOMEM_; }
+                saved = n;
+            }
+            saved[count].addr = a; saved[count].state = st; saved[count].data = NULL;
+            if ((st & ST_COMMITTED) && (st & 1)) {
+                saved[count].data = malloc(PAGE);
+                if (!saved[count].data || !api->read_domain(mm->domain, a, saved[count].data, PAGE)) {
+                    free(saved[count].data);
+                    saved[count].data = NULL;
+                }
+            }
+            ++count;
+        }
+    }
+    region_unlink(mm, r);
+    release_region(mm, r);
+    uint64_t start = r->start;
+    int lazy = r->lazy, lazy_prot = r->lazy_prot;
+    free(r);
+    uint64_t parts[2][2] = {{start, ua > start ? ua : start}, {ub < end ? ub : end, end}};
+    struct region *made[2] = {NULL, NULL};
+    for (int i = 0; i < 2; ++i) {
+        uint64_t s = parts[i][0], e = parts[i][1];
+        if (e <= s) continue;
+        if (!api->reserve_memory(mm->domain, s, e - s)) {
+            LOG("[LX] re-reserve failed %llx-%llx\n", (unsigned long long)s, (unsigned long long)e);
+            continue;
+        }
+        struct region *n = calloc(1, sizeof(*n));
+        n->start = s; n->len = e - s;
+        n->lazy = lazy; n->lazy_prot = lazy_prot;
+        region_insert(mm, n);
+        made[i] = n;
+    }
+    for (size_t i = 0; i < count; ++i) {
+        struct region *n = find(mm, saved[i].addr);
+        if (n && !(saved[i].state & ST_COMMITTED)) set_state(n, (saved[i].addr - n->start) / PAGE, saved[i].state);
+        else if (n) {
+            int prot = saved[i].state & 7;
+            if (saved[i].data) {
+                api->commit_memory(mm->domain, saved[i].addr, 3);
+                api->write_domain(mm->domain, saved[i].addr, saved[i].data, PAGE);
+                unsigned k = kprot(prot);
+                if (k != 3) api->protect_memory(mm->domain, saved[i].addr, k);
+                set_state(n, (saved[i].addr - n->start) / PAGE, saved[i].state);
+            } else {
+                commit_page(mm, n, saved[i].addr, prot);
+            }
+        }
+        free(saved[i].data);
+    }
+    free(saved);
+    (void)made;
+    return 0;
+}
+
+long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
+{
+    if (addr & (PAGE - 1)) return -EINVAL_;
+    len = (len + PAGE - 1) & ~(PAGE - 1);
+    uint64_t ua = addr, ub = addr + len;
+    for (;;) {
+        struct region *hit = NULL;
+        for (struct region *r = mm->regions; r; r = r->next)
+            if (ua < r->start + r->len && r->start < ub) { hit = r; break; }
+        if (!hit) break;
+        uint64_t s = hit->start, e = hit->start + hit->len;
+        if (ua <= s && ub >= e) {
+            region_unlink(mm, hit);
+            release_region(mm, hit);
+            free(hit);
+            continue;
+        }
+        if (hit->mf) {
+            /* re-attach the kept parts of the piece */
+            struct memfile *mf = hit->mf;
+            uint64_t off = hit->mf_off;
+            int prot = hit->shared_prot;
+            ++mf->refs;
+            region_unlink(mm, hit);
+            release_region(mm, hit);
+            free(hit);
+            if (ua > s) map_shared(mm, s, ua - s, prot, mf, off);
+            if (ub < e) map_shared(mm, ub, e - ub, prot, mf, off + (ub - s));
+            memfile_put(mf);
+            continue;
+        }
+        long rc = split_private(mm, hit, ua, ub);
+        if (rc) return rc;
+    }
+    return 0;
+}
+
+long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)
+{
+    if (addr & (PAGE - 1)) return -EINVAL_;
+    len = (len + PAGE - 1) & ~(PAGE - 1);
+    uint64_t end = addr + len;
+    /* the whole range must be mapped */
+    for (uint64_t a = addr; a < end;) {
+        struct region *r = find(mm, a);
+        if (!r) return -ENOMEM_;
+        a = r->start + r->len;
+    }
+    unsigned k = kprot(prot);
+    for (uint64_t a = addr; a < end;) {
+        struct region *r = find(mm, a);
+        uint64_t hi = r->start + r->len < end ? r->start + r->len : end;
+        if (r->mf) {
+            unsigned sk = (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
+            for (; a < hi; a += PAGE) api->protect_memory(mm->domain, a, sk);
+            continue;
+        }
+        if (r->lazy && a == r->start && hi == r->start + r->len) {
+            /* whole lazy region: new default for untouched pages */
+            r->lazy_prot = prot & 7;
+        }
+        while (a < hi) {
+            uint64_t pg = (a - r->start) / PAGE;
+            struct state_blocks *b = blocks_of(r);
+            size_t bi = pg / STATE_CHUNK;
+            int empty_block = !b || bi >= b->n || !b->block[bi];
+            uint64_t block_end = r->start + (bi + 1) * STATE_CHUNK * PAGE;
+            if (block_end > hi) block_end = hi;
+            if (empty_block && (r->lazy ? (r->lazy_prot == (prot & 7)) : !(prot & 7))) { a = block_end; continue; }
+            unsigned char st = page_state(r, pg);
+            if (r->lazy && !(st & ST_COMMITTED)) {
+                if ((st ? (st & 7) : r->lazy_prot) != (prot & 7)) set_state(r, pg, ST_LAZY | (prot & 7));
+                a += PAGE;
+                continue;
+            }
+            if (!st) {
+                if ((prot & 7) && !commit_page(mm, r, a, prot)) {
+                    LOG("[LX] mprotect commit failed %llx prot %d\n", (unsigned long long)a, prot);
+                    return -ENOMEM_;
+                }
+                a += PAGE;
+                continue;
+            }
+            if ((st & 7) != (prot & 7)) {
+                if (!api->protect_memory(mm->domain, a, k)) {
+                    LOG("[LX] protect failed %llx %d->%d\n", (unsigned long long)a, st & 7, prot);
+                    return -ENOMEM_;
+                }
+                set_state(r, pg, ST_COMMITTED | (prot & 7));
+            }
+            a += PAGE;
+        }
+    }
+    return 0;
+}
+
+long mm_brk(struct mm *mm, uint64_t addr)
+{
+    (void)addr;
+    return (long)mm->brk_end;
+}
+
+/* Duplicate an address space for fork: same reservations, same bytes. */
+int mm_fork(struct mm *parent, struct mm *child)
+{
+    unsigned char *buf = malloc(65536);
+    if (!buf) return 0;
+    child->brk_start = parent->brk_start;
+    child->brk_end = parent->brk_end;
+    child->next_dynamic = parent->next_dynamic;
+    for (struct region *r = parent->regions; r; r = r->next) {
+        if (r->mf) {
+            long rc = map_shared(child, r->start, r->len, r->shared_prot, r->mf, r->mf_off);
+            if (rc < 0) { free(buf); return 0; }
+            continue;
+        }
+        if (!api->reserve_memory(child->domain, r->start, r->len)) {
+            LOG("[LX] fork reserve failed %llx\n", (unsigned long long)r->start);
+            free(buf);
+            return 0;
+        }
+        struct region *n = calloc(1, sizeof(*n));
+        n->start = r->start; n->len = r->len;
+        n->lazy = r->lazy; n->lazy_prot = r->lazy_prot;
+        region_insert(child, n);
+        struct state_blocks *b = blocks_of(r);
+        if (!b) continue;
+        for (size_t bi = 0; bi < b->n; ++bi) {
+            if (!b->block[bi]) continue;
+            for (uint64_t i = 0; i < STATE_CHUNK; ++i) {
+                unsigned char s = b->block[bi][i];
+                if (!s) continue;
+                uint64_t a = r->start + (bi * STATE_CHUNK + i) * PAGE;
+                if (!(s & ST_COMMITTED)) { set_state(n, (a - n->start) / PAGE, s); continue; }
+                int prot = s & 7;
+                if (prot & 1) {
+                    if (!api->read_domain(parent->domain, a, buf, PAGE) ||
+                        !api->commit_memory(child->domain, a, 3) ||
+                        !api->write_domain(child->domain, a, buf, PAGE)) {
+                        LOG("[LX] fork copy failed %llx\n", (unsigned long long)a);
+                        free(buf);
+                        return 0;
+                    }
+                    unsigned k = kprot(prot);
+                    if (k != 3 && !api->protect_memory(child->domain, a, k)) {
+                        free(buf);
+                        return 0;
+                    }
+                    set_state(n, (a - n->start) / PAGE, s);
+                } else {
+                    commit_page(child, n, a, prot);
+                }
+            }
+        }
+    }
+    free(buf);
+    return 1;
+}
+
+/* ---- memory files --------------------------------------------------------- */
+struct memfile *memfile_new(void)
+{
+    struct memfile *m = calloc(1, sizeof(*m));
+    if (m) m->refs = 1;
+    return m;
+}
+void memfile_put(struct memfile *m)
+{
+    if (!m || --m->refs > 0) return;
+    for (size_t i = 0; i < m->nchunks; ++i)
+        for (int t = 0; t < 1000 && !api->close_shared(m->obj[i]); ++t) ;
+    free(m->obj);
+    free(m);
+}
+int memfile_resize(struct memfile *m, uint64_t size)
+{
+    size_t need = (size + CHUNK - 1) / CHUNK;
+    if (need > m->nchunks) {
+        uint64_t *o = realloc(m->obj, need * sizeof(*o));
+        if (!o) return 0;
+        m->obj = o;
+        while (m->nchunks < need) {
+            uint64_t h = api->create_shared(CHUNK);
+            if (!h) return 0;
+            m->obj[m->nchunks++] = h;
+        }
+    }
+    if (size < m->size) {
+        /* zero the tail of the last kept chunk so a later grow reads zeros */
+        static unsigned char zero[4096];
+        uint64_t a = size;
+        while (a < m->size && a < m->nchunks * CHUNK) {
+            uint64_t k = CHUNK - (a % CHUNK);
+            if (k > sizeof(zero)) k = sizeof(zero);
+            if (k > m->size - a) k = m->size - a;
+            api->write_shared(m->obj[a / CHUNK], a % CHUNK, zero, k);
+            a += k;
+        }
+    }
+    m->size = size;
+    return 1;
+}
+long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off)
+{
+    if (off >= m->size) return 0;
+    if (n > m->size - off) n = m->size - off;
+    size_t done = 0;
+    while (done < n) {
+        uint64_t a = off + done, k = CHUNK - (a % CHUNK);
+        if (k > n - done) k = n - done;
+        if (!api->read_shared(m->obj[a / CHUNK], a % CHUNK, (unsigned char *)buf + done, k)) return -5;
+        done += k;
+    }
+    return (long)n;
+}
+long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off)
+{
+    if (off + n > m->size && !memfile_resize(m, off + n)) return -28;
+    size_t done = 0;
+    while (done < n) {
+        uint64_t a = off + done, k = CHUNK - (a % CHUNK);
+        if (k > n - done) k = n - done;
+        if (!api->write_shared(m->obj[a / CHUNK], a % CHUNK, (const unsigned char *)buf + done, k)) return -5;
+        done += k;
+    }
+    return (long)n;
+}
+
+/* The kernel reclaimed the whole domain: drop our bookkeeping only. */
+void mm_forget(struct mm *mm)
+{
+    while (mm->regions) {
+        struct region *r = mm->regions;
+        mm->regions = r->next;
+        if (r->mf) memfile_put(r->mf);
+        free_state(r);
+        free(r);
+    }
+}
+
+/* Demand commit from the guest's repair handler: 1 committed, 0 refuse. */
+int mm_fault(struct mm *mm, uint64_t addr, int write)
+{
+    uint64_t a = addr & ~(PAGE - 1);
+    struct region *r = find(mm, a);
+    if (!r || r->mf || !r->lazy) return 0;
+    uint64_t pg = (a - r->start) / PAGE;
+    unsigned char s = page_state(r, pg);
+    if (s & ST_COMMITTED) return 0;
+    int prot = (s & ST_LAZY) ? (s & 7) : r->lazy_prot;
+    if (write ? !(prot & 2) : !(prot & 5)) return 0;
+    return commit_page(mm, r, a, prot);
+}

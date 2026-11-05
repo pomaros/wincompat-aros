@@ -8,6 +8,7 @@
 #include <proto/task.h>
 #include <proto/bsdsocket.h>
 #include <dos/dostags.h>
+#include <dos/dosextens.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <aros/debug.h>
@@ -59,7 +60,7 @@ int main(void)
  if(s<0){CloseLibrary(SocketBase);return 20;}
  unsigned char buffer[4096],header[16];
  if(!reply(s,UINT32_C(0x57444556),1,0,0))goto done;
- bug("[WDEV] ready native_tcp=1 cpu=0\n");
+ bug("[WDEV] ready native_tcp=1 cpu=0 put_flush=1 final_readback=1\n");
  while(read_all(s,header,sizeof(header))){
   uint32_t kind=get32(header),length=get32(header+4),expected=get32(header+8),names=get32(header+12);
   if(kind==1){
@@ -80,6 +81,15 @@ int main(void)
    /* Windows must be stopped before replacing a DLL it could still read. */
    DeleteFile((CONST_STRPTR)path);
    if(!Rename((CONST_STRPTR)temporary,(CONST_STRPTR)path))break;
+   struct MsgPort *handler=DeviceProc((CONST_STRPTR)path);
+   if(!handler || !DoPkt(handler,ACTION_FLUSH,0,0,0,0,0))break;
+   /* Verify the installed name after the filesystem has committed it. The
+    * temporary file alone does not prove a durable replacement. */
+   file=Open((CONST_STRPTR)path,MODE_OLDFILE);if(!file)break;
+   actual=0;verified=UINT32_MAX;
+   while((n=Read(file,buffer,sizeof(buffer)))>0){verified=crc(verified,buffer,(size_t)n);actual+=(uint32_t)n;}
+   closed=Close(file);verified^=UINT32_MAX;
+   if(n || !closed || actual!=length || verified!=expected)break;
    bug("[WDEV] put bytes=%lu crc=%08lx path=%s\n",(unsigned long)actual,(unsigned long)verified,path);
    if(!reply(s,0,actual,verified,0))break;
   }else if(kind==2){
@@ -88,6 +98,22 @@ int main(void)
    LONG result=SystemTags((CONST_STRPTR)command,TAG_END);
    bug("[WDEV] command rc=%ld text=%s\n",(long)result,command);
    if(!reply(s,0,0,0,(uint32_t)result))break;
+  }else if(kind==5){
+   /* get: names bytes of path; reply header (status, size, crc, 0), then the bytes */
+   char path[256];
+   if(length||!names||names>=sizeof(path)||!read_all(s,path,names))break;
+   path[names]=0;if(strlen(path)!=names||!owned_path(path))break;
+   BPTR file=Open((CONST_STRPTR)path,MODE_OLDFILE);
+   if(!file){if(!reply(s,1,0,0,0))break;continue;}
+   struct FileInfoBlock *fib=AllocDosObject(DOS_FIB,NULL);
+   uint32_t size=0;if(fib&&ExamineFH(file,fib))size=(uint32_t)fib->fib_Size;
+   if(fib)FreeDosObject(DOS_FIB,fib);
+   unsigned char *data=size?malloc(size):NULL;uint32_t got=0;LONG n=0;
+   while(data&&got<size&&(n=Read(file,data+got,(LONG)(size-got)))>0)got+=(uint32_t)n;
+   Close(file);
+   uint32_t sum=crc(UINT32_MAX,data?data:buffer,got)^UINT32_MAX;
+   int ok=reply(s,0,got,sum,0)&&(!got||write_all(s,data,got));
+   free(data);if(!ok)break;
   }else if(kind==3){if(length||names||!reply(s,0,0,0,0))break;
   }else if(kind==4){reply(s,0,0,0,0);break;
   }else break;

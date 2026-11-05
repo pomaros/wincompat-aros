@@ -1,0 +1,927 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper
+ *
+ * Linux file namespace for guest processes.
+ *   /tmp, /dev/shm  in-memory tree; files are shared memory files
+ *   /dev/...        null, zero, random, urandom, tty (absent)
+ *   /proc/...       self/exe, self/fd/N, cpuinfo, meminfo, self/maps (empty)
+ *   everything else the disk tree under ROOT (VMWORK0:linux by default)
+ * The disk is FAT: characters FAT or AROS cannot store are escaped as %XX,
+ * and a symbolic link is a small file named <name>.@sl holding its target. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <dirent.h>
+#include <errno.h>
+#include <sys/stat.h>
+#include <proto/dos.h>
+#include "host.h"
+
+#define LX_ENOENT 2
+#define LX_EIO 5
+#define LX_EBADF 9
+#define LX_EACCES 13
+#define LX_EEXIST 17
+#define LX_ENOTDIR 20
+#define LX_EISDIR 21
+#define LX_EINVAL 22
+#define LX_ENOSPC 28
+#define LX_ESPIPE 29
+#define LX_ENAMETOOLONG 36
+#define LX_ENOTEMPTY 39
+#define LX_ELOOP 40
+#define LX_EXDEV 18
+
+#define S_DIR 0040000
+#define S_REG 0100000
+#define S_LNK 0120000
+#define S_CHR 0020000
+#define S_FIFO 0010000
+#define S_SOCK 0140000
+
+#define SYMSUFFIX ".@sl"
+
+static char root[256] = "VMWORK0:linux";
+
+void fs_init(const char *r) { if (r && *r) snprintf(root, sizeof(root), "%s", r); }
+
+static uint64_t hash_path(const char *s)
+{
+    uint64_t h = 1469598103934665603ULL;
+    while (*s) { h ^= (unsigned char)*s++; h *= 1099511628211ULL; }
+    return h | 1;
+}
+
+/* ---- in-memory tree (/tmp, /dev/shm) ------------------------------------- */
+struct mnode {
+    struct mnode *next;
+    char path[MAX_PATH];
+    int type;                 /* S_DIR, S_REG, S_LNK, S_SOCK */
+    struct memfile *mf;
+    char *link;
+    void *sock;               /* bound listening socket */
+    unsigned mode;
+    uint64_t mtime;
+};
+static struct mnode *mtree;
+
+static int is_mem_path(const char *p)
+{
+    return !strcmp(p, "/tmp") || !strncmp(p, "/tmp/", 5) ||
+           !strcmp(p, "/dev/shm") || !strncmp(p, "/dev/shm/", 9);
+}
+static struct mnode *mfind(const char *p)
+{
+    if (!strcmp(p, "/tmp") || !strcmp(p, "/dev/shm")) {
+        static struct mnode tmpdir = {.type = S_DIR, .mode = 01777};
+        snprintf(tmpdir.path, sizeof(tmpdir.path), "%s", p);
+        return &tmpdir;
+    }
+    for (struct mnode *n = mtree; n; n = n->next) if (!strcmp(n->path, p)) return n;
+    return NULL;
+}
+static int parent_exists(const char *p)
+{
+    char d[MAX_PATH];
+    snprintf(d, sizeof(d), "%s", p);
+    char *s = strrchr(d, '/');
+    if (!s || s == d) return 1;
+    *s = 0;
+    if (is_mem_path(d)) { struct mnode *n = mfind(d); return n && n->type == S_DIR; }
+    return 1;
+}
+static struct mnode *mcreate(const char *p, int type)
+{
+    struct mnode *n = calloc(1, sizeof(*n));
+    if (!n) return NULL;
+    snprintf(n->path, sizeof(n->path), "%s", p);
+    n->type = type;
+    n->mode = type == S_DIR ? 0700 : 0600;
+    n->mtime = now_us();
+    n->next = mtree;
+    mtree = n;
+    return n;
+}
+static void mremove(struct mnode *n)
+{
+    for (struct mnode **l = &mtree; *l; l = &(*l)->next)
+        if (*l == n) { *l = n->next; break; }
+    if (n->mf) memfile_put(n->mf);
+    free(n->link);
+    free(n);
+}
+/* used by ipc.c for bound unix sockets */
+int mem_bind_socket(const char *path, void *sock)
+{
+    if (!is_mem_path(path)) return -LX_EACCES;
+    if (mfind(path)) return -98; /* EADDRINUSE */
+    if (!parent_exists(path)) return -LX_ENOENT;
+    struct mnode *n = mcreate(path, S_SOCK);
+    if (!n) return -12;
+    n->sock = sock;
+    return 0;
+}
+void *mem_find_socket(const char *path)
+{
+    struct mnode *n = mfind(path);
+    return n && n->type == S_SOCK ? n->sock : NULL;
+}
+void mem_forget_socket(void *sock)
+{
+    for (struct mnode *n = mtree; n; n = n->next) if (n->sock == sock) n->sock = NULL;
+}
+
+/* ---- native names ------------------------------------------------------------ */
+static int bad_char(unsigned char c)
+{
+    return c < 32 || c == ':' || c == '\\' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|' || c == '%';
+}
+static void encode_component(const char *in, char *out, size_t cap)
+{
+    size_t o = 0, n = strlen(in);
+    for (size_t i = 0; i < n && o + 4 < cap; ++i) {
+        unsigned char c = (unsigned char)in[i];
+        int trailing = (i == n - 1) && (c == '.' || c == ' ') && strcmp(in, ".") && strcmp(in, "..");
+        if (bad_char(c) || trailing) o += snprintf(out + o, cap - o, "%%%02X", c);
+        else out[o++] = (char)c;
+    }
+    out[o] = 0;
+}
+static void decode_component(const char *in, char *out, size_t cap)
+{
+    size_t o = 0;
+    for (size_t i = 0; in[i] && o + 1 < cap; ++i) {
+        if (in[i] == '%' && in[i + 1] && in[i + 2]) {
+            unsigned v;
+            if (sscanf(in + i + 1, "%2X", &v) == 1) { out[o++] = (char)v; i += 2; continue; }
+        }
+        out[o++] = in[i];
+    }
+    out[o] = 0;
+}
+int native_path(const char *lp, char *out, size_t cap)
+{
+    size_t o = (size_t)snprintf(out, cap, "%s", root);
+    const char *p = lp;
+    while (*p == '/') ++p;
+    while (*p) {
+        const char *e = strchr(p, '/');
+        size_t len = e ? (size_t)(e - p) : strlen(p);
+        char comp[256], enc[800];
+        if (len >= sizeof(comp)) return 0;
+        memcpy(comp, p, len); comp[len] = 0;
+        encode_component(comp, enc, sizeof(enc));
+        o += (size_t)snprintf(out + o, cap > o ? cap - o : 0, "/%s", enc);
+        if (o >= cap) return 0;
+        p += len;
+        while (*p == '/') ++p;
+    }
+    return 1;
+}
+
+/* Native existence: 0 none, S_DIR, S_REG, S_LNK (via the link file). */
+static char kind_path[MAX_PATH * 2];
+static int disk_kind(const char *lp, char *target, size_t tcap)
+{
+    char *np = kind_path;
+    if (!native_path(lp, np, sizeof(kind_path))) return 0;
+    DOING(np, 0x5);
+    struct stat st;
+    if (!strcmp(lp, "/") || !stat(np, &st)) {
+        if (!strcmp(lp, "/")) return S_DIR;
+        return S_ISDIR(st.st_mode) ? S_DIR : S_REG;
+    }
+    char lnk[MAX_PATH * 2 + 8];
+    snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
+    int fd = open(lnk, O_RDONLY);
+    if (fd < 0) return 0;
+    if (target) {
+        ssize_t n = read(fd, target, tcap - 1);
+        target[n > 0 ? n : 0] = 0;
+    }
+    close(fd);
+    return S_LNK;
+}
+
+/* ---- procfs ------------------------------------------------------------------ */
+static struct proc *proc_of(struct proc *self, const char *pidpart, const char **rest)
+{
+    if (!strncmp(pidpart, "self", 4)) { *rest = pidpart + 4; return self; }
+    if (!strncmp(pidpart, "thread-self", 11)) { *rest = pidpart + 11; return self; }
+    char *end;
+    long pid = strtol(pidpart, &end, 10);
+    if (end == pidpart) return NULL;
+    *rest = end;
+    for (struct proc *q = procs; q; q = q->next) if (q->pid == pid && !q->zombie) return q;
+    return NULL;
+}
+/* readlink for /proc entries: 1 found (target set), 0 not a proc link */
+static int proc_link(struct proc *self, const char *p, char *out, size_t cap)
+{
+    if (strncmp(p, "/proc/", 6)) return 0;
+    const char *rest;
+    struct proc *q = proc_of(self, p + 6, &rest);
+    if (!q) return 0;
+    if (!strcmp(rest, "/exe")) { snprintf(out, cap, "%s", q->exe); return 1; }
+    if (!strcmp(rest, "/cwd")) { snprintf(out, cap, "%s", q->cwd); return 1; }
+    if (!strncmp(rest, "/fd/", 4)) {
+        int fd = atoi(rest + 4);
+        if (fd < 0 || fd >= MAX_FDS || !q->fds[fd].f) return 0;
+        struct file *f = q->fds[fd].f;
+        if (f->path[0]) snprintf(out, cap, "%s", f->path);
+        else snprintf(out, cap, f->type == F_PIPE ? "pipe:[%llu]" : "socket:[%llu]", (unsigned long long)(uintptr_t)f);
+        return 1;
+    }
+    return 0;
+}
+static char *proc_text(struct proc *self, const char *p, size_t *len)
+{
+    char *buf = malloc(8192);
+    if (!buf) return NULL;
+    buf[0] = 0;
+    if (!strcmp(p, "/proc/cpuinfo")) {
+        size_t o = 0;
+        for (int i = 0; i < 2; ++i)
+            o += (size_t)snprintf(buf + o, 8192 - o,
+                "processor\t: %d\nBogoMIPS\t: 48.00\nFeatures\t: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm ssbs sb paca pacg dcpodp flagm2 frint\n"
+                "CPU implementer\t: 0x61\nCPU architecture: 8\nCPU variant\t: 0x0\nCPU part\t: 0x000\nCPU revision\t: 0\n\n", i);
+    } else if (!strcmp(p, "/proc/meminfo")) {
+        snprintf(buf, 8192, "MemTotal:        4194304 kB\nMemFree:         2097152 kB\nMemAvailable:    2097152 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\n");
+    } else if (!strncmp(p, "/proc/", 6)) {
+        const char *rest;
+        struct proc *q = proc_of(self, p + 6, &rest);
+        if (!q) { free(buf); return NULL; }
+        if (!strcmp(rest, "/maps") || !strcmp(rest, "/environ") || !strcmp(rest, "/cmdline") || !strcmp(rest, "/mountinfo") || !strcmp(rest, "/mounts")) ;
+        else if (!strcmp(rest, "/stat")) snprintf(buf, 8192, "%d (wine) R %d %d %d 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 0 0 0\n", q->pid, q->ppid, q->pgid, q->pgid);
+        else if (!strcmp(rest, "/status")) snprintf(buf, 8192, "Name:\twine\nState:\tR (running)\nTgid:\t%d\nPid:\t%d\nPPid:\t%d\nTracerPid:\t0\nUid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\n", q->pid, q->pid, q->ppid);
+        else { free(buf); return NULL; }
+    } else if (!strcmp(p, "/proc/mounts") || !strcmp(p, "/etc/mtab")) {
+        snprintf(buf, 8192, "rootfs / rootfs rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n");
+    } else { free(buf); return NULL; }
+    *len = strlen(buf);
+    return buf;
+}
+
+/* ---- resolution ----------------------------------------------------------------- */
+static void push(char *out, const char *comp)
+{
+    size_t n = strlen(out);
+    if (n > 1 || (n == 1 && out[0] != '/')) strcat(out, "/");
+    else if (!n) strcat(out, "/");
+    strcat(out, comp);
+}
+static void pop(char *out)
+{
+    char *s = strrchr(out, '/');
+    if (!s) { strcpy(out, "/"); return; }
+    if (s == out) out[1] = 0;
+    else *s = 0;
+}
+
+/* Linux absolute path, symbolic links resolved (the last one only when follow). */
+int path_resolve(struct proc *p, int dirfd, const char *in, char *out, int follow)
+{
+    char work[MAX_PATH * 2];
+    if (!in[0]) {
+        if (dirfd >= 0 && dirfd < MAX_FDS && p->fds[dirfd].f) { snprintf(out, MAX_PATH, "%s", p->fds[dirfd].f->path); return 0; }
+        return -LX_ENOENT;
+    }
+    if (in[0] == '/') snprintf(work, sizeof(work), "%s", in);
+    else {
+        const char *base = p->cwd;
+        if (dirfd != -100) {
+            if (dirfd < 0 || dirfd >= MAX_FDS || !p->fds[dirfd].f) return -LX_EBADF;
+            base = p->fds[dirfd].f->path;
+        }
+        snprintf(work, sizeof(work), "%s/%s", base, in);
+    }
+    int links = 0;
+    char cur[MAX_PATH * 2];
+    strcpy(cur, "/");
+    char *rest = work;
+    for (;;) {
+        while (*rest == '/') ++rest;
+        if (!*rest) break;
+        char *e = strchr(rest, '/');
+        size_t len = e ? (size_t)(e - rest) : strlen(rest);
+        char comp[256];
+        if (len >= sizeof(comp)) return -LX_ENAMETOOLONG;
+        memcpy(comp, rest, len); comp[len] = 0;
+        rest += len;
+        if (!strcmp(comp, ".")) continue;
+        if (!strcmp(comp, "..")) { pop(cur); continue; }
+        push(cur, comp);
+        int last = 1;
+        for (char *q = rest; *q; ++q) if (*q != '/') { last = 0; break; }
+        if (last && !follow) continue;
+        char target[MAX_PATH];
+        int kind = 0;
+        if (proc_link(p, cur, target, sizeof(target))) kind = S_LNK;
+        else if (is_mem_path(cur)) {
+            struct mnode *n = mfind(cur);
+            if (n && n->type == S_LNK) { kind = S_LNK; snprintf(target, sizeof(target), "%s", n->link); }
+        } else if (strncmp(cur, "/proc", 5) && strncmp(cur, "/dev", 4) && strncmp(cur, "/sys", 4)) {
+            kind = disk_kind(cur, target, sizeof(target));
+        }
+        if (kind != S_LNK) continue;
+        if (++links > 40) return -LX_ELOOP;
+        if (target[0] == '[' || !strncmp(target, "pipe:", 5) || !strncmp(target, "socket:", 7)) continue;
+        char next[MAX_PATH * 2];
+        pop(cur);
+        if (target[0] == '/') snprintf(next, sizeof(next), "%s%s", target, rest);
+        else snprintf(next, sizeof(next), "%s/%s%s", cur, target, rest);
+        if (target[0] == '/') strcpy(cur, "/");
+        snprintf(work, sizeof(work), "%s", next);
+        rest = work;
+        if (target[0] == '/') continue;
+        /* relative: next already contains cur; restart from root */
+        strcpy(cur, "/");
+    }
+    if (strlen(cur) >= MAX_PATH) return -LX_ENAMETOOLONG;
+    strcpy(out, cur);
+    return 0;
+}
+
+/* ---- stat --------------------------------------------------------------------- */
+static void put32(unsigned char *b, size_t o, uint32_t v) { memcpy(b + o, &v, 4); }
+static void put64(unsigned char *b, size_t o, uint64_t v) { memcpy(b + o, &v, 8); }
+static void fill_stat(unsigned char st[128], uint64_t ino, unsigned mode, uint64_t size, uint64_t mtime_s, uint64_t rdev)
+{
+    memset(st, 0, 128);
+    put64(st, 0, 0x801);          /* st_dev */
+    put64(st, 8, ino);
+    put32(st, 16, mode);
+    put32(st, 20, 1);             /* nlink */
+    put32(st, 24, 1000);
+    put32(st, 28, 1000);
+    put64(st, 32, rdev);
+    put64(st, 48, size);
+    put32(st, 56, 4096);
+    put64(st, 64, (size + 511) / 512);
+    put64(st, 72, mtime_s); put64(st, 88, mtime_s); put64(st, 104, mtime_s);
+}
+
+static int dev_kind(const char *p)
+{
+    if (!strcmp(p, "/dev/null")) return 1;
+    if (!strcmp(p, "/dev/zero")) return 2;
+    if (!strcmp(p, "/dev/urandom") || !strcmp(p, "/dev/random")) return 3;
+    if (!strcmp(p, "/dev") || !strcmp(p, "/proc") || !strcmp(p, "/proc/self") || !strcmp(p, "/proc/self/fd") || !strcmp(p, "/sys")) return 4;
+    return 0;
+}
+
+long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsigned char st[128])
+{
+    char lp[MAX_PATH];
+    int follow = !(flags & 0x100);
+    if (!path[0] && (flags & 0x1000)) {
+        if (dirfd < 0 || dirfd >= MAX_FDS || !p->fds[dirfd].f) return -LX_EBADF;
+        return fs_fstat(p->fds[dirfd].f, st);
+    }
+    long rc = path_resolve(p, dirfd, path, lp, follow);
+    if (rc) return rc;
+    int dk = dev_kind(lp);
+    if (dk == 4) { fill_stat(st, hash_path(lp), S_DIR | 0555, 0, 0, 0); return 0; }
+    if (dk) { fill_stat(st, hash_path(lp), S_CHR | 0666, 0, 0, dk == 1 ? 0x103 : dk == 2 ? 0x105 : 0x109); return 0; }
+    char target[MAX_PATH];
+    if (proc_link(p, lp, target, sizeof(target))) {
+        fill_stat(st, hash_path(lp), S_LNK | 0777, strlen(target), 0, 0);
+        return 0;
+    }
+    if (!strncmp(lp, "/proc/", 6)) {
+        size_t len;
+        char *t = proc_text(p, lp, &len);
+        if (t) { free(t); fill_stat(st, hash_path(lp), S_REG | 0444, 0, 0, 0); return 0; }
+        const char *rest;
+        struct proc *q = proc_of(p, lp + 6, &rest);
+        if (q && (!*rest || !strcmp(rest, "/fd"))) { fill_stat(st, hash_path(lp), S_DIR | 0555, 0, 0, 0); return 0; }
+        return -LX_ENOENT;
+    }
+    if (!strncmp(lp, "/sys/", 5) || !strncmp(lp, "/dev/", 5)) {
+        if (!is_mem_path(lp)) return -LX_ENOENT;
+    }
+    if (is_mem_path(lp)) {
+        struct mnode *n = mfind(lp);
+        if (!n) return -LX_ENOENT;
+        uint64_t size = n->mf ? n->mf->size : n->link ? strlen(n->link) : 0;
+        fill_stat(st, hash_path(lp), n->type | n->mode, size, n->mtime / 1000000, 0);
+        return 0;
+    }
+    int kind = disk_kind(lp, target, sizeof(target));
+    if (!kind) return -LX_ENOENT;
+    if (kind == S_LNK) { fill_stat(st, hash_path(lp), S_LNK | 0777, strlen(target), 0, 0); return 0; }
+    if (kind == S_DIR) { fill_stat(st, hash_path(lp), S_DIR | 0755, 4096, 0, 0); return 0; }
+    char np[MAX_PATH * 2];
+    native_path(lp, np, sizeof(np));
+    struct stat ns;
+    if (stat(np, &ns)) return -LX_ENOENT;
+    fill_stat(st, hash_path(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
+    return 0;
+}
+
+long fs_fstat(struct file *f, unsigned char st[128])
+{
+    switch (f->type) {
+    case F_DISK: {
+        struct stat ns;
+        if (fstat(f->native, &ns)) return -LX_EIO;
+        fill_stat(st, f->ino, S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
+        return 0;
+    }
+    case F_MEM: fill_stat(st, f->ino, S_REG | 0600, f->mf->size, 0, 0); return 0;
+    case F_DIR: case F_PROCDIR: fill_stat(st, f->ino, S_DIR | 0755, 4096, 0, 0); return 0;
+    case F_PIPE: fill_stat(st, (uintptr_t)f->pipe, S_FIFO | 0600, 0, 0, 0); return 0;
+    case F_SOCK: fill_stat(st, (uintptr_t)f->sock, S_SOCK | 0777, 0, 0, 0); return 0;
+    case F_CONSOLE: fill_stat(st, 2, S_CHR | 0620, 0, 0, 0x8800); return 0;
+    case F_NULL: fill_stat(st, 3, S_CHR | 0666, 0, 0, 0x103); return 0;
+    case F_ZERO: fill_stat(st, 4, S_CHR | 0666, 0, 0, 0x105); return 0;
+    case F_RANDOM: fill_stat(st, 5, S_CHR | 0666, 0, 0, 0x109); return 0;
+    default: fill_stat(st, (uintptr_t)f, 0600, 0, 0, 0); return 0;
+    }
+}
+
+/* ---- directories ---------------------------------------------------------------- */
+static void dir_add(struct file *f, const char *name, unsigned char type)
+{
+    if (!(f->nnames & 63)) {
+        f->names = realloc(f->names, (f->nnames + 64) * sizeof(*f->names));
+        f->types = realloc(f->types, f->nnames + 64);
+    }
+    f->names[f->nnames] = strdup(name);
+    f->types[f->nnames] = type;
+    ++f->nnames;
+}
+static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
+{
+    dir_add(f, ".", 4);
+    dir_add(f, "..", 4);
+    if (is_mem_path(lp)) {
+        size_t n = strlen(lp);
+        for (struct mnode *m = mtree; m; m = m->next)
+            if (!strncmp(m->path, lp, n) && m->path[n] == '/' && !strchr(m->path + n + 1, '/'))
+                dir_add(f, m->path + n + 1, m->type == S_DIR ? 4 : m->type == S_LNK ? 10 : m->type == S_SOCK ? 12 : 8);
+        return 0;
+    }
+    if (!strcmp(lp, "/proc/self/fd") || (!strncmp(lp, "/proc/", 6) && strstr(lp, "/fd"))) {
+        for (int i = 0; i < MAX_FDS; ++i) if (p->fds[i].f) { char b[16]; snprintf(b, sizeof(b), "%d", i); dir_add(f, b, 10); }
+        return 0;
+    }
+    if (!strcmp(lp, "/dev")) { dir_add(f, "null", 2); dir_add(f, "zero", 2); dir_add(f, "urandom", 2); dir_add(f, "shm", 4); return 0; }
+    if (!strncmp(lp, "/proc", 5) || !strncmp(lp, "/sys", 4)) return 0;
+    char np[MAX_PATH * 2];
+    native_path(lp, np, sizeof(np));
+    DOING(np, 0x0d);
+    DIR *d = opendir(np);
+    if (!d) return -LX_ENOENT;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        char name[512];
+        size_t n = strlen(e->d_name), sl = strlen(SYMSUFFIX);
+        unsigned char type = 8;
+        char raw[512];
+        snprintf(raw, sizeof(raw), "%s", e->d_name);
+        if (n > sl && !strcmp(raw + n - sl, SYMSUFFIX)) { raw[n - sl] = 0; type = 10; }
+        else {
+            char full[MAX_PATH * 2 + 512];
+            struct stat st;
+            snprintf(full, sizeof(full), "%s/%s", np, e->d_name);
+            if (!stat(full, &st) && S_ISDIR(st.st_mode)) type = 4;
+        }
+        decode_component(raw, name, sizeof(name));
+        dir_add(f, name, type);
+    }
+    closedir(d);
+    return 0;
+}
+
+long fs_getdents(struct proc *p, struct file *f, uint64_t buf, size_t n)
+{
+    (void)p;
+    if (f->type != F_DIR && f->type != F_PROCDIR) return -LX_ENOTDIR;
+    unsigned char *out = malloc(n);
+    if (!out) return -12;
+    size_t o = 0;
+    while (f->dirpos < f->nnames) {
+        const char *name = f->names[f->dirpos];
+        size_t reclen = (19 + strlen(name) + 1 + 7) & ~7ULL;
+        if (o + reclen > n) break;
+        uint64_t ino = hash_path(name) ^ f->ino, off = f->dirpos + 1;
+        uint16_t rl = (uint16_t)reclen;
+        memset(out + o, 0, reclen);
+        memcpy(out + o, &ino, 8);
+        memcpy(out + o + 8, &off, 8);
+        memcpy(out + o + 16, &rl, 2);
+        out[o + 18] = f->types[f->dirpos];
+        strcpy((char *)out + o + 19, name);
+        o += reclen;
+        ++f->dirpos;
+    }
+    if (!o && f->dirpos < f->nnames) { free(out); return -LX_EINVAL; }
+    long rc = (long)o;
+    if (o && !mm_write(p->mm, buf, out, o)) rc = -14;
+    free(out);
+    return rc;
+}
+
+/* ---- open ---------------------------------------------------------------------- */
+#define O_ACC 3
+#define LO_CREAT 0100
+#define LO_EXCL 0200
+#define LO_TRUNC 01000
+#define LO_APPEND 02000
+#define LO_NONBLOCK 04000
+#define LO_DIRECTORY 040000
+#define LO_NOFOLLOW 0100000
+#define LO_PATH 010000000
+#define LO_TMPFILE 020000000
+
+static int disk_mkdirs_parent(const char *np)
+{
+    (void)np;
+    return 0;
+}
+
+long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode, struct file **out)
+{
+    (void)mode;
+    char lp[MAX_PATH];
+    if (flags & LO_TMPFILE) {
+        struct file *f = file_new(F_MEM);
+        if (!f) return -12;
+        f->mf = memfile_new();
+        f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
+        f->ino = (uintptr_t)f->mf;
+        *out = f;
+        return 0;
+    }
+    long rc = path_resolve(p, dirfd, path, lp, !(flags & LO_NOFOLLOW));
+    if (rc) return rc;
+    int dk = dev_kind(lp);
+    if (dk) {
+        struct file *f = file_new(dk == 1 ? F_NULL : dk == 2 ? F_ZERO : dk == 3 ? F_RANDOM : F_PROCDIR);
+        if (!f) return -12;
+        snprintf(f->path, sizeof(f->path), "%s", lp);
+        f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
+        f->ino = hash_path(lp);
+        if (dk == 4) dir_snapshot(p, f, lp);
+        *out = f;
+        return 0;
+    }
+    if (!strcmp(lp, "/dev/tty")) return -6; /* ENXIO */
+    if (!strncmp(lp, "/proc/", 6)) {
+        size_t len;
+        char *t = proc_text(p, lp, &len);
+        if (t) {
+            struct file *f = file_new(F_MEM);
+            f->mf = memfile_new();
+            memfile_pwrite(f->mf, t, len, 0);
+            free(t);
+            snprintf(f->path, sizeof(f->path), "%s", lp);
+            f->ino = hash_path(lp);
+            *out = f;
+            return 0;
+        }
+        const char *rest;
+        struct proc *q = proc_of(p, lp + 6, &rest);
+        if (q && (!*rest || !strcmp(rest, "/fd"))) {
+            struct file *f = file_new(F_PROCDIR);
+            snprintf(f->path, sizeof(f->path), "%s", lp);
+            f->ino = hash_path(lp);
+            dir_snapshot(q, f, lp);
+            *out = f;
+            return 0;
+        }
+        return -LX_ENOENT;
+    }
+    if (!strncmp(lp, "/sys/", 5) || (!strncmp(lp, "/dev/", 5) && !is_mem_path(lp))) return -LX_ENOENT;
+    if (is_mem_path(lp)) {
+        struct mnode *n = mfind(lp);
+        if (n && (flags & LO_CREAT) && (flags & LO_EXCL)) return -LX_EEXIST;
+        if (!n) {
+            if (!(flags & LO_CREAT)) return -LX_ENOENT;
+            if (!parent_exists(lp)) return -LX_ENOENT;
+            n = mcreate(lp, S_REG);
+            if (!n) return -12;
+            n->mf = memfile_new();
+            n->mode = mode & 07777;
+        }
+        if (n->type == S_DIR) {
+            if ((flags & O_ACC) != 0) return -LX_EISDIR;
+            struct file *f = file_new(F_DIR);
+            snprintf(f->path, sizeof(f->path), "%s", lp);
+            f->ino = hash_path(lp);
+            dir_snapshot(p, f, lp);
+            *out = f;
+            return 0;
+        }
+        if (flags & LO_DIRECTORY) return -LX_ENOTDIR;
+        if (n->type == S_SOCK) return -6;
+        struct file *f = file_new(F_MEM);
+        f->mf = n->mf;
+        ++n->mf->refs;
+        if ((flags & LO_TRUNC) && (flags & O_ACC)) memfile_resize(f->mf, 0);
+        f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
+        snprintf(f->path, sizeof(f->path), "%s", lp);
+        f->ino = hash_path(lp);
+        *out = f;
+        return 0;
+    }
+    char np[MAX_PATH * 2], target[MAX_PATH];
+    if (!native_path(lp, np, sizeof(np))) return -LX_ENAMETOOLONG;
+    int kind = disk_kind(lp, target, sizeof(target));
+    if (kind == S_LNK) {
+        if (flags & LO_PATH) {
+            struct file *f = file_new(F_NULL);
+            snprintf(f->path, sizeof(f->path), "%s", lp);
+            *out = f;
+            return 0;
+        }
+        return -LX_ELOOP;
+    }
+    if (kind && (flags & LO_CREAT) && (flags & LO_EXCL)) return -LX_EEXIST;
+    if (kind == S_DIR || (!kind && (flags & LO_DIRECTORY))) {
+        if (!kind) return -LX_ENOENT;
+        if ((flags & O_ACC) != 0) return -LX_EISDIR;
+        struct file *f = file_new(F_DIR);
+        snprintf(f->path, sizeof(f->path), "%s", lp);
+        f->ino = hash_path(lp);
+        dir_snapshot(p, f, lp);
+        *out = f;
+        return 0;
+    }
+    if (flags & LO_DIRECTORY) return -LX_ENOTDIR;
+    if (!kind && !(flags & LO_CREAT)) return -LX_ENOENT;
+    if (flags & LO_PATH) {
+        struct file *f = file_new(F_NULL);
+        snprintf(f->path, sizeof(f->path), "%s", lp);
+        f->ino = hash_path(lp);
+        *out = f;
+        return 0;
+    }
+    int nf = 0;
+    switch (flags & O_ACC) { case 0: nf = O_RDONLY; break; case 1: nf = O_WRONLY; break; default: nf = O_RDWR; }
+    if (flags & LO_CREAT) nf |= O_CREAT;
+    if (flags & LO_TRUNC) nf |= O_TRUNC;
+    disk_mkdirs_parent(np);
+    DOING(np, nf);
+    int fd = open(np, nf, 0644);
+    if (fd < 0 && (flags & O_ACC) == 2 && !(flags & LO_CREAT)) fd = open(np, O_RDONLY);
+    if (fd < 0) return errno == ENOENT ? -LX_ENOENT : errno == EEXIST ? -LX_EEXIST : -LX_EACCES;
+    struct file *f = file_new(F_DISK);
+    f->native = fd;
+    f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
+    snprintf(f->path, sizeof(f->path), "%s", lp);
+    f->ino = hash_path(lp);
+    *out = f;
+    return 0;
+}
+
+int fs_load_file(const char *lp, unsigned char **data, size_t *size)
+{
+    char np[MAX_PATH * 2];
+    if (!native_path(lp, np, sizeof(np))) return 0;
+    int fd = open(np, O_RDONLY);
+    if (fd < 0) return 0;
+    struct stat st;
+    if (fstat(fd, &st)) { close(fd); return 0; }
+    unsigned char *b = malloc((size_t)st.st_size + 1);
+    if (!b) { close(fd); return 0; }
+    size_t got = 0;
+    while (got < (size_t)st.st_size) {
+        ssize_t n = read(fd, b + got, (size_t)st.st_size - got);
+        if (n <= 0) break;
+        got += (size_t)n;
+    }
+    close(fd);
+    *data = b;
+    *size = got;
+    return 1;
+}
+
+/* ---- namespace changes ---------------------------------------------------------- */
+long fs_mkdirat(struct proc *p, int dirfd, const char *path, int mode)
+{
+    char lp[MAX_PATH];
+    long rc = path_resolve(p, dirfd, path, lp, 0);
+    if (rc) return rc;
+    if (is_mem_path(lp)) {
+        if (mfind(lp)) return -LX_EEXIST;
+        if (!parent_exists(lp)) return -LX_ENOENT;
+        struct mnode *n = mcreate(lp, S_DIR);
+        if (n) n->mode = mode & 07777;
+        return n ? 0 : -12;
+    }
+    if (disk_kind(lp, NULL, 0)) return -LX_EEXIST;
+    char np[MAX_PATH * 2];
+    native_path(lp, np, sizeof(np));
+    if (mkdir(np, 0755)) return errno == ENOENT ? -LX_ENOENT : -LX_EACCES;
+    return 0;
+}
+
+long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
+{
+    char lp[MAX_PATH];
+    long rc = path_resolve(p, dirfd, path, lp, 0);
+    if (rc) return rc;
+    int isdir = flags & 0x200;
+    if (is_mem_path(lp)) {
+        struct mnode *n = mfind(lp);
+        if (!n || n == mfind("/tmp")) return -LX_ENOENT;
+        if (isdir && n->type != S_DIR) return -LX_ENOTDIR;
+        if (!isdir && n->type == S_DIR) return -LX_EISDIR;
+        if (isdir) {
+            size_t len = strlen(lp);
+            for (struct mnode *m = mtree; m; m = m->next)
+                if (!strncmp(m->path, lp, len) && m->path[len] == '/') return -LX_ENOTEMPTY;
+        }
+        mremove(n);
+        return 0;
+    }
+    char np[MAX_PATH * 2], target[MAX_PATH];
+    native_path(lp, np, sizeof(np));
+    int kind = disk_kind(lp, target, sizeof(target));
+    if (!kind) return -LX_ENOENT;
+    if (kind == S_LNK) {
+        char lnk[MAX_PATH * 2 + 8];
+        snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
+        return unlink(lnk) ? -LX_EACCES : 0;
+    }
+    if (isdir) {
+        if (kind != S_DIR) return -LX_ENOTDIR;
+        return rmdir(np) ? (errno == ENOTEMPTY ? -LX_ENOTEMPTY : -LX_EACCES) : 0;
+    }
+    if (kind == S_DIR) return -LX_EISDIR;
+    return unlink(np) ? -LX_EACCES : 0;
+}
+
+long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npth)
+{
+    char a[MAX_PATH], b[MAX_PATH];
+    long rc = path_resolve(p, od, op, a, 0);
+    if (rc) return rc;
+    rc = path_resolve(p, nd, npth, b, 0);
+    if (rc) return rc;
+    if (is_mem_path(a) != is_mem_path(b)) return -LX_EXDEV;
+    if (is_mem_path(a)) {
+        struct mnode *n = mfind(a);
+        if (!n) return -LX_ENOENT;
+        struct mnode *old = mfind(b);
+        if (old && old != n) mremove(old);
+        size_t la = strlen(a);
+        for (struct mnode *m = mtree; m; m = m->next)
+            if (m != n && !strncmp(m->path, a, la) && m->path[la] == '/') {
+                char np2[MAX_PATH];
+                snprintf(np2, sizeof(np2), "%s%s", b, m->path + la);
+                snprintf(m->path, sizeof(m->path), "%s", np2);
+            }
+        snprintf(n->path, sizeof(n->path), "%s", b);
+        return 0;
+    }
+    char na[MAX_PATH * 2], nb[MAX_PATH * 2], target[MAX_PATH];
+    native_path(a, na, sizeof(na));
+    native_path(b, nb, sizeof(nb));
+    int kind = disk_kind(a, target, sizeof(target));
+    if (!kind) return -LX_ENOENT;
+    if (kind == S_LNK) { strcat(na, SYMSUFFIX); strcat(nb, SYMSUFFIX); }
+    int bk = disk_kind(b, NULL, 0);
+    if (bk == S_REG) unlink(nb);
+    else if (bk == S_LNK) { char lnk[MAX_PATH * 2 + 8]; snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, nb); unlink(lnk); }
+    else if (bk == S_DIR) rmdir(nb);
+    return rename(na, nb) ? -LX_EACCES : 0;
+}
+
+long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_t cap)
+{
+    char lp[MAX_PATH];
+    long rc = path_resolve(p, dirfd, path, lp, 0);
+    if (rc) return rc;
+    if (proc_link(p, lp, out, cap)) return (long)strlen(out);
+    if (is_mem_path(lp)) {
+        struct mnode *n = mfind(lp);
+        if (!n) return -LX_ENOENT;
+        if (n->type != S_LNK) return -LX_EINVAL;
+        snprintf(out, cap, "%s", n->link);
+        return (long)strlen(out);
+    }
+    int kind = disk_kind(lp, out, cap);
+    if (!kind) return -LX_ENOENT;
+    if (kind != S_LNK) return -LX_EINVAL;
+    return (long)strlen(out);
+}
+
+long fs_symlinkat(struct proc *p, const char *target, int dirfd, const char *path)
+{
+    char lp[MAX_PATH];
+    long rc = path_resolve(p, dirfd, path, lp, 0);
+    if (rc) return rc;
+    if (is_mem_path(lp)) {
+        if (mfind(lp)) return -LX_EEXIST;
+        struct mnode *n = mcreate(lp, S_LNK);
+        if (!n) return -12;
+        n->link = strdup(target);
+        return 0;
+    }
+    if (disk_kind(lp, NULL, 0)) return -LX_EEXIST;
+    char np[MAX_PATH * 2], lnk[MAX_PATH * 2 + 8];
+    native_path(lp, np, sizeof(np));
+    snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
+    int fd = open(lnk, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) return errno == ENOENT ? -LX_ENOENT : -LX_EACCES;
+    write(fd, target, strlen(target));
+    close(fd);
+    return 0;
+}
+
+long fs_faccessat(struct proc *p, int dirfd, const char *path, int mode)
+{
+    unsigned char st[128];
+    (void)mode;
+    return fs_stat_path(p, dirfd, path, 0, st);
+}
+
+/* ---- data --------------------------------------------------------------------- */
+long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
+{
+    uint64_t at = pos ? *pos : f->pos;
+    long r;
+    switch (f->type) {
+    case F_DISK:
+        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return -LX_EIO;
+        r = read(f->native, buf, n);
+        if (r < 0) return -LX_EIO;
+        break;
+    case F_MEM: r = memfile_pread(f->mf, buf, n, at); break;
+    case F_NULL: return 0;
+    case F_ZERO: memset(buf, 0, n); return (long)n;
+    case F_RANDOM: {
+        static uint64_t s = 0x9e3779b97f4a7c15ULL;
+        unsigned char *b = buf;
+        s ^= now_us();
+        for (size_t i = 0; i < n; ++i) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; b[i] = (unsigned char)s; }
+        return (long)n;
+    }
+    case F_DIR: case F_PROCDIR: return -LX_EISDIR;
+    default: return -LX_EINVAL;
+    }
+    if (r > 0 && !pos) f->pos += (uint64_t)r;
+    return r;
+}
+
+long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
+{
+    long r;
+    switch (f->type) {
+    case F_DISK: {
+        uint64_t at = pos ? *pos : f->pos;
+        if (!pos && (f->flags & LO_APPEND)) at = (uint64_t)lseek(f->native, 0, SEEK_END);
+        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return -LX_EIO;
+        r = write(f->native, buf, n);
+        if (r < 0) return -LX_ENOSPC;
+        if (!pos) f->pos = at + (uint64_t)r;
+        return r;
+    }
+    case F_MEM: {
+        uint64_t at = pos ? *pos : ((f->flags & LO_APPEND) ? f->mf->size : f->pos);
+        r = memfile_pwrite(f->mf, buf, n, at);
+        if (r > 0 && !pos) f->pos = at + (uint64_t)r;
+        return r;
+    }
+    case F_NULL: case F_ZERO: case F_RANDOM: return (long)n;
+    case F_CONSOLE: console_write(buf, n); return (long)n;
+    case F_DIR: case F_PROCDIR: return -LX_EISDIR;
+    default: return -LX_EINVAL;
+    }
+}
+
+long fs_truncate(struct file *f, uint64_t size)
+{
+    if (f->type == F_MEM) return memfile_resize(f->mf, size) ? 0 : -LX_ENOSPC;
+    if (f->type == F_DISK) return ftruncate(f->native, (off_t)size) ? -LX_EIO : 0;
+    return -LX_EINVAL;
+}
+
+long fs_lseek(struct file *f, int64_t off, int whence)
+{
+    int64_t base;
+    switch (f->type) {
+    case F_DISK: case F_MEM: case F_NULL: case F_ZERO: break;
+    case F_DIR: case F_PROCDIR:
+        if (whence == 0 && off == 0) { f->dirpos = 0; return 0; }
+        if (whence == 0 && off >= 0) { f->dirpos = (size_t)off; return off; }
+        return -LX_EINVAL;
+    default: return -LX_ESPIPE;
+    }
+    if (whence == 0) base = 0;
+    else if (whence == 1) base = (int64_t)f->pos;
+    else if (whence == 2) {
+        if (f->type == F_MEM) base = (int64_t)f->mf->size;
+        else if (f->type == F_DISK) { struct stat st; if (fstat(f->native, &st)) return -LX_EIO; base = st.st_size; }
+        else base = 0;
+    } else return -LX_EINVAL;
+    if (base + off < 0) return -LX_EINVAL;
+    f->pos = (uint64_t)(base + off);
+    return (long)f->pos;
+}

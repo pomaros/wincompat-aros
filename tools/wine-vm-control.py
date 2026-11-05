@@ -60,6 +60,14 @@ def serve(out):
                     command=request['command'].encode('ascii')
                     if not 0<len(command)<1024 or b'\0' in command:raise ValueError('invalid command')
                     guest.sendall(HEADER.pack(2,len(command),0,0)+command);result=response(guest)
+                elif op=='get':
+                    name=request['source'].encode('ascii')
+                    guest.sendall(HEADER.pack(5,0,0,len(name))+name)
+                    status,size,crc,_=HEADER.unpack(receive(guest,16))
+                    if status:raise RuntimeError('guest file unavailable')
+                    data=receive(guest,size) if size else b''
+                    if zlib.crc32(data)!=crc:raise RuntimeError('transfer crc differs')
+                    Path(request['destination']).write_bytes(data);result={'bytes':size}
                 elif op in ('ping','close'):
                     guest.sendall(HEADER.pack(3 if op=='ping' else 4,0,0,0));result=response(guest)
                     if op=='close':guest.close();guest=None
@@ -68,13 +76,20 @@ def serve(out):
             except Exception as e:result={'result':'ERROR','error':str(e)}
             result['elapsed_seconds']=round(time.monotonic()-started,3);count+=1
             (out/f'operation-{count:04d}.json').write_text(json.dumps({'request':locals().get('request'),**result},indent=2)+'\n')
-            client.sendall((json.dumps(result)+'\n').encode());client.close()
+            try:
+                client.sendall((json.dumps(result)+'\n').encode())
+            except (BrokenPipeError,ConnectionResetError,TimeoutError):
+                # A caller can time out before a slow guest transfer completes.
+                # Its departure must not kill the persistent control server.
+                print('control client disconnected before reply',flush=True)
+            finally:
+                client.close()
     finally:
         if guest:guest.close()
         tcp.close();local.close();(out/'control.sock').unlink(missing_ok=True)
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path);p.add_argument('--control',type=Path)
-    p.add_argument('op',choices=['serve','put','run','ping','close']);p.add_argument('values',nargs='*');a=p.parse_args()
+    p.add_argument('op',choices=['serve','put','get','run','ping','close']);p.add_argument('values',nargs='*');a=p.parse_args()
     if a.op=='serve':
         if not a.out:p.error('serve requires --out')
         serve(a.out);return
@@ -83,6 +98,9 @@ def main():
     if a.op=='put':
         if len(a.values)!=2:p.error('put needs SOURCE DESTINATION')
         request.update(source=str(Path(a.values[0]).resolve()),destination=a.values[1])
+    if a.op=='get':
+        if len(a.values)!=2:p.error('get needs GUESTPATH HOSTPATH')
+        request.update(source=a.values[0],destination=str(Path(a.values[1]).resolve()))
     if a.op=='run':
         if len(a.values)!=1:p.error('run needs one quoted guest command')
         request['command']=a.values[0]

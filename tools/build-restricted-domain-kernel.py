@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 """Build an isolated API32 kernel delta after proving SDK baseline ELF equivalence."""
-import argparse,hashlib,json,re,shlex,shutil,subprocess
+import argparse,hashlib,json,os,re,shlex,shutil,subprocess
 from pathlib import Path
 from elf_resource import semantic
 p=argparse.ArgumentParser(description=__doc__)
@@ -50,10 +50,11 @@ try:
    cmd+=['-iquote',str(folder),'-iquote',str(b/'rom/kernel'),'-iquote',str(b/'arch/aarch64-apple/kernel'),'-D__SRCFILENAME__="arch/aarch64-apple/kernel/'+name+'.c"','-MD','-MF',str(dep),'-c',str(folder/(name+'.c')),'-o',str(target)]
    run(cmd,label+'-'+name)
    dependencies.update(Path(x) for x in dep.read_text().replace('\\\n','').split(': ',1)[1].split())
-   replacements[str(objects/'arch'/(name+'.o'))]=target
+   replacements[os.path.realpath(objects/'arch'/(name+'.o'))]=target
    if label=='baseline':assert semantic(target)==semantic(objects/'arch'/(name+'.o')),'baseline object mismatch: '+name
+  if label=='candidate':assert len(replacements)==len(names) and all(any(os.path.realpath(x)==k for x in original_objects) for k in replacements),'candidate objects not substituted'
   linked=out/('kernel-'+label+'.resource')
-  run([compiler,'--target=aarch64-unknown-aros','--sysroot',b/'bin/apple-aarch64/AROS/Developer','-mcmodel=large','-fno-pic','-fno-pie','-nostartfiles','-B'+str(b/'bin/darwin-aarch64/tools'),'-Wl,--allow-multiple-definition',*[replacements.get(str(x),x) for x in original_objects],'-o',linked,'-Wl,--start-group',*archives,'-Wl,--end-group'],label+'-link')
+  run([compiler,'--target=aarch64-unknown-aros','--sysroot',b/'bin/apple-aarch64/AROS/Developer','-mcmodel=large','-fno-pic','-fno-pie','-nostartfiles','-B'+str(b/'bin/darwin-aarch64/tools'),'-Wl,--allow-multiple-definition',*[replacements.get(os.path.realpath(x),x) for x in original_objects],'-o',linked,'-Wl,--start-group',*archives,'-Wl,--end-group'],label+'-link')
   if label=='baseline':assert semantic(linked)==semantic(reference),'baseline kernel sections/relocations differ'
  assert before=={str(f):sha(f) for f in protected},'SDK inputs changed'
  r.update(result='AROS_API32_KERNEL_LINKED_NOT_EXECUTED',baseline_equivalence=True,allocated_sections=len(semantic(reference)[0]),relocations_checked=len(semantic(reference)[1]),reference_sha256=sha(reference),candidate_sha256=sha(out/'kernel-candidate.resource'),header_sha256=sha(header),inputs={str(f):sha(f) for f in sorted(dependencies)})

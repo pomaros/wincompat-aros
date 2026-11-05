@@ -1,0 +1,1617 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper
+ *
+ * LinuxHost: runs unmodified aarch64 Linux/musl programs (Wine's unix side,
+ * wineserver) inside AROS restricted domains. This file owns processes,
+ * threads, the service loop and the system-call table. */
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/kernel.h>
+#include <proto/task.h>
+#include <aros/debug.h>
+#include <pthread.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include "host.h"
+
+APTR KernelBase, TaskResBase;
+/* The service loop keeps large buffers on its stack; Run gives 4 KiB by default. */
+int __stack = 4 * 1024 * 1024;
+static void *all_cpus;
+
+/* Programs launched by the WineDev agent inherit its CPU 0 pinning; the
+ * controller and every guest thread must be free to use all CPUs. */
+static void unpin(void)
+{
+    if (all_cpus) SetTaskAffinity(NULL, all_cpus);
+}
+const struct AROSRestrictedAPI *api;
+struct proc *procs;
+struct thread *all_threads;
+volatile uint64_t world_changes;
+extern const unsigned char LinuxStub[], LinuxStubEnd[];
+
+#define EXIT_THREAD 0x7e7e
+#define KSTACK 16384
+#define FSTACK 65536
+
+const char *volatile host_doing = "start";
+volatile uint64_t host_doing_arg;
+static volatile uint64_t loop_count;
+static void *watchdog(void *unused)
+{
+    (void)unused;
+    uint64_t last = 0; int still = 0;
+    for (;;) {
+        usleep(1000000);
+        if (loop_count == last) { if (++still == 5) LOG("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); if (still > 5 && !(still % 30)) LOG("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); }
+        else { still = 0; last = loop_count; }
+    }
+    return NULL;
+}
+
+static int next_pid = 100;
+static uint64_t next_seed = 1;
+static uint64_t epoch_us;
+static int trace_syscalls, trace_from_pid;
+
+/* ---- utilities -------------------------------------------------------------------- */
+uint64_t now_us(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000ULL + (uint64_t)ts.tv_nsec / 1000ULL;
+}
+/* The kernel debug console stalls when both CPUs write to it, so the
+ * controller logs to a file of its own (flushed per line). */
+static BPTR host_log;
+static int log_serial = 0;
+void logf_(const char *fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    if (n > (int)sizeof(buf) - 1) n = sizeof(buf) - 1;
+    if (host_log) { Write(host_log, buf, n); Flush(host_log); }
+    if (log_serial || !host_log) bug("%s", buf);
+}
+static char console_line[512];
+static size_t console_len;
+static BPTR console_log;
+void console_write(const void *data, size_t n)
+{
+    const char *s = data;
+    if (console_log) { Write(console_log, (APTR)s, (LONG)n); Flush(console_log); }
+    for (size_t i = 0; i < n; ++i) {
+        if (s[i] == '\n' || console_len == sizeof(console_line) - 2) {
+            console_line[console_len] = 0;
+            LOG("[LXOUT] %s\n", console_line);
+            console_len = 0;
+            if (s[i] == '\n') continue;
+        }
+        console_line[console_len++] = s[i];
+    }
+}
+
+struct file *file_new(enum ftype t)
+{
+    struct file *f = calloc(1, sizeof(*f));
+    if (!f) return NULL;
+    f->refs = 1;
+    f->type = t;
+    f->native = -1;
+    return f;
+}
+struct file *file_get(struct file *f) { if (f) ++f->refs; return f; }
+void file_put(struct file *f)
+{
+    if (!f || --f->refs > 0) return;
+    switch (f->type) {
+    case F_DISK: if (f->native >= 0) close(f->native); break;
+    case F_MEM: memfile_put(f->mf); break;
+    case F_PIPE:
+        if (f->pipe_write) --f->pipe->writers; else --f->pipe->readers;
+        if (--f->pipe->refs <= 0) { free(f->pipe->data); free(f->pipe); }
+        break;
+    case F_SOCK: sock_release(f->sock); break;
+    case F_EPOLL: epoll_release(f->ep); break;
+    default: break;
+    }
+    for (size_t i = 0; i < f->nnames; ++i) free(f->names[i]);
+    free(f->names);
+    free(f->types);
+    free(f);
+    changed();
+}
+
+static int fd_alloc(struct proc *p, int from, struct file *f, int cloexec)
+{
+    for (int i = from; i < MAX_FDS; ++i)
+        if (!p->fds[i].f) { p->fds[i].f = f; p->fds[i].cloexec = cloexec; return i; }
+    return -24;
+}
+static struct file *fd_get(struct proc *p, long fd)
+{
+    if (fd < 0 || fd >= MAX_FDS) return NULL;
+    return p->fds[fd].f;
+}
+static void fd_close(struct proc *p, int fd)
+{
+    struct file *f = p->fds[fd].f;
+    p->fds[fd].f = NULL;
+    file_put(f);
+}
+
+/* ---- processes and threads ------------------------------------------------------------ */
+static struct proc *proc_new(int ppid)
+{
+    struct proc *p = calloc(1, sizeof(*p));
+    if (!p) return NULL;
+    p->pid = next_pid++;
+    p->ppid = ppid;
+    p->pgid = p->pid;
+    p->umask = 022;
+    strcpy(p->cwd, "/");
+    p->next = procs;
+    procs = p;
+    return p;
+}
+static struct proc *proc_find(int pid)
+{
+    for (struct proc *p = procs; p; p = p->next) if (p->pid == pid) return p;
+    return NULL;
+}
+static struct mm *mm_create(void)
+{
+    struct mm *mm = calloc(1, sizeof(*mm));
+    if (!mm) return NULL;
+    uint64_t d = api->create_domain(LinuxStub, (size_t)(LinuxStubEnd - LinuxStub), 0);
+    if (!d) { free(mm); LOG("[LX] create_domain failed\n"); return NULL; }
+    mm_init(mm, d);
+    return mm;
+}
+
+/* Native workers are pooled and never exit: deleting a task context while the
+ * other CPU may still reference it corrupts reused contexts on SMP (kernel
+ * defect to fix). A worker runs one Linux thread at a time. */
+struct worker {
+    struct worker *next;
+    pthread_t native;
+    pthread_mutex_t lock;
+    pthread_cond_t wake;
+    struct thread *job;
+};
+static struct worker *idle_workers;
+static pthread_mutex_t pool_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static void *worker_main(void *opaque)
+{
+    struct worker *w = opaque;
+    unpin();
+    for (;;) {
+        pthread_mutex_lock(&w->lock);
+        while (!w->job) pthread_cond_wait(&w->wake, &w->lock);
+        struct thread *t = w->job;
+        pthread_mutex_unlock(&w->lock);
+        t->ran = api->run_domain_stacks(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result);
+        pthread_mutex_lock(&w->lock);
+        w->job = NULL;
+        pthread_mutex_unlock(&w->lock);
+        pthread_mutex_lock(&pool_lock);
+        w->next = idle_workers;
+        idle_workers = w;
+        pthread_mutex_unlock(&pool_lock);
+        __atomic_store_n(&t->finished, 1, __ATOMIC_RELEASE);
+    }
+    return NULL;
+}
+static int worker_run(struct thread *t)
+{
+    pthread_mutex_lock(&pool_lock);
+    struct worker *w = idle_workers;
+    if (w) idle_workers = w->next;
+    pthread_mutex_unlock(&pool_lock);
+    if (!w) {
+        w = calloc(1, sizeof(*w));
+        if (!w) return 0;
+        pthread_mutex_init(&w->lock, NULL);
+        pthread_cond_init(&w->wake, NULL);
+        if (pthread_create(&w->native, NULL, worker_main, w)) { free(w); return 0; }
+    }
+    pthread_mutex_lock(&w->lock);
+    w->job = t;
+    pthread_cond_signal(&w->wake);
+    pthread_mutex_unlock(&w->lock);
+    return 1;
+}
+static struct thread *thread_new(struct proc *p, int tid, const uint64_t start[6])
+{
+    struct thread *t = calloc(1, sizeof(*t));
+    if (!t) return NULL;
+    t->p = p;
+    t->tid = tid;
+    t->seed = next_seed++;
+    memcpy(t->start, start, sizeof(t->start));
+    t->next = p->threads;
+    p->threads = t;
+    ++p->nthreads;
+    t->all_next = all_threads;
+    all_threads = t;
+    if (!worker_run(t)) {
+        LOG("[LX] no worker for thread %d\n", tid);
+        t->finished = 1;
+    }
+    return t;
+}
+
+/* ---- pending calls ---------------------------------------------------------------------- */
+struct pending { struct pending *next; struct call *c; };
+static struct pending *pending_list;
+struct fwait { struct fwait *next; struct call *c; struct mm *mm; uint64_t addr; uint32_t bitset; int woken; };
+static struct fwait *futex_waiters;
+
+static void reply(struct call *c, long value)
+{
+    struct thread *t = c->t;
+    c->w[0] = (uint64_t)value;
+    if (t && t->pending_signals) {
+        int sig = __builtin_ctzll(t->pending_signals) + 1;
+        t->pending_signals &= ~(1ULL << (sig - 1));
+        c->w[31] = (uint64_t)sig;
+    } else c->w[31] = 0;
+    memcpy(c->work.bytes, c->w, 256);
+    c->work.length = 256;
+    if (!api->complete(&c->work)) LOG("[LX] complete failed channel %llu\n", (unsigned long long)c->work.channel);
+}
+static void reply_exit_thread(struct call *c)
+{
+    c->w[1] = EXIT_THREAD;
+    c->t = NULL;
+    reply(c, 0);
+}
+static void futex_forget(struct call *c)
+{
+    for (struct fwait **l = &futex_waiters; *l;) {
+        if ((*l)->c == c) { struct fwait *w = *l; *l = w->next; free(w); }
+        else l = &(*l)->next;
+    }
+}
+/* Finish every blocked call of a thread (thread or process ending, signal). */
+static void cancel_pending_of(struct thread *t, long value, int exit_thread)
+{
+    for (struct pending **l = &pending_list; *l;) {
+        struct call *c = (*l)->c;
+        if (c->t == t) {
+            struct pending *p = *l;
+            *l = p->next;
+            futex_forget(c);
+            if (exit_thread) reply_exit_thread(c); else reply(c, value);
+            free(c);
+            free(p);
+        } else l = &(*l)->next;
+    }
+}
+
+static long futex_wake(struct mm *mm, uint64_t addr, int n, uint32_t bitset)
+{
+    int woken = 0;
+    for (struct fwait *w = futex_waiters; w && woken < n; w = w->next)
+        if (!w->woken && w->mm == mm && w->addr == addr && (w->bitset & bitset)) { w->woken = 1; ++woken; }
+    if (woken) changed();
+    return woken;
+}
+
+/* ---- process exit ----------------------------------------------------------------- */
+static void proc_exit(struct proc *p, int status);
+static void mm_release_domain(struct mm *mm);
+
+struct dying_mm { struct dying_mm *next; struct mm *mm; };
+static struct dying_mm *dying_mms;
+
+static void mm_release_domain(struct mm *mm)
+{
+    struct dying_mm *d = calloc(1, sizeof(*d));
+    d->mm = mm;
+    d->next = dying_mms;
+    dying_mms = d;
+}
+static void reap_mms(void)
+{
+    for (struct dying_mm **l = &dying_mms; *l;) {
+        struct dying_mm *d = *l;
+        int busy = 0;
+        for (struct thread *t = all_threads; t; t = t->all_next)
+            if (t->p && t->p->mm == d->mm) busy = 1; /* not yet reaped */
+        /* Close only once every thread has left the domain by itself: the
+         * kernel's cancellation of live threads is not used. */
+        if (busy) { l = &d->next; continue; }
+        int r = api->close_domain(d->mm->domain);
+        if (r == 1 || r == -1) {
+            /* reclaimed by the kernel: drop our bookkeeping only */
+            mm_forget(d->mm);
+            free(d->mm);
+            *l = d->next;
+            free(d);
+            (void)busy;
+        } else l = &d->next;
+    }
+}
+
+static void notify_parent(struct proc *p)
+{
+    struct proc *parent = proc_find(p->ppid);
+    if (parent && !parent->zombie) {
+        struct child_wait *w = calloc(1, sizeof(*w));
+        w->pid = p->pid;
+        w->status = p->exit_status;
+        w->next = parent->dead_children;
+        parent->dead_children = w;
+        changed();
+    }
+}
+
+static void proc_exit(struct proc *p, int status)
+{
+    if (p->exiting) return;
+    p->exiting = 1;
+    p->exit_status = status;
+    LOG("[LX] process %d exits status %x\n", p->pid, status);
+    for (struct thread *t = p->threads; t; t = t->next) cancel_pending_of(t, 0, 1);
+    for (int i = 0; i < MAX_FDS; ++i) if (p->fds[i].f) fd_close(p, i);
+    if (p->vfork_parent) { p->vfork_parent->vfork_done = 1; p->vfork_parent = NULL; }
+    if (p->mm_owner) mm_release_domain(p->mm);
+    p->zombie = 1;
+    for (struct proc *c = procs; c; c = c->next) if (c->ppid == p->pid) c->ppid = 1;
+    notify_parent(p);
+    changed();
+}
+
+/* ---- thread start ----------------------------------------------------------------- */
+static struct thread *thread_by_seed(uint64_t seed)
+{
+    for (struct thread *t = all_threads; t; t = t->all_next) if (t->seed == seed && !t->started) return t;
+    return NULL;
+}
+static struct thread *thread_by_channel(uint64_t channel)
+{
+    for (struct thread *t = all_threads; t; t = t->all_next) if (t->channel == channel && t->started && !t->finished) return t;
+    return NULL;
+}
+static struct thread *thread_by_tid(int tid)
+{
+    for (struct thread *t = all_threads; t; t = t->all_next) if (t->tid == tid && !t->finished) return t;
+    return NULL;
+}
+
+/* ---- execve ------------------------------------------------------------------------ */
+static char **read_vector(struct mm *mm, uint64_t addr)
+{
+    size_t n = 0, cap = 16;
+    char **v = calloc(cap, sizeof(*v));
+    if (!addr) return v;
+    for (;;) {
+        uint64_t ptr;
+        if (!mm_read(mm, addr + n * 8, &ptr, 8)) break;
+        if (!ptr) break;
+        char *s = malloc(32768);
+        if (!mm_string(mm, ptr, s, 32768)) { free(s); break; }
+        if (n + 2 >= cap) { cap *= 2; v = realloc(v, cap * sizeof(*v)); }
+        v[n++] = realloc(s, strlen(s) + 1);
+        v[n] = NULL;
+        if (n > 4096) break;
+    }
+    return v;
+}
+static void free_vector(char **v)
+{
+    for (size_t i = 0; v && v[i]; ++i) free(v[i]);
+    free(v);
+}
+
+static long do_execve(struct call *c, const char *path_in, char **argv, char **envp)
+{
+    struct proc *p = c->p;
+    char lp[MAX_PATH];
+    long rc = path_resolve(p, -100, path_in, lp, 1);
+    if (rc) return rc;
+    unsigned char st[128];
+    if (fs_stat_path(p, -100, lp, 0, st)) return -2;
+    struct mm *old = p->mm;
+    int owned = p->mm_owner;
+    struct mm *mm = mm_create();
+    if (!mm) return -12;
+    p->mm = mm;
+    uint64_t start[6];
+    rc = elf_exec(p, lp, argv, envp, start);
+    if (rc) {
+        p->mm = old;
+        api->close_domain(mm->domain);
+        mm_release_domain(mm);
+        return rc;
+    }
+    p->mm_owner = 1;
+    for (int i = 0; i < MAX_FDS; ++i) if (p->fds[i].f && p->fds[i].cloexec) fd_close(p, i);
+    if (p->vfork_parent) { p->vfork_parent->vfork_done = 1; p->vfork_parent = NULL; changed(); }
+    /* every old thread ends; the caller gets EXIT_THREAD */
+    struct thread *keep = p->threads;
+    for (struct thread *t = keep; t; t = t->next) {
+        if (t != c->t) cancel_pending_of(t, 0, 1);
+        t->p = NULL;
+    }
+    struct thread *old_threads = p->threads;
+    p->threads = NULL;
+    p->nthreads = 0;
+    /* old threads still reference the old mm through a detached proc */
+    struct proc *ghost = calloc(1, sizeof(*ghost));
+    ghost->pid = -1;
+    ghost->mm = old;
+    ghost->zombie = 1;
+    ghost->exiting = 1;
+    for (struct thread *t = old_threads; t; t = t->next) t->p = ghost;
+    ghost->threads = old_threads;
+    if (owned) mm_release_domain(old);
+    thread_new(p, p->pid, start);
+    c->p = ghost;
+    return 0;
+}
+
+/* ---- clone ------------------------------------------------------------------------- */
+#define CLONE_VM 0x100
+#define CLONE_VFORK 0x4000
+#define CLONE_THREAD 0x10000
+#define CLONE_SETTLS 0x80000
+#define CLONE_PARENT_SETTID 0x100000
+#define CLONE_CHILD_CLEARTID 0x200000
+#define CLONE_CHILD_SETTID 0x1000000
+
+static long do_clone(struct call *c)
+{
+    struct proc *p = c->p;
+    uint64_t flags = c->w[2], stack = c->w[3], ptid = c->w[4], tls = c->w[5], ctid = c->w[6];
+    uint64_t entry = c->w[8], func = c->w[9], arg = c->w[10];
+    if (c->retried) {
+        /* a vfork parent waiting for its child to exec or exit */
+        /* the child shares our mailbox until its borrowing thread has ended */
+        struct proc *child = proc_find((int)c->w[30]);
+        if (child && child->vfork_tid && thread_by_tid(child->vfork_tid)) return BLOCK;
+        return (long)c->w[30];
+    }
+    if ((flags & CLONE_THREAD) && (flags & CLONE_VM)) {
+        int tid = next_pid++;
+        uint64_t start[6] = {entry, stack, func, arg, tls, tls};
+        struct thread *t = thread_new(p, tid, start);
+        if (!t) return -12;
+        if (flags & CLONE_PARENT_SETTID) mm_write(p->mm, ptid, &tid, 4);
+        if (flags & CLONE_CHILD_SETTID) mm_write(p->mm, ctid, &tid, 4);
+        if (flags & CLONE_CHILD_CLEARTID) t->clear_tid = ctid;
+        return tid;
+    }
+    struct proc *child = proc_new(p->pid);
+    if (!child) return -12;
+    child->pgid = p->pgid;
+    strcpy(child->cwd, p->cwd);
+    strcpy(child->exe, p->exe);
+    child->umask = p->umask;
+    for (int i = 0; i < MAX_FDS; ++i)
+        if (p->fds[i].f) { child->fds[i].f = file_get(p->fds[i].f); child->fds[i].cloexec = p->fds[i].cloexec; }
+    if (flags & CLONE_VM) {
+        /* vfork: the child borrows our address space until exec or exit */
+        child->mm = p->mm;
+        child->mm_owner = 0;
+        child->vfork_parent = p;
+        uint64_t start[6] = {entry, stack, func, arg, tls, tls};
+        /* its own tid: after exec the new main thread takes the pid */
+        child->vfork_tid = next_pid++;
+        thread_new(child, child->vfork_tid, start);
+        c->w[30] = (uint64_t)child->pid;
+        if (flags & CLONE_VFORK) return BLOCK;
+        return child->pid;
+    }
+    /* fork: entry = resume point, func = saved-register block (also the sp), tls = thread pointer */
+    struct mm *mm = mm_create();
+    if (!mm) return -12;
+    uint64_t t0 = now_us();
+    if (!mm_fork(p->mm, mm)) {
+        LOG("[LX] fork copy failed\n");
+        api->close_domain(mm->domain);
+        mm_release_domain(mm);
+        child->exiting = child->zombie = 1;
+        return -12;
+    }
+    child->mm = mm;
+    child->mm_owner = 1;
+    LOG("[LX] fork %d -> %d in %llu ms\n", p->pid, child->pid, (unsigned long long)((now_us() - t0) / 1000));
+    uint64_t start[6] = {entry, func, func, 0, 0, arg}; /* arg carries the thread pointer */
+    thread_new(child, child->pid, start);
+    return child->pid;
+}
+
+/* ---- helpers for system calls ---------------------------------------------------------- */
+static long read_path(struct call *c, uint64_t addr, char *out)
+{
+    if (!addr) return -14;
+    if (!mm_string(c->p->mm, addr, out, MAX_PATH)) return -14;
+    return 0;
+}
+static long put_ts(struct mm *mm, uint64_t addr, uint64_t us)
+{
+    int64_t ts[2] = {(int64_t)(us / 1000000), (int64_t)(us % 1000000) * 1000};
+    return mm_write(mm, addr, ts, 16) ? 0 : -14;
+}
+static int get_timeout(struct mm *mm, uint64_t addr, uint64_t *us)
+{
+    int64_t ts[2];
+    if (!mm_read(mm, addr, ts, 16)) return 0;
+    *us = (uint64_t)ts[0] * 1000000ULL + (uint64_t)ts[1] / 1000ULL;
+    return 1;
+}
+static uint64_t realtime_us(void) { return epoch_us + now_us(); }
+
+static long rw_file(struct call *c, struct file *f, int write, unsigned char *buf, size_t n, uint64_t *pos)
+{
+    switch (f->type) {
+    case F_PIPE:
+        if (write != f->pipe_write) return -9;
+        return write ? pipe_write(f, buf, n) : pipe_read(f, buf, n);
+    case F_SOCK: {
+        if (write) return sock_sendmsg(c->p, f, buf, n, NULL, 0);
+        struct file **fds; int nfds;
+        long r = sock_recvmsg(c->p, f, buf, n, 0, &fds, &nfds);
+        for (int i = 0; i < nfds; ++i) file_put(fds[i]);
+        free(fds);
+        return r;
+    }
+    case F_EVENTFD:
+        if (n < 8) return -22;
+        if (write) {
+            uint64_t v; memcpy(&v, buf, 8);
+            f->counter += v;
+            changed();
+            return 8;
+        }
+        if (!f->counter) return (f->flags & 04000) ? -11 : BLOCK;
+        memcpy(buf, &f->counter, 8);
+        f->counter = 0;
+        changed();
+        return 8;
+    case F_CONSOLE:
+        if (write) { console_write(buf, n); return (long)n; }
+        return 0;
+    default:
+        if (!write && (f->flags & 3) == 1) return -9;
+        if (write && (f->flags & 3) == 0 && f->type == F_DISK) return -9;
+        return write ? fs_write(f, buf, n, pos) : fs_read(f, buf, n, pos);
+    }
+}
+
+/* read(2)/write(2)/pread/pwrite with guest buffers */
+static long sys_rw(struct call *c, long fd, uint64_t addr, size_t n, int write, uint64_t *pos)
+{
+    struct file *f = fd_get(c->p, fd);
+    if (!f) return -9;
+    if (n > (8u << 20)) n = 8u << 20;
+    unsigned char *buf = malloc(n ? n : 1);
+    if (!buf) return -12;
+    if (write && n && !mm_read(c->p->mm, addr, buf, n)) { free(buf); return -14; }
+    long r = rw_file(c, f, write, buf, n, pos);
+    if (!write && r > 0 && !mm_write(c->p->mm, addr, buf, (size_t)r)) r = -14;
+    free(buf);
+    return r;
+}
+static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, uint64_t *pos)
+{
+    if (cnt < 0 || cnt > 1024) return -22;
+    uint64_t v[2 * 1024];
+    if (cnt && !mm_read(c->p->mm, iov, v, (size_t)cnt * 16)) return -14;
+    size_t total = 0;
+    for (long i = 0; i < cnt; ++i) total += v[2 * i + 1];
+    if (total > (8u << 20)) total = 8u << 20;
+    struct file *f = fd_get(c->p, fd);
+    if (!f) return -9;
+    unsigned char *buf = malloc(total ? total : 1);
+    if (!buf) return -12;
+    size_t o = 0;
+    if (write)
+        for (long i = 0; i < cnt && o < total; ++i) {
+            size_t k = v[2 * i + 1] < total - o ? v[2 * i + 1] : total - o;
+            if (k && !mm_read(c->p->mm, v[2 * i], buf + o, k)) { free(buf); return -14; }
+            o += k;
+        }
+    long r = rw_file(c, f, write, buf, total, pos);
+    if (!write && r > 0) {
+        o = 0;
+        for (long i = 0; i < cnt && o < (size_t)r; ++i) {
+            size_t k = v[2 * i + 1] < (size_t)r - o ? v[2 * i + 1] : (size_t)r - o;
+            if (k && !mm_write(c->p->mm, v[2 * i], buf + o, k)) { r = -14; break; }
+            o += k;
+        }
+    }
+    free(buf);
+    return r;
+}
+
+static long sys_sendmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
+{
+    struct file *f = fd_get(c->p, fd);
+    if (!f) return -9;
+    if (f->type != F_SOCK) return -88;
+    unsigned char h[56];
+    if (!mm_read(c->p->mm, msgaddr, h, 56)) return -14;
+    uint64_t iov, iovlen, ctl, ctllen;
+    memcpy(&iov, h + 16, 8); memcpy(&iovlen, h + 24, 8); memcpy(&ctl, h + 32, 8); memcpy(&ctllen, h + 40, 8);
+    if (iovlen > 1024) return -22;
+    uint64_t v[2 * 1024];
+    if (iovlen && !mm_read(c->p->mm, iov, v, iovlen * 16)) return -14;
+    size_t total = 0;
+    for (uint64_t i = 0; i < iovlen; ++i) total += v[2 * i + 1];
+    if (total > (4u << 20)) return -90;
+    unsigned char *buf = malloc(total ? total : 1);
+    size_t o = 0;
+    for (uint64_t i = 0; i < iovlen; ++i) {
+        if (v[2 * i + 1] && !mm_read(c->p->mm, v[2 * i], buf + o, v[2 * i + 1])) { free(buf); return -14; }
+        o += v[2 * i + 1];
+    }
+    struct file *fds[64];
+    int nfds = 0;
+    if (ctl && ctllen >= 16) {
+        unsigned char *cb = malloc(ctllen);
+        if (!mm_read(c->p->mm, ctl, cb, ctllen)) { free(cb); free(buf); return -14; }
+        size_t off = 0;
+        while (off + 16 <= ctllen) {
+            uint64_t len; int level, type;
+            memcpy(&len, cb + off, 8); memcpy(&level, cb + off + 8, 4); memcpy(&type, cb + off + 12, 4);
+            if (len < 16 || off + len > ctllen) break;
+            if (level == 1 && type == 1)
+                for (size_t k = 16; k + 4 <= len && nfds < 64; k += 4) {
+                    int fdn; memcpy(&fdn, cb + off + k, 4);
+                    struct file *sf = fd_get(c->p, fdn);
+                    if (!sf) { free(cb); free(buf); return -9; }
+                    fds[nfds++] = sf;
+                }
+            off += (len + 7) & ~7ULL;
+        }
+        free(cb);
+    }
+    (void)flags;
+    long r = sock_sendmsg(c->p, f, buf, total, fds, nfds);
+    if (r == BLOCK && (flags & 0x40)) r = -11;
+    free(buf);
+    return r;
+}
+static long sys_recvmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
+{
+    struct file *f = fd_get(c->p, fd);
+    if (!f) return -9;
+    if (f->type != F_SOCK) return -88;
+    unsigned char h[56];
+    if (!mm_read(c->p->mm, msgaddr, h, 56)) return -14;
+    uint64_t iov, iovlen, ctl, ctllen;
+    memcpy(&iov, h + 16, 8); memcpy(&iovlen, h + 24, 8); memcpy(&ctl, h + 32, 8); memcpy(&ctllen, h + 40, 8);
+    if (iovlen > 1024) return -22;
+    uint64_t v[2 * 1024];
+    if (iovlen && !mm_read(c->p->mm, iov, v, iovlen * 16)) return -14;
+    size_t total = 0;
+    for (uint64_t i = 0; i < iovlen; ++i) total += v[2 * i + 1];
+    if (total > (4u << 20)) total = 4u << 20;
+    unsigned char *buf = malloc(total ? total : 1);
+    struct file **fds = NULL;
+    int nfds = 0;
+    int save = f->flags;
+    if (flags & 0x40) f->flags |= 04000;
+    long r = sock_recvmsg(c->p, f, buf, total, flags & 2, &fds, &nfds);
+    f->flags = save;
+    if (r < 0 || r == BLOCK) { free(buf); return r; }
+    size_t o = 0;
+    for (uint64_t i = 0; i < iovlen && o < (size_t)r; ++i) {
+        size_t k = v[2 * i + 1] < (size_t)r - o ? v[2 * i + 1] : (size_t)r - o;
+        if (k && !mm_write(c->p->mm, v[2 * i], buf + o, k)) { free(buf); return -14; }
+        o += k;
+    }
+    free(buf);
+    uint64_t outctl = 0;
+    uint32_t mflags = 0;
+    if (nfds) {
+        size_t need = 16 + (size_t)nfds * 4;
+        if (ctl && ctllen >= need) {
+            unsigned char cb[16 + 64 * 4];
+            uint64_t len = need; int level = 1, type = 1;
+            memcpy(cb, &len, 8); memcpy(cb + 8, &level, 4); memcpy(cb + 12, &type, 4);
+            for (int i = 0; i < nfds; ++i) {
+                int nfd = fd_alloc(c->p, 0, fds[i], (flags & 0x40000000) != 0);
+                if (nfd < 0) { file_put(fds[i]); nfd = -1; }
+                memcpy(cb + 16 + i * 4, &nfd, 4);
+            }
+            mm_write(c->p->mm, ctl, cb, need);
+            outctl = (need + 7) & ~7ULL;
+        } else {
+            for (int i = 0; i < nfds; ++i) file_put(fds[i]);
+            mflags |= 8; /* MSG_CTRUNC */
+        }
+    }
+    free(fds);
+    mm_write(c->p->mm, msgaddr + 40, &outctl, 8);
+    mm_write(c->p->mm, msgaddr + 48, &mflags, 4);
+    return r;
+}
+static long read_sockaddr(struct call *c, uint64_t addr, uint64_t len, char *path)
+{
+    unsigned char sa[112];
+    memset(sa, 0, sizeof(sa));
+    if (len > sizeof(sa)) len = sizeof(sa);
+    if (len < 2 || !mm_read(c->p->mm, addr, sa, len)) return -14;
+    uint16_t fam; memcpy(&fam, sa, 2);
+    if (fam != 1) return -97;
+    if (!sa[2] && len > 3) { snprintf(path, MAX_PATH, "/tmp/.abstract/%.*s", (int)(len - 3), sa + 3); return 0; }
+    snprintf(path, MAX_PATH, "%.*s", (int)(len - 2), sa + 2);
+    return 0;
+}
+static long write_sockaddr(struct call *c, uint64_t addr, uint64_t lenaddr, const char *path)
+{
+    if (!addr || !lenaddr) return 0;
+    uint32_t cap;
+    if (!mm_read(c->p->mm, lenaddr, &cap, 4)) return -14;
+    unsigned char sa[112] = {1, 0};
+    size_t pl = strlen(path);
+    if (pl > 107) pl = 107;
+    memcpy(sa + 2, path, pl);
+    uint32_t len = (uint32_t)(2 + pl + (pl ? 1 : 0));
+    mm_write(c->p->mm, addr, sa, cap < len ? cap : len);
+    mm_write(c->p->mm, lenaddr, &len, 4);
+    return 0;
+}
+
+static long sys_poll(struct call *c, uint64_t fdsaddr, uint64_t nfds, uint64_t tsaddr, int ms_mode, long ms)
+{
+    if (nfds > 4096) return -22;
+    unsigned char *pf = malloc(nfds * 8 + 8);
+    if (nfds && !mm_read(c->p->mm, fdsaddr, pf, nfds * 8)) { free(pf); return -14; }
+    int ready = 0;
+    for (uint64_t i = 0; i < nfds; ++i) {
+        int fd; short ev, rev = 0;
+        memcpy(&fd, pf + i * 8, 4); memcpy(&ev, pf + i * 8 + 4, 2);
+        if (fd >= 0) {
+            struct file *f = fd_get(c->p, fd);
+            if (!f) rev = 32;
+            else rev = (short)(file_poll(f) & ((unsigned short)ev | 8 | 16));
+            if (rev) ++ready;
+        }
+        memcpy(pf + i * 8 + 6, &rev, 2);
+    }
+    if (!ready) {
+        uint64_t tmo = UINT64_MAX;
+        if (ms_mode) { if (ms >= 0) tmo = (uint64_t)ms * 1000; }
+        else if (tsaddr) { if (!get_timeout(c->p->mm, tsaddr, &tmo)) { free(pf); return -14; } }
+        if (tmo == 0 || (c->deadline && now_us() >= c->deadline)) {
+            mm_write(c->p->mm, fdsaddr, pf, nfds * 8);
+            free(pf);
+            return 0;
+        }
+        if (!c->deadline && tmo != UINT64_MAX) c->deadline = now_us() + tmo;
+        free(pf);
+        return BLOCK;
+    }
+    mm_write(c->p->mm, fdsaddr, pf, nfds * 8);
+    free(pf);
+    return ready;
+}
+
+static long sys_futex(struct call *c)
+{
+    struct mm *mm = c->p->mm;
+    uint64_t addr = c->w[2];
+    int op = (int)c->w[3] & 127;
+    uint32_t val = (uint32_t)c->w[4];
+    if (op == 0 || op == 9) { /* WAIT, WAIT_BITSET */
+        if (c->retried) {
+            for (struct fwait *w = futex_waiters; w; w = w->next)
+                if (w->c == c) {
+                    if (w->woken) { futex_forget(c); return 0; }
+                    if (c->deadline && now_us() >= c->deadline) { futex_forget(c); return -110; }
+                    return BLOCK;
+                }
+            return 0;
+        }
+        uint32_t cur;
+        if (!mm_read(mm, addr, &cur, 4)) return -14;
+        if (cur != val) return -11;
+        if (c->w[5]) {
+            uint64_t t;
+            if (!get_timeout(mm, c->w[5], &t)) return -14;
+            if (op == 0) c->deadline = now_us() + t;
+            else c->deadline = (c->w[3] & 256) ? now_us() + (t > realtime_us() ? t - realtime_us() : 0) : t;
+            if (!c->deadline) c->deadline = 1;
+        }
+        struct fwait *w = calloc(1, sizeof(*w));
+        w->c = c; w->mm = mm; w->addr = addr;
+        w->bitset = op == 9 ? (uint32_t)c->w[7] : 0xffffffffu;
+        w->next = futex_waiters;
+        futex_waiters = w;
+        return BLOCK;
+    }
+    if (op == 1 || op == 10) return futex_wake(mm, addr, (int)val, op == 10 ? (uint32_t)c->w[7] : 0xffffffffu);
+    if (op == 3 || op == 4) { /* REQUEUE, CMP_REQUEUE */
+        if (op == 4) {
+            uint32_t cur;
+            if (!mm_read(mm, addr, &cur, 4)) return -14;
+            if (cur != (uint32_t)c->w[7]) return -11;
+        }
+        long woken = futex_wake(mm, addr, (int)val, 0xffffffffu);
+        long moved = 0, limit = (long)c->w[5];
+        for (struct fwait *w = futex_waiters; w && moved < limit; w = w->next)
+            if (!w->woken && w->mm == mm && w->addr == addr) { w->addr = c->w[6]; ++moved; }
+        return woken + moved;
+    }
+    return -38;
+}
+
+static long sys_wait4(struct call *c)
+{
+    struct proc *p = c->p;
+    long pid = (long)c->w[2];
+    int options = (int)c->w[4];
+    for (struct child_wait **l = &p->dead_children; *l; l = &(*l)->next) {
+        struct child_wait *w = *l;
+        if (pid > 0 && w->pid != pid) continue;
+        if (c->w[3]) mm_write(p->mm, c->w[3], &w->status, 4);
+        int got = w->pid;
+        *l = w->next;
+        free(w);
+        struct proc *z = proc_find(got);
+        if (z) z->reaped = 1;
+        return got;
+    }
+    int any = 0;
+    for (struct proc *q = procs; q; q = q->next)
+        if (q->ppid == p->pid && !q->zombie && (pid <= 0 || q->pid == pid)) any = 1;
+    if (!any) return -10;
+    if (options & 1) return 0;
+    return BLOCK;
+}
+
+static long deliver_signal(struct proc *target, struct thread *t, int sig)
+{
+    if (sig == 0) return 0;
+    if (sig < 1 || sig > 64) return -22;
+    if (sig == 9) { proc_exit(target, 9); return 0; }
+    if (!t) {
+        for (struct thread *x = target->threads; x; x = x->next) if (!x->finished) { t = x; if (x->tid == target->pid) break; }
+    }
+    if (!t) return 0;
+    t->pending_signals |= 1ULL << (sig - 1);
+    /* interrupt a blocked call so the signal arrives now */
+    for (struct pending *pp = pending_list; pp; pp = pp->next)
+        if (pp->c->t == t) {
+            struct pending **l;
+            for (l = &pending_list; *l != pp; l = &(*l)->next) ;
+            *l = pp->next;
+            struct call *bc = pp->c;
+            futex_forget(bc);
+            reply(bc, -4);
+            free(bc);
+            free(pp);
+            break;
+        }
+    changed();
+    return 0;
+}
+
+/* ---- the system-call table ------------------------------------------------------------ */
+long sys_dispatch(struct call *c)
+{
+    struct proc *p = c->p;
+    struct mm *mm = p->mm;
+    uint64_t *a = c->w + 2;
+    long nr = (long)c->w[1];
+    char path[MAX_PATH], path2[MAX_PATH];
+    long rc;
+    if ((trace_syscalls || (trace_from_pid && p->pid >= trace_from_pid)) && !c->retried)
+        LOG("[LXSYS] %d/%d %ld(%llx,%llx,%llx,%llx,%llx,%llx)\n", p->pid, c->t ? c->t->tid : 0, nr,
+            (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3],
+            (unsigned long long)a[4], (unsigned long long)a[5]);
+    switch (nr) {
+    case 17: { /* getcwd */
+        size_t l = strlen(p->cwd) + 1;
+        if (a[1] < l) return -34;
+        return mm_write(mm, a[0], p->cwd, l) ? (long)l : -14;
+    }
+    case 19: { /* eventfd2 */
+        struct file *f = file_new(F_EVENTFD);
+        f->counter = a[0];
+        f->flags = 2 | ((a[1] & 04000) ? 04000 : 0);
+        int fd = fd_alloc(p, 0, f, (a[1] & 02000000) != 0);
+        if (fd < 0) file_put(f);
+        return fd;
+    }
+    case 20: { /* epoll_create1 */
+        struct file *f = file_new(F_EPOLL);
+        f->ep = epoll_new();
+        int fd = fd_alloc(p, 0, f, (a[0] & 02000000) != 0);
+        if (fd < 0) file_put(f);
+        return fd;
+    }
+    case 21: { /* epoll_ctl */
+        struct file *ef = fd_get(p, (long)a[0]), *f = fd_get(p, (long)a[2]);
+        if (!ef || ef->type != F_EPOLL || !f) return -9;
+        uint32_t ev = 0; uint64_t data = 0;
+        if ((int)a[1] != 2 && a[3]) {
+            unsigned char e[16];
+            if (!mm_read(mm, a[3], e, 16)) return -14;
+            memcpy(&ev, e, 4); memcpy(&data, e + 8, 8);
+        }
+        return epoll_ctl_(ef->ep, (int)a[1], (int)a[2], f, ev, data);
+    }
+    case 22: { /* epoll_pwait */
+        struct file *ef = fd_get(p, (long)a[0]);
+        if (!ef || ef->type != F_EPOLL) return -9;
+        int max = (int)a[2];
+        if (max <= 0 || max > 1024) return -22;
+        uint32_t ev[1024]; uint64_t data[1024];
+        long n = epoll_collect(p, ef->ep, ev, data, max);
+        if (!n) {
+            long ms = (long)(int)a[3];
+            if (ms == 0 || (c->deadline && now_us() >= c->deadline)) return 0;
+            if (!c->deadline && ms > 0) c->deadline = now_us() + (uint64_t)ms * 1000;
+            return BLOCK;
+        }
+        unsigned char out[16 * 1024];
+        memset(out, 0, (size_t)n * 16);
+        for (long i = 0; i < n; ++i) { memcpy(out + i * 16, &ev[i], 4); memcpy(out + i * 16 + 8, &data[i], 8); }
+        return mm_write(mm, a[1], out, (size_t)n * 16) ? n : -14;
+    }
+    case 23: { /* dup */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        int fd = fd_alloc(p, 0, file_get(f), 0);
+        if (fd < 0) file_put(f);
+        return fd;
+    }
+    case 24: { /* dup3 */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f || a[1] >= MAX_FDS) return -9;
+        if (a[0] == a[1]) return -22;
+        if (p->fds[a[1]].f) fd_close(p, (int)a[1]);
+        p->fds[a[1]].f = file_get(f);
+        p->fds[a[1]].cloexec = (a[2] & 02000000) != 0;
+        return (long)a[1];
+    }
+    case 25: { /* fcntl */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        switch ((int)a[1]) {
+        case 0: case 1030: {
+            int fd = fd_alloc(p, (int)a[2], file_get(f), (int)a[1] == 1030);
+            if (fd < 0) file_put(f);
+            return fd;
+        }
+        case 1: return p->fds[a[0]].cloexec ? 1 : 0;
+        case 2: p->fds[a[0]].cloexec = a[2] & 1; return 0;
+        case 3: return f->flags & (3 | 02000 | 04000);
+        case 4: f->flags = (f->flags & 3) | ((int)a[2] & (02000 | 04000)); return 0;
+        case 5: case 36: { short t = 2; return mm_write(mm, a[2], &t, 2) ? 0 : -14; }
+        case 6: case 7: case 37: case 38: return 0;
+        case 1031: case 1032: return 65536;
+        default: return 0;
+        }
+    }
+    case 29: { /* ioctl */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        switch (a[1]) {
+        case 0x5421: { int on; if (!mm_read(mm, a[2], &on, 4)) return -14; if (on) f->flags |= 04000; else f->flags &= ~04000; return 0; }
+        case 0x541b: {
+            int n = 0;
+            if (f->type == F_PIPE) n = (int)f->pipe->count;
+            return mm_write(mm, a[2], &n, 4) ? 0 : -14;
+        }
+        case 0x5451: p->fds[a[0]].cloexec = 1; return 0;
+        case 0x5450: p->fds[a[0]].cloexec = 0; return 0;
+        default: return -25;
+        }
+    }
+    case 32: return 0; /* flock */
+    case 5: case 6: case 7: return -95; /* setxattr: EOPNOTSUPP */
+    case 8: case 9: case 10: return -61; /* getxattr: ENODATA */
+    case 11: case 12: case 13: return 0; /* listxattr */
+    case 33: return -1; /* mknodat */
+    case 34: if ((rc = read_path(c, a[1], path))) return rc; return fs_mkdirat(p, (int)a[0], path, (int)a[2]);
+    case 35: if ((rc = read_path(c, a[1], path))) return rc; return fs_unlinkat(p, (int)a[0], path, (int)a[2]);
+    case 36: /* symlinkat */
+        if ((rc = read_path(c, a[0], path)) || (rc = read_path(c, a[2], path2))) return rc;
+        return fs_symlinkat(p, path, (int)a[1], path2);
+    case 37: return -1; /* linkat: EPERM */
+    case 38: case 276: /* renameat, renameat2 */
+        if ((rc = read_path(c, a[1], path)) || (rc = read_path(c, a[3], path2))) return rc;
+        if (nr == 276 && (a[4] & 1)) { unsigned char st[128]; if (!fs_stat_path(p, (int)a[2], path2, 0x100, st)) return -17; }
+        return fs_renameat(p, (int)a[0], path, (int)a[2], path2);
+    case 43: case 44: { /* statfs, fstatfs */
+        uint64_t s[15] = {0x01021994, 4096, 1 << 24, 1 << 23, 1 << 23, 1 << 20, 1 << 19, 0, 255, 4096, 0};
+        return mm_write(mm, a[1], s, 120) ? 0 : -14;
+    }
+    case 46: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; return fs_truncate(f, a[1]); }
+    case 47: return 0; /* fallocate */
+    case 48: case 439: if ((rc = read_path(c, a[1], path))) return rc; return fs_faccessat(p, (int)a[0], path, (int)a[2]);
+    case 49: { /* chdir */
+        if ((rc = read_path(c, a[0], path))) return rc;
+        char lp[MAX_PATH]; unsigned char st[128];
+        if ((rc = path_resolve(p, -100, path, lp, 1))) return rc;
+        if ((rc = fs_stat_path(p, -100, lp, 0, st))) return rc;
+        strcpy(p->cwd, lp);
+        return 0;
+    }
+    case 50: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type != F_DIR && f->type != F_PROCDIR) return -20; strcpy(p->cwd, f->path); return 0; }
+    case 52: case 53: case 54: case 55: case 88: return 0; /* chmod/chown/utimensat */
+    case 56: { /* openat */
+        if ((rc = read_path(c, a[1], path))) return rc;
+        struct file *f;
+        rc = fs_openat(p, (int)a[0], path, (int)a[2], (int)a[3], &f);
+        if (rc) return rc;
+        int fd = fd_alloc(p, 0, f, (a[2] & 02000000) != 0);
+        if (fd < 0) file_put(f);
+        return fd;
+    }
+    case 57: if (!fd_get(p, (long)a[0])) return -9; fd_close(p, (int)a[0]); return 0;
+    case 59: { /* pipe2 */
+        struct pipebuf *b = pipe_new();
+        if (!b) return -12;
+        struct file *r = file_new(F_PIPE), *w = file_new(F_PIPE);
+        r->pipe = w->pipe = b; b->refs = 2; b->readers = 1; b->writers = 1;
+        w->pipe_write = 1;
+        r->flags = 0 | ((a[1] & 04000) ? 04000 : 0);
+        w->flags = 1 | ((a[1] & 04000) ? 04000 : 0);
+        int ce = (a[1] & 02000000) != 0;
+        int fr = fd_alloc(p, 0, r, ce), fw = fr >= 0 ? fd_alloc(p, 0, w, ce) : -24;
+        if (fw < 0) { if (fr >= 0) fd_close(p, fr); else file_put(r); file_put(w); return -24; }
+        int v[2] = {fr, fw};
+        return mm_write(mm, a[0], v, 8) ? 0 : -14;
+    }
+    case 61: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; return fs_getdents(p, f, a[1], a[2]); }
+    case 62: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; return fs_lseek(f, (int64_t)a[1], (int)a[2]); }
+    case 63: return sys_rw(c, (long)a[0], a[1], a[2], 0, NULL);
+    case 64: return sys_rw(c, (long)a[0], a[1], a[2], 1, NULL);
+    case 65: return sys_rwv(c, (long)a[0], a[1], (long)a[2], 0, NULL);
+    case 66: return sys_rwv(c, (long)a[0], a[1], (long)a[2], 1, NULL);
+    case 67: { uint64_t pos = a[3]; return sys_rw(c, (long)a[0], a[1], a[2], 0, &pos); }
+    case 68: { uint64_t pos = a[3]; return sys_rw(c, (long)a[0], a[1], a[2], 1, &pos); }
+    case 69: { uint64_t pos = a[3]; return sys_rwv(c, (long)a[0], a[1], (long)a[2], 0, &pos); }
+    case 70: { uint64_t pos = a[3]; return sys_rwv(c, (long)a[0], a[1], (long)a[2], 1, &pos); }
+    case 71: { /* sendfile */
+        struct file *out = fd_get(p, (long)a[0]), *in = fd_get(p, (long)a[1]);
+        if (!out || !in) return -9;
+        size_t n = a[3] > (1u << 20) ? (1u << 20) : a[3];
+        unsigned char *b = malloc(n ? n : 1);
+        uint64_t pos = 0;
+        if (a[2]) mm_read(mm, a[2], &pos, 8);
+        long r = fs_read(in, b, n, a[2] ? &pos : NULL);
+        if (r > 0) r = rw_file(c, out, 1, b, (size_t)r, NULL);
+        if (r > 0 && a[2]) mm_write(mm, a[2], &pos, 8);
+        free(b);
+        return r;
+    }
+    case 73: return sys_poll(c, a[0], a[1], a[2], 0, 0); /* ppoll */
+    case 78: { /* readlinkat */
+        if ((rc = read_path(c, a[1], path))) return rc;
+        char out[MAX_PATH];
+        rc = fs_readlinkat(p, (int)a[0], path, out, sizeof(out));
+        if (rc < 0) return rc;
+        size_t n = (size_t)rc < a[3] ? (size_t)rc : a[3];
+        return mm_write(mm, a[2], out, n) ? (long)n : -14;
+    }
+    case 79: { /* newfstatat */
+        unsigned char st[128];
+        if (a[1] && (rc = read_path(c, a[1], path))) return rc;
+        if (!a[1]) path[0] = 0;
+        if ((rc = fs_stat_path(p, (int)a[0], path, (int)a[3], st))) return rc;
+        return mm_write(mm, a[2], st, 128) ? 0 : -14;
+    }
+    case 80: {
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        unsigned char st[128];
+        if ((rc = fs_fstat(f, st))) return rc;
+        return mm_write(mm, a[1], st, 128) ? 0 : -14;
+    }
+    case 81: case 82: case 83: return 0; /* sync, fsync, fdatasync */
+    case 93: { /* exit */
+        struct thread *t = c->t;
+        if (t->clear_tid) {
+            int zero = 0;
+            mm_write(mm, t->clear_tid, &zero, 4);
+            futex_wake(mm, t->clear_tid, 1, 0xffffffffu);
+        }
+        int live = 0;
+        for (struct thread *x = p->threads; x; x = x->next) if (x != t && !x->finished) ++live;
+        if (!live) proc_exit(p, ((int)a[0] & 0xff) << 8);
+        c->w[1] = EXIT_THREAD;
+        return 0;
+    }
+    case 94: proc_exit(p, ((int)a[0] & 0xff) << 8); c->w[1] = EXIT_THREAD; return 0;
+    case 96: c->t->clear_tid = a[0]; return c->t->tid;
+    case 98: return sys_futex(c);
+    case 99: return 0; /* set_robust_list */
+    case 101: case 115: { /* nanosleep, clock_nanosleep */
+        uint64_t req = nr == 101 ? a[0] : a[2];
+        if (c->retried) return (c->deadline && now_us() >= c->deadline) ? 0 : BLOCK;
+        uint64_t t;
+        if (!get_timeout(mm, req, &t)) return -14;
+        if (nr == 115 && (a[1] & 1)) { /* TIMER_ABSTIME */
+            uint64_t base = a[0] == 0 ? realtime_us() : now_us();
+            t = t > base ? t - base : 0;
+        }
+        if (!t) return 0;
+        c->deadline = now_us() + t;
+        return BLOCK;
+    }
+    case 113: return put_ts(mm, a[1], a[0] == 0 || a[0] == 5 ? realtime_us() : now_us());
+    case 114: return a[1] ? put_ts(mm, a[1], 1) : 0;
+    case 122: return 0;
+    case 123: { uint64_t m = 3; size_t n = a[1] < 8 ? a[1] : 8; return mm_write(mm, a[2], &m, n) ? 8 : -14; }
+    case 124: return 0; /* sched_yield */
+    case 129: { /* kill */
+        long pid = (long)a[0];
+        if (pid <= 0) pid = p->pid;
+        struct proc *q = proc_find((int)pid);
+        if (!q || q->zombie) return -3;
+        return deliver_signal(q, NULL, (int)a[1]);
+    }
+    case 130: case 131: { /* tkill, tgkill */
+        int tid = (int)(nr == 130 ? a[0] : a[1]), sig = (int)(nr == 130 ? a[1] : a[2]);
+        struct thread *t = thread_by_tid(tid);
+        if (!t || !t->p) return -3;
+        return deliver_signal(t->p, t, sig);
+    }
+    case 153: return (long)(now_us() / 10000);
+    case 154: return 0; /* setpgid */
+    case 155: return p->pgid;
+    case 156: return p->pid;
+    case 157: p->pgid = p->pid; return p->pid; /* setsid */
+    case 160: { /* uname */
+        char u[6 * 65];
+        memset(u, 0, sizeof(u));
+        strcpy(u, "Linux"); strcpy(u + 65, "aros"); strcpy(u + 130, "6.1.0-pomaros");
+        strcpy(u + 195, "#1 SMP"); strcpy(u + 260, "aarch64");
+        return mm_write(mm, a[0], u, sizeof(u)) ? 0 : -14;
+    }
+    case 163: case 261: { /* getrlimit, prlimit64 */
+        int res = (int)(nr == 163 ? a[0] : a[1]);
+        uint64_t out = nr == 163 ? a[1] : a[3];
+        uint64_t lim[2] = {UINT64_MAX, UINT64_MAX};
+        if (res == 7) lim[0] = lim[1] = MAX_FDS;
+        if (res == 3) lim[0] = 8 << 20;
+        if (out && !mm_write(mm, out, lim, 16)) return -14;
+        return 0;
+    }
+    case 164: return 0;
+    case 140: case 141: return 0; /* setpriority, getpriority */
+    case 165: { unsigned char z[144] = {0}; return mm_write(mm, a[1], z, 144) ? 0 : -14; }
+    case 166: { unsigned old = p->umask; p->umask = (unsigned)a[0] & 0777; return old; }
+    case 167: return 0; /* prctl */
+    case 168: { unsigned z = 0; if (a[0]) mm_write(mm, a[0], &z, 4); if (a[1]) mm_write(mm, a[1], &z, 4); return 0; }
+    case 169: { uint64_t us = realtime_us(); int64_t tv[2] = {(int64_t)(us / 1000000), (int64_t)(us % 1000000)}; return a[0] && !mm_write(mm, a[0], tv, 16) ? -14 : 0; }
+    case 172: return p->pid;
+    case 173: return p->ppid;
+    case 174: case 175: case 176: case 177: return 1000;
+    case 178: return c->t->tid;
+    case 179: {
+        unsigned char s[112] = {0};
+        uint64_t up = now_us() / 1000000, total = 4ULL << 30, fr = 2ULL << 30; uint16_t procsn = 50; uint32_t unit = 1;
+        memcpy(s, &up, 8); memcpy(s + 32, &total, 8); memcpy(s + 40, &fr, 8); memcpy(s + 80, &procsn, 2); memcpy(s + 104, &unit, 4);
+        return mm_write(mm, a[0], s, 112) ? 0 : -14;
+    }
+    case 198: { /* socket */
+        struct file *f;
+        if ((rc = sock_socket((int)a[0], (int)a[1], &f))) return rc;
+        int fd = fd_alloc(p, 0, f, (a[1] & 02000000) != 0);
+        if (fd < 0) file_put(f);
+        return fd;
+    }
+    case 199: { /* socketpair */
+        if (a[0] != 1) return -97;
+        struct file *x, *y;
+        if ((rc = sock_pair((int)a[1], &x, &y))) return rc;
+        int ce = (a[1] & 02000000) != 0;
+        int fx = fd_alloc(p, 0, x, ce), fy = fx >= 0 ? fd_alloc(p, 0, y, ce) : -24;
+        if (fy < 0) { if (fx >= 0) fd_close(p, fx); else file_put(x); file_put(y); return -24; }
+        int v[2] = {fx, fy};
+        return mm_write(mm, a[3], v, 8) ? 0 : -14;
+    }
+    case 200: case 203: { /* bind, connect */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        if (f->type != F_SOCK) return -88;
+        if ((rc = read_sockaddr(c, a[1], a[2], path))) return rc;
+        return nr == 200 ? sock_bind(p, f, path) : sock_connect(p, f, path);
+    }
+    case 201: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type != F_SOCK) return -88; return sock_listen(f); }
+    case 202: case 242: { /* accept, accept4 */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        if (f->type != F_SOCK) return -88;
+        struct file *nf;
+        if ((rc = sock_accept(f, &nf))) return rc;
+        if (nr == 242 && (a[3] & 04000)) nf->flags |= 04000;
+        int fd = fd_alloc(p, 0, nf, nr == 242 && (a[3] & 02000000));
+        if (fd < 0) { file_put(nf); return fd; }
+        write_sockaddr(c, a[1], a[2], "");
+        return fd;
+    }
+    case 204: case 205: {
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        if (f->type != F_SOCK) return -88;
+        return write_sockaddr(c, a[1], a[2], sock_name(f->sock, nr == 205));
+    }
+    case 206: { /* sendto */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        if (f->type != F_SOCK) return -88;
+        size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
+        unsigned char *b = malloc(n ? n : 1);
+        if (n && !mm_read(mm, a[1], b, n)) { free(b); return -14; }
+        rc = sock_sendmsg(p, f, b, n, NULL, 0);
+        if (rc == BLOCK && (a[3] & 0x40)) rc = -11;
+        free(b);
+        return rc;
+    }
+    case 207: { /* recvfrom */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        if (f->type != F_SOCK) return -88;
+        size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
+        unsigned char *b = malloc(n ? n : 1);
+        struct file **fds; int nfds;
+        int save = f->flags;
+        if (a[3] & 0x40) f->flags |= 04000;
+        rc = sock_recvmsg(p, f, b, n, a[3] & 2, &fds, &nfds);
+        f->flags = save;
+        for (int i = 0; i < nfds; ++i) file_put(fds[i]);
+        free(fds);
+        if (rc > 0 && !mm_write(mm, a[1], b, (size_t)rc)) rc = -14;
+        free(b);
+        return rc;
+    }
+    case 208: return 0; /* setsockopt */
+    case 209: { /* getsockopt */
+        int level = (int)a[1], opt = (int)a[2];
+        uint32_t len;
+        if (!mm_read(mm, a[4], &len, 4)) return -14;
+        if (level == 1 && opt == 17) { /* SO_PEERCRED */
+            int cred[3] = {p->pid, 1000, 1000};
+            mm_write(mm, a[3], cred, len < 12 ? len : 12);
+            len = 12;
+        } else {
+            int v = 0;
+            if (level == 1 && opt == 3) { struct file *f = fd_get(p, (long)a[0]); v = f && f->sock ? 1 : 0; }
+            if (level == 1 && (opt == 7 || opt == 8)) v = 65536;
+            mm_write(mm, a[3], &v, len < 4 ? len : 4);
+            len = 4;
+        }
+        mm_write(mm, a[4], &len, 4);
+        return 0;
+    }
+    case 210: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type != F_SOCK) return -88; return sock_shutdown(f, (int)a[1]); }
+    case 211: return sys_sendmsg(c, (long)a[0], a[1], (int)a[2]);
+    case 212: return sys_recvmsg(c, (long)a[0], a[1], (int)a[2]);
+    case 214: return mm_brk(mm, a[0]);
+    case 215: rc = mm_munmap(mm, a[0], a[1]); if (c->w[8] == 1) c->w[1] = EXIT_THREAD; return rc;
+    case 216: return -12; /* mremap */
+    case 220: return do_clone(c);
+    case 221: { /* execve */
+        if ((rc = read_path(c, a[0], path))) return rc;
+        char **argv = read_vector(mm, a[1]), **envp = read_vector(mm, a[2]);
+        rc = do_execve(c, path, argv, envp);
+        free_vector(argv);
+        free_vector(envp);
+        if (!rc) c->w[1] = EXIT_THREAD;
+        return rc;
+    }
+    case 222: { /* mmap */
+        uint64_t addr = a[0], len = a[1], off = a[5];
+        int prot = (int)a[2], flags = (int)a[3];
+        long fd = (long)(int)a[4];
+        if (flags & 0x20) {
+            if (flags & 1) { /* shared anonymous: backed by a memory file so fork shares it */
+                struct memfile *m = memfile_new();
+                if (!m || !memfile_resize(m, len)) return -12;
+                rc = mm_mmap(mm, addr, len, prot, flags, m, 0);
+                memfile_put(m);
+                return rc;
+            }
+            return mm_mmap(mm, addr, len, prot, flags, NULL, 0);
+        }
+        struct file *f = fd_get(p, fd);
+        if (!f) return -9;
+        /* Linux keeps an unwritten MAP_PRIVATE page coherent with its file, and
+         * Wine's read-only section views rely on it: memory files are mapped
+         * as views of the same pages, private or shared. */
+        if (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1)))
+            return mm_mmap(mm, addr, len, prot, flags, f->mf, off);
+        if (f->type != F_MEM && f->type != F_DISK && f->type != F_ZERO) return -19;
+        if (flags & 1) LOG("[LX] pid %d MAP_SHARED of %s (type %d prot %d off %llx) mapped as a private copy\n",
+            p->pid, f->path, f->type, prot, (unsigned long long)off);
+        rc = mm_mmap(mm, addr, len, 3, flags & ~1, NULL, 0);
+        if (rc < 0) return rc;
+        uint64_t base = (uint64_t)rc;
+        if (f->type != F_ZERO) {
+            unsigned char *b = malloc(1 << 20);
+            for (uint64_t o = 0; o < len; o += 1 << 20) {
+                size_t k = len - o < (1u << 20) ? (size_t)(len - o) : (1u << 20);
+                uint64_t pos = off + o;
+                long got = fs_read(f, b, k, &pos);
+                if (got <= 0) break;
+                if (!mm_write(mm, base + o, b, (size_t)got)) { free(b); mm_munmap(mm, base, len); return -14; }
+                if ((size_t)got < k) break;
+            }
+            free(b);
+        }
+        if (prot != 3) {
+            long r2 = mm_mprotect(mm, base, len, prot);
+            if (r2 < 0) { mm_munmap(mm, base, len); return r2; }
+        }
+        return (long)base;
+    }
+    case 226: return mm_mprotect(mm, a[0], a[1], (int)a[2]);
+    case 227: case 232: case 233: return 0; /* msync, mincore, madvise */
+    case 260: return sys_wait4(c);
+    case 278: { /* getrandom */
+        size_t n = a[1] > 65536 ? 65536 : a[1];
+        unsigned char b[65536];
+        struct file r = {.type = F_RANDOM};
+        fs_read(&r, b, n, NULL);
+        return mm_write(mm, a[0], b, n) ? (long)n : -14;
+    }
+    case 279: { /* memfd_create */
+        struct file *f = file_new(F_MEM);
+        f->mf = memfile_new();
+        f->flags = 2;
+        f->ino = (uintptr_t)f->mf;
+        if (a[0] && mm_string(mm, a[0], path, 200)) snprintf(f->path, sizeof(f->path), "/memfd:%s", path);
+        int fd = fd_alloc(p, 0, f, (a[1] & 1) != 0);
+        if (fd < 0) file_put(f);
+        return fd;
+    }
+    case 283: return 0; /* membarrier */
+    case 291: case 293: case 435: return -38; /* statx, rseq, clone3 */
+    case 0x10000:
+        LOG("[LX] pid %d tid %d fatal signal %llu pc %llx far %llx\n", p->pid, c->t->tid,
+            (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2]);
+        return 0;
+    default:
+        LOG("[LX] pid %d unsupported syscall %ld (%llx, %llx, %llx)\n", p->pid, nr,
+            (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2]);
+        return -38;
+    }
+}
+
+/* ---- the service loop ------------------------------------------------------------------ */
+static void handle(struct AROSRestrictedWork *work)
+{
+    uint64_t w[32];
+    memcpy(w, work->bytes, 256);
+    if (w[0] == 2) {
+        struct thread *t = thread_by_seed(w[1]);
+        uint64_t r[32] = {0};
+        if (t && t->p) {
+            t->started = 1;
+            t->channel = work->channel;
+            memcpy(r, t->start, sizeof(t->start));
+        }
+        memcpy(work->bytes, r, 256);
+        work->length = 256;
+        api->complete(work);
+        return;
+    }
+    if (w[0] == 3) { /* demand commit: far, esr, elr */
+        struct thread *t = thread_by_channel(work->channel);
+        int ok = t && t->p && mm_fault(t->p->mm, w[1], (w[2] >> 6) & 1);
+        if (!ok && t) LOG("[LX] pid %d tid %d fault at %llx pc %llx refused\n", t->p ? t->p->pid : 0, t->tid,
+            (unsigned long long)w[1], (unsigned long long)w[3]);
+        uint64_t r[32] = {ok ? 0u : 1u};
+        memcpy(work->bytes, r, 256);
+        work->length = 256;
+        api->complete(work);
+        return;
+    }
+    struct call *c = calloc(1, sizeof(*c));
+    memcpy(c->w, w, 256);
+    c->work = *work;
+    c->t = thread_by_channel(work->channel);
+    c->p = c->t ? c->t->p : NULL;
+    if (!c->t || !c->p || w[0] != 1) {
+        LOG("[LX] stray request kind %llu channel %llu\n", (unsigned long long)w[0], (unsigned long long)work->channel);
+        reply_exit_thread(c);
+        free(c);
+        return;
+    }
+    if (c->p->exiting) { reply_exit_thread(c); free(c); return; }
+    DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
+    long r = sys_dispatch(c);
+    if (trace_from_pid && c->p->pid >= trace_from_pid && r != BLOCK) {
+        char name[96] = "";
+        if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78) mm_string(c->p->mm, w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 ? w[3] : 0, name, sizeof(name));
+        name[sizeof(name) - 1] = 0;
+        LOG("[LXRET] %d nr %llu = %ld %s\n", c->p->pid, (unsigned long long)w[1], r, name);
+    }
+    if (r == BLOCK) {
+        struct pending *pp = calloc(1, sizeof(*pp));
+        pp->c = c;
+        pp->next = pending_list;
+        pending_list = pp;
+        return;
+    }
+    if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
+    else reply(c, r);
+    free(c);
+}
+
+static void retry_pending(int force)
+{
+    static uint64_t seen;
+    uint64_t t = now_us();
+    int due = force || seen != world_changes;
+    if (!due)
+        for (struct pending *pp = pending_list; pp; pp = pp->next)
+            if (pp->c->deadline && t >= pp->c->deadline) { due = 1; break; }
+    if (!due) return;
+    seen = world_changes;
+    for (struct pending **l = &pending_list; *l;) {
+        struct pending *pp = *l;
+        struct call *c = pp->c;
+        c->retried = 1;
+        DOING("retry", c->w[1] | ((uint64_t)c->p->pid << 32));
+        long r = sys_dispatch(c);
+        if (r == BLOCK) { l = &pp->next; continue; }
+        *l = pp->next;
+        if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
+        else reply(c, r);
+        free(c);
+        free(pp);
+    }
+}
+
+static void reap_threads(void)
+{
+    for (struct thread **l = &all_threads; *l;) {
+        struct thread *t = *l;
+        if (!__atomic_load_n(&t->finished, __ATOMIC_ACQUIRE)) { l = &t->all_next; continue; }
+        if (t->result.status != 0 && t->result.status != 127)
+            LOG("[LX] thread %d ended status %lld esr %llx far %llx pc %llx\n", t->tid, (long long)t->result.status,
+                (unsigned long long)t->result.esr, (unsigned long long)t->result.far, (unsigned long long)t->result.pc);
+        cancel_pending_of(t, 0, 1);
+        struct proc *p = t->p;
+        if (p) {
+            for (struct thread **pl = &p->threads; *pl; pl = &(*pl)->next)
+                if (*pl == t) { *pl = t->next; break; }
+            --p->nthreads;
+            if (!p->nthreads && !p->exiting && p->pid != -1) proc_exit(p, t->result.status < 0 ? 0x80 | 11 : 0);
+        }
+        *l = t->all_next;
+        free(t);
+        changed();
+    }
+}
+
+static int live_processes(void)
+{
+    int n = 0;
+    for (struct proc *p = procs; p; p = p->next) if (!p->zombie) ++n;
+    return n;
+}
+
+static void serve(void)
+{
+    struct AROSRestrictedWork work;
+    uint64_t last_report = now_us();
+    for (;;) {
+        int did = 0;
+        ++loop_count;
+        DOING("loop", 0);
+        for (struct proc *p = procs; p; p = p->next) {
+            if (p->zombie || !p->mm || !p->mm_owner) continue;
+            for (int k = 0; k < 64 && api->take_domain(p->mm->domain, &work); ++k) { handle(&work); did = 1; }
+        }
+        /* domains whose owner exec'd away still finish their requests */
+        for (struct dying_mm *d = dying_mms; d; d = d->next)
+            while (api->take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
+        retry_pending(0);
+        DOING("reap_threads", 0);
+        reap_threads();
+        DOING("reap_mms", 0);
+        reap_mms();
+        DOING("loop", 1);
+        if (!live_processes() && !dying_mms && !pending_list) break;
+        if (now_us() - last_report > 10000000) {
+            last_report = now_us();
+            int pend = 0;
+            for (struct pending *pp = pending_list; pp; pp = pp->next) ++pend;
+            LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
+            for (struct pending *pp = pending_list; pp; pp = pp->next)
+                LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,
+                    pp->c->t ? pp->c->t->tid : 0, (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2],
+                    (unsigned long long)pp->c->w[3], (unsigned long long)pp->c->w[4], (unsigned long long)pp->c->w[5]);
+            for (struct thread *t = all_threads; t; t = t->all_next)
+                LOG("[LX]   thread %d pid %d started %d finished %d\n", t->tid, t->p ? t->p->pid : -9, t->started, t->finished);
+        }
+        if (!did) KrnSwitch();
+    }
+}
+
+/* LinuxHost [--root DIR] [--trace] [--env K=V]... [--cwd DIR] [--log FILE] -- /linux/path args... */
+int main(int argc, char **argv)
+{
+    KernelBase = OpenResource((CONST_STRPTR)"kernel.resource");
+    if (!KernelBase) return 20;
+    TaskResBase = OpenResource((CONST_STRPTR)"task.resource");
+    if (TaskResBase) {
+        all_cpus = KrnAllocCPUMask();
+        if (all_cpus) {
+            KrnClearCPUMask(all_cpus);
+            for (unsigned cpu = 0; cpu < KrnGetCPUCount(); ++cpu) KrnGetCPUMask(cpu, all_cpus);
+            unpin();
+        }
+    }
+    intptr_t pointer = KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);
+    if (!pointer || pointer == -1) { bug("[LX] no restricted API\n"); return 20; }
+    api = (const void *)pointer;
+    if (api->version < 36) { bug("[LX] restricted API %u lacks domain copies (need 36)\n", api->version); return 20; }
+    epoch_us = (uint64_t)time(NULL) * 1000000ULL;
+    epoch_us -= now_us();
+    char *envv[128];
+    int envc = 0;
+    const char *cwd = "/", *logname = NULL;
+    int i = 1;
+    for (; i < argc; ++i) {
+        if (!strcmp(argv[i], "--")) { ++i; break; }
+        if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
+        else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
+        else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--env") && i + 1 < argc && envc < 120) envv[envc++] = argv[++i];
+        else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];
+        else if (!strcmp(argv[i], "--log") && i + 1 < argc) logname = argv[++i];
+        else break;
+    }
+    if (i >= argc) { bug("[LX] usage: LinuxHost [options] -- /path/to/exe args\n"); return 10; }
+    static const char *defaults[] = {"PATH=/usr/bin:/bin", "HOME=/home/aros", "USER=aros", "LOGNAME=aros", "TMPDIR=/tmp", "LANG=C.UTF-8", NULL};
+    for (int d = 0; defaults[d]; ++d) {
+        size_t k = strchr(defaults[d], '=') - defaults[d] + 1;
+        int have = 0;
+        for (int e = 0; e < envc; ++e) if (!strncmp(envv[e], defaults[d], k)) have = 1;
+        if (!have) envv[envc++] = (char *)defaults[d];
+    }
+    envv[envc] = NULL;
+    /* shared access: the agent reads the logs while we run */
+    if (logname) { DeleteFile((CONST_STRPTR)logname); console_log = Open((CONST_STRPTR)logname, MODE_READWRITE); }
+    DeleteFile((CONST_STRPTR)"VMWORK0:lx-host.log");
+    host_log = Open((CONST_STRPTR)"VMWORK0:lx-host.log", MODE_READWRITE);
+    for (int e = 0; e < envc; ++e) if (!strncmp(envv[e], "LXRUN=", 6)) LOG("[LX] run %s\n", envv[e] + 6);
+    struct proc *p = proc_new(1);
+    p->mm = mm_create();
+    if (!p->mm) return 20;
+    p->mm_owner = 1;
+    snprintf(p->cwd, sizeof(p->cwd), "%s", cwd);
+    for (int fd = 0; fd < 3; ++fd) {
+        struct file *f = file_new(F_CONSOLE);
+        f->flags = fd ? 1 : 0;
+        p->fds[fd].f = f;
+    }
+    uint64_t start[6];
+    char lp[MAX_PATH];
+    long rc = path_resolve(p, -100, argv[i], lp, 1);
+    if (!rc) rc = elf_exec(p, lp, argv + i, envv, start);
+    if (rc) { bug("[LX] exec %s failed: %ld\n", argv[i], rc); return 20; }
+    thread_new(p, p->pid, start);
+    pthread_t wd;
+    pthread_create(&wd, NULL, watchdog, NULL);
+    bug("[LX] ready api=%u pid=%d\n", api->version, p->pid);
+    serve();
+    int status = p->exit_status;
+    bug("[LX] done status=%x\n", status);
+    if (console_log) Close(console_log);
+    if (host_log) Close(host_log);
+    return (status >> 8) & 0xff;
+}

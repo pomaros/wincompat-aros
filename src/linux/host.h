@@ -1,0 +1,205 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper
+ *
+ * Linux personality for AROS restricted domains. One native controller task
+ * serves the Linux system calls of every guest process; each process is one
+ * restricted domain, each thread one native task running in it. */
+#ifndef LINUX_HOST_H
+#define LINUX_HOST_H
+#include <stdint.h>
+#include <stddef.h>
+#include <aros/apple/restricted.h>
+
+#define PAGE 4096ULL
+#define CHUNK 65536ULL
+#define MAX_FDS 1024
+#define MAX_PATH 1024
+
+extern const struct AROSRestrictedAPI *api;
+extern uint64_t now_us(void);
+extern void logf_(const char *fmt, ...);
+#define LOG(...) logf_(__VA_ARGS__)
+/* last native operation of the service loop, for the watchdog */
+extern const char *volatile host_doing;
+extern volatile uint64_t host_doing_arg;
+#define DOING(what, arg) (host_doing = (what), host_doing_arg = (uint64_t)(arg))
+
+/* ---- guest memory ---------------------------------------------------- */
+struct memfile;
+struct region {
+    struct region *next;
+    uint64_t start, len;
+    unsigned char *state;      /* per page: 0 uncommitted, else 0x80|prot */
+    struct memfile *mf;        /* shared mapping: one piece inside one 64 KiB chunk */
+    uint64_t mf_off;           /* file offset of the region start */
+    int shared_prot;
+    int lazy, lazy_prot;       /* demand-committed: untouched pages take lazy_prot */
+};
+struct mm {
+    uint64_t domain;
+    struct region *regions;
+    uint64_t brk_start, brk_end;
+    uint64_t next_dynamic;     /* top-down cursor for mmap(NULL) */
+};
+int mm_init(struct mm *mm, uint64_t domain);
+void mm_destroy(struct mm *mm);
+void mm_forget(struct mm *mm);
+int mm_read(struct mm *mm, uint64_t addr, void *buf, size_t n);
+int mm_write(struct mm *mm, uint64_t addr, const void *buf, size_t n);
+int mm_string(struct mm *mm, uint64_t addr, char *buf, size_t cap);
+long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, struct memfile *shared, uint64_t offset);
+long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len);
+long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot);
+long mm_brk(struct mm *mm, uint64_t addr);
+int mm_fork(struct mm *parent, struct mm *child);
+int mm_is_mapped(struct mm *mm, uint64_t addr, uint64_t len);
+int mm_fault(struct mm *mm, uint64_t addr, int write);
+
+/* ---- memory files (tmpfs, memfd): shared backing in 64 KiB objects ---- */
+struct memfile {
+    int refs;
+    uint64_t size;
+    size_t nchunks;
+    uint64_t *obj;
+};
+struct memfile *memfile_new(void);
+void memfile_put(struct memfile *m);
+int memfile_resize(struct memfile *m, uint64_t size);
+long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off);
+long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off);
+
+/* ---- files ------------------------------------------------------------ */
+enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR };
+struct pipebuf {
+    int refs;
+    unsigned char *data;
+    size_t cap, head, count;
+    int readers, writers;
+};
+struct sock;
+struct epoll;
+struct file {
+    int refs;
+    enum ftype type;
+    int flags;                  /* O_ACCMODE | O_APPEND | O_NONBLOCK */
+    uint64_t pos;
+    char path[MAX_PATH];        /* Linux path, for fstat/readlink/proc */
+    int native;                 /* F_DISK: posixc descriptor */
+    struct memfile *mf;         /* F_MEM */
+    struct pipebuf *pipe;       /* F_PIPE */
+    int pipe_write;
+    struct sock *sock;          /* F_SOCK */
+    struct epoll *ep;           /* F_EPOLL */
+    uint64_t counter;           /* F_EVENTFD */
+    /* F_DIR / F_PROCDIR: a snapshot of entries */
+    char **names; unsigned char *types; size_t nnames, dirpos;
+    uint64_t ino;
+};
+struct fdslot { struct file *f; int cloexec; };
+struct file *file_new(enum ftype t);
+struct file *file_get(struct file *f);
+void file_put(struct file *f);
+int file_readable(struct file *f);   /* poll readiness bits, Linux POLL* */
+
+/* ---- processes and threads --------------------------------------------- */
+struct proc;
+struct thread {
+    struct thread *next;        /* in proc */
+    struct thread *all_next;
+    struct proc *p;
+    int tid;
+    uint64_t seed, channel;
+    uint64_t start[6];          /* pc, sp, x0, x1, x2, tpidr */
+    uint64_t clear_tid;
+    volatile int finished, ran, started;
+    uint64_t pending_signals;
+    void *native;               /* pthread_t */
+    struct AROSRestrictedResult result;
+};
+struct child_wait { struct child_wait *next; int pid, status; };
+struct proc {
+    struct proc *next;
+    int pid, ppid, pgid;
+    struct mm *mm;
+    int mm_owner;               /* 0 while a vfork child borrows its parent's */
+    struct proc *vfork_parent;  /* blocked in clone until exec or exit */
+    int vfork_done;
+    int vfork_tid;              /* the borrowing thread; the parent waits for it to end */
+    struct fdslot fds[MAX_FDS];
+    char cwd[MAX_PATH];
+    char exe[MAX_PATH];
+    struct thread *threads;
+    int nthreads;
+    int exiting, exit_status, reaped, zombie;
+    struct child_wait *dead_children;
+    unsigned umask;
+    uint64_t sig_ignored;       /* signals the process ignores (for kill) */
+};
+extern struct proc *procs;
+extern struct thread *all_threads;
+
+/* ---- work ------------------------------------------------------------------ */
+/* A syscall either completes now (returns a value) or blocks: the handler
+ * returns BLOCK and the work item is retried when anything changes or its
+ * deadline passes. */
+#define BLOCK ((long)-0x7fff0000L) /* never a valid result or errno */
+struct call {
+    struct thread *t;
+    struct proc *p;
+    uint64_t w[32];             /* request words; reply written back */
+    uint64_t deadline;          /* 0: none; absolute microseconds */
+    int retried;
+    struct AROSRestrictedWork work;
+};
+long sys_dispatch(struct call *c);
+extern volatile uint64_t world_changes;
+static inline void changed(void) { ++world_changes; }
+
+/* fs.c */
+int path_resolve(struct proc *p, int dirfd, const char *in, char *out, int follow);
+int native_path(const char *linux_path, char *out, size_t cap);
+long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode, struct file **out);
+long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsigned char st[128]);
+long fs_fstat(struct file *f, unsigned char st[128]);
+long fs_getdents(struct proc *p, struct file *f, uint64_t buf, size_t n);
+long fs_mkdirat(struct proc *p, int dirfd, const char *path, int mode);
+long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags);
+long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *np);
+long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_t cap);
+long fs_symlinkat(struct proc *p, const char *target, int dirfd, const char *path);
+long fs_faccessat(struct proc *p, int dirfd, const char *path, int mode);
+long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos);
+long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos);
+long fs_truncate(struct file *f, uint64_t size);
+long fs_lseek(struct file *f, int64_t off, int whence);
+int fs_load_file(const char *linux_path, unsigned char **data, size_t *size);
+void fs_init(const char *root);
+void console_write(const void *buf, size_t n);
+
+/* ipc.c */
+struct pipebuf *pipe_new(void);
+long pipe_read(struct file *f, void *buf, size_t n);
+long pipe_write(struct file *f, const void *buf, size_t n);
+long sock_socket(int domain, int type, struct file **out);
+long sock_pair(int type, struct file **a, struct file **b);
+long sock_bind(struct proc *p, struct file *f, const char *path);
+long sock_listen(struct file *f);
+long sock_accept(struct file *f, struct file **out);
+long sock_connect(struct proc *p, struct file *f, const char *path);
+long sock_sendmsg(struct proc *p, struct file *f, const void *data, size_t n, struct file **fds, int nfds);
+long sock_recvmsg(struct proc *p, struct file *f, void *data, size_t n, int peek, struct file ***fds, int *nfds);
+long sock_shutdown(struct file *f, int how);
+void sock_release(struct sock *s);
+unsigned sock_poll(struct sock *s);
+const char *sock_name(struct sock *s, int peer);
+unsigned file_poll(struct file *f);
+struct epoll *epoll_new(void);
+long epoll_ctl_(struct epoll *ep, int op, int fd, struct file *f, uint32_t events, uint64_t data);
+long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t *datas, int max);
+void epoll_release(struct epoll *ep);
+void epoll_forget_fd(struct proc *p, int fd, struct file *f);
+
+/* elf.c */
+long elf_exec(struct proc *p, const char *path, char *const argv[], char *const envp[], uint64_t start[6]);
+
+#endif
