@@ -3,7 +3,7 @@
 
 # When John is back
 
-## Current status — 2026-11-05, about06:43UTC
+## Current status — 2026-11-05, about06:45UTC
 
 The full goal remains ACTIVE: real Battle.net login usable on native AROS/M1,
 with actual UI/input/HTTPS/relaunch. It is not achieved. No Battle.net login,
@@ -72,14 +72,29 @@ with no retained services/pages. Full166 replay matches
 9b788a0785af5abbb3e041a43ece2b309f12e4cb. Consolidated evidence:
 docs/desktop/wow64-ansi-module-evidence.json. Wine owner local main07f6c75.
 
-LIVE actual installer GUI-flow rerun: artifacts/w-bnet-installer-ansi-gui-flow,
-session35057, process84589; command/log/env
-`../Build/w-bnet-night/installer-ansi-gui-flow-{command.json,env.json,log}`.
-Observer tools/inspect-bnet-gui-flow.py captures actual SetTimer, userdata and
-WM_TIMER dispatch-preparation calls with frames; outer440, VM480/WoW420,
-observer390. Freeze controller/backend/observer until terminal. Inspect
-timer-dispatch.json and actual frames before choosing the next change. Three
-prepared timers do not imply a usable Battle.net login. No publication/M1 use.
+Actual installer GUI-flow rerun is terminal exploratory:
+artifacts/w-bnet-installer-ansi-gui-flow/result.json, session35057 exited1.
+Independent observer records three successful WM_TIMER dispatch preparations,
+so the first handler now passes its former null dynamic call. The actual final
+frame still shows Shell only; no Battle.net window/login is accepted.
+Evidence: docs/desktop/bnet-ansi-gui-flow-evidence.json. Third handler is not
+observed returning; observation deliberately stops after three preparations.
+
+No Wine VM/build is live at this handover. Quota watcher remains live.
+Next: use the recorded installer-ansi-gui-flow-command.json as the base for a
+fresh locked longer installer profile with tools/inspect-unhandled-nt.py and
+explicit outer440, VM480/WoW420; inspect the next unsupported Native operation
+or captured main exit independently. Do not keep tracing hot timer calls as a
+substitute for longer application progress. Capture actual framebuffer via QMP
+while live. Keep backend7cb4d1b0/queue166 and original cryptbase/full GUI profile.
+
+Own terminal sources w-bnet-debug-source, w-bnet-timer-source and
+w-bnet-token-source use sparse checkouts retaining include/nls/dlls/ntdll/aros.
+Their exact1351 selected file hashes and unchanged clean Git revisions were
+verified before/after; full Git history is retained. Receipt:
+../Build/w-bnet-night/sparse-source-retention.json. About900MiB reclaimed.
+No OS/reference SDK/accepted profile was changed. Source files outside those
+paths can be read via git show or materialized when needed; no duplicate OS tree.
 
 ## Source state and ownership
 
