@@ -292,6 +292,7 @@ unsigned file_poll(struct file *f)
         return epoll_collect(NULL, f->ep, &ev, &d, 1) > 0 ? P_IN : 0;
     }
     case F_CONSOLE: return P_OUT;
+    case F_DISPLAY: return display_poll(f->disp);
     default: return P_IN | P_OUT;
     }
 }

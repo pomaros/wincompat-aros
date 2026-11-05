@@ -48,7 +48,7 @@ static void *watchdog(void *unused)
     uint64_t last = 0; int still = 0;
     for (;;) {
         usleep(1000000);
-        if (loop_count == last) { if (++still == 5) LOG("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); if (still > 5 && !(still % 30)) LOG("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); }
+        if (loop_count == last) { if (++still == 5) bug("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); if (still > 5 && !(still % 30)) bug("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); }
         else { still = 0; last = loop_count; }
     }
     return NULL;
@@ -67,9 +67,43 @@ uint64_t now_us(void)
     return (uint64_t)ts.tv_sec * 1000000ULL + (uint64_t)ts.tv_nsec / 1000ULL;
 }
 /* The kernel debug console stalls when both CPUs write to it, so the
- * controller logs to a file of its own (flushed per line). */
-static BPTR host_log;
+ * controller logs to files on WORK. The FAT handler treats an open file as
+ * in use, so text is buffered and appended by open/write/close about once a
+ * second; the agent can read the files between appends. */
+struct logbuf { const char *path; char *data; size_t len, cap; };
+static struct logbuf host_log = {"VMWORK0:lx-host.log"}, console_file;
 static int log_serial = 0;
+static uint64_t log_flushed_at;
+static void log_append(struct logbuf *b, const char *s, size_t n)
+{
+    if (!b->path) return;
+    if (b->len + n > b->cap) {
+        size_t cap = (b->len + n) * 2 + 4096;
+        char *d = realloc(b->data, cap);
+        if (!d) return;
+        b->data = d; b->cap = cap;
+    }
+    memcpy(b->data + b->len, s, n);
+    b->len += n;
+}
+static void log_flush_one(struct logbuf *b)
+{
+    if (!b->path || !b->len) return;
+    BPTR f = Open((CONST_STRPTR)b->path, MODE_READWRITE);
+    if (!f) return;
+    Seek(f, 0, OFFSET_END);
+    Write(f, b->data, (LONG)b->len);
+    Close(f);
+    b->len = 0;
+}
+static void log_flush(int force)
+{
+    uint64_t t = now_us();
+    if (!force && t - log_flushed_at < 1000000) return;
+    log_flushed_at = t;
+    log_flush_one(&host_log);
+    log_flush_one(&console_file);
+}
 void logf_(const char *fmt, ...)
 {
     char buf[512];
@@ -78,16 +112,15 @@ void logf_(const char *fmt, ...)
     int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     if (n > (int)sizeof(buf) - 1) n = sizeof(buf) - 1;
-    if (host_log) { Write(host_log, buf, n); Flush(host_log); }
-    if (log_serial || !host_log) bug("%s", buf);
+    log_append(&host_log, buf, (size_t)n);
+    if (log_serial) bug("%s", buf);
 }
 static char console_line[512];
 static size_t console_len;
-static BPTR console_log;
 void console_write(const void *data, size_t n)
 {
     const char *s = data;
-    if (console_log) { Write(console_log, (APTR)s, (LONG)n); Flush(console_log); }
+    log_append(&console_file, s, n);
     for (size_t i = 0; i < n; ++i) {
         if (s[i] == '\n' || console_len == sizeof(console_line) - 2) {
             console_line[console_len] = 0;
@@ -121,6 +154,7 @@ void file_put(struct file *f)
         break;
     case F_SOCK: sock_release(f->sock); break;
     case F_EPOLL: epoll_release(f->ep); break;
+    case F_DISPLAY: display_release(f->disp); break;
     default: break;
     }
     for (size_t i = 0; i < f->nnames; ++i) free(f->names[i]);
@@ -583,6 +617,13 @@ static long rw_file(struct call *c, struct file *f, int write, unsigned char *bu
     case F_CONSOLE:
         if (write) { console_write(buf, n); return (long)n; }
         return 0;
+    case F_DISPLAY:
+        if (write) return display_write(f->disp, buf, n);
+        {
+            long r = display_read(f->disp, buf, n);
+            if (r == -11 && !(f->flags & 04000)) return BLOCK;
+            return r;
+        }
     default:
         if (!write && (f->flags & 3) == 1) return -9;
         if (write && (f->flags & 3) == 0 && f->type == F_DISK) return -9;
@@ -1518,6 +1559,8 @@ static void serve(void)
         /* domains whose owner exec'd away still finish their requests */
         for (struct dying_mm *d = dying_mms; d; d = d->next)
             while (api->take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
+        if (display_pump()) did = 1;
+        log_flush(0);
         retry_pending(0);
         DOING("reap_threads", 0);
         reap_threads();
@@ -1584,10 +1627,8 @@ int main(int argc, char **argv)
         if (!have) envv[envc++] = (char *)defaults[d];
     }
     envv[envc] = NULL;
-    /* shared access: the agent reads the logs while we run */
-    if (logname) { DeleteFile((CONST_STRPTR)logname); console_log = Open((CONST_STRPTR)logname, MODE_READWRITE); }
-    DeleteFile((CONST_STRPTR)"VMWORK0:lx-host.log");
-    host_log = Open((CONST_STRPTR)"VMWORK0:lx-host.log", MODE_READWRITE);
+    if (logname) { DeleteFile((CONST_STRPTR)logname); console_file.path = logname; }
+    DeleteFile((CONST_STRPTR)host_log.path);
     for (int e = 0; e < envc; ++e) if (!strncmp(envv[e], "LXRUN=", 6)) LOG("[LX] run %s\n", envv[e] + 6);
     struct proc *p = proc_new(1);
     p->mm = mm_create();
@@ -1611,7 +1652,6 @@ int main(int argc, char **argv)
     serve();
     int status = p->exit_status;
     bug("[LX] done status=%x\n", status);
-    if (console_log) Close(console_log);
-    if (host_log) Close(host_log);
+    log_flush(1);
     return (status >> 8) & 0xff;
 }

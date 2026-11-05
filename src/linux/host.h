@@ -69,7 +69,7 @@ long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off);
 long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off);
 
 /* ---- files ------------------------------------------------------------ */
-enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR };
+enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY };
 struct pipebuf {
     int refs;
     unsigned char *data;
@@ -91,6 +91,7 @@ struct file {
     struct sock *sock;          /* F_SOCK */
     struct epoll *ep;           /* F_EPOLL */
     uint64_t counter;           /* F_EVENTFD */
+    void *disp;                 /* F_DISPLAY */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
     uint64_t ino;
@@ -198,6 +199,14 @@ long epoll_ctl_(struct epoll *ep, int op, int fd, struct file *f, uint32_t event
 long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t *datas, int max);
 void epoll_release(struct epoll *ep);
 void epoll_forget_fd(struct proc *p, int fd, struct file *f);
+
+/* display.c */
+void *display_new(int pid);
+void display_release(void *d);
+long display_write(void *d, const unsigned char *buf, size_t n);
+long display_read(void *d, unsigned char *buf, size_t n);
+unsigned display_poll(void *d);
+int display_pump(void);
 
 /* elf.c */
 long elf_exec(struct proc *p, const char *path, char *const argv[], char *const envp[], uint64_t start[6]);

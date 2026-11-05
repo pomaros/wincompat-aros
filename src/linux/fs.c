@@ -571,6 +571,16 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         return 0;
     }
     if (!strcmp(lp, "/dev/tty")) return -6; /* ENXIO */
+    if (!strcmp(lp, "/dev/aros-display")) {
+        void *d = display_new(p->pid);
+        if (!d) return -19;
+        struct file *f = file_new(F_DISPLAY);
+        f->disp = d;
+        f->flags = 2 | (flags & LO_NONBLOCK);
+        snprintf(f->path, sizeof(f->path), "%s", lp);
+        *out = f;
+        return 0;
+    }
     if (!strncmp(lp, "/proc/", 6)) {
         size_t len;
         char *t = proc_text(p, lp, &len);

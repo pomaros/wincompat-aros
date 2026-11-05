@@ -15,8 +15,8 @@ mkdir -p "$OUT"
 "$CROSS/bin/clang" --target=aarch64-unknown-aros -O2 -g -Wall -Wno-unused-function -mcmodel=large -fno-pic -fno-pie \
   -I"$API" -isystem "$SDK/include/aros/posixc" -isystem "$SDK/include/aros/stdc" -isystem "$SDK/include" \
   -nostartfiles -nodefaultlibs -B"$HOST" -L"$SDK/lib" -L"$CROSS/lib/generic" "$SDK/lib/startup.o" \
-  "$SRC/host.c" "$SRC/mem.c" "$SRC/fs.c" "$SRC/ipc.c" "$SRC/elf.c" "$SRC/stub.S" \
+  "$SRC/host.c" "$SRC/mem.c" "$SRC/fs.c" "$SRC/ipc.c" "$SRC/elf.c" "$SRC/display.c" "$SRC/stub.S" \
   -o "$OUT/LinuxHost" \
-  -Wl,--start-group -lpthread -lposixc -lstdcio -lstdc -ldos -lexec -laros -lautoinit -llibinit -lutility -lamiga -larossupport -Wl,--end-group \
+  -Wl,--start-group -lpthread -lposixc -lstdcio -lstdc -ldos -lexec -laros -lautoinit -llibinit -lutility -lamiga -larossupport -lintuition -lgraphics -lcybergraphics -Wl,--end-group \
   -lclang_rt.builtins-aarch64
 ls -la "$OUT/LinuxHost"
