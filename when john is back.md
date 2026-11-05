@@ -1,228 +1,112 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 John Knipper -->
 
-# Battle.net night goal
+# When John is back
 
-The goal is active: real Windows Battle.net login UI on native AROS/M1, ready
-for John to enter credentials. No Battle.net window, HTTPS or M1 execution has
-been qualified. Real minimal Windows x86 execution and public Winsock IPv4
-resolution pass under QEMU. Compilation, HOST checks, component diagnostics
-and actual application acceptance remain distinct.
+## Current status — 2026-11-05, about05:55UTC
 
-## Standing directions
+The full goal remains ACTIVE: real Battle.net login usable on native AROS/M1,
+with actual UI/input/HTTPS/relaunch. It is not achieved. No Battle.net login,
+encrypted HTTPS or M1 execution is qualified. No online publication/push or
+native M1 deployment has occurred during this run.
 
-- Make decisions autonomously; record questions here. No decision needs John now.
-- Nothing is published online, including pushes to our own/private repositories,
-  until discussed with John. All commits below are local. No upstream submission.
-- Quota watcher PID4155, tool session30474, checks every1800s. Read
-  `~/.local/share/codex-quota/aros-watch.json` before stages. Last observed
-  05:04UTC:97%, next05:34UTC. Below20%: close operations, update this file,
-  pause the goal and stop. Watcher does not stop builds/VMs itself.
-- QEMU first. No M1 boot/deploy/install in this batch. Earlier read-only proxy
-  identity passed on `/dev/cu.usbmodemC02G906XQ6LW1`; re-read native milestones
-  and target-control instructions before any further target access.
-- Generic OS belongs to aros-core, Apple code stays private in pomaros-native.
-  Core and product pins are unchanged by the networking work. Preserve accepted
-  references; fresh locked bounded profiles only. Debug before speculative fixes.
+Latest concrete success: real Windows x86 window AND thread timers pass under
+AROS/QEMU through unmodified FEX. SetTimer wakes blocking GetMessage, replacement
+and KillTimer work, window/class cleanup completes,53 stdout bytes are reread
+independently, exit0 and zero retained pages/services/timers. Evidence:
+`docs/desktop/window-timer-evidence.json`; terminal receipt
+`artifacts/w-bnet-window-timers-gui/result.json` DIAGNOSTIC_PASS.
+This is a source-bound component diagnostic, not coherent/native qualification.
 
-## Accepted progress
+Earlier accepted x86 foundations remain: real two-worker synchronization/join,
+named events, Windows IPv4 resolver, public root-certificate transfer. Those do
+not imply mixed-process/browser/TCP/HTTPS compatibility. W-CON/TLS means thread
+local storage, not encrypted transport. All164 Wine patches replay exactly to
+`e366efd7471e24e2332c11e127357afeaae9a426`.
 
-- `artifacts/w-bnet-wow-stack-entry/result.json`: real Windows x86 PE through
-  unmodified FEX WoW64 and Wine; stdout, exit0, zero resources. No x86 workers.
-- `artifacts/w-bnet-arm64-regression/result.json`: actual ARM64 CPU/exception/
-  console/file regression,10 joined workers and clean rundown.
-- `artifacts/w-bnet-root-transfer-desktop-retry`: actual private crypt32 helper
-  transport of118 public roots/127103 DER bytes, CRC315475cc; independent disk
-  reread matches Python decoding exactly. Same PE rejects117-root bundle.
-  This maps crypt32 unresolved and calls its private helper: no public crypto,
-  chain/signature or HTTPS acceptance. See docs/desktop/CERTIFICATES.md.
-- `artifacts/w-bnet-native-network/verdict.json`: actual maintained native
-  bsdsocket/DHCP/example.com DNS probe, stack and observer pinnedCPU0.
-- `artifacts/w-bnet-winsock-dns-start/result.json`: public Windows x86
-  WSAStartup/gethostname/getaddrinfo(example.com:443)/gethostbyname/numeric IPv4,
-  freeaddrinfo/WSACleanup, independently reread stdout and zero-resource exit.
-- `artifacts/w-bnet-winsock-refusals/result.json`: public Windows short buffer,
-  numeric IPv6/invalid address/oversized name errors, then valid lookup and clean
-  exit. See docs/desktop/winsock-dns-evidence.json. CPU0-only resolver diagnostic:
-  no AFD socket/TCP/encrypted TLS, unpinned SMP or M1 qualification.
+## Current live operation and next action
 
-## Current installer investigation
+Only our current Wine experiment is
+`artifacts/w-bnet-installer-timer-messagecall`, tool session17037, process83109.
+Read the actual handle/result before retry: VM480s, WoW420s, observer390s.
+Command/log: `../Build/w-bnet-night/installer-timer-messagecall-{command.json,log}`.
+Runtime inputs are frozen until terminal. Backend f4073287 (queue164), original
+cryptbase, full GUI/clipboard/network experimental profile, kernel API35.
 
-Official installer version2.0.0.4232 is I386, SHA256
-f4643a2086c0cecb1ab68cc601bf38c1a0a6f7ef5914ad03375cc9449385bec6,
-retained in `../Build/w-bnet-night/downloads/Battle.net-Setup.exe`.
-Its62 staged I386 dependencies build, but DLL compilation is not compatibility.
+`tools/inspect-bnet-timer.py` resolves the real Native Win32u module and observes
+NtUserMessageCall(msgWM_TIMER113, kindNtUserGetDispatchParams3001), captures
+parameters/stack and actual QMP frames. USER32 normally routes timers through
+that call; NtUserDispatchMessage is used for WM_PAINT/WM_SYSTIMER instead. The
+previous observer targeted the latter, was intentionally stopped, and proves no
+absence of timer delivery. Stop reason/captures are retained in its profile.
+Next inspect `timer-dispatch.json` and captured PPM frames; convert/view without
+editing their content. Prove actual behavior before choosing the next fix.
 
-`artifacts/w-bnet-installer-network` passes the former DLL-initialization failure
-then terminatesc0000409. Independent payload breakpoint in
-`artifacts/w-bnet-installer-network-payload-debug/call-stacks.json` captures
-x86EIP6b2b47/ECX5: CRT invalid-argument fastfail. Real STARTUPINFO has
-cbReserved2=2 because our absent RuntimeInfo became an allocated two-byte empty
-string. The CRT reads it as an inherited descriptor table. See
-`docs/desktop/bnet-startup-diagnosis.json`; frame chain is in
-`../Build/w-bnet-night/installer-invalid-argument-frames.json`.
+## Source state and ownership
 
-Wine patch159 preserves absent fields with zero Length/MaximumLength/Buffer in
-both layouts. Sanitized process/layout tests pass and reject the old serializer.
-Full159 replay matches treeba356b7c9df54846d682176b8d8b11f7934bc66f.
-The first corrected run `artifacts/w-bnet-installer-startup` fails the desktop
-barrier before Wine; independent stopped-guest capture PASS shows CPU idle.
-It does not test the correction. Desktop startup is intermittently rejected;
-no readiness gate or kernel code was weakened. Earlier failed debugger profiles
-and their captures remain; two obsolete terminal disks were retired with
-lock/lsof/SHA receipts. The actual termination-capture disk stays retained.
+- wincompat local main e491249; current branch work/bnet-timer-dispatch, last
+  tool commit5fe45cd. Timer integration/probe is locally merged; new observer
+  remains a separate diagnostic batch.
+- wine-aros local main bc78c1f; queue164 exported, HOST12 groups/layout and real
+  Windows timer gate pass. Clean frozen Wine source:
+  `../Build/w-bnet-timer-source` f4073287, branch work/w-bnet-timers. Do not edit
+  it while the current VM consumes it; preserve validated source references.
+- Shared aros-core main be6ff43dc6671bb30d9e53d7b672fd83663c0281 is unchanged by
+  the network/thread/token/event/timer batches. SDK Build/w-gfx-main-sdk plus
+  recorded API35/component deltas; no duplicate OS tree. Apple code stays private.
+- FEX d321f49fb5551b7e7ad0e09eee73940bf236e370 remains unmodified. No upstream
+  submissions. Keep all work local until John discusses publication.
 
-The corrected retry `artifacts/w-bnet-installer-startup-retry`, session64587,
-is terminal: actual installer advances beyond the CRT fastfail, then holds
-on unimplemented NtOpenEvent (native id40/protocol1). Its stopped CPU/register
-capture is PASS; no GUI accepted. It uses frozen source
-`../Build/w-bnet-startup-source` at4b1f9468, patched queue159. Command/log:
-`../Build/w-bnet-night/installer-startup-retry-{command.json,log}`. Debugger
-breakpoint0x400000bb4 is derived from the exact WineBootstrap rodata termination
-branch (2f64 minus WineBootstrap23b0 plus guest400000000). The event capture `artifacts/w-bnet-installer-event-debug/call-stacks.json` is
-terminal and records native id40, root350, access100002, flags0 and140-byte
-UTF16 `Local\{C15730E2-145C-4c5e-B005-3BC753F42475}-once-flag...`.
-No question required: implement real local event lookup/create/lifetime.
+## Important diagnosis corrections and remaining questions
 
-Queue160 in `../Build/w-bnet-event-source`ceaf2665 adds per-open handle rights,
-controller-local ASCII names, Local aliases, OPENIF, fragmented protocol6,
-NtResetEvent and bounded named-event lifetime. Actual Windows x86 public API
-probe `artifacts/w-bnet-named-events/result.json` is DIAGNOSTIC_PASS:81 stdout
-bytes independently reread, named aliases/rights/reset/waits/recreation, exit0
-and zero resources. See docs/desktop/named-events-evidence.json. HOST event,
-wait, thread and named-capacity tests pass; thread tool's stale8-marker count
-was corrected to9 after inspecting all successful assertions. Full160 replay
-matches treebafc0c202718a35e4a792b006a09e367cbed98a4.
+The earlier STATIC/custom-class microtests used a console profile WITHOUT
+--wine-server-classes/atoms. Independent Native entry/return and packet tracing
+proved successful allocations and create_class203 transport NOT_SUPPORTED.
+Adding the correct GUI profile makes the same registered-class test pass.
+Those failures prove no missing module or broken STATIC implementation.
+Harness now rejects --wine-server-refusals without GUI classes.
 
-The ARM64 multiworker regression in
-`artifacts/w-bnet-arm64-event-regression/result.json` is terminal DIAGNOSTIC_PASS:
-10 joined workers,105 stdout bytes independently verified, exit0 and zero resources.
-Event batch is locally integrated and its owner branches deleted: wincompat
-main285054a, wine-aros maine32acbf; no publication. The initial generic observer
-`artifacts/w-bnet-installer-events` stopped too early at known NtFreeVirtualMemory
-(id1e), so it did not test installer advancement. Its filter was corrected.
-The retry `artifacts/w-bnet-installer-events-retry`, session68947, is terminal:
-the observer also intercepted known NtAreMappedFilesTheSame (id6c). The filter
-now derives known protocol1 services from the actual controller source, with
-main termination retained as an observation point. These early exploratory
-stops are tool limitations, not installer regressions.
-The controller-bound run `artifacts/w-bnet-installer-events-controller-debug`,
-session25510, is terminal exploratory FAIL: it advances beyond NtOpenEvent,
-creates Native window objects, calls NtCreateThreadEx (id85/protocol18), then
-loops on NtQueryPerformanceCounter. Stopped CPU/register capture PASS.
-Screenshots show only AROS Shell, including after its depth gadget was clicked;
-no visible Battle.net/login claim. See docs/desktop/bnet-startup-diagnosis.json.
-It used backend source
-`../Build/w-bnet-event-source`ceaf2665 with `--wine-named-events`; command/log in
-`../Build/w-bnet-night/installer-events-controller-debug-{command.json,log}`. Observer derives
-fallthrough/termination addresses from the exact ELF and source-bound service
-exclusions, captures first unknown
-native service or termination with registers/x86 context/OBJECT_ATTRIBUTES.
-The small x86 request capture `artifacts/w-bnet-x86-threads-debug` is terminal:
-NtCreateThreadEx protocol18 has flags1, ZeroBits7fffffff, default stack sizes and
-valid two PS_ATTRIBUTE outputs. The old parser rejected that mask. New source
-`../Build/w-bnet-thread-source`254bfde1 admits explicit2/4GiB masks, builds
-owned TEB64/TEB32/CPU snapshots and guarded low stacks in the existing VM ledger.
-Child bootstrap uploads its6-page snapshot before ready/suspended publication;
-joined retirement frees both reservations. Native ARM64 zero-mask path stays
-separate; native helper threads in a WoW64 process/default-nonzero stack hints
-are not admitted by this initial profile.
+Native GUI last-error propagation still deserves a scoped follow-up: the failed
+class call set Native50 while x86 retained stale126. Unix Wine's
+RtlSetLastWin32Error (dlls/ntdll/unix/env.c:2428) updates both TEBs; PE
+ntdll/error.c updates only Native. A PE-mode Win32u-local adapter could preserve
+that Unix contract. Do not blindly copy errors around all WoW64 calls or patch
+FEX. This is not the reason the correctly configured timer probe failed; it passes.
 
-The first low-thread run creates both real children but reaches unsupported
-NtAlertMultipleThreadByThreadId. Independent capture
-`artifacts/w-bnet-x86-threads-alert-debug/call-stacks.json` records count1,
-reserved0/0 and actual TID4. Queue162 adds bounded owned raw-array transport,
-validates every TID before signaling existing protected alert events and polls
-real waiters. HOST data/fragment/lifetime tests pass.
+Generic custom-console receipts previously inherited standard fixture-only
+file_roundtrip/worker_values/worker_exit_codes. The harness now omits those for
+custom probes. Raw accepted receipts are immutable; timer evidence explicitly
+excludes those irrelevant fields. API semantics require the actual probe source,
+stdout, exit and relevant independent checks, not a generic metadata flag.
 
-**Accepted:** `artifacts/w-bnet-x86-threads-alerts/result.json` DIAGNOSTIC_PASS:
-actual x86 file roundtrip, two worker functions publish100/101, synchronize,
-join, exit0,66-byte stdout independently reread, zero pages/pending services.
-See docs/desktop/wow64-thread-evidence.json. This does not qualify mixed-bitness
-process trees, browser/HTTPS or native hardware.
+No D4Mac/Diablo/Battle.net installation was found in the workspace Mac's standard
+/Applications, ~/Applications or ~/Library/Application Support roots. Question
+for later: where is the working D4Mac prefix on John's M5? Its installed client
+binaries could help compare dependencies or avoid bootstrap-only work; do not
+copy login tokens/credentials. Useful independent work continues meanwhile.
 
-**Terminal:** ARM64 CPU/exception/console10-worker regression passes at
-`artifacts/w-bnet-arm64-wow-thread-regression/result.json`:105 independently
-reread stdout bytes, exit0, zero retained pages/pending services. Full162-patch
-replay matches tree dab9de667e51e1a2c0847ae0c3f81f875ca95e4c.
-Source254bfde1 contains queues161/162. No publication. Locally integrated: wincompat mainf8eec49, Wine owner maind34def1; task
-branches removed. The first installer rerun
-artifacts/w-bnet-installer-threads terminated as exploratory FAIL: the110s
-observer deadline expired during actual loading/NLS before thread creation,
-with zero unknown-call hits. Do not claim this run passed creation.
-The longer rerun is terminal exploratory FAIL with a useful independent capture:
-artifacts/w-bnet-installer-threads-long/call-stacks.json. Actual installer now
-creates two suspended x86 workers and its real NtAlertMultipleThreadByThreadId
-calls succeed. The second worker reaches missing NtOpenProcessToken0xb5,
-process=-1, desired_access=TOKEN_QUERY8, output1000e2578, TEB1ae0000.
-Native PE service table confirms the function identity. Current token backend
-supports only TokenUser on pseudo-handles; next implement owned query-only
-token handles, rights, real query/close lifetime and refusal tests, then rerun.
-Do not substitute fabricated administrative privileges. More token queries may
-follow; capture them before choosing their semantics. Still no Battle.net UI,
-login, encrypted HTTPS or native M1 acceptance. No VM left running from this lot.
-Command/log: ../Build/w-bnet-night/installer-threads-long-{command.json,log}.
+Before any M1 access, reread native milestones/hold and target-control procedure;
+John owns GPU/M1 work and this task owns QEMU. No assumption that a running proxy
+means an available hardware lease. No hardware change is needed for current work.
 
-## Current query-token batch
+## Quota and cleanup
 
-Queue163 source ../Build/w-bnet-token-source e6c554dd adds owned query-only
-current-process token handles to the common process handle table, reuses the
-existing native-user TokenUser identity, enforces per-open rights and normal
-close/duplicate lifetime, and transports the real output handle through Native
-ARM64 ntdll. No privilege adjustment/impersonation/admin authority is admitted.
-HOST sanitizer/layout tests: ../Build/w-bnet-night/token-handles-host/result.json
-passes. Full163 replay matches b7fa35582e504d9e3f4e43a06fb47f6d2c30b4ae.
-Real Windows x86 test artifacts/w-bnet-token-handles serial shows PASS:
-58-byte independent stdout, correct SID, short length, denied access and stale
-handle refusals, exit0, zero pages/services. Terminal result.json confirms DIAGNOSTIC_PASS, session39149 exit0. Public PE builder supports --query-token.
-Actual installer exploratory rerun is live: artifacts/w-bnet-installer-token,
-session30739, same backend; observer390s / VM480s. Runtime inputs frozen.
-Locally integrated: Wine owner maind0da15b, wincompat main742ab75;
-task branches removed.
-No publication, no M1 access, no visible Battle.net login or HTTPS acceptance.
+Quota watcher PID4155/session30474:
+`python3 ~/.local/share/codex-quota/aros-watch.py`.
+State `~/.local/share/codex-quota/aros-watch.json`; last05:34UTC96%, next06:04UTC,
+interval30min. Below20%: close current operations, update this handover, pause the
+goal and stop, as John explicitly requested. Verify the watcher/process is live.
 
-W-OBJ is added to the roadmap: a common typed namespace/broker must qualify
-cross-process identity, event/mutant cross-type name collisions, inheritance
-and wake/close lifetime before the Battle.net browser/agent tree. This local
-provider does not supply those semantics; Global/non-ASCII/security/QoS and
-generic-access mappings are explicitly outside its diagnostic profile.
+Completed owner task branches are locally merged and deleted. Terminal failed
+installer/class diagnostic disks are retired only under their profile locks,
+after no lsof consumer, with SHA receipts. Logs, packet/allocation/stack captures,
+original source-at-run archives and accepted references remain intact. Positive
+microtest disks were removed by their maintained harness. No other agent's
+branches, builds or worktrees have been touched.
 
-## Source routing and continuation
+## Historical notes
 
-- wincompat-aros local main285054a, work/bnet-threads carries live controller/observer/
-  handover edits; wine-aros local maine32acbf. Networking batch
-  integrated, owner work/bnet-network branches deleted, no publication.
-- Frozen Wine sources: `../Build/w-bnet-wine-source`fa766b49 (queue157),
-  `../Build/w-bnet-network-source`c1c79528 (158), startup source4b1f9468 (159).
-  These are compatibility worktrees, never a second generic OS tree. Accepted
-  root baseline `../wincompat-root-reference` remains detached4f5df6e.
-- Shared core/mainbe6ff43dc6671bb30d9e53d7b672fd83663c0281 unchanged. SDK
-  `../Build/w-gfx-main-sdk`; resources/kernel delta/clipboard from matching
-  `../Build/w-gfx-main-review`. Component-delta/API35 QEMU evidence, no coherent
-  full application or native hardware acceptance.
-- Pinned unmodified FEX source `../Build/w-fex-source`d321f49f, WoW64 DLL in
-  `../Build/w-bnet-fex-wow64/Bin/libwow64fex.dll`. Never patch or submit FEX.
-- Public root bundle metadata: docs/desktop/certificate-bundle-evidence.json.
-  No private keys/keychain, credentials or M5 prefix copied. D4Mac reference is
-  local `../references/d4mac-wincompat`0b5dc10c; no GPTK/macOS runtime on AROS.
-- Native package `../Build/w-bnet-night/network-wine` has source-bound receipt
-  and binaries; standard maintained SMP/network packaging guard is unchanged.
-  Probe stack/controller CPU0 affinity is an explicit separate diagnostic.
-- `tools/build-winsock-dns-probe.py` builds the public I386 resolver workload;
-  `--refusals` selects errors/recovery. Original positive PE SHA256 is
-  544c33dc6587b779497a919d176217bc0f9cf9f5c9da1444fbdb7394939c5834;
-  the maintained recipe reproduced it byte-for-byte. `tools/test-dns-wire.py`
-  records sanitizers and pinned Windows32/64 header layout checks.
-
-Next: inspect the small x86 thread request and implement/qualify the observed
-thread boundary, then rerun the real installer.
-AFD sockets, encrypted TLS/Schannel, x86 child threads, mixed/child processes,
-browser/GUI and native AGX/interface4 remain genuine work. Nonnumeric resolver
-failure can enter Wine's local-FQDN fallback: Windows computer-name registry
-configuration is not qualified. W-CON/TLS means thread-local storage, never
-TLS encryption. The SDK supplies mbedcrypto but no complete TLS library.
-Credentials and interactive login stay with John. Close batches with local
-integration, focused gates and cleanup of our obsolete resources only.
+The material below records earlier states; current status above supersedes it.
 
 ## Earlier Windows demonstration handover
 
