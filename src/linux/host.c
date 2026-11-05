@@ -583,6 +583,24 @@ static long do_clone(struct call *c)
 }
 
 /* ---- helpers for system calls ---------------------------------------------------------- */
+/* Reusable per-purpose buffers. Freeing large blocks makes Exec change page
+ * protections, and each change meets the other CPU in a rendezvous: one per
+ * read(2) was the controller's dominant cost. These only grow. */
+enum { SCR_IO, SCR_CTL, SCR_POLL, SCR_MAP, SCR_COUNT };
+static unsigned char *scratch(int slot, size_t n)
+{
+    static unsigned char *buf[SCR_COUNT];
+    static size_t cap[SCR_COUNT];
+    if (!n) n = 1;
+    if (n > cap[slot]) {
+        size_t want = n < 65536 ? 65536 : n;
+        unsigned char *b = realloc(buf[slot], want);
+        if (!b) return NULL;
+        buf[slot] = b; cap[slot] = want;
+    }
+    return buf[slot];
+}
+#define free_scratch(p) ((void)(p))
 static long read_path(struct call *c, uint64_t addr, char *out)
 {
     if (!addr) return -14;
@@ -653,12 +671,11 @@ static long sys_rw(struct call *c, long fd, uint64_t addr, size_t n, int write, 
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
     if (n > (8u << 20)) n = 8u << 20;
-    unsigned char *buf = malloc(n ? n : 1);
+    unsigned char *buf = scratch(SCR_IO, n);
     if (!buf) return -12;
-    if (write && n && !mm_read(c->p->mm, addr, buf, n)) { free(buf); return -14; }
+    if (write && n && !mm_read(c->p->mm, addr, buf, n)) return -14;
     long r = rw_file(c, f, write, buf, n, pos);
     if (!write && r > 0 && !mm_write(c->p->mm, addr, buf, (size_t)r)) r = -14;
-    free(buf);
     return r;
 }
 static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, uint64_t *pos)
@@ -671,13 +688,13 @@ static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, 
     if (total > (8u << 20)) total = 8u << 20;
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
-    unsigned char *buf = malloc(total ? total : 1);
+    unsigned char *buf = scratch(SCR_IO, total);
     if (!buf) return -12;
     size_t o = 0;
     if (write)
         for (long i = 0; i < cnt && o < total; ++i) {
             size_t k = v[2 * i + 1] < total - o ? v[2 * i + 1] : total - o;
-            if (k && !mm_read(c->p->mm, v[2 * i], buf + o, k)) { free(buf); return -14; }
+            if (k && !mm_read(c->p->mm, v[2 * i], buf + o, k)) {  return -14; }
             o += k;
         }
     long r = rw_file(c, f, write, buf, total, pos);
@@ -689,7 +706,7 @@ static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, 
             o += k;
         }
     }
-    free(buf);
+    
     return r;
 }
 
@@ -708,17 +725,17 @@ static long sys_sendmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
     size_t total = 0;
     for (uint64_t i = 0; i < iovlen; ++i) total += v[2 * i + 1];
     if (total > (4u << 20)) return -90;
-    unsigned char *buf = malloc(total ? total : 1);
+    unsigned char *buf = scratch(SCR_IO, total);
     size_t o = 0;
     for (uint64_t i = 0; i < iovlen; ++i) {
-        if (v[2 * i + 1] && !mm_read(c->p->mm, v[2 * i], buf + o, v[2 * i + 1])) { free(buf); return -14; }
+        if (v[2 * i + 1] && !mm_read(c->p->mm, v[2 * i], buf + o, v[2 * i + 1])) {  return -14; }
         o += v[2 * i + 1];
     }
     struct file *fds[64];
     int nfds = 0;
     if (ctl && ctllen >= 16) {
-        unsigned char *cb = malloc(ctllen);
-        if (!mm_read(c->p->mm, ctl, cb, ctllen)) { free(cb); free(buf); return -14; }
+        unsigned char *cb = scratch(SCR_CTL, ctllen);
+        if (!mm_read(c->p->mm, ctl, cb, ctllen)) {   return -14; }
         size_t off = 0;
         while (off + 16 <= ctllen) {
             uint64_t len; int level, type;
@@ -728,17 +745,17 @@ static long sys_sendmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
                 for (size_t k = 16; k + 4 <= len && nfds < 64; k += 4) {
                     int fdn; memcpy(&fdn, cb + off + k, 4);
                     struct file *sf = fd_get(c->p, fdn);
-                    if (!sf) { free(cb); free(buf); return -9; }
+                    if (!sf) {   return -9; }
                     fds[nfds++] = sf;
                 }
             off += (len + 7) & ~7ULL;
         }
-        free(cb);
+        
     }
     (void)flags;
     long r = sock_sendmsg(c->p, f, buf, total, fds, nfds);
     if (r == BLOCK && (flags & 0x40)) r = -11;
-    free(buf);
+    
     return r;
 }
 static long sys_recvmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
@@ -756,21 +773,21 @@ static long sys_recvmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
     size_t total = 0;
     for (uint64_t i = 0; i < iovlen; ++i) total += v[2 * i + 1];
     if (total > (4u << 20)) total = 4u << 20;
-    unsigned char *buf = malloc(total ? total : 1);
+    unsigned char *buf = scratch(SCR_IO, total);
     struct file **fds = NULL;
     int nfds = 0;
     int save = f->flags;
     if (flags & 0x40) f->flags |= 04000;
     long r = sock_recvmsg(c->p, f, buf, total, flags & 2, &fds, &nfds);
     f->flags = save;
-    if (r < 0 || r == BLOCK) { free(buf); return r; }
+    if (r < 0 || r == BLOCK) {  return r; }
     size_t o = 0;
     for (uint64_t i = 0; i < iovlen && o < (size_t)r; ++i) {
         size_t k = v[2 * i + 1] < (size_t)r - o ? v[2 * i + 1] : (size_t)r - o;
-        if (k && !mm_write(c->p->mm, v[2 * i], buf + o, k)) { free(buf); return -14; }
+        if (k && !mm_write(c->p->mm, v[2 * i], buf + o, k)) {  return -14; }
         o += k;
     }
-    free(buf);
+    
     uint64_t outctl = 0;
     uint32_t mflags = 0;
     if (nfds) {
@@ -826,8 +843,8 @@ static long write_sockaddr(struct call *c, uint64_t addr, uint64_t lenaddr, cons
 static long sys_poll(struct call *c, uint64_t fdsaddr, uint64_t nfds, uint64_t tsaddr, int ms_mode, long ms)
 {
     if (nfds > 4096) return -22;
-    unsigned char *pf = malloc(nfds * 8 + 8);
-    if (nfds && !mm_read(c->p->mm, fdsaddr, pf, nfds * 8)) { free(pf); return -14; }
+    unsigned char *pf = scratch(SCR_POLL, nfds * 8 + 8);
+    if (nfds && !mm_read(c->p->mm, fdsaddr, pf, nfds * 8)) {  return -14; }
     int ready = 0;
     for (uint64_t i = 0; i < nfds; ++i) {
         int fd; short ev, rev = 0;
@@ -843,18 +860,18 @@ static long sys_poll(struct call *c, uint64_t fdsaddr, uint64_t nfds, uint64_t t
     if (!ready) {
         uint64_t tmo = UINT64_MAX;
         if (ms_mode) { if (ms >= 0) tmo = (uint64_t)ms * 1000; }
-        else if (tsaddr) { if (!get_timeout(c->p->mm, tsaddr, &tmo)) { free(pf); return -14; } }
+        else if (tsaddr) { if (!get_timeout(c->p->mm, tsaddr, &tmo)) {  return -14; } }
         if (tmo == 0 || (c->deadline && now_us() >= c->deadline)) {
             mm_write(c->p->mm, fdsaddr, pf, nfds * 8);
-            free(pf);
+            
             return 0;
         }
         if (!c->deadline && tmo != UINT64_MAX) c->deadline = now_us() + tmo;
-        free(pf);
+        
         return BLOCK;
     }
     mm_write(c->p->mm, fdsaddr, pf, nfds * 8);
-    free(pf);
+    
     return ready;
 }
 
@@ -1141,13 +1158,13 @@ long sys_dispatch(struct call *c)
         struct file *out = fd_get(p, (long)a[0]), *in = fd_get(p, (long)a[1]);
         if (!out || !in) return -9;
         size_t n = a[3] > (1u << 20) ? (1u << 20) : a[3];
-        unsigned char *b = malloc(n ? n : 1);
+        unsigned char *b = scratch(SCR_IO, n);
         uint64_t pos = 0;
         if (a[2]) mm_read(mm, a[2], &pos, 8);
         long r = fs_read(in, b, n, a[2] ? &pos : NULL);
         if (r > 0) r = rw_file(c, out, 1, b, (size_t)r, NULL);
         if (r > 0 && a[2]) mm_write(mm, a[2], &pos, 8);
-        free(b);
+        
         return r;
     }
     case 73: return sys_poll(c, a[0], a[1], a[2], 0, 0); /* ppoll */
@@ -1308,11 +1325,11 @@ long sys_dispatch(struct call *c)
         if (!f) return -9;
         if (f->type != F_SOCK) return -88;
         size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
-        unsigned char *b = malloc(n ? n : 1);
-        if (n && !mm_read(mm, a[1], b, n)) { free(b); return -14; }
+        unsigned char *b = scratch(SCR_IO, n);
+        if (n && !mm_read(mm, a[1], b, n)) {  return -14; }
         rc = sock_sendmsg(p, f, b, n, NULL, 0);
         if (rc == BLOCK && (a[3] & 0x40)) rc = -11;
-        free(b);
+        
         return rc;
     }
     case 207: { /* recvfrom */
@@ -1320,7 +1337,7 @@ long sys_dispatch(struct call *c)
         if (!f) return -9;
         if (f->type != F_SOCK) return -88;
         size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
-        unsigned char *b = malloc(n ? n : 1);
+        unsigned char *b = scratch(SCR_IO, n);
         struct file **fds; int nfds;
         int save = f->flags;
         if (a[3] & 0x40) f->flags |= 04000;
@@ -1329,7 +1346,7 @@ long sys_dispatch(struct call *c)
         for (int i = 0; i < nfds; ++i) file_put(fds[i]);
         free(fds);
         if (rc > 0 && !mm_write(mm, a[1], b, (size_t)rc)) rc = -14;
-        free(b);
+        
         return rc;
     }
     case 208: return 0; /* setsockopt */
@@ -1395,16 +1412,16 @@ long sys_dispatch(struct call *c)
         if (rc < 0) return rc;
         uint64_t base = (uint64_t)rc;
         if (f->type != F_ZERO) {
-            unsigned char *b = malloc(1 << 20);
+            unsigned char *b = scratch(SCR_MAP, 1 << 20);
             for (uint64_t o = 0; o < len; o += 1 << 20) {
                 size_t k = len - o < (1u << 20) ? (size_t)(len - o) : (1u << 20);
                 uint64_t pos = off + o;
                 long got = fs_read(f, b, k, &pos);
                 if (got <= 0) break;
-                if (!mm_write(mm, base + o, b, (size_t)got)) { free(b); mm_munmap(mm, base, len); return -14; }
+                if (!mm_write(mm, base + o, b, (size_t)got)) {  mm_munmap(mm, base, len); return -14; }
                 if ((size_t)got < k) break;
             }
-            free(b);
+            
         }
         if (prot != 3) {
             long r2 = mm_mprotect(mm, base, len, prot);
@@ -1590,6 +1607,15 @@ static void serve(void)
             last_report = now_us();
             int pend = 0;
             for (struct pending *pp = pending_list; pp; pp = pp->next) ++pend;
+            {
+                static uint64_t prev_calls, prev_loops, prev_t;
+                uint64_t calls = 0, t = now_us();
+                for (struct proc *q = procs; q; q = q->next) calls += q->ncalls;
+                if (prev_t && t > prev_t)
+                    LOG("[LX] rate: %llu calls/s, %llu loops/s\n", (unsigned long long)((calls - prev_calls) * 1000000 / (t - prev_t)),
+                        (unsigned long long)((loop_count - prev_loops) * 1000000 / (t - prev_t)));
+                prev_calls = calls; prev_loops = loop_count; prev_t = t;
+            }
             LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
             for (struct pending *pp = pending_list; pp; pp = pp->next)
                 LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,

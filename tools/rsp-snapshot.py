@@ -60,6 +60,15 @@ for t in threads:
     cpsr = int.from_bytes(bytes.fromhex(raw[33 * 16:33 * 16 + 8]), 'little')
     print(f'thread {t}: pc={regs[32]:#x} sp={regs[31]:#x} lr={regs[30]:#x} cpsr={cpsr:#x} EL{(cpsr >> 2) & 3}')
     print('  ' + ' '.join(f'x{i}={regs[i]:#x}' for i in range(0, 30)))
+    # frame-pointer walk (EL1 kernel frames)
+    fp, chain = regs[29], []
+    for _ in range(12):
+        if not fp or fp & 7: break
+        m = cmd(f'm{fp:x},10')
+        if not m or m.startswith('E'): break
+        nfp = int.from_bytes(bytes.fromhex(m[:16]), 'little'); lr = int.from_bytes(bytes.fromhex(m[16:32]), 'little')
+        chain.append(lr); fp = nfp
+    print('  frames ' + ' '.join(f'{x:#x}' for x in chain))
     for n,i in want.items():
         v=cmd(f'p{i:x}')
         print(f'  {n}={int.from_bytes(bytes.fromhex(v),"little"):#x}' if v and not v.startswith('E') else f'  {n}=?')
