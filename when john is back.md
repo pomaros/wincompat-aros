@@ -177,7 +177,8 @@ Real Windows x86 test artifacts/w-bnet-token-handles serial shows PASS:
 handle refusals, exit0, zero pages/services. Terminal result.json confirms DIAGNOSTIC_PASS, session39149 exit0. Public PE builder supports --query-token.
 Actual installer exploratory rerun is live: artifacts/w-bnet-installer-token,
 session30739, same backend; observer390s / VM480s. Runtime inputs frozen.
-Wine owner and wincompat work/bnet-token branches contain unintegrated work.
+Locally integrated: Wine owner maind0da15b, wincompat main742ab75;
+task branches removed.
 No publication, no M1 access, no visible Battle.net login or HTTPS acceptance.
 
 W-OBJ is added to the roadmap: a common typed namespace/broker must qualify
@@ -346,3 +347,26 @@ about 784 MiB per thread). Unmodified FEX now runs the x64 console and the
 full W-CPU workload to a clean exit with output identical to Box64EC, and
 every regression passes (docs/desktop/fex-evidence.json). QEMU only: the M1
 SPRR path is written but has not run on hardware.
+
+## Latest installer diagnosis after token opening
+
+Actual artifacts/w-bnet-installer-token serial confirms NtOpenProcessToken
+success in the installer workers, then TokenGroups2 returns NOT_SUPPORTED.
+Do not assume that refusal is the fatal boundary: the exact logged abort is
+`unimplemented function advapi32.dll.SystemFunction036`. Read-only independent
+QMP observation is retained in that profile/intermediate-qmp.json. The exported
+function is a forwarder to cryptbase.SystemFunction036; cryptbase.dll was absent
+from this runtime profile (import-only closure did not include this forwarder).
+Compiled unchanged original Wine cryptbase from frozen PE sourcee476e630 with
+make -j4 dlls/cryptbase/i386-windows/cryptbase.dll. Its three imports are present.
+Build-only receipt: ../Build/w-bnet-night/cryptbase-build-receipt.json. No new
+Wine patch needed. Existing Native SystemInterruptInformation23 already fills
+Wine's random buffer using native getentropy; runtime still needs qualification.
+Fresh profile artifacts/w-bnet-installer-cryptbase, session13855, is live with
+this extra DLL and same backend e6c554dd. Previous session30739 is finishing
+its bounded observer. Both runtime inputs are frozen. No visible login or HTTPS.
+Next inspect actual progress/capture, then consider TokenGroups only with its
+real call context. The builder's query-token mode currently harmlessly defines
+PROBE_CPU too; remove that accidental flag after runs and check PE equality.
+Terminal old installer thread disks were retired under locks with SHA receipts;
+logs/captures kept. No accepted reference or source worktree removed.
