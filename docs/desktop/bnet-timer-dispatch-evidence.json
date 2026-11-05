@@ -1,0 +1,24 @@
+{
+  "result": "REAL_INSTALLER_WM_TIMER_PREPARATION_OBSERVED",
+  "scope": "Independent stopped Native GUI call from actual x86 installer; does not prove handler completion/login",
+  "profile": "artifacts/w-bnet-installer-timer-messagecall",
+  "capture_sha256": "f3541bd5b89fe085a30d744aeb0e67fae3c851b30c24b57e83e1c06e3d194fb8",
+  "wine_backend": "f4073287",
+  "wine_queue": 164,
+  "native_call": "NtUserMessageCall",
+  "kind": "NtUserGetDispatchParams0x3001",
+  "message": "0x113",
+  "hwnd": "0x10024",
+  "timer_id": "0x0",
+  "lparam": "0x0",
+  "prepare_return": "0x1",
+  "wndproc_w": "0x412480",
+  "frame": "artifacts/w-bnet-installer-timer-messagecall/timer-prepare-return-1.png",
+  "frame_sha256": "5fa46eb0652d3e796a21d7c28d9fe3e75ba47e6128d8dc8b0a1df8b2a0fcd2c6",
+  "visual_observation": "AROS Shell only; no visible Battle.net UI",
+  "next": "Observe actual SetTimer identities and GWL_USERDATA/object routing; no timer-ID change justified yet",
+  "limits": [
+    "Exactly one timer preparation captured; no second dispatch before observation deadline",
+    "No handler completion, encrypted HTTPS, login or native M1 proof"
+  ]
+}

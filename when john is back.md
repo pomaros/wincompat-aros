@@ -27,9 +27,9 @@ local storage, not encrypted transport. All164 Wine patches replay exactly to
 ## Current live operation and next action
 
 Only our current Wine experiment is
-`artifacts/w-bnet-installer-timer-messagecall`, tool session17037, process83109.
+`artifacts/w-bnet-installer-gui-flow`, tool session14558, process5014.
 Read the actual handle/result before retry: VM480s, WoW420s, observer390s.
-Command/log: `../Build/w-bnet-night/installer-timer-messagecall-{command.json,log}`.
+Command/log: `../Build/w-bnet-night/installer-gui-flow-{command.json,log}`.
 Runtime inputs are frozen until terminal. Backend f4073287 (queue164), original
 cryptbase, full GUI/clipboard/network experimental profile, kernel API35.
 
@@ -45,7 +45,7 @@ editing their content. Prove actual behavior before choosing the next fix.
 ## Source state and ownership
 
 - wincompat local main e491249; current branch work/bnet-timer-dispatch, last
-  tool commit5fe45cd. Timer integration/probe is locally merged; new observer
+  tool commitc3c7e12. Timer integration/probe is locally merged; new observer
   remains a separate diagnostic batch.
 - wine-aros local main bc78c1f; queue164 exported, HOST12 groups/layout and real
   Windows timer gate pass. Clean frozen Wine source:
@@ -71,7 +71,7 @@ class call set Native50 while x86 retained stale126. Unix Wine's
 RtlSetLastWin32Error (dlls/ntdll/unix/env.c:2428) updates both TEBs; PE
 ntdll/error.c updates only Native. A PE-mode Win32u-local adapter could preserve
 that Unix contract. Do not blindly copy errors around all WoW64 calls or patch
-FEX. This is not the reason the correctly configured timer probe failed; it passes.
+FEX. The correctly configured timer probe passes; this concern affects error reporting.
 
 Generic custom-console receipts previously inherited standard fixture-only
 file_roundtrip/worker_values/worker_exit_codes. The harness now omits those for
@@ -452,3 +452,23 @@ Next inspect actual WM_TIMER dispatch/wait and capture the real framebuffer.
 Wine owner candidatebc78c1f is ready for local integration; wincompat candidate
 contains timer coordinator/probe, bounded diagnostic guards and precise receipts.
 Quota05:34UTC96%, next06:04UTC. No publication or M1 access; login/HTTPS unproved.
+
+## Actual installer timer preparation captured; next GUI flow is live
+
+Session17037 is terminal exploratory FAIL with useful independent evidence:
+actual Native NtUserMessageCall(msg113, kind3001) for window10024, timerID0,
+lparam0 returnsTRUE and resolves Unicode WndProc412480 inside the installer.
+Exactly one preparation observed. Both real frames show only AROS Shell; no
+visible Battle.net UI or handler-completion claim. See
+`docs/desktop/bnet-timer-dispatch-evidence.json`. Source analysis shows the app
+also handles timerID1; do not infer wrong-ID semantics from a deduplicated first
+request (there may be multiple timers). No timer-ID patch made.
+
+Current fresh locked profile `artifacts/w-bnet-installer-gui-flow`, session14558,
+process5014, uses `tools/inspect-bnet-gui-flow.py`. It observes actual Native
+SetTimer arguments/returns, GWL_USERDATA get/set, callback preparation, bounded
+interruption snapshots and framebuffer. Same frozen backendf4073287/queue164.
+Command/log `../Build/w-bnet-night/installer-gui-flow-{command.json,log}`.
+Do not modify its hashed inputs until terminal. New source/tool commits are on
+work/bnet-timer-dispatch; owner timer batch is already locally integrated.
+All previous VM handles are terminal. Quota watcher remains active; no publication.
