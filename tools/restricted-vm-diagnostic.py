@@ -32,6 +32,7 @@ def main():
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
+    p.add_argument('--wine-named-events',action='store_true',help='experimental controller-local named events and owned counted names')
     p.add_argument('--wine-unix-helpers',action='store_true',help='experimental typed host helpers; no general Unix library execution')
     p.add_argument('--wine-network-bsp',type=Path,help='explicit experimental native CPU0 network probe/configuration directory; requires typed helpers')
     p.add_argument('--wine-ca-bundle',type=Path,help='explicit public CA PEM bundle for the typed crypt32 root provider')
@@ -172,6 +173,7 @@ def main():
     if a.wine_native_keyboard and not a.wine_server_classes:p.error('--wine-native-keyboard requires --wine-server-classes')
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
     if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
+    if a.wine_named_events and not a.wine_process:p.error('--wine-named-events requires --wine-process')
     if a.wine_unix_helpers and not a.wine_process:p.error('--wine-unix-helpers requires --wine-process')
     if a.wine_network_bsp and not (a.wine_unix_helpers and a.wine_process):p.error('--wine-network-bsp requires --wine-process and --wine-unix-helpers')
     if a.wine_ca_bundle and not (a.wine_unix_helpers and a.wine_nls_dir):p.error('--wine-ca-bundle requires --wine-unix-helpers and --wine-nls-dir')
@@ -436,6 +438,9 @@ def main():
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
+    if a.wine_named_events:
+        inputs += [wine_virtual.parent/'event_named.c']
+        result['named_events']={'scope':'Controller-local ASCII named events in the fixed session-zero namespace; Local alias and per-handle rights, no cross-process/global broker or inherited handles'}
     network_files={}
     if a.wine_network_bsp:
         net=a.wine_network_bsp.resolve(strict=True);receipt=net/'build-result.json'
@@ -686,6 +691,9 @@ def main():
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),str(wine_virtual.parent/'semaphore.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']
                 if a.wine_shared_session:sources += ['-DWCON_SHARED_SESSION=1']
+            if a.wine_named_events:
+                sources += ['-DWCON_NAMED_EVENTS']
+                if name=='WineBootstrap':sources += [str(wine_virtual.parent/'event_named.c')]
             if a.wine_network_bsp:
                 sources += ['-DWCON_NET_BSP']
                 if name=='WineBootstrap':sources += [str(ROOT/'src/net/dns-wire.c')]

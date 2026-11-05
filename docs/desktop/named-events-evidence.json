@@ -1,0 +1,90 @@
+{
+  "result": "PUBLIC_WINDOWS_X86_NAMED_EVENT_PASS",
+  "profile": "artifacts/w-bnet-named-events/result.json",
+  "receipt_sha256": "0a379ae0b7b1706a68a30f7a3d6979f61dc9b59e12ab7260dcb374d29d32be08",
+  "core": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+  "wine_backend": "ceaf2665",
+  "wine_queue": 160,
+  "queue_tree": "bafc0c202718a35e4a792b006a09e367cbed98a4",
+  "console": {
+    "pe_sha256": "d726878e986f90c10d94369453bd08dd56fd87dfd080af7afeef83b2f282676f",
+    "stdout_bytes": 81,
+    "machine": "I386",
+    "stdout": "[W-EVENT] x86 named=1 fragments=1 local_alias=1 rights=1 reset=1 lifetime=1 PASS\n",
+    "file_roundtrip": true,
+    "windows_threads": 0,
+    "worker_values": [
+      100,
+      101
+    ],
+    "worker_exit_codes": [
+      0,
+      0
+    ],
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "scope": "QEMU two-CPU component diagnostic, controller-local ASCII event namespace; not coherent product/native M1/Battle.net login acceptance",
+  "cases": [
+    "NtOpenEvent missing name maps ERROR_FILE_NOT_FOUND",
+    "CreateEventW and Local alias share state",
+    "Name longer than128 UTF16 bytes traverses multiple request fragments",
+    "OPENIF returns existing handle and ERROR_ALREADY_EXISTS without replacing type/state",
+    "Per-opened-handle SYNCHRONIZE and EVENT_MODIFY_STATE rights",
+    "Manual repeated waits, ResetEvent and timeout",
+    "Close all handles removes name; recreation has independent auto-reset state",
+    "Independent stdout and zero event/name/page/service rundown"
+  ],
+  "host_receipts": [
+    "../Build/w-bnet-night/event-named-owned-host/result.json",
+    "../Build/w-bnet-night/event-named-event-host/result.json",
+    "../Build/w-bnet-night/event-named-wait-host/result.json",
+    "../Build/w-bnet-night/event-named-thread-host-fixed/result.json"
+  ],
+  "limits": [
+    "No cross-process/global event broker or inherited handles",
+    "ASCII names and concrete event rights only; security descriptors/QoS unsupported",
+    "Event and mutant stores do not yet coalesce cross-type name collisions",
+    "x86 child-thread creation and mixed-bitness process tree remain unqualified"
+  ],
+  "arm64_regression": {
+    "profile": "artifacts/w-bnet-arm64-event-regression/result.json",
+    "result": "DIAGNOSTIC_PASS",
+    "receipt_sha256": "7ec3aa26771267eed073d380434b399d7183a2ff09e7f31abbaab1f0569d22ab",
+    "console": {
+      "pe_sha256": "dc270da06b402e01b825c9e82511c86cd2acf036c30f8452efcde26785f3082f",
+      "stdout_bytes": 105,
+      "machine": "ARM64",
+      "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 simd=0x0000 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 10,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0,
+      "access_violation_continued": 1,
+      "breakpoint_continued": 1,
+      "native_api": 35,
+      "cpu_workload": {
+        "atomic_threads": 4,
+        "iterations_per_thread": 20000,
+        "jit_rewrites": 2,
+        "qsort_callback": 1,
+        "vector_threads": 2,
+        "message_passing_rounds": 100000,
+        "x87": false,
+        "simd_mask": "0x0000"
+      }
+    }
+  }
+}

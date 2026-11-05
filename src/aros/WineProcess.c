@@ -1792,6 +1792,11 @@ int main(int argc,char **argv)
     CHECK(main_tid && !wine_aros_thread_prepare(&threads,main_tid,0x1fffff,0,&main_object,&main_handle) && !main_handle && wine_aros_thread_id(main_object)==main_tid);
     const struct wine_aros_wait_ops wait_ops={NULL,wait_clock,wake_waiter};
     CHECK(wine_aros_waits_init(&waits,&events,&threads,&wait_ops));
+#if defined(WCON_SERVER_ATOMS) || defined(WCON_NAMED_EVENTS)
+    const char *object_dirs[]={"\\Sessions","\\Sessions\\0","\\Sessions\\0\\BaseNamedObjects"};
+    for(unsigned i=0;i<sizeof(object_dirs)/sizeof(object_dirs[0]);++i)
+        CHECK(wine_aros_namespace_directory(&object_namespace,object_dirs[i],0xf000f));
+#endif
 #ifdef WCON_SERVER_ATOMS
     uint64_t nls_file,nls_size;size_t nls_read;
     CHECK(!open_file(NULL,"windows/system32/l_intl.nls",&nls_file,&nls_size) && nls_size<=1024*1024);
@@ -1799,9 +1804,6 @@ int main(int argc,char **argv)
     CHECK(!read_file(NULL,nls_file,0,nls_bytes,(size_t)nls_size,&nls_read) && nls_read==nls_size);
     close_file(NULL,nls_file);CHECK(wine_aros_atoms_init(&server_atoms,nls_bytes,(size_t)nls_size));free(nls_bytes);
     CHECK(wine_aros_atom_queries_init(&atom_queries,&server_atoms));
-    const char *object_dirs[]={"\\Sessions","\\Sessions\\0","\\Sessions\\0\\BaseNamedObjects"};
-    for(unsigned i=0;i<sizeof(object_dirs)/sizeof(object_dirs[0]);++i)
-        CHECK(wine_aros_namespace_directory(&object_namespace,object_dirs[i],0xf000f));
     CHECK(wine_aros_mutants_init(&mutants,&threads,&object_namespace,&server_atoms));
     CHECK(wine_aros_semaphores_init(&semaphores,&handles));
     waits.extra_opaque=NULL;waits.extra_acquire=acquire_extra_wait;
@@ -2096,7 +2098,7 @@ int main(int argc,char **argv)
                 CHECK(wine_aros_waits_poll(&waits));
                 CHECK(complete_work(&work));
 #endif
-            } else if((words[1]==0x48 && words[2]==17) || (words[1]==0xe && words[2]==1)) {
+            } else if((words[1]==0x48 && words[2]==17) || ((words[1]==0xe || words[1]==0xd7) && words[2]==1)) {
                 wine_aros_events_dispatch(&events,work.bytes);
                 CHECK(wine_aros_waits_poll(&waits));
                 CHECK(complete_work(&work));
@@ -2152,12 +2154,20 @@ int main(int argc,char **argv)
                 wine_aros_registry_metadata(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if((words[1]==0x17 || words[1]==0x16 || words[1]==0x32 || words[1]==0x13) && words[2]==22) {
                 wine_aros_registry_fetch(&registry,work.channel,work.bytes);CHECK(complete_work(&work));
-            } else if(words[2]==6 && (words[1]==0x8f || words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37 || words[1]==0x7e || words[1]==0xb4)) {
+            } else if(words[2]==6 && (words[1]==0x8f || words[1]==0x60 || words[1]==0xb0 || words[1]==0x12 || words[1]==0x17 || words[1]==0x1d || words[1]==0x58 || words[1]==0x37 || words[1]==0x7e || words[1]==0xb4
+#ifdef WCON_NAMED_EVENTS
+                || words[1]==0x40 || words[1]==0x48
+#endif
+                )) {
                 struct wine_aros_name name={0};
                 uint64_t status=wine_aros_name_push(&names,work.channel,work.bytes,&name);
                 if(!status) {
                     if(words[1]==0x58 || words[1]==0x37)
                         wine_aros_namespace_dispatch(&object_namespace,&name,work.bytes);
+#ifdef WCON_NAMED_EVENTS
+                    else if(words[1]==0x40 || words[1]==0x48)
+                        wine_aros_events_named(&events,&object_namespace,&name,work.bytes);
+#endif
 #ifdef WCON_SERVER_ATOMS
                     else if(words[1]==0x7e || words[1]==0xb4)
                         wine_aros_mutants_named(&mutants,work.channel,&name,work.bytes);
@@ -2364,6 +2374,10 @@ CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&re
     alerts_close();
 #endif
     wine_aros_events_destroy(&events);
+#ifdef WCON_NAMED_EVENTS
+    CHECK(!events.named && !events.named_live && !events.name_bytes);
+    bug("[WCONNAMED] events=0 names_bytes=0 PASS\n");
+#endif
     wine_aros_namespace_destroy(&object_namespace);
 #ifdef WCON_SHARED_SESSION
     CHECK(!shared_session_backing && shared_session_closed==1);

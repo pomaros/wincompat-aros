@@ -1408,3 +1408,22 @@ inputs; these explicit limits are not general Winsock acceptance. AFD sockets,
 TCP, asynchronous completion, encrypted TLS with certificate/hostname validation,
 Battle.net UI and native hardware require separate gates. See the
 [resolver evidence](desktop/winsock-dns-evidence.json).
+
+
+## Controller-local named event diagnostic
+
+Build `tools/build-wcon-probe.py --machine x86 --named-events --wine PINNED_WINE
+--out FRESH --llvm-bin LLVM_MINGW_BIN --linker LLD_LINK`. Run that actual PE
+with `restricted-vm-diagnostic.py --wine-process PE --wine-named-events`, the
+matching queue160-or-later backend, unmodified WoW64 FEX and the declared API35
+component cohort. Require exact stdout reread, exit0, no residual named events,
+transfers, waits or pages. Do not infer a shared/global object broker from this
+controller-local mechanism. Event/mutant cross-type name coalescing, inherited
+handles and cross-process lifetime/wakes require W-OBJ acceptance.
+
+`wine-aros/tools/test-event.py --named` records sanitized local lifecycle,
+Local alias, OPENIF, per-handle rights, retained wait state, refusal and4096-object
+capacity checks. Keep unnamed event, wait and thread regressions and a real
+ARM64 multiworker regression when changing shared event representation. A
+thread test's extra validated marker must be reflected in its tool's strict
+count; source-bound evidence distinguishes tool mismatch from workload failure.

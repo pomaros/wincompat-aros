@@ -23,8 +23,14 @@
     "change": "Absent optional strings have zero Length/MaximumLength/Buffer in native64 and WoW64 parameters; explicit empty text remains distinct.",
     "host_positive": "../Build/w-bnet-night/startup-params-host/result.json",
     "old_code_negative": "../Build/w-bnet-night/startup-params-negative/result.json",
-    "actual_installer_retry": "artifacts/w-bnet-installer-startup/result.json",
-    "retry_status": "DESKTOP_BARRIER_FAILED_BEFORE_WINE_NOT_TESTED"
+    "actual_installer_retry": "artifacts/w-bnet-installer-startup-retry/result.json",
+    "retry_status": "ACTUAL_INSTALLER_ADVANCES_BEYOND_CRT_TO_UNIMPLEMENTED_NTOPENEVENT"
   },
-  "desktop_failure_capture": "artifacts/w-bnet-installer-startup/runtime/stopped-guest.json"
+  "desktop_failure_capture": "artifacts/w-bnet-installer-startup/runtime/stopped-guest.json",
+  "next_service": {
+    "id": "0x40",
+    "name": "NtOpenEvent",
+    "protocol": 1,
+    "result": "Held unsupported; no GUI accepted"
+  }
 }

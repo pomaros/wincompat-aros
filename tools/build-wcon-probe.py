@@ -13,10 +13,12 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
+    parser.add_argument('--named-events',action='store_true',help='x86 public named-event lifetime/rights/fragmentation workload')
     parser.add_argument('--smoke', action='store_true', help='minimal x86 entry/stdout/exit probe without worker threads')
     parser.add_argument('--exceptions', action='store_true', help='vectored-handler access violation and breakpoint continuation workload')
     parser.add_argument('--cpu', action='store_true', help='W-CPU workload (atomics, JIT, callback, SIMD, vector threads); implies --exceptions')
     args = parser.parse_args()
+    if args.named_events and (args.machine!='x86' or args.smoke or args.exceptions or args.cpu):parser.error('--named-events requires x86 and excludes other workloads')
     if args.smoke and (args.machine!='x86' or args.exceptions or args.cpu):parser.error('--smoke requires x86 and excludes exceptions/cpu')
     if args.machine=='x86' and (args.exceptions or args.cpu):parser.error('x86 profile builds the console/threads fixture; exception and CPU workloads need separate x86 implementations')
     if args.cpu: args.exceptions = True
@@ -31,6 +33,7 @@ def main():
     clang, dlltool, readobj = [args.llvm_bin/name for name in ['clang','llvm-dlltool','llvm-readobj']]
     code, exports = ROOT/'tests/w-con/console.c', ROOT/('tests/w-con/kernel32-x86.def' if args.machine=='x86' else 'tests/w-con/kernel32-cpu.def' if args.cpu else 'tests/w-con/kernel32-exception.def' if args.exceptions else 'tests/w-con/kernel32.def')
     if args.smoke:code,exports=ROOT/'tests/w-con/wow64-smoke.c',ROOT/'tests/w-con/kernel32-wow64-smoke.def'
+    if args.named_events:code,exports=ROOT/'tests/w-con/named-events.c',ROOT/'tests/w-con/kernel32-named-events.def'
     ntdll_exports = ROOT/'tests/w-con/ntdll-cpu.def'
     triple, dll_machine, pe_machine = {
         'arm64': ('aarch64-w64-windows-gnu','arm64','IMAGE_FILE_MACHINE_ARM64'),
@@ -67,6 +70,7 @@ def main():
         result['inputs'] = {str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
         result['binary_sha256'] = hashlib.sha256((out/'console.exe').read_bytes()).hexdigest()
         result['imports'] = required
+        result['named_events'] = args.named_events
         result['smoke'] = args.smoke
         result['exceptions'] = args.exceptions
         result['cpu'] = args.cpu

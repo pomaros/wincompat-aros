@@ -29,11 +29,18 @@ try:
   pc=reg('pc')
   breakpoint=pc in addresses
   if not breakpoint and os.environ.get('AROS_CAPTURE_STOPS')!='1':continue
+  match=os.environ.get('AROS_BREAK_MATCH')
+  if breakpoint and match:
+   name,value=match.split('=',1)
+   if name not in regs:raise ValueError('unknown match register')
+   if reg(name)!=int(value,0):
+    assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
+    continue
   arg2=os.environ.get('AROS_BREAK_ARG2')
   if breakpoint and arg2 is not None and reg('x2')!=int(arg2,0):
    assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
    continue
-  hit={'pc':hex(pc),'lr':hex(reg('x30')),'args':[hex(reg(f'x{i}')) for i in range(8)],'frames':[]}
+  hit={'syscall':hex(reg('x8')),'teb':hex(reg('x18')),'pc':hex(pc),'lr':hex(reg('x30')),'args':[hex(reg(f'x{i}')) for i in range(8)],'frames':[]}
   fp=reg('x29')
   for _ in range(24):
    try:previous,ret=u64(fp),u64(fp+8)
@@ -59,6 +66,14 @@ try:
    try:hit['memory'][hex(address)]=memory(address,length).hex()
    except ValueError:hit['memory'][hex(address)]=None
   hit['breakpoint']=breakpoint
+  if os.environ.get('AROS_BREAK_OBJECT_ATTRIBUTES')=='1':
+   try:
+    oa=reg('x2');raw=memory(oa,48)
+    if int.from_bytes(raw[:4],'little')!=48:raise ValueError('not OBJECT_ATTRIBUTES64')
+    us=u64(oa+16);name=memory(us,16);length=int.from_bytes(name[:2],'little');buffer=int.from_bytes(name[8:16],'little')
+    if length>1024 or length%2:raise ValueError('invalid counted UTF16 length')
+    hit['object_attributes']={'address':hex(oa),'root':hex(u64(oa+8)),'attributes':hex(int.from_bytes(raw[24:28],'little')),'unicode_string':hex(us),'length':length,'buffer':hex(buffer),'name':memory(buffer,length).decode('utf-16-le') if length else ''}
+   except Exception as failure:hit['object_attributes_error']=repr(failure)
   hits.append(hit)
   (out/'call-stacks.json').write_text(json.dumps({'addresses':[hex(a) for a in addresses],'hits':hits,'error':None,'scope':'Exploratory debugger capture; no application acceptance verdict'},indent=1)+'\n')
   if not breakpoint:continue

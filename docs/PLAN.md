@@ -252,3 +252,14 @@ reconciled MorphOS DOS64 consumers and AFS+ packet checks, native Vulkan and
 Windows triangle/window gates, pixel negative controls, and CPU/console
 regressions. Native AGX interface admission and DXVK D3D11 extend this ladder.
 Product pins and physical hardware acceptance require their own integration.
+
+
+## Named NT object boundary
+
+Controller-local event/mutant state supports isolated Windows mechanisms. A
+Battle.net browser/agent process tree requires a common typed namespace and
+native broker for event/mutant identity, cross-type name collisions, per-handle
+rights, cross-process wake and lifetime. W-OBJ owns that acceptance boundary;
+local numeric handles cannot substitute for shared object identity. The bounded
+[Windows x86 named-event diagnostic](desktop/named-events-evidence.json) covers
+local creation/open/reset/wait/retirement, with cross-process limits explicit.

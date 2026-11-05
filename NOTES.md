@@ -3,6 +3,20 @@
 
 # Journal
 
+## Windows x86 named-event mechanism and installer advancement
+
+The real installer advances beyond corrected absent CRT inheritance and holds
+on NtOpenEvent. Independent dispatcher capture records a140-byte Local once
+flag. The controller-local named-event provider passes actual public Windows
+x86 open/create/OPENIF, fragmented names, Local alias, rights, reset, waits,
+last-handle retirement and independent recreation. Exact81-byte stdout is
+independently reread; exit0 and no retained event/name/page/service resources.
+[Evidence](docs/desktop/named-events-evidence.json). Queue160 replay and HOST
+unnamed/named event/wait/thread gates pass. ARM6410-worker CPU/exception/console regression is also terminal
+DIAGNOSTIC_PASS,105 stdout bytes and clean exit. W-OBJ records the shared
+broker and cross-type event/mutant naming gap. No Battle.net login/HTTPS/M1 claim.
+All changes remain local under John's publication hold.
+
 ## Windows x86 IPv4 resolver execution
 
 The public Winsock diagnostic passes under two-CPU QEMU: WSAStartup, actual
