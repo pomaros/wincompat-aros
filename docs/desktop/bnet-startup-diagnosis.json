@@ -70,5 +70,29 @@
       "Current token backend supports TokenUser pseudo-handles only; real query token handle ownership/rights/close still required",
       "QEMU component diagnostic only; no M1 deployment"
     ]
+  },
+  "after_query_tokens_and_random_forwarder": {
+    "profile": "artifacts/w-bnet-installer-cryptbase",
+    "result": "FAIL",
+    "scope": "Exploratory bounded QEMU run; no login/window/HTTPS acceptance",
+    "wine_backend": "e6c554dd",
+    "queue": 163,
+    "receipt_sha256": "6aaf13846b54477e1e6b84963f2fb1fb6d0a72f982ce0dc2a6a02365eff644e6",
+    "observed": [
+      "Real installer token opens succeed; TokenGroups2 remains explicitly unsupported",
+      "Missing advapi32.SystemFunction036 forward target resolved by staging original cryptbase.dll",
+      "SystemInterruptInformation23 native entropy requests succeed",
+      "An actual x86 worker terminates with exit0",
+      "Main repeatedly calls QPC with counter1000424d8 and frequency1000424c8",
+      "Unknown-call observer expires with zero hits; no new unknown generic service demonstrated"
+    ],
+    "read_only_live_qmp": [
+      "artifacts/w-bnet-installer-cryptbase/intermediate-qmp.json",
+      "artifacts/w-bnet-installer-cryptbase/selected-cpu-qmp.json"
+    ],
+    "limits": [
+      "HMP low-stack reads failed; main x86 CPU snapshot available but insufficient to establish the wait cause",
+      "Need stopped main QPC stack capture; no speculative wait/clock correction"
+    ]
   }
 }

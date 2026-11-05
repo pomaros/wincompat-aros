@@ -16,7 +16,7 @@ and actual application acceptance remain distinct.
   until discussed with John. All commits below are local. No upstream submission.
 - Quota watcher PID4155, tool session30474, checks every1800s. Read
   `~/.local/share/codex-quota/aros-watch.json` before stages. Last observed
-  04:34UTC:97%, next05:04UTC. Below20%: close operations, update this file,
+  05:04UTC:97%, next05:34UTC. Below20%: close operations, update this file,
   pause the goal and stop. Watcher does not stop builds/VMs itself.
 - QEMU first. No M1 boot/deploy/install in this batch. Earlier read-only proxy
   identity passed on `/dev/cu.usbmodemC02G906XQ6LW1`; re-read native milestones
@@ -370,3 +370,22 @@ real call context. The builder's query-token mode currently harmlessly defines
 PROBE_CPU too; remove that accidental flag after runs and check PE equality.
 Terminal old installer thread disks were retired under locks with SHA receipts;
 logs/captures kept. No accepted reference or source worktree removed.
+
+## Current live wait diagnosis
+
+Both previous installer profiles are terminal exploratory FAIL. Cryptbase loads,
+Native entropy class23 succeeds, and a worker exits0; the main remains in QPC.
+Unknown-call observer returned zero hits. See bnet-startup-diagnosis.json for
+scope. QMP HMP low-stack reads failed; do not use that snapshot as a complete
+Windows call stack. Actual wait/clock cause is not established.
+New tools/inspect-bnet-wait.py derives the exact protocol32 boundary from the
+compiled WineBootstrap and matches observed main counter output1000424d8.
+HOST derivation succeeds at guest400000584; not runtime acceptance.
+Fresh locked artifacts/w-bnet-installer-wait-debug, session48064, is live with
+this observer. Command/log: ../Build/w-bnet-night/installer-wait-debug-{command.json,log}.
+Runtime inputs frozen. Next inspect its stopped main Windows stack before any
+fix. Backend sourcee6c554dd unchanged; Wine ownermain d0da15b, wincompat main
+38fabd7 before this handover. No publication/M1 access/login/HTTPS acceptance.
+The incidental PROBE_CPU builder flag has been removed; rebuilt token PE is
+byte-identical (SHA9645f186d9f7a215613f18ac77878f7fd62ece6925dc430d695c8a050ad413e3).
+Quota watcher confirmed live and checked05:04UTC:97%, next05:34UTC; threshold20%.
