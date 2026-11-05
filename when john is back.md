@@ -1,3 +1,25 @@
+## Local batch integrated; real installer rerun active
+
+Both genuine Windows x86 and ARM64 GDI/NT-directory probes pass, including exact
+stdout, exit0 and zero pending/retained pages. Runtime receipts are linked in
+`docs/desktop/wow64-gdi-font-evidence.json` and
+`docs/desktop/directory-enumeration-evidence.json`. Wine owner main493d564 carries
+queue167..170; wincompat mainf20579b carries its provider/profile/probes. Both are
+local only; merged owner task branches were removed. No shared core or FEX edit.
+Coherent packaging must include ordinary demand-loaded dos64.library.
+
+Actual installer rerun is active in fresh locked profile
+`artifacts/w-bnet-installer-font-directory`, tool76607. Command/log:
+`../Build/w-bnet-night/installer-font-directory-{command.json,log}`. It consumes
+frozen source213d9ab9, real system/tahoma fonts, native Win32u66b602... and DOS64.
+Independent observer `tools/inspect-bnet-exception-loop.py` has Native-fault mode
+and exact candidate DLL binding; runtime440s/WoW480s. Do not mutate its hashed
+inputs until terminal. All prior directory/GDI runtime handles are terminal.
+
+Next inspect exception-loop.json, serial and actual frames. Do not mistake a
+successful microtest for installer or login acceptance. No publication, no M1
+access; no browser/HTTPS/login proof. Quota watcher4155:95%, next08:34UTC.
+
 ## Verified font/directory progress — next ARM64 and installer
 
 Genuine x86 GDI font probe passes (45 independently checked stdout bytes, exit0,

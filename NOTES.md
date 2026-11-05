@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-11-05 — Real fonts and DOS64 directory metadata
+
+Queue167..170 and native WineProcess enumerate the real font directory, transport
+64-bit metadata and initialize Native RTL translations in the WoW64 GUI adapter.
+Genuine Windows x86 GDI font and NT directory probes pass under unmodified FEX;
+both ARM64 variants also pass. All four diagnostic profiles independently verify
+stdout, exit0 and no pending/retained pages. Evidence belongs to
+wincompat-aros/docs/desktop/wow64-gdi-font-evidence.json and
+wincompat-aros/docs/desktop/directory-enumeration-evidence.json.
+
+HOST sanitizer stream/lifetime/metadata and file/read/create/write/output checks
+pass; the file backend compiles for AROS. Full170-patch isolated-index replay
+matches the tested source tree. The native DOS64 library is demand-loaded from
+LIBS; adding it as a boot resident was correctly refused by the strict resident
+count. Core/boot checks and FEX are unchanged. A future coherent package must
+include dos64.library; these mixed-component runs are not coherent qualification.
+The first direct console run had a wrong GUI cache expectation, resolved by an
+explicit verified absent-cache profile. The output regression tool's stale
+marker count is corrected. The lot is integrated locally; nothing is published.
+Real Battle.net installer, HTTPS/browser and native M1 acceptance remain separate.
+
 ## 2026-11-05 — Real Windows x86 window and thread timers
 
 Queue164/f4073287 owns real monotonic timer deadlines and QS_TIMER/event wakes,
