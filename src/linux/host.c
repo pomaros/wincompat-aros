@@ -1644,6 +1644,11 @@ int main(int argc, char **argv)
             unpin();
         }
     }
+    /* posixc routes every DOS path call of its Tasks through RunWithContext,
+     * which creates a Process per Lock/Open (and a CPU rendezvous to free its
+     * segment). The controller only uses absolute AROS paths and never
+     * chdirs, so its Process resolves them natively. */
+    if (!SetTaskPathResolver(NULL)) bug("[LX] path resolver still installed\n");
     intptr_t pointer = KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);
     if (!pointer || pointer == -1) { bug("[LX] no restricted API\n"); return 20; }
     api = (const void *)pointer;
