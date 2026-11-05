@@ -1,0 +1,24 @@
+{
+  "result": "INDEPENDENT_REAL_INSTALLER_PROCESS_ERROR_MODE_OBSERVED",
+  "scope": "Real Battle.net installer under owned Windows prefix on AROS/QEMU; exploratory, not login/UI acceptance",
+  "capture": "artifacts/w-bnet-installer-error-mode/call-stacks.json",
+  "capture_sha256": "f11646f2725ab425799f7a3691e8fc840fff6c1563fe897242186e194e1dafb4",
+  "binding": "artifacts/w-bnet-installer-error-mode/process-mode-binding.json",
+  "native_args": [
+    "0xffffffffffffffff",
+    "0xc",
+    "0x111ffc4",
+    "0x4",
+    "0x200064a60",
+    "0x3804cf50",
+    "0x0",
+    "0x0"
+  ],
+  "class": 12,
+  "value": 1,
+  "value_bytes": 4,
+  "prior_run": "artifacts/w-bnet-installer-owned-prefix/result.json",
+  "prior_boundary": "NtSetInformationProcess0x1c held; query class12 also unsupported",
+  "implementation": "Owned per-process ULONG default0 and query/set protocol9; matches pinned Wine GetErrorMode/SetErrorMode contract",
+  "next": "Qualify public Windows probes for ARM64/x86 then rerun real installer; valid directory path still requires capture"
+}

@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-11-05 — Owned process hard-error mode
+
+The actual installer independently calls NtSetInformationProcess class12,
+current process, ULONG value1. Queue172 implements genuine owned query/set state,
+default0 as pinned Wine, with copied guest input, exact lengths and invalid-call
+preservation. Real Windows ARM64 and x86 GetErrorMode/SetErrorMode probes pass:
+initial/change/previous/refusal/restore,61 exact stdout bytes, exit0 and no
+pending/pages. HOST independent-process/malformed-request sanitizers, AROS object,
+ARM64 dispatch assembly and image-query regression pass. Full172-patch isolated
+index replay matches the tested source tree. Evidence belongs to
+wincompat-aros/docs/desktop/process-error-mode-evidence.json and the linked
+real installer input capture. No kernel/FEX edit, publication or M1 access.
+Actual installer file creation/security and browser/HTTPS/login remain separate.
+
 ## 2026-11-05 — Windows folder profile and empty registry classes
 
 Queue171 normalizes zero-length NtCreateKey class descriptors before copied

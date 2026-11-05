@@ -39,6 +39,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Windows process error mode](docs/desktop/process-error-mode-evidence.json): real ARM64/x86 get/set/previous values, invalid-update preservation and restoration; [installer input diagnosis](docs/desktop/bnet-process-error-mode-diagnosis.json).
+
 - [Windows folder profile](docs/desktop/windows-folder-profile-evidence.json): same-PE controls, real Shell folder resolution, Wine username initialization and complete resource cleanup.
 
 - [Real Windows x86 directory enumeration](docs/desktop/directory-enumeration-evidence.json): metadata consistency, copied records, end/restart and clean shutdown through unmodified FEX.
@@ -237,6 +239,7 @@ same rule. This keeps each change in one authoritative home.
 - [Coherent candidate disk packager](tools/package-restricted-candidate.py): build a source-bound QEMU disk and record packaging separately from execution.
 - [Copied directory/metadata HOST checks](../wine-aros/tools/test-directory.py): sanitizer-backed stream, lifetime and 64-bit metadata tests plus ARM64 assembly compilation; separate from AROS runtime acceptance.
 - [Windows prefix manifest](profiles/windows-local.json) and [provisioning contract](docs/DEVELOPMENT.md#isolated-windows-prefix-profile): explicit environment, real directories and owned Software registry metadata.
+- [Process error-mode observer](tools/inspect-process-error-mode.py): independent Native input capture at the actual installer call.
 - [Shell-folder debugger observer](tools/inspect-shell-folders.py): captures the real Windows folder API status and UTF16 result at process exit; diagnosis only.
 - [Directory-create debugger observer](tools/inspect-directory-create.py): captures actual Native NtCreateFile paths, scalar/stack options and security metadata before transport.
 - [Restricted-task diagnostic driver](tools/restricted-vm-diagnostic.py): explicit coherent or mixed SDK/image identities, bounded debugger scripts, locked profile and supervised execution; `--remote-retire-proof` selects the native two-CPU retirement prerequisite.

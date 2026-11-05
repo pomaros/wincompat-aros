@@ -75,6 +75,7 @@ static struct wine_aros_unix_state unix_services;
 #include "namespace.h"
 #include "alert_many.h"
 #include "image_info.h"
+#include "process_info.h"
 #include "section.h"
 #include "view.h"
 #include "context.h"
@@ -363,6 +364,7 @@ static struct wine_aros_system system_info;
 static struct wine_aros_token token;
 static struct wine_aros_namespace object_namespace;
 static struct wine_aros_image_info image_info;
+static struct wine_aros_process_info process_info;
 static struct wine_aros_sections sections;
 static struct wine_aros_views views;
 static int finished;
@@ -2273,6 +2275,9 @@ int main(int argc,char **argv)
             } else if((words[1]==0x4a || words[1]==0x51) && words[2]==11) {
                 wine_aros_sections_dispatch(&sections,work.bytes);
                 bug("[WCONPROCESS] section service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
+                CHECK(complete_work(&work));
+            } else if((words[1]==0x19 || words[1]==0x1c) && words[2]==9 && words[5]==12) {
+                wine_aros_process_info_dispatch(&process_info,work.bytes);
                 CHECK(complete_work(&work));
             } else if(words[1]==0x19 && words[2]==9) {
                 wine_aros_image_info_dispatch(&image_info,work.bytes);

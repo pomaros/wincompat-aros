@@ -21,9 +21,11 @@ try:
         pc=resume()
         if pc!=target:continue
         stack=memory(reg('sp'),24);options=int.from_bytes(stack[:4],'little')
-        if not options&1:step(pc);continue
         args=[reg('x'+str(i)) for i in range(8)]
-        item={'args':[hex(x) for x in args],'options':hex(options),'disposition':args[7],
+        kind=os.environ.get('AROS_CREATE_KIND','directory');assert kind in ('directory','create','any')
+        if (kind=='directory' and not options&1) or (kind=='create' and (args[7]&0xffffffff)==1):step(pc);continue
+        item={'args':[hex(x) for x in args],'options':hex(options),'disposition':args[7]&0xffffffff,
+              'access':hex(args[1]&0xffffffff),'file_attributes':hex(args[5]&0xffffffff),'share':hex(args[6]&0xffffffff),
               'stack':stack.hex(),'teb':hex(reg('x18')),'caller':hex(reg('x30'))}
         try:
             obj=memory(args[2],48);desc=memory(int.from_bytes(obj[16:24],'little'),16)

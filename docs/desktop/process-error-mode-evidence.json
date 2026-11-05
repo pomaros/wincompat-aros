@@ -1,0 +1,28 @@
+{
+  "result": "DIAGNOSTIC_QEMU_ARM64_X86_PROCESS_ERROR_MODE_PASS",
+  "scope": "Genuine Windows public and NT APIs through Wine on AROS/QEMU; x86 through unmodified FEX; not coherent/M1/Battle.net qualification",
+  "wine_source_commit": "64e37b21",
+  "stdout": "[W-ERRMODE] get=1 set=1 previous=1 refusals=1 restore=1 PASS\n",
+  "host_receipt": "../Build/w-bnet-night/process-error-mode-owner-host/result.json",
+  "image_query_regression": "../Build/w-bnet-night/process-error-mode-image-regression/result.json",
+  "queue_replay": "../Build/w-bnet-night/process-mode-queue-replay/result.json",
+  "runtime": {
+    "arm64": {
+      "receipt": "artifacts/w-bnet-error-mode-arm64-runtime/result.json",
+      "receipt_sha256": "59c2863fda1a9433af5d8335c64c919f7ae0e503620a6b63e453bcbeb29d7d63",
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=61 pending=0 retained_pages=0",
+      "runtime_verdict": "PASS"
+    },
+    "x86": {
+      "receipt": "artifacts/w-bnet-error-mode-x86-runtime/result.json",
+      "receipt_sha256": "0b658e6327a2d8c5597443aa0b15fc37214bd8f4a2dfa19a1949a9aceca52acf",
+      "guest_result": "[WCONPROCESS] PASS windows_x86=1 threads_joined=0 exit=0 stdout_bytes=61 pending=0 retained_pages=0",
+      "runtime_verdict": "PASS"
+    }
+  },
+  "limits": [
+    "Current process only; no child inheritance",
+    "Logical Wine process policy, not native AROS error-dialogue behavior",
+    "No browser/HTTPS/login or native M1 acceptance"
+  ]
+}

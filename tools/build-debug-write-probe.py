@@ -6,6 +6,7 @@ import argparse,hashlib,json,subprocess
 from pathlib import Path
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--machine',choices=['x86','arm64'],required=True)
+p.add_argument('--process-error-mode',action='store_true',help='build public error-mode get/set/previous/refusal workload')
 p.add_argument('--registry-class',action='store_true',help='build public NULL/empty/nonempty registry class workload')
 p.add_argument('--shell-folders',action='store_true',help='build public environment and shell-folder resolution workload')
 p.add_argument('--directory',action='store_true',help='build native NT directory enumeration and full metadata workload')
@@ -15,7 +16,7 @@ p.add_argument('--out',type=Path,required=True)
 p.add_argument('--llvm-bin',type=Path,required=True)
 p.add_argument('--linker',type=Path,default=Path('/opt/homebrew/bin/lld-link'))
 a=p.parse_args()
-if sum((a.gdi_fonts,a.directory,a.shell_folders,a.registry_class))>1:p.error('choose one workload')
+if sum((a.gdi_fonts,a.directory,a.shell_folders,a.registry_class,a.process_error_mode))>1:p.error('choose one workload')
 root=Path(__file__).resolve().parents[1];out=a.out.resolve();wine=a.wine.resolve();tools=a.llvm_bin.resolve()
 if out.exists():p.error('fresh output required')
 lock=json.loads((root/'sources.lock.json').read_text());pin=next(s['commit'] for s in lock['sources'] if s['name']=='wine')
@@ -40,16 +41,20 @@ if a.registry_class:
     defs={'kernel32':['ExitProcess','GetStdHandle','WriteFile'],
           'advapi32':['RegCreateKeyExW','RegCreateKeyExA','RegCloseKey','RegOpenKeyExW']}
     arguments.update(RegCreateKeyExW=36,RegCreateKeyExA=36,RegCloseKey=4,RegOpenKeyExW=20)
+if a.process_error_mode:
+    defs={'kernel32':['ExitProcess','GetStdHandle','WriteFile','GetCurrentProcess','GetErrorMode','SetErrorMode'],
+          'ntdll':['NtSetInformationProcess','NtQueryInformationProcess']}
+    arguments.update(GetCurrentProcess=0,GetErrorMode=0,SetErrorMode=4,NtSetInformationProcess=16,NtQueryInformationProcess=20)
 for dll,names in defs.items():
     if x86:names=[n+'@'+str(arguments[n]) for n in names]
     (out/(dll+'.def')).write_text('LIBRARY '+dll+'.dll\nEXPORTS\n'+'\n'.join(names)+'\n')
-src=root/('tests/w-con/registry-class.c' if a.registry_class else 'tests/w-con/shell-folders.c' if a.shell_folders else 'tests/w-con/directory.c' if a.directory else 'tests/w-con/gdi-fonts.c' if a.gdi_fonts else 'tests/w-con/debug-write.c')
+src=root/('tests/w-con/process-error-mode.c' if a.process_error_mode else 'tests/w-con/registry-class.c' if a.registry_class else 'tests/w-con/shell-folders.c' if a.shell_folders else 'tests/w-con/directory.c' if a.directory else 'tests/w-con/gdi-fonts.c' if a.gdi_fonts else 'tests/w-con/debug-write.c')
 (out/'source-at-build.c').write_bytes(src.read_bytes())
 (out/'builder-at-build.py').write_bytes(Path(__file__).resolve().read_bytes())
 commands=[[str(tools/'clang'),'--target='+('i686' if x86 else 'aarch64')+'-w64-windows-gnu','-ffreestanding','-fno-stack-protector','-O1','-I'+str(wine/'include'),'-I'+str(wine/'include/msvcrt'),'-MD','-MF',str(out/'probe.d'),'-c',str(src),'-o',str(out/'probe.obj')]]
 for dll in defs:commands.append([str(tools/'llvm-dlltool'),'-m','i386' if x86 else 'arm64',*(['-k'] if x86 else []),'-d',str(out/(dll+'.def')),'-l',str(out/(dll+'.lib'))])
 commands.extend([[str(a.linker.absolute()),'/machine:'+a.machine,'/entry:mainCRTStartup','/subsystem:console','/nodefaultlib','/dynamicbase','/nxcompat','/timestamp:0','/map:'+str(out/'probe.map'),'/out:'+str(out/'probe.exe'),str(out/'probe.obj'),*[str(out/(dll+'.lib')) for dll in defs]],[str(tools/'llvm-readobj'),'--file-headers','--coff-imports',str(out/'probe.exe')]])
-receipt={'result':'FAIL','scope':__doc__,'workload':'registry-class' if a.registry_class else 'shell-folders' if a.shell_folders else 'directory' if a.directory else 'gdi-fonts' if a.gdi_fonts else 'debug-write','machine':a.machine,'commands':[]}
+receipt={'result':'FAIL','scope':__doc__,'workload':'process-error-mode' if a.process_error_mode else 'registry-class' if a.registry_class else 'shell-folders' if a.shell_folders else 'directory' if a.directory else 'gdi-fonts' if a.gdi_fonts else 'debug-write','machine':a.machine,'commands':[]}
 try:
     for i,c in enumerate(commands):
         r=subprocess.run(c,capture_output=True,text=True,timeout=60);(out/f'step-{i}.log').write_text(r.stdout+r.stderr);receipt['commands'].append({'argv':c,'exit':r.returncode})

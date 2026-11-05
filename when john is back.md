@@ -28,8 +28,8 @@ exact56-byte stdout, exit0 and clean resources. x86 uses unmodified FEX.
 - Wine main `e37273a` carries queue167..171. Wincompat main `342c104` integrates
   both verified batches and the explicit prefix profile. All changes are local;
   completed owner task branches were merged and deleted.
-- Wine source `../Build/w-bnet-directory-source`, branch `work/w-bnet-directory`,
-  is clean at `a770d81d` on `work/w-bnet-empty-key-class`. Full171-patch
+- Wine source `../Build/w-bnet-directory-source`, is clean at
+  `64e37b21` on `work/w-bnet-process-error-mode`. Full171-patch
   isolated-index replay matches its tree;
   this is not a claim of a new full git-am replay.
 - HOST directory/file/read/create/write/output sanitizer regressions pass;
@@ -66,17 +66,22 @@ SHGetFolderPathW common/user/AppData/local folders and GetTempPathW. Built PE:
 ExitProcess251: ProgramData environment assertion fails. The existing installer
 profile passes no --wine-env values; its Windows environment is empty.
 
-**Live:** real installer profile `artifacts/w-bnet-installer-owned-prefix`,
-tool session15075. Command/log
-`../Build/w-bnet-night/installer-owned-prefix-{command.json,log}`.
-It uses committed prefix/controller, frozen sourcea770d81d, Native Win32u66b602...
-and DOS64. Independent observer `inspect-directory-create.py` captures one real
-directory request, including SD/DACL metadata. Runtime300s/WoW340s,
-AROS_DIRECTORY_CREATE_LIMIT=1 and exact AROS_WIN32U_DLL binding. Do not mutate
-its hashed inputs until terminal. Every earlier runtime/build handle is terminal.
+**No VM is active.** The first owned-prefix installer run reached unsupported
+NtSetInformationProcess0x1c/class12 before any directory-create call. Its focused
+independent capture is `artifacts/w-bnet-installer-error-mode/call-stacks.json`:
+current process, length4, actual ULONG value1. See
+[diagnosis](docs/desktop/bnet-process-error-mode-diagnosis.json).
 
-Latest owner source is clean at `a770d81d` on `work/w-bnet-empty-key-class` in
-`../Build/w-bnet-directory-source`.
+Source `../Build/w-bnet-directory-source` is clean at `64e37b21` on
+`work/w-bnet-process-error-mode`. Candidate queue172 owns per-process mode query
+and copied set separately from immutable PE metadata. Both genuine ARM64/x86
+error-mode probes pass,61 exact stdout bytes, exit0 and zero pending/pages:
+[class-independent evidence](docs/desktop/process-error-mode-evidence.json).
+HOST state/isolation/refusal tests, AROS/assembly compilation, image-query
+regression and full172-patch isolated-index replay pass. The owner/controller
+changes are staged for local integration; no broad NtSetInformationProcess,
+child inheritance or native AROS error-dialogue policy is claimed.
+
 Queue171 normalizes empty class descriptors; genuine Windows ARM64 and x86
 class probes pass, including nonempty refusal without key creation, all public
 handles closed, exact62-byte stdout, exit0 and zero pending/retained pages.
@@ -107,8 +112,11 @@ hashes. The maintained folder source was restored to the original and rebuilt:
 `artifacts/w-bnet-folders-current-x86-pe` is byte-identical to every original
 negative/positive control PE. The instrumentation was diagnostic only.
 
-Next: inspect the active real installer directory/SD capture. Implement only
-the real valid request semantics after that capture; no malformed-path directories or fake
+Next: locally integrate queue172 and controller, then run the real installer
+with the owned prefix and file-create observer (AROS_CREATE_KIND=create,
+AROS_DIRECTORY_CREATE_LIMIT=1). It captures the first non-FILE_OPEN request,
+including temp-file creation, and its actual SD/DACL. Implement only real
+request semantics after that capture; no malformed-path directories or fake
 successes. No browser/HTTPS/login/native-M1 acceptance.
 
 
