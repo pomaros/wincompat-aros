@@ -33,6 +33,31 @@ boundary with real certificate validation before attempting user login. Do not
 claim the old TLS fixture covers this. Battle.net's browser/child-process path
 also requires actual qualification; no credentials or M5 prefix are copied.
 
+## Current checkpoint: root transfer passed, Winsock next
+
+No active QEMU/build session. Wine development source is fa766b49 (queue157),
+full replay matches tree4d9a4931083a365b1145115bdcf11987a8d11e03. The real root
+provider and x86 fixture pass:118 roots,127103 exact DER bytes independently
+reread from the Windows file; stale helper revoked after module unload, exit0,
+zero retained pages. The unchanged PE rejects117 roots with exit90.
+See docs/desktop/certificate-bundle-evidence.json and the linked receipts.
+These are private helper/data/lifetime checks, not X.509 or HTTPS validation.
+
+Actual installer `artifacts/w-bnet-installer-cert-helper` passes crypt32 helper
+attach (id1002/func0 for handle4352000031450001), then exits c0000142 at the
+WS2_32 host-helper query (base329f0000/class1001). No window. Next: native
+network qualification, typed Winsock resolver helpers and AFD sockets. Existing
+SDK includes AROSTCP/virtionet and RS_getaddrinfo/RS_getnameinfo in bsdsocket;
+POSIX netdb entries in core posixc.conf are commented, so use native APIs.
+Do not register a fake networking provider or bypass crypto checks.
+
+Local foundation integration: wincompat main9c46f6a, wine-aros main470ed3e;
+new owner branches are work/bnet-host-helpers. Root service batch is being
+committed there; nothing is pushed. Build/w-bnet-wine-source remains the selected
+Wine worktree on work/w-bnet. Quota watchdogPID4155 is live:98% at02:04UTC,
+next02:34UTC. M1 has not been booted, installed or touched since its read-only
+proxy identity check. Older sections below are historical and superseded.
+
 ## Current stage: Wine crypto host helpers
 
 All QEMU/build observers are terminal. Last diagnostic:

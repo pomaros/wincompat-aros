@@ -11,5 +11,16 @@
     "sha256": "b63b8a0175e5941dd9a74df8269a0a5e00d61e07de9f126f86e990f902fd342c",
     "result": "HOST_CERT_PEM_PASS_NOT_TRUST_VALIDATED",
     "der_sha256": "7a713f238d42397d0360c7f8523d45bedee6824f583372d6afd96a129ea5c1f1"
+  },
+  "runtime_transfer": {
+    "positive": "artifacts/w-bnet-root-transfer-desktop-retry/root-transfer-evidence.json",
+    "positive_sha256": "a95deaa50906a92316e3a444a0c3513c5e317e59777a22c208cdd408f5fc9524",
+    "negative": "artifacts/w-bnet-root-transfer-negative/negative-evidence.json",
+    "negative_sha256": "1470a943b51d372c0746bda295140517fd1a5042eed51f6552ae59b66a197075",
+    "result": "WINDOWS_X86_CERTIFICATE_TRANSFER_PASS_NOT_TRUST_VALIDATION",
+    "roots": 118,
+    "bytes": 127103,
+    "der_sha256": "7a713f238d42397d0360c7f8523d45bedee6824f583372d6afd96a129ea5c1f1",
+    "scope": "Private Wine helper interface, unresolved real crypt32 image, exact independent disk reread, stale-handle refusal and unchanged-PE117-root rejection; not public crypto APIs or HTTPS"
   }
 }

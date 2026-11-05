@@ -32,6 +32,8 @@ def main():
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
+    p.add_argument('--wine-unix-helpers',action='store_true',help='experimental typed host helpers; no general Unix library execution')
+    p.add_argument('--wine-ca-bundle',type=Path,help='explicit public CA PEM bundle for the typed crypt32 root provider')
     p.add_argument('--wine-wow64-dll',type=Path,action='append',default=[],help='inject a pinned I386 DLL into disposable windows/syswow64; requires WoW64')
     p.add_argument('--wine-system-dll',type=Path,action='append',default=[],help='inject a pinned DLL into the disposable C:windows/system32 directory; repeat per DLL')
     p.add_argument('--wine-wow64-ntdll',type=Path,help='experimental x86 WoW64 startup with this PE32 ntdll; does not establish launcher compatibility')
@@ -169,6 +171,8 @@ def main():
     if a.wine_native_keyboard and not a.wine_server_classes:p.error('--wine-native-keyboard requires --wine-server-classes')
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
     if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
+    if a.wine_unix_helpers and not a.wine_process:p.error('--wine-unix-helpers requires --wine-process')
+    if a.wine_ca_bundle and not (a.wine_unix_helpers and a.wine_nls_dir):p.error('--wine-ca-bundle requires --wine-unix-helpers and --wine-nls-dir')
     wine_modules={}
     wow_modules={}
     wine_data={}
@@ -287,6 +291,7 @@ def main():
                 if a.wine_nls_dir.resolve(strict=True)!=(wine_root/'nls').resolve():p.error('NLS inputs must come from the clean pinned Wine tree')
                 nls_names=['locale.nls','l_intl.nls','sortdefault.nls','normnfc.nls','normnfd.nls','normnfkc.nls','normnfkd.nls','normidna.nls']+[f'c_{cp:03d}.nls' for cp in sorted({1252,437,*a.wine_nls_codepage})]
                 wine_data={name:(wine_root/'nls'/name).resolve(strict=True) for name in nls_names}
+                if a.wine_ca_bundle:wine_data['cacert.pem']=a.wine_ca_bundle.resolve(strict=True)
             wine_version=version_match[1]
             wine_build='wine-'+wine_version+'-aros-'+wine_backend_commit[:12]
     cpus = 2 if smp else 1
@@ -386,7 +391,8 @@ def main():
         result['scope']=('EXPLORATORY real Wine Windows console; debugger capture requires review' if a.debugger_script else 'coherent AROS execution of genuine Windows ARM64 console through Wine: file, two threads, independently reread stdout and drained shutdown')
         if a.wine_wow64_ntdll:result['scope']='EXPLORATORY WoW64 startup; no Battle.net UI or native hardware acceptance'
         result['wine_metadata']={'version':wine_version,'build':wine_build,'backend_commit':wine_backend_commit}
-        result['wine_nls_data']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_data.items()}
+        result['wine_nls_data']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_data.items() if name.endswith('.nls')}
+        if a.wine_ca_bundle:result['wine_ca_bundle']={'path':str(a.wine_ca_bundle.resolve()),'sha256':sha(a.wine_ca_bundle),'scope':'public-root snapshots only; not X.509 or HTTPS acceptance'}
         result['wine_wow64_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wow_modules.items()}
         result['wine_system_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_modules.items()}
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
@@ -400,6 +406,7 @@ def main():
         inputs += [wow64_ntdll]
         result['wow64_ntdll']={'path':str(wow64_ntdll),'sha256':sha(wow64_ntdll),'scope':'experimental PE32 startup, not accepted application execution'}
     if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',translator_evidence]
+    if a.wine_unix_helpers:inputs += [wine_virtual.parent/'unixlib.c',wine_virtual.parent/'unixlib.h',ROOT/'src/certs/store.c',ROOT/'src/certs/store.h']
     if a.wine_arm64ec and a.debugger_script:inputs += [ROOT/'tools/inspect-wgui-pair.py']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
     if a.wine_virtual: inputs += [wine_virtual,wine_virtual.parent/'virtual.h']
@@ -660,7 +667,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=[*(['-DWCON_NATIVE_POINTER'] if a.wine_native_pointer else []),*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events or a.wine_native_keyboard else []),*(['-DWCON_NATIVE_KEYBOARD'] if a.wine_native_keyboard else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=[*(['-DWCON_UNIX_HELPERS',str(wine_virtual.parent/'unixlib.c'),str(ROOT/'src/certs/store.c')] if a.wine_unix_helpers else []),*(['-DWCON_NATIVE_POINTER'] if a.wine_native_pointer else []),*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events or a.wine_native_keyboard else []),*(['-DWCON_NATIVE_KEYBOARD'] if a.wine_native_keyboard else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
                 if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),str(wine_virtual.parent/'semaphore.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']

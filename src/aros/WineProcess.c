@@ -27,6 +27,12 @@
 #endif
 /* The accepted ARM64 console loads user32 and owns its class caches; the
  * minimal kernel32-only fixtures (exceptions) declare their absence. */
+#ifdef WCON_UNIX_HELPERS
+#include "unixlib.h"
+#include "../certs/store.h"
+static struct pom_cert_store public_roots;
+static struct wine_aros_unix_state unix_services;
+#endif
 /* Windows threads the console joins besides its main thread. */
 #ifndef WCON_CONSOLE_THREADS
 #define WCON_CONSOLE_THREADS 2
@@ -757,10 +763,62 @@ static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
 }
 
 struct image_view {uint64_t base,size,reservation;unsigned char *bytes,*protection;unsigned registered,data;
+#ifdef WCON_UNIX_HELPERS
+    struct image_view *unix_next;unsigned unix_helper;uint16_t unix_machine;size_t cert_cursor;
+#endif
 #ifdef WCON_ARM64EC
     struct image_view *ec_next;struct wcon_pe ec_pe;unsigned char *ec_snapshot;
 #endif
 };
+#ifdef WCON_UNIX_HELPERS
+#define UNIX_CERT_HANDLE_TAG UINT64_C(0x4352000000000000)
+static struct image_view *unix_images;
+static uint64_t cert_handle(const struct image_view *v)
+{return UNIX_CERT_HANDLE_TAG|v->base|(v->unix_machine==WCON_PE_I386);}
+static struct image_view *cert_module(uint64_t handle)
+{
+    if((handle&UINT64_C(0xffff000000000000))!=UNIX_CERT_HANDLE_TAG || (handle&65534))return NULL;
+    for(struct image_view *v=unix_images;v;v=v->unix_next)
+        if(v->registered && v->unix_helper==1 && cert_handle(v)==handle)return v;
+    return NULL;
+}
+static uint32_t unix_lookup(void *unused,uint64_t module,unsigned wow64,uint64_t *handle)
+{
+    (void)unused;
+    if(!public_roots.count)return 0xc0000135u;
+    for(struct image_view *v=unix_images;v;v=v->unix_next)
+        if(v->base==module && v->registered && v->unix_helper==1 &&
+           ((v->unix_machine==WCON_PE_I386)==!!wow64)) {*handle=cert_handle(v);return 0;}
+    return 0xc0000135u;
+}
+static uint32_t root_peek(void *unused,uint64_t handle,const unsigned char **bytes,uint32_t *size)
+{
+    (void)unused;struct image_view *v=cert_module(handle);
+    if(!v || !public_roots.count)return 0xc0000008u;
+    if(v->cert_cursor>=public_roots.count)return 0x8000001au;
+    *bytes=public_roots.certs[v->cert_cursor].bytes;
+    *size=(uint32_t)public_roots.certs[v->cert_cursor].length;return 0;
+}
+static void root_advance(void *unused,uint64_t handle)
+{
+    (void)unused;struct image_view *v=cert_module(handle);
+    CHECK(v && v->cert_cursor<public_roots.count);++v->cert_cursor;
+}
+static void load_public_roots(void)
+{
+    uint64_t file,length;uint32_t status=open_file(NULL,"windows/system32/cacert.pem",&file,&length);
+    if(status==0xc0000034u)return; /* No provider is admitted without a configured bundle. */
+    CHECK(!status && length && length<=POM_CERTS_INPUT_LIMIT);
+    unsigned char *bytes=malloc((size_t)length);CHECK(bytes);
+    for(size_t at=0;at<length;) {
+        size_t actual=0;CHECK(!read_file(NULL,file,at,bytes+at,(size_t)length-at,&actual) && actual);
+        at+=actual;
+    }
+    close_file(NULL,file);CHECK(!pom_certs_load(&public_roots,bytes,(size_t)length));free(bytes);
+    unix_services.ops=(struct wine_aros_unix_ops){.lookup=unix_lookup,.root_peek=root_peek,.root_advance=root_advance};
+    bug("[WCONCERT] public_roots=%lu loaded; trust verification remains in Wine\n",(unsigned long)public_roots.count);
+}
+#endif
 #ifdef WCON_ARM64EC
 #define EC_BITMAP_BASE UINT64_C(0x206000000)
 static uint64_t ec_bitmap_backing;
@@ -879,6 +937,15 @@ static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t
 #else
     CHECK(wcon_pe_copy_image(&pe,v->bytes,v->size)==WCON_PE_OK);
 #endif
+#ifdef WCON_UNIX_HELPERS
+    v->unix_machine=pe.machine;
+    uint32_t exp=pe.directories[0][0];
+    if((pe.machine==WCON_PE_ARM64 || pe.machine==WCON_PE_I386) && exp && exp<=v->size && v->size-exp>=40) {
+        uint32_t name=le32(v->bytes+exp+12);
+        if(name<=v->size && v->size-name>=sizeof("crypt32.dll") &&
+           !memcmp(v->bytes+name,"crypt32.dll",sizeof("crypt32.dll")))v->unix_helper=1;
+    }
+#endif
     for(uint64_t offset=0;offset<v->size;offset+=4096)v->protection[offset/4096]=permissions(&pe,(uint32_t)offset);
     return reserve_view(v,base,size,object);
 }
@@ -968,6 +1035,9 @@ static uint32_t publish_view(void *unused,void *object)
     if(!(v->data?wine_aros_vm_register_readonly(&vm,v->base,v->size):
          wine_aros_vm_register_image(&vm,v->base,v->size,v->protection)))return 0xc0000001u;
     v->registered=1;
+#ifdef WCON_UNIX_HELPERS
+    if(!v->data){v->unix_next=unix_images;unix_images=v;}
+#endif
 #ifdef WCON_ARM64EC
     if(v->ec_snapshot){v->ec_next=ec_views;ec_views=v;CHECK(ec_bitmap_refresh());}
 #endif
@@ -981,6 +1051,13 @@ static int release_view(void *unused,void *object)
 {
     (void)unused;struct image_view *v=object;
     if(!api->release_memory(domain,v->reservation?v->reservation:v->base))return 0;
+#ifdef WCON_UNIX_HELPERS
+    if(v->registered && !v->data) {
+        wine_aros_unix_cancel(&unix_services,cert_handle(v));
+        struct image_view **link=&unix_images;while(*link && *link!=v)link=&(*link)->unix_next;
+        CHECK(*link==v);*link=v->unix_next;
+    }
+#endif
     if(v->registered)CHECK(wine_aros_vm_forget_image(&vm,v->base));
 #ifdef WCON_ARM64EC
     if(v->ec_snapshot) {
@@ -1445,6 +1522,9 @@ int main(int argc,char **argv)
     stderr_leases=1;
 #endif
     struct wine_aros_process_params params={0};
+#ifdef WCON_UNIX_HELPERS
+    load_public_roots();
+#endif
     params.stdout_handle=stdout_handle;
 #ifdef WCON_VENUS
     params.stderr_handle=stderr_handle;
@@ -1861,6 +1941,14 @@ int main(int argc,char **argv)
                 venus_dispatch(&work,words);
             } else
 #endif
+#ifdef WCON_UNIX_HELPERS
+            if(words[2]==WINE_AROS_UNIX_PROTOCOL && (words[1]==0x23 || words[1]==0x1002)) {
+                CHECK(api->thread_state(domain,work.channel)&AROS_RESTRICTED_THREAD_ACTIVE);
+                if(words[1]==0x23)wine_aros_unix_query(&unix_services.ops,work.channel,work.bytes);
+                else wine_aros_unix_dispatch(&unix_services,work.channel,work.bytes);
+                CHECK(complete_work(&work));
+            } else
+#endif
             if(words[1]==0xd && words[2]==21) {
                 wine_aros_tls_dispatch(&tls,work.channel,work.bytes);
                 CHECK(!tls.failed_release);
@@ -2171,7 +2259,14 @@ int main(int argc,char **argv)
     wine_aros_waits_destroy(&waits);CHECK(!waits.count && !waits.head);
     CHECK(wine_aros_threads_destroy(&threads));
     wine_aros_names_destroy(&names);CHECK(!names.pending && !names.count);
+#ifdef WCON_UNIX_HELPERS
+    wine_aros_unix_destroy(&unix_services);
+#endif
     CHECK(wine_aros_views_destroy(&views));
+#ifdef WCON_UNIX_HELPERS
+    CHECK(!unix_images);pom_certs_destroy(&public_roots);
+    bug("[WCONCERT] transfers=0 modules=0 roots=0 PASS\n");
+#endif
     wine_aros_sections_destroy(&sections);CHECK(!anonymous_shared_live);
     CHECK(!files.reads && !files.read_count);wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);
 #ifdef WCON_VENUS

@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-11-05 — Typed certificate helper qualifies actual x86 transfer
+
+The optional provider passes `w-bnet-root-transfer-desktop-retry`:118 roots,
+127103 bytes, crc32=315475cc, explicit short-buffer/PFX-error/revocation controls,
+exit0 and zero pending/retained resources. Independent mtools reread of the
+Windows-created file exactly matches Python PEM decoding. The unchanged PE
+with117 roots fails with the expected exit90. The first profile failed desktop
+admission before Wine; its independent stopped CPU/stack capture is retained.
+A fresh identical-input profile passes; no kernel patch or weakened gate.
+Wine queue157 replays exactly to development tree4d9a4931083a365b1145115bdcf11987a8d11e03.
+[Certificate evidence](docs/desktop/certificate-bundle-evidence.json).
+Actual Battle.net `w-bnet-installer-cert-helper` now calls the real crypt32
+provider's attach, then fails DLL initialization at WS2_32's missing helper
+(query module329f0000/class1001). No UI or network claim. AROSTCP and native
+resolver APIs are already present in the selected SDK; POSIX netdb wrappers
+are commented out, so use the existing native socket provider rather than
+introducing another POSIX implementation. All publication remains on hold.
+
 ## 2026-11-05 — Battle.net reaches its crypto host-helper boundary
 
 The unchanged official installer with its62 compiled I386 dependencies loads
