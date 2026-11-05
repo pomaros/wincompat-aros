@@ -47,3 +47,15 @@ a117-root input with exit90. [Evidence](certificate-bundle-evidence.json).
 This qualifies transport and lifecycle, not crypt32 public APIs, X.509, HTTPS or
 Battle.net login. The actual installer separately passes crypt32 helper attach
 and next requires the Winsock host helper. Native64 calls and M1 remain unqualified.
+
+
+The [PE SIP factory profile](pe-sip-profile-evidence.json) supplies standard Wine
+provider-registration metadata independently of the public root-certificate
+snapshot. It permits real Wine signature-provider lookup and embedded-data reads.
+Provider registration and certificate bytes alone establish neither a trusted
+signature nor a validated HTTPS connection.
+
+The same profile also names Wine’s genuine RSA/AES provider. With rsaenh.dll
+packaged, the public x86 APIs parse Battle.net’s unchanged embedded signed message
+and extract its signer certificate/name. This is signer extraction, not signature
+verification, chain trust, revocation checking or HTTPS acceptance.

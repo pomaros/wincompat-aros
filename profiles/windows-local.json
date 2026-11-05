@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "aros-local",
   "environment": {
     "SystemDrive": "C:",
@@ -31,6 +31,82 @@
     "Program Files (x86)"
   ],
   "registry_owned_keys": [
-    "\\Registry\\Machine\\Software\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList"
+    "\\Registry\\Machine\\Software\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList",
+    "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0",
+    "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\Defaults\\Provider\\Microsoft Enhanced RSA and AES Cryptographic Provider"
+  ],
+  "registry_values": [
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllGetSignedDataMsg\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "Dll",
+      "type": "REG_SZ",
+      "data": "WINTRUST.DLL"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllGetSignedDataMsg\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "FuncName",
+      "type": "REG_SZ",
+      "data": "CryptSIPGetSignedDataMsg"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllPutSignedDataMsg\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "Dll",
+      "type": "REG_SZ",
+      "data": "WINTRUST.DLL"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllPutSignedDataMsg\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "FuncName",
+      "type": "REG_SZ",
+      "data": "CryptSIPPutSignedDataMsg"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllCreateIndirectData\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "Dll",
+      "type": "REG_SZ",
+      "data": "WINTRUST.DLL"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllCreateIndirectData\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "FuncName",
+      "type": "REG_SZ",
+      "data": "CryptSIPCreateIndirectData"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllVerifyIndirectData\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "Dll",
+      "type": "REG_SZ",
+      "data": "WINTRUST.DLL"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllVerifyIndirectData\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "FuncName",
+      "type": "REG_SZ",
+      "data": "CryptSIPVerifyIndirectData"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllRemoveSignedDataMsg\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "Dll",
+      "type": "REG_SZ",
+      "data": "WINTRUST.DLL"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\OID\\EncodingType 0\\CryptSIPDllRemoveSignedDataMsg\\{C689AAB8-8E78-11D0-8C47-00C04FC295EE}",
+      "name": "FuncName",
+      "type": "REG_SZ",
+      "data": "CryptSIPRemoveSignedDataMsg"
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\Defaults\\Provider\\Microsoft Enhanced RSA and AES Cryptographic Provider",
+      "name": "Type",
+      "type": "REG_DWORD",
+      "data": 24
+    },
+    {
+      "key": "\\Registry\\Machine\\Software\\Microsoft\\Cryptography\\Defaults\\Provider\\Microsoft Enhanced RSA and AES Cryptographic Provider",
+      "name": "Image Path",
+      "type": "REG_SZ",
+      "data": "C:\\windows\\system32\\rsaenh.dll"
+    }
   ]
 }

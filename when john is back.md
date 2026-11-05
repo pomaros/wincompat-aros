@@ -11,34 +11,56 @@ Apple stays private. Use isolated locked QEMU profiles, debugger before patches,
 keep passing references and close batches locally. Report actual application
 checkpoints, not counts of microtests. No reliable login ETA is established.
 
-## Actual application checkpoint — 2026-11-05 11:50UTC
+## Current application checkpoint — 2026-11-05 12:16UTC
 
-A real unmodified Battle.net17986 error dialog renders on AROS/QEMU:
-artifacts/w-bnet-client-sustained/application-2.png (QMP capture). It says
-"Cannot launch Battle.net / A required DLL could not be found". This is a genuine
-client error UI, not login. The sustained run was deliberately stopped after
-this concrete modal failure; intentional-stop.json records why.
+Real unchanged Battle.net17986 previously rendered its required-DLL launch-error
+modal under AROS/QEMU. Captures:
+`artifacts/w-bnet-client-sustained/application-2.png` and
+`artifacts/w-bnet-client-sip-progress/application-3.png`. No usable login yet.
 
-Complete independent file trace: artifacts/w-bnet-client-dll-open-all/file-opens.json.
-It records15 application-scope opens and proves the actual versioned main DLL
-opens successfully: C:\apps\bnet\Battle.net.17986\battle.net.dll, size28882640,
-Native handle0x33c, NtCreateFile access80100080/options60/share1/status0.
+The versioned main DLL opens successfully and its real signature block is read.
+With ten standard Wine PE SIP factory values, public CryptSIPLoad succeeds, but
+CryptQueryObject fails0x80092009. Adding the genuine Wine rsaenh.dll and its
+standard Microsoft Enhanced RSA/AES provider Type24 / Image Path metadata makes
+the SAME x86 diagnostic and unchanged signed DLL succeed through CryptQueryObject,
+CryptMsgGetParam, CertFindCertificateInStore and CertGetNameStringA. It reports
+"Blizzard Entertainment, Inc.". Runtime result DIAGNOSTIC_PASS, exact30-byte
+stdout, exit0, zero pending/pages: `artifacts/w-bnet-crypt-query-x86-rsa`.
+This proves embedded-message parsing and signer extraction, not signature trust,
+HTTPS, login or M1 acceptance. The original diagnostic without --wine-prefix-profile
+is a missing-profile control, not a failure of the configured SIP provider.
 
-Further capture: artifacts/w-bnet-client-dll-read/file-opens.json. The DLL read
-returns status0, requested4/actual4, bytes4d5a9000 (correct MZ header). Real x86
-caller frames and modules resolve via llvm-addr2line to crypt32/sip.c:324
-CryptSIPRetrieveSubjectGuid and crypt32/object.c:674 CRYPT_QueryEmbeddedMessageObject.
-The launcher is examining its DLL signature, not failing to find the file.
-Our prefix lacks the standard PE SIP registrations consulted by CryptSIPLoad.
-Pinned Wine wintrust/register.c and the freshly installed D4Mac system.reg agree
-on provider GUID C689AAB8-8E78-11D0-8C47-00C04FC295EE, WINTRUST.DLL and standard
-CryptSIP functions. Next: provision these real factory registry values in the
-owned prefix, then rerun unchanged Battle.net. Do not bypass verification or
-fabricate signed/trusted results. Optional JSON/activation-manifest refusals are
-recorded but not established as the cause; no speculative read-mode patch.
+The RSA client observation is terminal (owned driver68686 deliberately stopped
+after application-current.png captured the same modal). Its real serial log
+shows the main DLL, Qt and CEF loading. No login was reached.
 
-No VM is currently active. Sessions63041 (deliberate modal stop),17565,19076 and
-52743 are terminal. Source inputs may be edited after confirming this state.
+Current full-client rerun ACTIVE: driver85623, exec session42700,
+`artifacts/w-bnet-client-imports-progress`. Command and explicit observer environment:
+`../Build/w-bnet-night/client-imports-progress-{command,environment}.json`;
+log `client-imports-progress.log`. It packages the17 absent normal-import Wine
+DLLs, including MSWSOCK, D3D11/DXGI, WineD3D/OpenGL, DirectWrite and theme libraries.
+Recursive static normal imports now have no unresolved library names; this does
+not prove DLL initialization, dynamic imports or application behavior. The audit
+script and evidence are `../Build/w-bnet-night/audit-client-imports.py` and
+`client-static-normal-imports-ready.json`. Observe this run before restarting.
+OpenGL32 requires its Unix side at process attach; our current host helper only
+supports crypt32/ws2_32. Confirm the actual failure before designing its bridge
+or selecting a real software-rendering provider. No fake attach success.
+
+Current prefix-values batch provisions12 typed defaults. Runtime uses the exact
+tracked profile; all source inputs stay frozen until terminal. The schema2/SIP
+and RSA public-API evidence are in docs/desktop/pe-sip-profile-evidence.json.
+Sparse Wine backend checkout clean929ed914; unavailable crypt32 files can be
+inspected with git show. Existing I386 DLL build's actual srcdir is the clean
+`../Build/w-gui-win32u-source` e476e630, not w-bnet-wine-source. Its configured
+Makefile emits literal bison commands: prepend /opt/homebrew/opt/bison/bin and
+LLVM-mingw/bin to PATH when building the missing DLLs. No crypto code changed.
+
+Quota watcher4155 is live; last12:04UTC93%, next12:34UTC. Two owned terminal FAIL
+320MiB installer images and the owned terminal RSA modal-observation image retired under profile lock with lsof/hash receipts to
+relieve disk pressure; PASS references retained. No publication or M1 probe.
+Native target availability document currently says AVAILABLE, but re-read it and
+the target-control procedure before access; this batch remains QEMU only.
 
 ## Verified and integrated
 
@@ -55,7 +77,7 @@ No VM is currently active. Sessions63041 (deliberate modal stop),17565,19076 and
   non-NULL SD for ProgramData/Battle.net, still unsupported. The direct installed
   client bypass avoids that bootstrapper; no ACL preservation claimed.
 - Wincompat closes work/bnet-findfirst into main before the registry-data batch.
-  Main before this integration is5f3a62c; check actual Git state.
+  Main isb612354 before the current prefix-values batch; check actual Git state.
 - VM main5c06b9b integrates256..2048MiB WORK in64MiB steps, explicit FAT16
   clusters above1GiB, packaging/mount/runner propagation. Reproducibility,
   real2GiB boundary/file roundtrip and four distribution closure checks pass.

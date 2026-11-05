@@ -3,6 +3,36 @@
 
 # Journal
 
+## 2026-11-05 — Standard PE SIP factory metadata
+
+Schema2 prefix manifests admit bounded typed defaults only inside explicitly
+owned Software keys. Native bootstrap provisions the actual REG_SZ/DWORD data
+through existing registry helpers before guest entry. Four HOST admission
+controls reject outside ownership, duplicates, integer overflow and booleans.
+The local profile carries ten standard Wine PE SIP values, mapping five functions
+for GUID C689AAB8-8E78-11D0-8C47-00C04FC295EE to WINTRUST.DLL. No cryptographic
+implementation or trust decision is changed.
+
+The unchanged Battle.net launcher now reads the10448-byte embedded signed-data
+block instead of stopping after its four-byte magic read. Its captured1024-byte
+prefix matches the source DLL at the actual PE certificate-directory offset.
+[Evidence](docs/desktop/pe-sip-profile-evidence.json) separates this real read
+progress from unproven parsing/verification, usable client UI, HTTPS and M1.
+The subsequent full client still displays its required-DLL error modal. A real
+x86 CryptSIPLoad call succeeds with these defaults; CryptQueryObject fails with
+0x80092009 on the unchanged signed DLL. The first diagnostic accidentally omitted
+the prefix argument and is retained as a missing-profile control; its SIP failure
+does not describe the configured client. No signature/trust success is claimed.
+
+Adding the genuine Wine rsaenh.dll and its original Type24 / Image Path defaults
+makes the SAME x86 probe pass CryptQueryObject, signer-info extraction, certificate
+lookup and name extraction: Blizzard Entertainment, Inc. Runtime exit0, exact30
+stdout bytes and zero pending/pages. These operations do not establish trusted
+signature verification. The actual client now loads its main DLL, Qt and CEF,
+then still displays the required-DLL modal. Its static imports reveal missing
+packaged system DLLs; those are being built as a batch before the next client run.
+No signature checks, application binaries, FEX or crypto implementation modified.
+
 ## 2026-11-05 — Real public FindFirstFile and sustained client observation
 
 [Public x86 FindFirstFile/Ex, FindNextFile and FindClose](docs/desktop/find-first-evidence.json)

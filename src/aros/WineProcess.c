@@ -1879,6 +1879,14 @@ int main(int argc,char **argv)
         CHECK(wine_aros_registry_key(&registry,wcon_prefix_profile_keys[i]));
         CHECK(wine_aros_registry_key_access(&registry,wcon_prefix_profile_keys[i],0xf003f));
     }
+#if WCON_PREFIX_VALUE_COUNT > 0
+    for(unsigned i=0;i<WCON_PREFIX_VALUE_COUNT;++i) {
+        const struct wcon_prefix_value *value=&wcon_prefix_values[i];
+        CHECK(wine_aros_registry_key(&registry,value->key));
+        if(value->type==1)CHECK(wine_aros_registry_string(&registry,value->key,value->name,value->text));
+        else {CHECK(value->type==4);CHECK(wine_aros_registry_dword(&registry,value->key,value->name,value->number));}
+    }
+#endif
 #endif
     /* Explicit volatile profile configuration, not per-call canned answers. */
     const char *session_key="\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";

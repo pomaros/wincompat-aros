@@ -165,12 +165,12 @@ def main():
                 application_files[dest]=source
         parts=destination.split('/')
         application_directories=['/'.join(parts[:n]) for n in range(1,len(parts)+1)]+application_directories
-    prefix_profile={};prefix_directories=[];prefix_keys=[];prefix_path=None
+    prefix_profile={};prefix_directories=[];prefix_keys=[];prefix_values=[];prefix_path=None
     if a.wine_prefix_profile:
         if not a.wine_process:p.error('--wine-prefix-profile requires a Windows process')
         prefix_path=a.wine_prefix_profile.resolve(strict=True)
         prefix_profile=json.loads(prefix_path.read_text())
-        if not isinstance(prefix_profile,dict) or set(prefix_profile)!={'schema_version','name','environment','directories','registry_owned_keys'} or prefix_profile['schema_version']!=1:
+        if not isinstance(prefix_profile,dict) or set(prefix_profile)!={'schema_version','name','environment','directories','registry_owned_keys','registry_values'} or prefix_profile['schema_version']!=2:
             p.error('invalid prefix profile schema')
         if not isinstance(prefix_profile['name'],str) or not re.fullmatch('[a-z][a-z0-9-]{0,31}',prefix_profile['name']):p.error('invalid prefix profile name')
         environment=prefix_profile['environment']
@@ -192,6 +192,23 @@ def main():
         if not isinstance(prefix_keys,list) or not 1<=len(prefix_keys)<=64:p.error('invalid prefix owned-key list')
         for key in prefix_keys:
             if not isinstance(key,str) or not key.startswith('\\Registry\\Machine\\Software\\') or len(key)>1024 or key.endswith('\\') or '\\\\' in key or any(ord(c)<32 or ord(c)>126 or c=='/' for c in key):p.error('prefix ownership is limited to explicit Software keys')
+        prefix_values=prefix_profile['registry_values']
+        if not isinstance(prefix_values,list) or len(prefix_values)>128:p.error('invalid prefix registry values')
+        seen_values=set()
+        for value in prefix_values:
+            if not isinstance(value,dict) or set(value)!={'key','name','type','data'}:p.error('invalid prefix registry value fields')
+            key=value['key'];name=value['name'];kind=value['type'];data=value['data'];separator=chr(92)
+            if not isinstance(key,str) or len(key)>1024 or key.endswith(separator) or separator*2 in key or any(ord(c)<32 or ord(c)>126 or c=='/' for c in key):p.error('invalid prefix registry value key')
+            if not any(key.casefold()==root.casefold() or key.casefold().startswith(root.casefold()+separator) for root in prefix_keys):p.error('prefix registry value is outside owned keys')
+            if not isinstance(name,str) or len(name)>255 or any(ord(c)<32 or ord(c)>126 for c in name):p.error('invalid prefix registry value name')
+            identity=(key.casefold(),name.casefold())
+            if identity in seen_values:p.error('duplicate prefix registry value')
+            seen_values.add(identity)
+            if kind=='REG_SZ':
+                if not isinstance(data,str) or len(data)>2048 or any(ord(c)<32 or ord(c)>126 for c in data):p.error('invalid prefix registry string')
+            elif kind=='REG_DWORD':
+                if type(data) is not int or not 0<=data<=0xffffffff:p.error('invalid prefix registry DWORD')
+            else:p.error('unsupported prefix registry value type')
     if a.wine_wow64_ntdll and (not a.wine_process or a.wine_arm64ec or a.wine_pair or a.wine_gui_lifecycle):p.error('WoW64 exploration requires one x86 process and excludes ARM64EC/GUI fixture modes')
     if a.wine_window_reference_diagonal!=63 and not a.wine_window_reference:p.error('negative diagonal requires --wine-window-reference')
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
@@ -501,8 +518,16 @@ def main():
     if prefix_path:
         prefix_header=out/'windows-prefix-profile.h'
         prefix_header.write_text('#define WCON_PREFIX_PROFILE_COUNT '+str(len(prefix_keys))+'\nstatic const char *const wcon_prefix_profile_keys[]={'+','.join(json.dumps(x) for x in prefix_keys)+'};\n')
+        header=prefix_header.read_text()+'#define WCON_PREFIX_VALUE_COUNT '+str(len(prefix_values))+'\n'
+        if prefix_values:
+            rows=[]
+            for value in prefix_values:
+                text=json.dumps(value['data']) if value['type']=='REG_SZ' else '0';number=0 if value['type']=='REG_SZ' else value['data'];kind=1 if value['type']=='REG_SZ' else 4
+                rows.append('{'+','.join([json.dumps(value['key']),json.dumps(value['name']),text,str(kind),str(number)+'u'])+'}')
+            header+='struct wcon_prefix_value {const char *key,*name,*text;unsigned type,number;};\nstatic const struct wcon_prefix_value wcon_prefix_values[]={'+','.join(rows)+'};\n'
+        prefix_header.write_text(header)
         (out/'windows-prefix-profile.json').write_bytes(prefix_path.read_bytes())
-        result['wine_prefix_profile']={'name':prefix_profile['name'],'path':str(prefix_path),'sha256':sha(prefix_path),'directories':prefix_directories,'registry_owned_keys':prefix_keys,'scope':'Owned isolated Windows profile configuration; no installation/login or persistent hive qualification'}
+        result['wine_prefix_profile']={'name':prefix_profile['name'],'path':str(prefix_path),'sha256':sha(prefix_path),'directories':prefix_directories,'registry_owned_keys':prefix_keys,'registry_values':prefix_values,'scope':'Owned isolated Windows profile configuration; no installation/login or persistent hive qualification'}
     libraries = ['pthread','posixc','stdcio','stdc','dos','dos64','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',

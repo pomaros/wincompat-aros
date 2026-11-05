@@ -1478,8 +1478,8 @@ count; source-bound evidence distinguishes tool mismatch from workload failure.
 ## Isolated Windows prefix profile
 
 `restricted-vm-diagnostic.py --wine-prefix-profile profiles/windows-local.json`
-loads a versioned environment, standard relative directories and explicitly
-owned Software registry keys. The driver validates the manifest, prepares a
+loads a schema2 environment, standard relative directories, explicitly
+owned Software registry keys and typed factory registry values. The driver validates the manifest, prepares a
 private image copy and freezes both the manifest and generated controller
 header. Explicit --wine-env pairs override profile variables. The total
 ASCII environment is bounded by the controller's1024-unit buffer.
@@ -1546,3 +1546,18 @@ AROS_READ_TARGET=battle.net.dll additionally follows reads/close of the successf
 file handle, records bounded returned bytes/IOSB and x86 module/caller snapshots.
 A failed optional file lookup is not by itself the cause of a later client error.
 Match the call chain to the actual visible failure before choosing a correction.
+
+Schema2 prefix manifests include registry_values entries with key/name/type/data.
+REG_SZ accepts bounded printable ASCII encoded by the backend as terminated
+UTF16LE; REG_DWORD accepts actual integers0..0xffffffff. Every value key must be
+inside an explicitly owned Software key. Case-colliding duplicates, out-of-scope
+keys, unsupported types, booleans and oversized values fail before output or
+runtime creation. The generated header and original manifest are frozen per run.
+
+The local profile provisions standard Wine PE SIP registrations for WINTRUST.DLL
+and the Microsoft Enhanced RSA/AES provider Type24 / Image Path defaults. The
+latter requires the genuine matching-architecture rsaenh.dll to be packaged.
+This enables the real CryptSIPLoad dispatch; it does not verify or trust a file by
+itself. The actual client reads its embedded signed-data block after this factory
+configuration. Signature/chain verification, client UI and HTTPS need their own
+results. Historical schema1 evidence replays with its recorded source revision.

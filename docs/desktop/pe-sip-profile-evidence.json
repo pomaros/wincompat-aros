@@ -1,0 +1,98 @@
+{
+  "result": "DIAGNOSTIC_STANDARD_PE_SIP_READ_PROGRESS",
+  "scope": "Actual unchanged Battle.net PE32 launcher under Wine/FEX on AROS/QEMU; provider dispatch and signed-data reading only, not trust/signature/HTTPS/login acceptance",
+  "before": {
+    "capture": "artifacts/w-bnet-client-dll-read/file-opens.json",
+    "capture_sha256": "9bb085223c0ece1a07b27135d0cbe0833f4b35f727f0e65fabe9378b51097c4a",
+    "read_requests": 1,
+    "bytes_returned": [
+      4
+    ]
+  },
+  "after": {
+    "capture": "artifacts/w-bnet-client-sip-profile/file-opens.json",
+    "capture_sha256": "ae0bdf2be0f30f99363330e77b18afa9686ac7f8e6e0b020727a5d9ecf2189a1",
+    "read_requests": 12,
+    "bytes_returned": [
+      4,
+      64,
+      248,
+      4,
+      11,
+      64,
+      248,
+      4,
+      64,
+      248,
+      4,
+      10448
+    ],
+    "certificate_file_offset": 28872192,
+    "certificate_directory_bytes": 10448,
+    "returned_block_bytes": 10448,
+    "captured_prefix_bytes": 1024,
+    "captured_prefix_sha256": "5aa4f2ff8e6b2e327be3bf024259219470abbfa10ad3949c8e12f7074331dc45",
+    "prefix_matches_actual_signed_dll": true
+  },
+  "profile": "artifacts/w-bnet-client-sip-profile/windows-prefix-profile.json",
+  "profile_sha256": "74cdac0141f7bae9a2fef6b888ab6226e6fbfa427489770d8826d4e9db3ef3d9",
+  "schema_version": 2,
+  "factory_reg_sz_values": 10,
+  "source": "Wine11.0 dlls/wintrust/register.c standard PE SIP registration; independently matches clean D4Mac v0.4.4 initialized system.reg",
+  "admission_checks": "../Build/w-bnet-night/prefix-values-validation/result.json",
+  "limits": [
+    "Scoped standard PE SIP and RSA/AES provider defaults; not general Wine registry initialization",
+    "All signature parsing/verification code remains the real unmodified Wine implementation",
+    "No certificates/trust decisions overridden",
+    "Controller-local volatile registry; no persistent/shared-prefix qualification",
+    "Full client progression is being observed separately"
+  ],
+  "public_api_diagnostic": {
+    "runtime": "artifacts/w-bnet-crypt-query-x86-sip/result.json",
+    "serial": "artifacts/w-bnet-crypt-query-x86-sip/runtime/serial.log",
+    "serial_sha256": "9678d04a154ba7c1299612f1760ca4ec4a6356f42626048ceddd3c64fbd7be1b",
+    "CryptSIPLoad": {
+      "success": true,
+      "last_error": "0x00000000"
+    },
+    "CryptQueryObject": {
+      "success": false,
+      "last_error": "0x80092009"
+    },
+    "scope": "Unchanged signed Battle.net DLL; provider load succeeds, embedded-message query fails; no trusted signature or login acceptance"
+  },
+  "negative_control": {
+    "runtime": "artifacts/w-bnet-crypt-query-x86-runtime/result.json",
+    "difference": "Invocation omitted --wine-prefix-profile",
+    "CryptSIPLoad": {
+      "success": false,
+      "last_error": "0x800b0003"
+    },
+    "scope": "Missing-profile control discovered after invocation review; not evidence against configured SIP provider"
+  },
+  "rsa_aes_provider_diagnostic": {
+    "runtime": "artifacts/w-bnet-crypt-query-x86-rsa/result.json",
+    "serial": "artifacts/w-bnet-crypt-query-x86-rsa/runtime/serial.log",
+    "serial_sha256": "4d0eb44b0082c8675eb51114b8b7a82ab15f23159bb23ca850b4356929b0c74d",
+    "candidate_profile": "../Build/w-bnet-night/windows-local-rsa-aes-candidate.json",
+    "candidate_profile_sha256": "4673ebe5a52357efd0e59b9c070bb86934ee15ea1f2a9f8d80dee5e546593e33",
+    "provider_dll_sha256": "d01827e263739b1e379ee493945127b69573b1ba41ce5d7ca5181b4644cffa17",
+    "build_receipt": "../Build/w-bnet-night/rsaenh-build-receipt.json",
+    "CryptSIPLoad": true,
+    "CryptQueryObject": true,
+    "CryptMsgGetParam": true,
+    "CertFindCertificateInStore": true,
+    "signer_name": "Blizzard Entertainment, Inc.",
+    "process_exit": 0,
+    "stdout_bytes": 30,
+    "pending_services": 0,
+    "retained_pages": 0,
+    "scope": "Real Wine embedded signed-message parsing and signer extraction from unchanged Battle.net DLL; not cryptographic signature verification or trust validation"
+  },
+  "current_profile": {
+    "path": "profiles/windows-local.json",
+    "sha256": "4673ebe5a52357efd0e59b9c070bb86934ee15ea1f2a9f8d80dee5e546593e33",
+    "factory_values": 12,
+    "description": "Ten standard SIP function values plus RSA/AES provider Type24 and Image Path; rsaenh.dll must also be packaged"
+  }
+}
