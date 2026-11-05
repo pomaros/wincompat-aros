@@ -79,8 +79,21 @@
       "core": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
       "api": 35,
       "scope": "Experimental x86 WoW64 component diagnostic; application compatibility and native hardware acceptance separate"
+    },
+    "arm64_regression": {
+      "receipt": "artifacts/w-bnet-arm64-regression/result.json",
+      "sha256": "e83ef8b9e3d737e152f7b788ad6a68129cac35c5f2e4dd768698f517ca938f81",
+      "result": "DIAGNOSTIC_PASS",
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=10 exit=0 stdout_bytes=105 pending=0 retained_pages=0",
+      "scope": "Actual ARM64 CPU/exception, file and ten-worker regression on Wine155 with complete NLS data; QEMU component diagnostic"
     }
   },
   "hardware": "Not executed in this batch",
-  "publication": "Local only; user requires discussion before any publication"
+  "publication": "Local only; user requires discussion before any publication",
+  "installer_i386_dependency_closure": {
+    "receipt": "Build/w-bnet-night/x86-closure-result.json",
+    "count": 62,
+    "bytes": 76115968,
+    "scope": "Compiled PE static import closure; all17 direct installer libraries included; not browser, network or application acceptance"
+  }
 }

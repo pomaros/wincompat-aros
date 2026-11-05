@@ -1519,7 +1519,7 @@ int main(int argc,char **argv)
     value=0xffff;memcpy(context32+0x24,&value,4);memcpy(context32+0xe8,&value,4);
     value=0x1f80;memcpy(context32+0xe4,&value,4);
     value=0x23;memcpy(context32+0xbc,&value,4);
-    value=0x2b;memcpy(context32+0x94,&value,4);memcpy(context32+0x98,&value,4);memcpy(context32+0xc8,&value,4);
+    value=0x2b;memcpy(context32+0x8c,&value,4);memcpy(context32+0x94,&value,4);memcpy(context32+0x98,&value,4);memcpy(context32+0xc8,&value,4);
     value=0x53;memcpy(context32+0x90,&value,4);
     value=0x202;memcpy(context32+0xc0,&value,4);
     uint64_t stack32=0,stack32_size=(1<<20)+8192;

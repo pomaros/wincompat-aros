@@ -188,7 +188,7 @@ def main():
     if a.wine_wow64_dll and not a.wine_wow64_ntdll:p.error('--wine-wow64-dll requires --wine-wow64-ntdll')
     for item in a.wine_wow64_dll:
         module=item.resolve(strict=True);name=module.name.lower();data=module.read_bytes()
-        if not re.fullmatch(r'[a-z0-9_.-]+\.dll',name) or name in wow_modules:p.error('invalid or duplicate WoW64 DLL name')
+        if not re.fullmatch(r'[a-z0-9_.-]+\.(dll|drv)',name) or name in wow_modules:p.error('invalid or duplicate WoW64 DLL name')
         offset=int.from_bytes(data[60:64],'little') if len(data)>=64 else len(data)
         if data[:2]!=b'MZ' or data[offset:offset+6]!=b'PE\0\0\x4c\x01':p.error('WoW64 DLL must be I386 PE')
         wow_modules[name]=module
@@ -285,7 +285,7 @@ def main():
             if not version_match: p.error('unrecognized Wine VERSION')
             if a.wine_nls_dir:
                 if a.wine_nls_dir.resolve(strict=True)!=(wine_root/'nls').resolve():p.error('NLS inputs must come from the clean pinned Wine tree')
-                nls_names=['locale.nls','l_intl.nls',*(['sortdefault.nls','normnfc.nls','normnfd.nls','normnfkc.nls','normnfkd.nls','normidna.nls'] if a.wine_wow64_ntdll else [])]+[f'c_{cp:03d}.nls' for cp in sorted({1252,437,*a.wine_nls_codepage})]
+                nls_names=['locale.nls','l_intl.nls','sortdefault.nls','normnfc.nls','normnfd.nls','normnfkc.nls','normnfkd.nls','normidna.nls']+[f'c_{cp:03d}.nls' for cp in sorted({1252,437,*a.wine_nls_codepage})]
                 wine_data={name:(wine_root/'nls'/name).resolve(strict=True) for name in nls_names}
             wine_version=version_match[1]
             wine_build='wine-'+wine_version+'-aros-'+wine_backend_commit[:12]

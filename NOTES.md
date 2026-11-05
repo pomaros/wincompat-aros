@@ -3,6 +3,17 @@
 
 # Journal
 
+## 2026-11-05 — Native ARM64 regression and complete static x86 DLL set
+
+`artifacts/w-bnet-arm64-regression` returns DIAGNOSTIC_PASS against Wine155
+and the complete pinned NLS tables: actual ARM64 exception/CPU/file workload,
+ten joined Windows workers,105 verified stdout bytes, exit0 and zero retained
+pages. The x86 bootstrap also initializes GS to Wine's documented0x2b value.
+The installer I386 PE dependency closure builds62 modules (76115968bytes),
+including all17 direct installer imports; .drv modules are admitted with the
+same strict I386 PE header check. Dynamic browser modules, Unix helpers and
+network services are not supplied merely by building those files.
+
 ## 2026-11-05 — First minimal Windows x86 application completes under QEMU
 
 `artifacts/w-bnet-wow-stack-entry` returns DIAGNOSTIC_PASS on corebe6ff43dc6,
