@@ -32,6 +32,7 @@ def main():
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
+    p.add_argument('--wine-argument',action='append',default=[],help='one Windows command-line argument; repeat for the actual application')
     p.add_argument('--wine-image-path',help='absolute C: image identity for an actual application')
     p.add_argument('--wine-build-only',action='store_true',help='compile WineBootstrap/WineRun for delivery to an existing development VM; no disk or VM creation')
     p.add_argument('--wine-debug-loader',action='store_true',help='enable real Wine ERR and module/loaddll TRACE in the shared PEB debug-options page')
@@ -139,12 +140,14 @@ def main():
     if a.wine_console_class_cache=='observe' and not (a.wine_process and a.wine_console_text is not None):p.error('observed cache mode requires a custom console process and exact stdout contract')
     if a.wine_console_class_cache=='observe' and (a.wine_exceptions or a.wine_arm64ec or a.venus_sdk):p.error('selected exception/translator/graphics fixture has its own cache contract')
     application_files={};application_directories=[];application_identity={}
+    if a.wine_argument and not a.wine_image_path:p.error('application arguments require --wine-image-path')
     if a.wine_application_dir and not (a.wine_process and a.wine_image_path):p.error('application tree requires process and image identity')
     if a.wine_image_path:
         value=a.wine_image_path
         if not a.wine_process or not value.startswith('C:\\') or len(value)>240 or any(ord(c)<32 or ord(c)>126 or c in ':*?<>|"/' for c in value[2:]) or any(x in ('','.','..') for x in value[3:].split('\\')):p.error('invalid absolute C: application image path')
         directory=value.rsplit('\\',1)[0]+'\\'
-        application_identity={'image_path':value,'current_directory':directory,'command_line':'"'+value+'"'}
+        if any(len(x)>1024 or any(ord(c)<32 for c in x) for x in a.wine_argument):p.error('invalid application argument')
+        application_identity={'image_path':value,'current_directory':directory,'command_line':subprocess.list2cmdline([value,*a.wine_argument])}
     if a.wine_application_dir:
         app=a.wine_application_dir.resolve(strict=True)
         if not app.is_dir():p.error('application source is not a directory')
@@ -449,22 +452,23 @@ def main():
     stage2=a.stage2.resolve(strict=True)
     if stage2 != (build/'bin/apple-aarch64/gen/arch/aarch64-apple/bootstrap/aros-apple-stage2-test.bin').resolve():
         p.error('stage2 must match the diagnostic kernel build')
-    if a.coherent:
-        package_inputs=provenance['guest']['inputs']
-        for component in [kernel,stage2]:
-            if package_inputs.get(str(component)) != sha(component):
-                p.error('coherent image component differs from SDK: '+str(component))
-        for path,digest in package_inputs.items():
-            if sha(Path(path)) != digest: p.error('packaged input changed: '+path)
-    elif sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
-        p.error('rebuilt component identities differ from the diagnostic receipt')
+    if not a.wine_build_only:
+        if a.coherent:
+            package_inputs=provenance['guest']['inputs']
+            for component in [kernel,stage2]:
+                if package_inputs.get(str(component)) != sha(component):
+                    p.error('coherent image component differs from SDK: '+str(component))
+            for path,digest in package_inputs.items():
+                if sha(Path(path)) != digest: p.error('packaged input changed: '+path)
+        elif sha(kernel) != delta.get('kernel_sha256') or sha(stage2) != delta.get('stage2_sha256'):
+            p.error('rebuilt component identities differ from the diagnostic receipt')
     qualification_profile=provenance['guest'].get('qualification_profile')
     if qualification_profile:
         profile_receipt=Path(qualification_profile['receipt']).resolve(strict=True)
         if sha(profile_receipt)!=qualification_profile['receipt_sha256']:
             p.error('qualification profile receipt differs from packaged provenance')
         profile_data=json.loads(profile_receipt.read_text())
-        if profile_data.get('result')!='PROFILE_PACKAGED_NOT_EXECUTED' or not profile_data.get('payloads_unchanged') or profile_data.get('stage2_memory_mib') not in (128,256,384,512):
+        if profile_data.get('result')!='PROFILE_PACKAGED_NOT_EXECUTED' or not profile_data.get('payloads_unchanged') or profile_data.get('stage2_memory_mib') not in (128,256,384,512,1024,2048):
             p.error('unsupported packaged qualification profile')
         for key in ('stage2_memory_mib','previous_memory_bytes','payloads_unchanged','before_sha256','bundle_sha256'):
             if profile_data[key]!=qualification_profile[key]:p.error('qualification profile metadata mismatch: '+key)
@@ -565,8 +569,9 @@ def main():
         if a.wine_server_classes:inputs += [wine_virtual.parent/x for x in ['server_classes.c','server_classes.h','tests/server-classes-layout.c','server_winstation.c','server_winstation.h','tests/server-winstation-layout.c','server_shared.c','server_shared.h','tests/server-shared-layout.c','server_desktop.c','server_desktop.h','server_region.h','server_region.c','tests/server-desktop-layout.c','server_user.c','server_user.h','tests/server-user-layout.c','server_queue.c','server_queue.h','tests/server-queue-layout.c','server_properties.c','server_properties.h','tests/server-properties-layout.c']]
         if a.wine_shared_session:inputs += [wine_virtual.parent/x for x in ['server_session.h','tests/server-session-layout.c']]
         inputs += [wine_root/'VERSION']
-    if a.coherent: inputs += [Path(x) for x in package_inputs]
-    else: inputs += [delta_path]
+    if not a.wine_build_only:
+        if a.coherent: inputs += [Path(x) for x in package_inputs]
+        else: inputs += [delta_path]
     inputs += list(diagnostic_components.values())+list(runtime_libraries.values())
     if runtime_libraries:result['runtime_libraries']={name:{'path':str(path),'sha256':sha(path)} for name,path in runtime_libraries.items()}
     if a.debugger_script:

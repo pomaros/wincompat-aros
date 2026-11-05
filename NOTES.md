@@ -3,6 +3,28 @@
 
 # Journal
 
+## 2026-11-05 — CEF image admission and software OpenGL exploration
+
+The actual unchanged Battle.net client publishes the complete167264256-byte CEF
+image under the larger QEMU arena, then Wine opengl32 fails Unixlib attachment
+c0000135. This is image materialization, not a working browser. The independent
+unwind capture finds repeated RtlEnterCriticalSection calls with a free dynamic
+unwind lock; no held-lock diagnosis is established. Debugger-directed Windows
+termination is explicitly recorded as forced, not normal application shutdown.
+
+An unchanged Windows Mesa24.3.4 x86 software OpenGL stack is delivered with guest
+CRC32 readback and frozen release/DLL hashes. The next genuine client runs in the
+same VM with D4Mac's in-process GPU/SwiftShader arguments and software Mesa driver
+selection. The7.5MiB controller update takes2.318s; no disk rebuild/reboot. Source
+worktrees for four older, clean, ancestral task branches are removed after open
+consumer checks, recovering host disk space. No references are removed.
+
+Compilation-only delivery excludes unrelated packaged-image tool fingerprints;
+normal image qualification keeps its existing checks. The fixture's global atom
+count criterion is latched until after cleanup, with the same final rejection.
+Current Mesa/application acceptance remains pending. See
+[CEF evidence](docs/desktop/bnet-cef-loading.json) and the live handover.
+
 ## 2026-11-05 — Persistent client iteration and VM memory diagnosis
 
 The native WineDev transport installs files into the existing locked QEMU guest,

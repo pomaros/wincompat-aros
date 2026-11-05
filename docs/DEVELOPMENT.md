@@ -66,6 +66,9 @@ WineDev agent verifies CRC32 by rereading the installed file before acknowledgin
 Use `run 'Run Execute VMWORK0:System/C/Launch.script'` with Stack262144 and a
 unique stdout destination in each script. The command receipt acknowledges
 submission; the application serial/framebuffer establishes its actual result.
+Use repeated `--wine-argument=VALUE` for genuine application arguments. Compilation
+only validates compiler/runtime inputs; packaged-image recipe validation runs
+when an image is actually packaged or qualified.
 Build the native development agent with `build-wine-dev.py`. Its TCP transport
 is independent of Windows Winsock and provides no application networking proof.
 

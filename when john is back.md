@@ -23,11 +23,35 @@ Do not host-write the active disk. Native agent reconnects after boot; wait for
 `[WDEV] ready` before sending commands (last early command returned guest transport
 closed against the preceding boot connection, not an application failure).
 
-Current controller on guest: `artifacts/w-bnet-live-build-atoms/WineBootstrap`,
-SHA60daa8c721870f53954cdb29a83f30d65ae3a9167a9f15ce5c3930bc3a61c318.
-Launch `Run Execute VMWORK0:System/C/LiveAtoms.script` (Stack262144, actual
-Battle.net17986). Use unique stdout when a failed run retains its handle.
-Native upload CRC32 reread proven; no Windows networking acceptance.
+Current controller: `artifacts/w-bnet-live-build-mesa-final/WineBootstrap`,
+SHAa08359f75ebd36050b8e3c1316f1fef033f9d444e881d5bf4f7d10e3fd80ad9d.
+Hot delivered7.5MiB in2.318s, launch0.006s, same VM without reboot. Current launch
+`Run Execute VMWORK0:System/C/LiveMesa.script` (Stack262144, unique stdout
+VMWORK0:live-bnet-mesa.txt). Compile command/receipt
+`../Build/w-bnet-night/live-build-mesa-final-command.json`,
+`artifacts/w-bnet-live-build-mesa-final/result.json`. Use frozen baseline source
+be6ff43dc6 and latest kernel delta high-control-ready, not older review receipt.
+Compilation-only now excludes unrelated packaged-image recipe fingerprints;
+normal runtime qualification retains every package check.
+
+First high-stack run published the full167264256-byte CEF image, then failed
+Wine opengl32 Unixlib attachmentc0000135. Actual initialization/login did not
+complete. Independent registers show native unwind lookup looping through
+RtlEnterCriticalSection(dynamic_unwind_section); lock itself was free, so do not
+call this a diagnosed held-lock deadlock. Debugger-directed NtTerminateProcess
+c0000142 stopped that instance (`forced-opengl-stop.json`). Native cleanup hit
+fixture-only global atom count23 before all resource drain; next controller
+latches this strict criterion, drains, then rejects at the end, preserving tests.
+Current client has not been declared exited/clean from this forced stop.
+
+Mesa-dist-win24.3.4 MSVC x86 opengl32/libglapi/libgallium_wgl/pipe_swrast are
+installed in VMWORK0:apps/bnet with actual CRC32 reread receipts38–41. Source,
+archive and DLL SHA identities and current serial_start_offset in `mesa-run.json`.
+Read serial ONLY AFTER that offset for current results. Environment explicitly
+GALLIUM_DRIVER=llvmpipe and LIBGL_ALWAYS_SOFTWARE=1; genuine D4Mac args
+--in-process-gpu --use-gl=swiftshader. Mesa attempt in progress, not GL acceptance.
+Archive/DLLs/license page retained in ../Build/w-bnet-mesa-win. Raw Windows DLLs
+are not Apple GPTK binaries. No FEX change. Last quota14:04:28UTC92%, next14:34.
 
 Initial core correction70c93d82ff: private DATA/stack alias preparation fixed4096MiB
 startup. Actual client progressed through real atom names/protocol35, Qt and
@@ -62,7 +86,8 @@ little free space; do not recreate SDKs/full checkouts. Restart helper
 live consumers, replaces only kernel component, updates generation, starts4GiB VM.
 
 Wine queue main local9b89328 includes175–177; source worktreef648ba3ff877.
-Wincompat branch work/bnet-loader-trace has uncommitted current batch (native
+Wincompat main088514b integrated the original batch; subsequent Mesa iteration
+changes are pending local commit. Original batch (native
 fast transport, build-only/debug flags, image buffer release, low-pool image
 placement, real atom names, strict cleanup before result assertions). No pushes.
 Goal ACTIVE; no usable launcher/login/browser/HTTPS acceptance.

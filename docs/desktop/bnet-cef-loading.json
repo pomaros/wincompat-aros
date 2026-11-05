@@ -1,0 +1,18 @@
+{
+  "result": "CEF_IMAGE_PUBLISHED_OPENGL_ATTACH_FAILED",
+  "scope": "Actual unchanged Battle.net17986 under Wine/FEX/QEMU; CEF image materialization, not CEF initialization, GUI/login or HTTPS acceptance",
+  "core": "656ffb9f1c",
+  "wine_backend": "f648ba3ff877624d1adae6197026cf5a8783c753",
+  "physical_memory_mib": 4096,
+  "loader_reservation_mib": 2048,
+  "serial": "/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-bnet-live-profile/runtime/serial-high-ready.log",
+  "serial_prefix_bytes": 1265420,
+  "serial_prefix_sha256": "d7f43d60a6aea24244dee17128b3e3d45f5578efda644d713d57d19fbc15870e",
+  "observed": [
+    "[WCONPROCESS] image view published base=251e0000 bytes=167264256",
+    "2004:trace:module:MODULE_InitDLL (2FD00000 L\"opengl32.dll\",PROCESS_ATTACH,00000000) - CALL",
+    "Failed to load unixlib, status 0xc0000135"
+  ],
+  "subsequent_exploration": "Actual software Mesa DLL replacement; runtime receipt artifacts/w-bnet-live-profile/mesa-run.json, outcome pending",
+  "forced_stop": "Debugger-directed NtTerminateProcess(c0000142); no application-exit acceptance"
+}

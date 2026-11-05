@@ -2478,6 +2478,7 @@ int main(int argc,char **argv)
 #endif
     /* Application errors still need complete domain/provider teardown before
      * the qualification contract rejects the nonzero exit or missing output. */
+    int provider_profile_ok=1;
     int execution_ok=!result.status && !result.denied && !result.rejected &&
         process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status;
 #ifdef WGUI_LIFECYCLE
@@ -2538,9 +2539,11 @@ int main(int argc,char **argv)
     CHECK(wine_aros_desktops_destroy(&server_desktops));
     CHECK(!server_desktops.head && !server_desktops.live && !server_desktops.bindings && !server_desktops.binding_count && !server_desktops.default_handle);
 #ifndef WGUI_LIFECYCLE
-    CHECK(server_atoms.live==23);
+    /* Retain the fixture criterion, but finish resource teardown first. */
+    provider_profile_ok=server_atoms.live==23;
 #endif
-    bug("[WCONPROP] global_atoms=%lu PASS\n",(unsigned long)server_atoms.live);
+    if(provider_profile_ok)bug("[WCONPROP] global_atoms=%lu PASS\n",(unsigned long)server_atoms.live);
+    else bug("[WCONPROP] global_atoms=%lu profile_mismatch=1\n",(unsigned long)server_atoms.live);
     bug("[WCONDESKTOP] live=0 bindings=0 default=0 PASS\n");
     CHECK(wine_aros_user_clients_destroy(&server_users));
     CHECK(!server_users.clients && !server_desktops.root_count && !server_users.live);
@@ -2667,7 +2670,7 @@ CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&re
           !life.metadata_pages && !life.table_pages && !life.waits && !life.timed_waits && !life.suspended_threads);
 #endif
     CloseLibrary((struct Library *)UtilityBase);UtilityBase=NULL;
-    CHECK(execution_ok);
+    CHECK(execution_ok && provider_profile_ok);
 #ifdef WGUI_LIFECYCLE
     bug("[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=%lu pending=0 retained_pages=0\n",(unsigned long)(sizeof(WGUI_LIFECYCLE_OUTPUT)-1));
 #else
