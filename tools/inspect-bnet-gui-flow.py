@@ -6,6 +6,8 @@ from pathlib import Path
 out=Path(sys.argv[2]);dll=Path(__file__).resolve().parents[1]/'artifacts/wv-4-link/win32u.dll'
 table=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-readobj','--coff-exports',str(dll)],text=True)
 rva=int(re.search(r'Name: NtUserMessageCall\s+RVA: (0x[0-9a-fA-F]+)',table)[1],16)
+targets={name:int(re.search(r'Name: '+name+r'\s+RVA: (0x[0-9a-fA-F]+)',table)[1],16) for name in
+ ['NtUserMessageCall','NtUserSetTimer','NtUserCallHwndParam','NtUserSetWindowLong','NtUserSetWindowLongPtr']}
 s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 wire=Path(__file__).with_name('inspect-wgui-pair.py');tree=ast.parse(wire.read_text());exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {'receive','send','cmd','xml','memory'}],type_ignores=[]),str(wire),'exec'))
 cmd('qSupported:multiprocess+;qXfer:features:read+')
@@ -47,8 +49,7 @@ def frame(label):
    r=json.loads(f.readline())
    if 'return' in r or 'error' in r:return r
  call('qmp_capabilities');record={'status':call('query-status'),'screendump':call('screendump',{'filename':str((out/(label+'.ppm')).resolve())})};q.close();return record
-targets={name:int(re.search(r'Name: '+name+r'\s+RVA: (0x[0-9a-fA-F]+)',table)[1],16) for name in
- ['NtUserMessageCall','NtUserSetTimer','NtUserGetWindowLong','NtUserGetWindowLongPtr','NtUserSetWindowLong','NtUserSetWindowLongPtr']}
+
 state['target_rvas']={n:hex(v) for n,v in targets.items()}
 def snapshot():
  record={'pc':hex(reg('pc')),'sp':hex(reg('sp')),'teb':hex(reg('x18'))}
@@ -76,7 +77,7 @@ try:
    if len(state['stops'])<16:state['stops'].append(snapshot());save()
    continue
   name=addresses[pc];args=[reg('x'+str(i)) for i in range(7)]
-  if ('WindowLong' in name and args[1]&0xffffffff!=0xffffffeb) or (name=='NtUserMessageCall' and not(args[1]&0xffffffff==0x113 and args[5]&0xffffffff==0x3001)):
+  if ('WindowLong' in name and args[1]&0xffffffff!=0xffffffeb) or (name=='NtUserCallHwndParam' and not(args[1]&0xffffffff==0xffffffeb and args[2]&0xffffffff in (9,10,11,12))) or (name=='NtUserMessageCall' and not(args[1]&0xffffffff==0x113 and args[5]&0xffffffff==0x3001)):
    step(pc);continue
   item={'name':name,'args':[hex(a) for a in args],'teb':hex(reg('x18')),'caller':hex(reg('x30')),'entry':snapshot()};state['calls'].append(item)
   timer=name=='NtUserMessageCall'
@@ -89,7 +90,7 @@ try:
    elif len(state['stops'])<16:state['stops'].append(snapshot());save()
   else:raise RuntimeError('observed GUI call did not return')
   item['return']=hex(reg('x0'));item['last_error64']=int.from_bytes(memory(int(item['teb'],16)+0x68,4),'little');item['last_error32']=int.from_bytes(memory(int(item['teb'],16)+0x2034,4),'little')
-  if name.startswith('NtUserGetWindowLong') and reg('x0'):
+  if name=='NtUserCallHwndParam' and reg('x0'):
    try:item['object_pointer']=hex(reg('x0'));item['object_bytes']=memory(reg('x0'),1024).hex()
    except Exception as e:item['object_error']=repr(e)
   if timer:
