@@ -450,3 +450,53 @@ e6c554dd (queue163); no timer code changes yet. Accepted source references stay
 unchanged. Next add timer126/127 support there, its owned queue/poll integration
 in wincompat, HOST/layout/public Windows timer gates and the installer rerun.
 No live VM left from this lot; quota watcher remains live. No publication.
+
+## Window timer implementation pending runtime verification
+
+Clean source ../Build/w-bnet-timer-source now f4073287, branch work/w-bnet-timers,
+queue164 exported in wine-aros. Owned queue timers support126/127, real monotonic
+expiry and QS_TIMER/event readiness, low-priority synthesized messages, periodic
+coalescing, filter/non-consuming peek, thread timer IDs, same-process window
+thread routing, replacement/kill and window/thread retirement. Coordinator poll
+and126/127 routing are on wincompat work/bnet-timers, uncommitted.
+HOST sanitizer queue suite12 groups plus pinned header/layout assertions pass:
+../Build/w-bnet-night/window-timers-host/result.json. Exact164-patch replay tree:
+e366efd7471e24e2332c11e127357afeaae9a426. This is HOST-only; runtime pending.
+Public x86 PE artifacts/w-bnet-window-timers-pe/console.exe builds and checks
+window and thread timers through actual SetTimer/GetMessage/KillTimer, replacement
+and closure. Builder --window-timers. First runtime w-bnet-window-timers failed
+before timer entry: product linger45s ended during GUI DLL loading; independent
+stopped guest receipt retained. No source fix inferred from that timeout.
+Fresh locked artifacts/w-bnet-window-timers-long, session60023, is live with
+same source/PE, maximum linger300s and WoW session240s. Runtime inputs frozen.
+Command/log ../Build/w-bnet-night/window-timers-long-{command.json,log}.
+Next inspect terminal proof, independently debug any failure, then rerun actual
+installer with timer source and original cryptbase. Timer queue marker is
+[WCONTIMER] live=0 PASS and now required by the harness alongside prior gates.
+No source/core/kernel or FEX modification outside owning compatibility code.
+Wine owner work/bnet-timers has marker-count tool/patch164/series uncommitted;
+wincompat work/bnet-timers has controller/payload builder/probe changes.
+No online publication or native M1 access; no Battle.net login/HTTPS proof.
+
+## Current timer runtime attempts (latest supersedes earlier live entry)
+
+Session60023 / w-bnet-window-timers-long is terminal FAIL: the original probe
+returns exit180 at CreateWindowExW(STATIC), before any timer call. No timer
+runtime acceptance. Builtin STATIC failure is unresolved; last-error was not
+captured. Do not patch it speculatively or claim this probe qualified builtins.
+Exact original C/builder/user32 exports are archived under
+artifacts/w-bnet-window-timers-pe/{source-at-build.c,builder-at-build.py,user32-at-build.def};
+all three hashes equal the original PE receipt. Native source remainsf4073287.
+
+The revised public probe uses its own RegisterClassW/DefWindowProcW class, like
+the actual installer. It preserves timer/wake/replacement/kill checks, unregisters
+the class and reports actual GetLastError in encoded exit status if creation fails.
+PE: artifacts/w-bnet-window-timers-registered-pe/console.exe. Fresh locked
+artifacts/w-bnet-window-timers-registered, session77128, is live with the bounded
+server observer enabled; linger300 / WoW240. Actual installer also has a fresh
+separate locked profile artifacts/w-bnet-installer-timers, session89174, backend
+f4073287 and original cryptbase, unknown observer390 / VM480. Both inputs frozen.
+Commands/logs: ../Build/w-bnet-night/window-timers-registered-{command.json,log}
+and installer-timers-{command.json,log}. Check both real handles before retry.
+No source/core/kernel/FEX semantic changes outside the owning compatibility
+repos. No publication, native M1, visible Battle.net login or HTTPS acceptance.

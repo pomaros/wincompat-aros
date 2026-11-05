@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: MIT
+; Copyright (c) 2026 John Knipper
+LIBRARY user32.dll
+EXPORTS
+CreateWindowExW@48
+DestroyWindow@4
+SetTimer@16
+KillTimer@8
+GetMessageW@16
+PeekMessageW@20
+RegisterClassW@4
+UnregisterClassW@8
+DefWindowProcW@16

@@ -679,7 +679,7 @@ static uint32_t execute_server_impl(void *unused,uint64_t channel,const unsigned
         if(!tid || tid>UINT32_MAX)return 0xc000000du;
         status=wine_aros_user_client_execute(&server_users,(uint32_t)threads.process_id,(uint32_t)tid,request,size,reply,capacity,written);
     }
-    else if(op==113 || op==114 || op==116 || op==117 || op==119 || op==120 || op==121 || op==122 || op==124 || op==188 || op==190 || op==191 || op==192 || op==193 || op==194 || op==196 || op==197 || op==279)
+    else if(op==113 || op==114 || op==116 || op==117 || op==119 || op==120 || op==121 || op==122 || op==124 || op==126 || op==127 || op==188 || op==190 || op==191 || op==192 || op==193 || op==194 || op==196 || op==197 || op==279)
         status=wine_aros_queues_execute(&server_queues,channel,request,size,reply,capacity,written);
     else if((op>=166 && op<=169) || (op>=142 && op<=144) || (op>=146 && op<=149) || (op>=150 && op<=154) || op==155 || (op>=156 && op<=158) || op==160 || op==161 || op==163 || op==165 || op==275 || op==276 || (op>=177 && op<=183) || (op==184 && size>=16 && wine_aros_handle_get(&handles,le32(request+12),WINE_AROS_DESKTOP)))
         status=wine_aros_desktops_execute(&server_desktops,channel,request,size,reply,capacity,written);
@@ -1906,6 +1906,7 @@ int main(int argc,char **argv)
     unsigned index=0,nt_count=0;uint64_t offset=0;int described=0,published=0;
     while(!__atomic_load_n(&finished,__ATOMIC_ACQUIRE) || children) {
 #ifdef WCON_SERVER_CLASSES
+        CHECK(!wine_aros_queues_timers_poll(&server_queues));
 #ifdef WCON_CLIPBOARD_LIBRARY
         CHECK(!wine_aros_queues_activity(&server_queues,NULL,queue_activity_publish));
         CHECK(!wine_aros_sent_poll(&server_sent));
@@ -2339,8 +2340,9 @@ int main(int argc,char **argv)
     bug("[WCONSENT] threads=0 sending=0 receiving=0 PASS\n");
 #endif
     CHECK(wine_aros_queues_destroy(&server_queues));
-    CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes && !server_queues.hardware_messages);
+    CHECK(!server_queues.head && !server_queues.live && !server_queues.active && !server_queues.messages && !server_queues.message_bytes && !server_queues.hardware_messages && !server_queues.timers);
     bug("[WCONQUEUE] live=0 active=0 PASS\n");
+    bug("[WCONTIMER] live=0 PASS\n");
     bug("[WCONMSG] pending=0 bytes=0 PASS\n");
 #ifdef WCON_CLIPBOARD_LIBRARY
 #ifdef WCON_CLIPBOARD_DEVICE
