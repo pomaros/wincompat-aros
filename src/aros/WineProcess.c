@@ -656,7 +656,7 @@ static int write_session_backing(void *object,uint64_t offset,const void *data,s
     CHECK(object==&shared_session_backing && shared_session_backing);
     return api->write_shared(shared_session_backing,(size_t)offset,data,size);
 }
-static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char *request,size_t size,
+static uint32_t execute_server_impl(void *unused,uint64_t channel,const unsigned char *request,size_t size,
                                unsigned char *reply,size_t capacity,size_t *written)
 {
     (void)unused;
@@ -695,6 +695,33 @@ static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char
     CHECK(!shared_objects.poisoned && !server_winstations.failed && !server_desktops.failed); /* fail-stop on any partial publication */
     return status;
 }
+
+/* Preserve server semantics; optional bounded observation after independent
+ * debugger diagnosis of a client message-pump wait. All bytes are owned by
+ * the existing copied transaction; no guest pointer is dereferenced here. */
+static uint32_t execute_server(void *unused,uint64_t channel,const unsigned char *request,size_t size,
+                               unsigned char *reply,size_t capacity,size_t *written)
+{
+    uint32_t status=execute_server_impl(unused,channel,request,size,reply,capacity,written);
+#ifdef WCON_SERVER_REFUSALS
+    struct observed_refusal {uint64_t channel;uint32_t op,status;};
+    static struct observed_refusal seen[64];static unsigned count;
+    uint32_t failure=status?status:(*written>=4?le32(reply):0);
+    if((failure==0xc00000bbu || failure==0xc0000002u || failure==0xc000000du) && size>=64) {
+        uint32_t op=le32(request);unsigned i;
+        for(i=0;i<count;++i)if(seen[i].channel==channel && seen[i].op==op && seen[i].status==failure)break;
+        if(i==count && count<64) {
+            seen[count++]=(struct observed_refusal){channel,op,failure};
+            bug("[WCONSERVER] refusal op=%lu channel=%llu transport=%lx reply=%lx request64=",
+                (unsigned long)op,(unsigned long long)channel,(unsigned long)status,(unsigned long)failure);
+            for(i=0;i<64;i+=4)bug("%08lx",(unsigned long)le32(request+i));
+            bug("\n");
+        }
+    }
+#endif
+    return status;
+}
+
 #ifdef WCON_CLIPBOARD_DEVICE
 struct clipboard_held_work {
     struct clipboard_held_work *next;

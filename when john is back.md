@@ -389,3 +389,49 @@ fix. Backend sourcee6c554dd unchanged; Wine ownermain d0da15b, wincompat main
 The incidental PROBE_CPU builder flag has been removed; rebuilt token PE is
 byte-identical (SHA9645f186d9f7a215613f18ac77878f7fd62ece6925dc430d695c8a050ad413e3).
 Quota watcher confirmed live and checked05:04UTC:97%, next05:34UTC; threshold20%.
+
+## Main message-pump diagnosis and live server observation
+
+Previous wait capture session48064 is terminal exploratory FAIL with a successful
+independent breakpoint: TEB30000000, NativeQPC31, main counter1000424d8.
+GDB reads both720-byte CPU snapshot and4096-byte Windows stack successfully
+(the earlier live HMP reads were insufficient). x86 EIP320f1d3c, ESP1120a78,
+EBP1120ad8; actual installer return4105e2. Original installer IAT6f45f0 resolves
+to USER32!PeekMessageW, followed by TranslateMessage/DispatchMessageW; its
+4105d4..410627 loop exits on WM_QUIT12. QPC itself is not proven defective.
+See docs/desktop/bnet-message-pump-evidence.json for exact stack/capture hashes.
+No gated breakpoint rewrite was needed; the original targeted capture succeeded.
+
+work/bnet-server-observer adds opt-in --wine-server-refusals: unchanged server
+execution plus bounded copied-header snapshots of NOT_SUPPORTED,
+NOT_IMPLEMENTED and INVALID_PARAMETER. At most64 unique op/status/channel
+records; no guest pointer dereference or per-iteration flood. This follows the
+independent stack diagnosis and is diagnostic instrumentation, not a semantic
+fix or a GUI acceptance claim. Default mode keeps observations off.
+Fresh locked artifacts/w-bnet-installer-server-refusals, session51727, is live;
+command/log ../Build/w-bnet-night/installer-server-refusals-{command.json,log}.
+Backende6c554dd plus original cryptbase; observer unknown390s / VM480s.
+Runtime inputs frozen. Next inspect the server refusal records and worker/UI
+progress before selecting a timer/message/other implementation. Do not infer a
+missing timer from static code alone. Current source changes are uncommitted.
+Both preceding cryptbase/wait-debug disks retired under locks with SHA receipts;
+logs, stopped captures and accepted references retained. No publication/M1 access.
+
+## Next concrete service: real window timers
+
+The live bounded observer now captured op126/channel1 NOT_SUPPORTED:
+set_win_timer(window10024, msgWM_TIMER113, rate10ms, id0, lparam0).
+Pinned Wine server_protocol.h and server/queue.c confirm the exact request and
+ownership semantics. Evidence: docs/desktop/bnet-window-timer-boundary.json.
+This is a concrete prerequisite; not proof it alone produces login.
+Next implement queue-owned window timers126/kill127 with real monotonic due
+state, queue wake bits, low-priority synthesized WM_TIMER and periodic rearm,
+filter/non-consuming peek, cancellation at kill/window/thread teardown and
+clean lifetime. Preserve same-process window ownership and scoped refusal of
+foreign process cases. Thread timers require allocated collision-free IDs;
+window timer id0 is a valid stored key (Wine's public API maps reply0 toTRUE).
+Do not fabricate periodic messages without actual due state or skip cleanup.
+Host clock/layout/ownership/coalescing/refusal tests plus a public Windows timer
+probe should precede the real installer rerun. No kernel change identified.
+Current observer session51727 is still live and inputs frozen. Diagnostics only
+are on work/bnet-server-observer; no semantic timer implementation started yet.

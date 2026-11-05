@@ -1,0 +1,43 @@
+{
+  "result": "ACTUAL_INSTALLER_WINDOW_TIMER_REFUSAL_OBSERVED",
+  "scope": "Bounded copied-server observation after independent stopped PeekMessage diagnosis; not app acceptance",
+  "profile": "artifacts/w-bnet-installer-server-refusals",
+  "line": "[WCONSERVER] refusal op=126 channel=1 transport=c00000bb reply=c00000bb request64=0000007e000000000000000000010024000001130000000a00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "request_words_le32": [
+    126,
+    0,
+    0,
+    65572,
+    275,
+    10,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "decoded": {
+    "opcode": 126,
+    "name": "set_win_timer",
+    "window": "0x10024",
+    "message": "0x113",
+    "rate_ms": 10,
+    "id": 0,
+    "lparam": 0,
+    "channel": 1,
+    "transport_status": "0xc00000bb"
+  },
+  "abi_source": "Wine11.0 include/wine/server_protocol.h set_win_timer_request",
+  "wine_backend": "e6c554dd",
+  "queue": 163,
+  "next": "Implement owned window timers, actual deadline/wake/WM_TIMER delivery and cancellation, then qualify public Windows timer behavior and rerun installer",
+  "limits": [
+    "One missing service observed; causal sufficiency for login is unproven",
+    "No visible Battle.net login, HTTPS or M1 execution acceptance"
+  ]
+}

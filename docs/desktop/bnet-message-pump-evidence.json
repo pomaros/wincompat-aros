@@ -1,0 +1,66 @@
+{
+  "result": "STOPPED_MAIN_WINDOWS_MESSAGE_PUMP_OBSERVED",
+  "scope": "Independent stopped main QPC breakpoint with actual Windows x86 stack; not app acceptance",
+  "capture": "artifacts/w-bnet-installer-wait-debug/call-stacks.json",
+  "capture_sha256": "fa13f2785d81116afbb74ac56c2ff3d19a7ca338b188b68dde1819706861b6cb",
+  "teb": "0x30000000",
+  "native_args": [
+    "0x1000424d8",
+    "0x1000424c8",
+    "0x0",
+    "0x0",
+    "0x1",
+    "0x320ed088",
+    "0x3167cde0",
+    "0x1120f40"
+  ],
+  "x86_eip": "0x320f1d3c",
+  "x86_esp": "0x1120a78",
+  "x86_ebp": "0x1120ad8",
+  "frames": [
+    {
+      "ebp": "0x1120ad8",
+      "next": "0x1120f04",
+      "return": "0x40f138"
+    },
+    {
+      "ebp": "0x1120f04",
+      "next": "0x1120f50",
+      "return": "0x6ad002"
+    },
+    {
+      "ebp": "0x1120f50",
+      "next": "0x1120f68",
+      "return": "0x31023fe0"
+    },
+    {
+      "ebp": "0x1120f68",
+      "next": "0x1120f7c",
+      "return": "0x3804d083"
+    },
+    {
+      "ebp": "0x1120f7c",
+      "next": "0x1120fec",
+      "return": "0x3804da34"
+    },
+    {
+      "ebp": "0x1120fec",
+      "next": "0x0",
+      "return": "0x0"
+    }
+  ],
+  "installer_return": "0x4105e2",
+  "iat": {
+    "0x6f45f0": "USER32.dll!PeekMessageW",
+    "0x6f45f8": "USER32.dll!TranslateMessage",
+    "0x6f45e8": "USER32.dll!DispatchMessageW"
+  },
+  "observed_code": {
+    "peek_loop": "0x4105d4",
+    "peek_return": "0x4105e2",
+    "message_compare": "WM_QUIT0x12",
+    "quit_flag": "object+0x190",
+    "repeat": "0x410620 -> 0x4105d4"
+  },
+  "conclusion": "Installer runs its PeekMessage pump; the QPC observation alone does not establish a clock bug. Inspect server refusals and worker/window/message progress before a semantic patch."
+}
