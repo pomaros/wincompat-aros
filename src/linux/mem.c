@@ -293,6 +293,18 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
     region_insert(mm, r);
     if ((flags & 0x4000) || len >= (64ULL << 20)) { r->lazy = 1; r->lazy_prot = prot & 7; return (long)a; }
     if (prot & 7) {
+        /* commit everything first, then one protection change for the range */
+        unsigned k = kprot(prot), first = k == 5 ? 1 : k;
+        if (k != first) {
+            for (uint64_t p = 0; p < len; p += PAGE)
+                if (!api->commit_memory(mm->domain, a + p, first) || !set_state(r, p / PAGE, ST_COMMITTED | (prot & 7))) {
+                    LOG("[LX] commit failed at %llx (len %llx)\n", (unsigned long long)(a + p), (unsigned long long)len);
+                    mm_munmap(mm, a, len);
+                    return -ENOMEM_;
+                }
+            if (api->protect_range(mm->domain, a, len / PAGE, k) != len / PAGE) { mm_munmap(mm, a, len); return -ENOMEM_; }
+            return (long)a;
+        }
         for (uint64_t p = 0; p < len; p += PAGE)
             if (!commit_page(mm, r, a + p, prot)) {
                 LOG("[LX] commit failed at %llx (len %llx)\n", (unsigned long long)(a + p), (unsigned long long)len);
@@ -464,11 +476,21 @@ long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)
                 continue;
             }
             if ((st & 7) != (prot & 7)) {
-                if (!api->protect_memory(mm->domain, a, k)) {
-                    LOG("[LX] protect failed %llx %d->%d\n", (unsigned long long)a, st & 7, prot);
+                /* extend over following committed pages that need the same change */
+                uint64_t n = 1;
+                while (a + n * PAGE < hi) {
+                    unsigned char s2 = page_state(r, pg + n);
+                    if (!(s2 & ST_COMMITTED) || (s2 & 7) == (prot & 7)) break;
+                    ++n;
+                }
+                size_t done = api->protect_range(mm->domain, a, n, k);
+                for (uint64_t i = 0; i < done; ++i) set_state(r, pg + i, ST_COMMITTED | (prot & 7));
+                if (done != n) {
+                    LOG("[LX] protect failed %llx %d->%d\n", (unsigned long long)(a + done * PAGE), st & 7, prot);
                     return -ENOMEM_;
                 }
-                set_state(r, pg, ST_COMMITTED | (prot & 7));
+                a += n * PAGE;
+                continue;
             }
             a += PAGE;
         }

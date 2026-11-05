@@ -129,12 +129,14 @@ struct proc {
     struct fdslot fds[MAX_FDS];
     char cwd[MAX_PATH];
     char exe[MAX_PATH];
+    char cmd[160];              /* argv summary, for reports */
     struct thread *threads;
     int nthreads;
     int exiting, exit_status, reaped, zombie;
     struct child_wait *dead_children;
     unsigned umask;
     uint64_t sig_ignored;       /* signals the process ignores (for kill) */
+    uint64_t ncalls, last_nr, last_a0, last_a1; /* for the periodic report */
 };
 extern struct proc *procs;
 extern struct thread *all_threads;

@@ -25,9 +25,12 @@ static void *all_cpus;
 
 /* Programs launched by the WineDev agent inherit its CPU 0 pinning; the
  * controller and every guest thread must be free to use all CPUs. */
+static int use_all_cpus;
 static void unpin(void)
 {
-    if (all_cpus) SetTaskAffinity(NULL, all_cpus);
+    /* SMP stays opt-in (--smp): the kernel loses interrupt signals and task
+     * contexts across CPUs under this load; CPU 0 is reliable meanwhile. */
+    if (all_cpus && use_all_cpus) SetTaskAffinity(NULL, all_cpus);
 }
 const struct AROSRestrictedAPI *api;
 struct proc *procs;
@@ -1485,6 +1488,7 @@ static void handle(struct AROSRestrictedWork *work)
     }
     if (c->p->exiting) { reply_exit_thread(c); free(c); return; }
     DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
+    ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
     long r = sys_dispatch(c);
     if (trace_from_pid && c->p->pid >= trace_from_pid && r != BLOCK) {
         char name[96] = "";
@@ -1591,8 +1595,10 @@ static void serve(void)
                 LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,
                     pp->c->t ? pp->c->t->tid : 0, (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2],
                     (unsigned long long)pp->c->w[3], (unsigned long long)pp->c->w[4], (unsigned long long)pp->c->w[5]);
-            for (struct thread *t = all_threads; t; t = t->all_next)
-                LOG("[LX]   thread %d pid %d started %d finished %d\n", t->tid, t->p ? t->p->pid : -9, t->started, t->finished);
+            for (struct proc *q = procs; q; q = q->next)
+                if (!q->zombie)
+                    LOG("[LX]   process %d: %llu calls, last %llu(%llx, %llx) %s\n", q->pid, (unsigned long long)q->ncalls,
+                        (unsigned long long)q->last_nr, (unsigned long long)q->last_a0, (unsigned long long)q->last_a1, q->cmd);
         }
         if (!did) KrnSwitch();
     }
@@ -1626,6 +1632,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--")) { ++i; break; }
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
+        else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--env") && i + 1 < argc && envc < 120) envv[envc++] = argv[++i];
         else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];

@@ -151,6 +151,9 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
     start[1] = sp;
     start[2] = start[3] = start[4] = start[5] = 0;
     snprintf(p->exe, sizeof(p->exe), "%s", path);
+    p->cmd[0] = 0;
+    for (size_t i = 0; i < argc && strlen(p->cmd) < sizeof(p->cmd) - 2; ++i)
+        snprintf(p->cmd + strlen(p->cmd), sizeof(p->cmd) - strlen(p->cmd), "%s%s", i ? " " : "", argv[i]);
     LOG("[LX] exec %s entry %llx sp %llx interp %s base %llx\n", path, (unsigned long long)start[0],
         (unsigned long long)sp, exe.interp[0] ? exe.interp : "-", (unsigned long long)interp.base);
     return 0;

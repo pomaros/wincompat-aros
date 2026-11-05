@@ -107,7 +107,9 @@ def start():
         serial.rename(PROFILE / f'runtime/serial-{int(time.time())}.log')
     cmd = [a.replace('serial-setup.log', 'serial.log') for a in cmd]
     # RAM ends at 4 GiB: guest addresses from 4 GiB up stay free of identity mappings
-    cmd[cmd.index('-m') + 1] = os.environ.get('LINUX_VM_RAM', '3072')
+    cmd[cmd.index('-m') + 1] = os.environ.get('LINUX_VM_RAM', '4096')
+    # SMP races in the AROS kernel (interrupt Signal, task contexts) stall I/O; one CPU until fixed
+    cmd[cmd.index('-smp') + 1] = os.environ.get('LINUX_VM_CPUS', '2')
     (PROFILE / 'command.json').write_text(json.dumps(cmd, indent=1) + '\n')
     q = subprocess.Popen(cmd, stdout=open(PROFILE / 'qemu.log', 'wb'), stderr=subprocess.STDOUT, start_new_session=True)
     (PROFILE / 'qemu.pid').write_text(str(q.pid))
