@@ -17,7 +17,7 @@
     "AROS directory provider serializes classes1/3 only"
   ],
   "return_status_scope": "The retained debugger capture is at API entry, not a returned-status capture",
-  "next_action": "Admit the actual all-files mask and serialize class63 from real native entries, then rerun the unchanged installed client",
+  "next_action": "Provision standard Wine PE SIP registration values in the owned prefix, then rerun the unchanged client; no trust-success bypass or certificate-verification changes",
   "capacity": {
     "package": "../Build/w-bnet-client-2g-package/result.json",
     "work_mib": 2048,
@@ -25,5 +25,39 @@
     "host_geometry_and_roundtrip": "../Build/w-bnet-client-disk/disk-reproducibility.log"
   },
   "mask_capture": "artifacts/w-bnet-client-directory-mask/call-stacks.json",
-  "captured_mask": "*"
+  "captured_mask": "*",
+  "resolved_by": "docs/desktop/find-first-evidence.json",
+  "process_identity_capture": "artifacts/w-bnet-client-process-identity/call-stacks.json",
+  "process_identity": {
+    "image_path": "C:\\windows\\system32\\explorer.exe",
+    "command_line": "\"C:\\windows\\system32\\explorer.exe\" /desktop",
+    "classification": "Wine win32u get_desktop_window initializer; upstream explicitly falls back to force1 root creation after process failure; not a demonstrated Battle.net child-process blocker"
+  },
+  "visible_client_error": {
+    "capture": "artifacts/w-bnet-client-sustained/application-2.png",
+    "text": "Cannot launch Battle.net: A required DLL could not be found. Please download and reinstall Battle.net.",
+    "scope": "Real unmodified Windows launcher error dialog, not usable client/login acceptance"
+  },
+  "complete_file_open_capture": "artifacts/w-bnet-client-dll-open-all/file-opens.json",
+  "primary_dll_open": {
+    "path": "C:\\apps\\bnet\\Battle.net.17986\\battle.net.dll",
+    "access": "0x80100080",
+    "options": "0x60",
+    "share": "0x1",
+    "status": "0x0",
+    "handle": "0x33c",
+    "native_size": 28882640
+  },
+  "dll_read_capture": "artifacts/w-bnet-client-dll-read/file-opens.json",
+  "dll_read": {
+    "requested": 4,
+    "actual": 4,
+    "status": "0x0",
+    "bytes": "4d5a9000",
+    "interpretation": "Correct PE/DOS magic, read by CryptSIPRetrieveSubjectGuid; no missing or corrupt file established"
+  },
+  "resolved_callers": [
+    "crypt32/sip.c:324 CryptSIPRetrieveSubjectGuid",
+    "crypt32/object.c:674 CRYPT_QueryEmbeddedMessageObject"
+  ]
 }

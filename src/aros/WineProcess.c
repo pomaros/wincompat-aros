@@ -2194,7 +2194,7 @@ int main(int argc,char **argv)
             /* Count NT calls, not internal packet fragments; supervisor bounds runtime. */
             if(!view_chunk && !tls_chunk && !registry_chunk)CHECK(++nt_count);
             /* Yields and Venus calls are too frequent to trace */
-            if(!view_chunk && !tls_chunk && !registry_chunk && words[1]!=0x46 && words[1]!=0x1000 && words[1]!=0x1001)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
+            if(!view_chunk && !tls_chunk && !registry_chunk && words[1]!=0x46 && words[1]!=0x31 && words[1]!=0x1000 && words[1]!=0x1001)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
 #ifdef WCON_SERVER_ATOMS
             if((words[1]==0x20 && words[2]==25) || (words[1]==0xc5 && words[2]==26)) {
                 wine_aros_mutants_dispatch(&mutants,work.channel,work.bytes);CHECK(complete_work(&work));

@@ -1,0 +1,37 @@
+{
+  "result": "DIAGNOSTIC_QEMU_X86_PUBLIC_FIND_FIRST_PASS",
+  "scope": "Genuine public Windows APIs under Wine/FEX on AROS/QEMU; not Battle.net UI/HTTPS/native-M1 qualification",
+  "wine_source_commit": "929ed914",
+  "wine_owner_commit": "f3160d4",
+  "runtime_receipt": "artifacts/w-bnet-find-first-x86-runtime-final/result.json",
+  "runtime_receipt_sha256": "69ef93c684cc8945e0972940e2b36f629626e5264a2879f42f9951ee6b42d891",
+  "checks": {
+    "pe_sha256": "20f8e950a8dcad0f2a9fb1798a241925f4b4726f1151f7df56b5638eca0f2e7e",
+    "stdout_bytes": 59,
+    "machine": "I386",
+    "stdout": "[W-FIND] public=1 metadata=1 restart=1 end=1 closed=1 PASS\n",
+    "windows_threads": 0,
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "host_stream_and_assembly": "artifacts/w-bnet-find-first-owner-host/result.json",
+  "pinned_layout_and_aros_object": "../Build/w-bnet-night/find-first-file-regression/result.json",
+  "queue_replay": "../Build/w-bnet-night/find-first-queue-replay/result.json",
+  "limits": [
+    "NULL or exact single-star all-files mask only; other filters remain NOT_SUPPORTED",
+    "Class63 metadata is real; unavailable EA/reparse/short names/file IDs are zero, no stable file-ID identity provided",
+    "No general child creation, browser, HTTPS, login or native hardware acceptance"
+  ],
+  "discarded_fixtures": [
+    {
+      "profile": "artifacts/w-bnet-find-first-x86-runtime",
+      "reason": "Incorrect C path escapes; deliberately aborted; no acceptance claimed"
+    },
+    {
+      "profile": "artifacts/w-bnet-find-first-x86-runtime-clean",
+      "reason": "Same clean PE passed functional assertions and exit0 but harness expected an extra newline; strict failure retained"
+    }
+  ]
+}

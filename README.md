@@ -39,6 +39,10 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Actual installed Battle.net diagnosis](docs/desktop/bnet-installed-client-diagnosis.json): genuine Windows launcher error dialog under AROS/QEMU; versioned DLL opens successfully, subsequent validation/loading remains under investigation.
+
+- [Public Windows FindFirstFile](docs/desktop/find-first-evidence.json): actual x86 all-files enumeration, metadata, restart, EOF, close and strict resource cleanup under Wine/FEX/QEMU.
+
 - [Real Windows directory creation](docs/desktop/directory-create-evidence.json): ARM64/x86 creation, collisions, missing parents, preserved file contents, actual enumeration and clean exit; installer cache creation observed separately.
 
 - [Windows process error mode](docs/desktop/process-error-mode-evidence.json): real ARM64/x86 get/set/previous values, invalid-update preservation and restoration; [installer input diagnosis](docs/desktop/bnet-process-error-mode-diagnosis.json).

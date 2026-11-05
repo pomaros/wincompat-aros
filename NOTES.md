@@ -3,6 +3,31 @@
 
 # Journal
 
+## 2026-11-05 — Real public FindFirstFile and sustained client observation
+
+[Public x86 FindFirstFile/Ex, FindNextFile and FindClose](docs/desktop/find-first-evidence.json)
+pass through Wine/FEX under QEMU: actual file/directory metadata, independent
+restart, EOF, missing parent, unsupported non-star filter,59 exact stdout bytes,
+exit0 and zero pending/pages. Queue174 and the native record layout pass HOST
+sanitizers, pinned Windows layout/AROS object checks and full174-patch isolated
+index replay. The two discarded fixture/contract errors remain recorded.
+
+A direct client observation reached NtCreateUserProcess. Exact independent
+parameter capture identifies explorer.exe /desktop from Wine's desktop initializer;
+upstream explicitly tolerates its failure and retries native roots. The capture
+does not establish a Battle.net child process or a new desktop defect. No desktop
+or fake-process workaround was added. An extended actual-client profile records
+periodic debugger/module/frame observations beyond that normal fallback. No
+usable Battle.net UI/HTTPS/login or M1 result is established.
+
+The sustained profile captures a genuine launcher error dialog: required DLL
+could not be found (artifacts/w-bnet-client-sustained/application-2.png). A full
+Native file-open trace records fifteen application-scope calls and establishes
+that Battle.net.17986/battle.net.dll actually opens successfully, handle0x33c,
+size28882640. Optional JSON/activation-manifest refusals are not established as
+the cause. A focused read/caller trace follows that successful file lease; no
+speculative read-mode or desktop patch was added.
+
 ## 2026-11-05 — Actual directory creation and installed-client acquisition
 
 Queue173 and the native CreateDir provider pass real ARM64/x86 directory creation,

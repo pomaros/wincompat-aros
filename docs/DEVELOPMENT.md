@@ -1524,3 +1524,25 @@ NtQueryDirectoryFile export. It captures the real counted mask on the Native
 stack; the class63 layout and wildcard semantics require their own backend
 implementation. Debugger entry captures are separate from returned-status or
 client-operation evidence.
+
+`inspect-call-stack.py` can observe an application for an extended bounded run:
+AROS_CAPTURE_STOPS=1 records periodic independent debugger stops;
+AROS_BREAK_FRAME=1 captures the real QEMU framebuffer; AROS_BREAK_MODULES32=1
+reads the known main WoW64 PEB module list. AROS_BREAK_PER_ADDRESS caps breakpoint
+captures per address, then removes that breakpoint while periodic observation
+continues. AROS_BREAK_PROCESS_PARAMS=1 is specifically for NtCreateUserProcess
+entry and decodes the actual Native process image/command/current-directory
+strings. Match each flag to the corresponding exact exported function.
+
+Do not classify every NtCreateUserProcess as an application child requirement.
+Wine win32u get_desktop_window attempts explorer.exe /desktop, permits that failure
+and retries native desktop creation with force1. The implemented root provider
+already supports that fallback. Preserve the ordinary failed process result.
+
+`inspect-file-opens.py` independently records Native NtOpenFile/NtCreateFile
+names, modes, shares, descriptors and returned status. AROS_FILE_PREFIX focuses
+a namespace; AROS_FILE_STOP_STATUS=0xffffffff collects beyond ordinary refusals.
+AROS_READ_TARGET=battle.net.dll additionally follows reads/close of the successful
+file handle, records bounded returned bytes/IOSB and x86 module/caller snapshots.
+A failed optional file lookup is not by itself the cause of a later client error.
+Match the call chain to the actual visible failure before choosing a correction.

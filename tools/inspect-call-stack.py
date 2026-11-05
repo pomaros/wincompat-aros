@@ -7,7 +7,7 @@ out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),
 wire=Path(__file__).with_name('inspect-wgui-pair.py');tree=ast.parse(wire.read_text())
 exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {'receive','send','cmd','xml','memory'}],type_ignores=[]),str(wire),'exec'))
 addresses=[int(x,16) for x in os.environ['AROS_BREAK_ADDRESSES'].split(',')];limit=int(os.environ.get('AROS_BREAK_LIMIT','4'))
-hits=[];error=None
+hits=[];error=None;active=set(addresses);counts={a:0 for a in addresses};per_address=int(os.environ.get('AROS_BREAK_PER_ADDRESS','1000000'))
 cmd('qSupported:multiprocess+;qXfer:features:read+')
 roots=[ET.fromstring(xml('target.xml').replace('xi:include','include'))]
 for child in roots[0]:
@@ -17,6 +17,16 @@ for root in roots:
  for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
 reg=lambda name:int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
 u64=lambda a:int.from_bytes(memory(a,8),'little')
+def capture_frame(label):
+ argv=json.loads((out/'runtime/command.json').read_text());q=socket.socket(socket.AF_UNIX);q.settimeout(10);q.connect(argv[argv.index('-qmp')+1].split(',')[0][5:]);f=q.makefile('rwb',buffering=0);json.loads(f.readline())
+ def call(name,args=None):
+  v={'execute':name}
+  if args:v['arguments']=args
+  f.write((json.dumps(v)+'\n').encode())
+  while True:
+   r=json.loads(f.readline())
+   if 'return' in r or 'error' in r:return r
+ call('qmp_capabilities');result={'status':call('query-status'),'screendump':call('screendump',{'filename':str((out/(label+'.ppm')).resolve())})};f.close();q.close();return result
 for address in addresses:assert cmd(f'Z1,{address:x},4')=='OK'
 deadline=time.monotonic()+float(os.environ.get('AROS_BREAK_SECONDS','150'))
 try:
@@ -27,7 +37,7 @@ try:
   s.settimeout(60)
   if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
   pc=reg('pc')
-  breakpoint=pc in addresses
+  breakpoint=pc in active
   if not breakpoint and os.environ.get('AROS_CAPTURE_STOPS')!='1':continue
   excluded={int(x,0) for x in filter(None,os.environ.get('AROS_BREAK_EXCLUDE','').split(','))}
   if breakpoint and reg('x8') in excluded:
@@ -85,6 +95,15 @@ try:
     if length>1024 or length%2:raise ValueError('invalid counted UTF16 length')
     hit['object_attributes']={'address':hex(oa),'root':hex(u64(oa+8)),'attributes':hex(int.from_bytes(raw[24:28],'little')),'unicode_string':hex(us),'length':length,'buffer':hex(buffer),'name':memory(buffer,length).decode('utf-16-le') if length else ''}
    except Exception as failure:hit['object_attributes_error']=repr(failure)
+  if breakpoint and os.environ.get('AROS_BREAK_PROCESS_PARAMS')=='1':
+   try:
+    pointer=u64(sp);raw=memory(pointer,0x80);item={'address':hex(pointer),'header':raw.hex()}
+    for label,offset in [('current_directory',0x38),('image_path',0x60),('command_line',0x70)]:
+     desc=raw[offset:offset+16];length=int.from_bytes(desc[:2],'little');maximum=int.from_bytes(desc[2:4],'little');buffer=int.from_bytes(desc[8:16],'little')
+     if length>maximum or length>2048 or length%2:raise ValueError('invalid process string length')
+     item[label]={'descriptor':desc.hex(),'text':memory(buffer,length).decode('utf-16-le') if length else ''}
+    hit['process_parameters']=item
+   except Exception as failure:hit['process_parameters_error']=repr(failure)
   if breakpoint and os.environ.get('AROS_BREAK_DIRECTORY_MASK')=='1':
    try:
     pointer=u64(sp+8);hit['directory_mask_pointer']=hex(pointer)
@@ -94,10 +113,25 @@ try:
      hit['directory_mask']={'descriptor':raw.hex(),'text':memory(buffer,length).decode('utf-16-le') if length else ''}
     else:hit['directory_mask']=None
    except Exception as failure:hit['directory_mask_error']=repr(failure)
+  if os.environ.get('AROS_BREAK_MODULES32')=='1':
+   try:
+    peb=int.from_bytes(memory(0x30002030,4),'little');ldr=int.from_bytes(memory(peb+12,4),'little');head=ldr+12;entry=int.from_bytes(memory(head,4),'little');seen=set();items=[]
+    while entry and entry!=head and entry not in seen and len(seen)<128:
+     seen.add(entry);raw=memory(entry,52);length=int.from_bytes(raw[44:46],'little');pointer=int.from_bytes(raw[48:52],'little')
+     if length>512 or length%2:raise ValueError('invalid module name')
+     items.append({'name':memory(pointer,length).decode('utf-16-le') if length else '', 'base':hex(int.from_bytes(raw[24:28],'little')), 'size':int.from_bytes(raw[32:36],'little')});entry=int.from_bytes(raw[:4],'little')
+    hit['main_modules32']=items
+   except Exception as failure:hit['main_modules32_error']=repr(failure)
+  if os.environ.get('AROS_BREAK_FRAME')=='1':
+   try:
+    label='application-'+str(len(hits));hit['frame']=capture_frame(label)
+   except Exception as failure:hit['frame_error']=repr(failure)
   hits.append(hit)
   (out/'call-stacks.json').write_text(json.dumps({'addresses':[hex(a) for a in addresses],'hits':hits,'error':None,'scope':'Exploratory debugger capture; no application acceptance verdict'},indent=1)+'\n')
   if not breakpoint:continue
-  assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
+  assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');counts[pc]+=1
+  if counts[pc]<per_address:assert cmd(f'Z1,{pc:x},4')=='OK'
+  else:active.discard(pc)
 except Exception as failure:
  error=repr(failure);raise
 finally:
