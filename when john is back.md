@@ -500,3 +500,35 @@ Commands/logs: ../Build/w-bnet-night/window-timers-registered-{command.json,log}
 and installer-timers-{command.json,log}. Check both real handles before retry.
 No source/core/kernel/FEX semantic changes outside the owning compatibility
 repos. No publication, native M1, visible Battle.net login or HTTPS acceptance.
+
+## Latest timer test status: registration boundary, no runtime timer pass yet
+
+Session77128 / w-bnet-window-timers-registered is terminal FAIL. The revised PE
+returns131198 =0x20000|126 at RegisterClassW: ERROR_MOD_NOT_FOUND. No timer call
+has executed in either failed public window probe. Preserve this distinction.
+The bounded copied-server observer has no refusal record in this probe, so do
+not assume a backend timer error or infer the exact missing module yet.
+Actual installer session89174 remains live; Native windows are created and
+op126 refusal is absent with queue164, but no timer-delivery or UI claim yet.
+
+Next independently debug the failed registration before semantic fixes. Existing
+tools/inspect-wgui-surfaces.py lines85+ contain a working Native PEB/Ldr module
+walker: TEB+60 -> PEB+18 -> Ldr+10 list, entry name+58/+60, base+30,size+40.
+Current WoW Native TEB30000000, PEB30100000. The actual Native ntdll syscall
+map is ../Build/w-bnet-night/native-service-names.json; Native basic-system query
+entry200064da0 was used by the older inspector as a loaded-Win32u gate.
+Resolve Native Win32u RegisterClassExWOW export RVA from artifacts/wv-4-link;
+match custom class PomTimerProbe, capture Native arguments/return and both
+TEB64/TEB32 last errors. Inspect owned server packet replies if it reaches the
+class RPC. Avoid guessing module/base addresses. Actual installer reaches real
+window creation, so compare profile/module setup as well as callback/class path.
+Probe profile stages62 x86 DLLs; installer stages63 including original cryptbase
+plus --wine-unix-helpers, CA bundle and BSP networking. The probe lacks those
+extra features; their causal relevance is unproven. Stronger thread-only timer
+diagnostic can supplement, but must not replace the requested full window gate.
+
+Wincompat candidate commit d1b7141 is on work/bnet-timers; Wine sourcef4073287,
+queue164 exported but Wine owner branch changes remain uncommitted. Both VM
+runtime input sets were frozen; only docs/provenance archival changed. All
+original STATIC probe source/builder/exports were reconstructed and hash-checked
+against its receipt. No publication/M1 access. Next quota refresh05:34UTC.
