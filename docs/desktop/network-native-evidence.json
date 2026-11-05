@@ -1,0 +1,14 @@
+{
+  "result": "NATIVE_AROS_BSP_DHCP_DNS_QEMU_PASS_NOT_WINE_NETWORKING",
+  "scope": "Two-CPU QEMU; AROSTCP and resolver observer explicitly on CPU0, DHCP address and public DNS. Not unpinned SMP, Windows sockets, TCP, HTTPS or M1 acceptance",
+  "receipt": "artifacts/w-bnet-native-network/verdict.json",
+  "receipt_sha256": "5c23614fb0cd6b452c654bbf70464d94d4206accaad080db533ef70b1ebb439a",
+  "launch_manifest": "Build/w-bnet-night/network-native/launch.json",
+  "launch_manifest_sha256": "140119033e05d238c8d345b3c36a1e52602645ec300660c766e054d4eadf3b9f",
+  "core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+  "seconds": 18.2,
+  "maintained_probe_matches_product_pin": true,
+  "network_configuration": "Native AROSTCP DHCP; nameservers from DHCP; no seeded hosts record or address fallback",
+  "guest_source": "pomaros-vm/tests/network-stack.c",
+  "affinity_source": "aros-core/developer/debug/test/smp/smprun.c"
+}

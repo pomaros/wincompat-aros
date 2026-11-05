@@ -33,6 +33,33 @@ boundary with real certificate validation before attempting user login. Do not
 claim the old TLS fixture covers this. Battle.net's browser/child-process path
 also requires actual qualification; no credentials or M5 prefix are copied.
 
+## Latest network checkpoint and source routing
+
+Native network profile `artifacts/w-bnet-native-network` is PASS (18.2s):
+bsdsocket, DHCP and actual example.com DNS, CPU0 stack/observer alongside the
+normal two-CPU Exec gate. No Windows networking or HTTPS claim. All sessions
+are terminal except the quota watcher. See docs/desktop/network-native-evidence.json.
+The maintained packager rejects combined SMP/network qualification; this is an
+explicit separate BSP-only diagnostic delta over the unchanged accepted image.
+An experimental maintained packaging option can be proposed after TCP/lifetime
+qualification; no guard was removed or reference image changed.
+
+Root service integrated locally: wincompat main4f5df6e; wine-aros main83c045f.
+Both owners develop on work/bnet-network. No pushes. Frozen wincompat reference:
+../wincompat-root-reference at4f5df6e. Frozen Wine root source remains
+../Build/w-bnet-wine-source atfa766b49; new network development source is
+../Build/w-bnet-network-source on work/w-bnet-network, also starting atfa766b49.
+Use frozen snapshots for source-bound tests so development can continue without
+changing their input hashes. These are compatibility-source worktrees, no OS copy.
+
+Next implementation: real typed Winsock helpers and AFD sockets using existing
+native bsdsocket APIs. Preserve explicit unsupported errors; do not make a
+fake network provider merely to pass DLL attach. BSP-only operation is the
+qualified network scope; use a dedicated pinned actor or an explicit diagnostic
+process affinity, and keep unpinned/SMP/network claims separate.
+WatcherPID4155 reports98% at02:34UTC; next03:04UTC. M1 remains untouched.
+Older sections below are historical.
+
 ## Current checkpoint: root transfer passed, Winsock next
 
 No active QEMU/build session. Wine development source is fa766b49 (queue157),

@@ -3,6 +3,18 @@
 
 # Journal
 
+## 2026-11-05 — Native BSP DHCP/DNS on the selected SMP QEMU core
+
+`artifacts/w-bnet-native-network` passes in18.2s: native socket library,
+DHCP address and real example.com DNS through DHCP-provided nameservers,
+normal observer return/reap and the existing two-CPU Exec gate. The exact
+maintained VM network probe and builder match the product's424e06d4 tools pin.
+Generic core SMP-Run confines the stack and observer to CPU0. The base image
+is unchanged; disposable profile configuration starts its existing AROSTCP and
+services. This is separate networking diagnostic qualification, not a change
+to the maintained packager's SMP/network exclusion or a claim of unpinned SMP.
+No Windows socket/HTTPS/M1 result. [Evidence](docs/desktop/network-native-evidence.json).
+
 ## 2026-11-05 — Typed certificate helper qualifies actual x86 transfer
 
 The optional provider passes `w-bnet-root-transfer-desktop-retry`:118 roots,
