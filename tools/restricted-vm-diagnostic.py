@@ -407,7 +407,7 @@ def main():
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
     if a.wine_wow64_ntdll:
-        inputs += [wow64_ntdll]
+        inputs += [wow64_ntdll,wine_virtual.parent/'wow64_teb.c',wine_virtual.parent/'wow64_teb.h']
         result['wow64_ntdll']={'path':str(wow64_ntdll),'sha256':sha(wow64_ntdll),'scope':'experimental PE32 startup, not accepted application execution'}
     if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',translator_evidence]
     if a.wine_unix_helpers:inputs += [wine_virtual.parent/'unixlib.c',wine_virtual.parent/'unixlib.h',ROOT/'src/certs/store.c',ROOT/'src/certs/store.h']
@@ -431,13 +431,15 @@ def main():
     else: inputs += [delta_path]
     inputs += list(diagnostic_components.values())
     if a.debugger_script:
-        inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py',ROOT/'tools/png_image.py']
+        inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/inspect-call-stack.py',ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py',ROOT/'tools/png_image.py']
         if os.environ.get('AROS_NATIVE_LAYOUT'):inputs += [Path(os.environ['AROS_NATIVE_LAYOUT']).resolve(strict=True)]
         for key in ['AROS_NATIVE_MEMORY_LAYOUT','AROS_NATIVE_FAT_ELF','AROS_EC_REFERENCE_IMAGE']:
             if os.environ.get(key):inputs += [Path(os.environ[key]).resolve(strict=True)]
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
+    if a.wine_process:
+        inputs += [wine_virtual.parent/'alert_many.c',wine_virtual.parent/'alert_many.h']
     if a.wine_named_events:
         inputs += [wine_virtual.parent/'event_named.c']
         result['named_events']={'scope':'Controller-local ASCII named events in the fixed session-zero namespace; Local alias and per-handle rights, no cross-process/global broker or inherited handles'}
@@ -686,7 +688,7 @@ def main():
             if name == 'WineBootstrap' and a.wine_query: sources += ['-DWCON_WINE_QUERY=1']
             if name == 'WineBootstrap' and wine_virtual: sources += [str(wine_virtual),'-I'+str(wine_virtual.parent),'-DWCON_WINE_VIRTUAL=1']
             if name == 'WineBootstrap' and a.wine_process:
-                sources=[*(['-DWCON_UNIX_HELPERS',str(wine_virtual.parent/'unixlib.c'),str(ROOT/'src/certs/store.c')] if a.wine_unix_helpers else []),*(['-DWCON_NATIVE_POINTER'] if a.wine_native_pointer else []),*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events or a.wine_native_keyboard else []),*(['-DWCON_NATIVE_KEYBOARD'] if a.wine_native_keyboard else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
+                sources=[*(['-DWCON_UNIX_HELPERS',str(wine_virtual.parent/'unixlib.c'),str(ROOT/'src/certs/store.c')] if a.wine_unix_helpers else []),*(['-DWCON_NATIVE_POINTER'] if a.wine_native_pointer else []),*(['-DWCON_NATIVE_EVENTS'] if a.wine_native_events or a.wine_native_keyboard else []),*(['-DWCON_NATIVE_KEYBOARD'] if a.wine_native_keyboard else []),'-isystem',str(sdk/'include/aros/posixc'),str(source/'WineProcess.c'),*([str(ROOT/'src/surface/store.c'),str(ROOT/'src/input/events.c')] if a.wine_server_classes else []),str(source/'process-payload.S'),str(ROOT/'src/pe/image.c'),str(wine_virtual),str(wine_virtual.parent/'process.c'),str(wine_virtual.parent/'file.c'),*[str(wine_virtual.parent/x) for x in ['object.c','name.c','registry.c','system.c','token.c','namespace.c','image_info.c','section.c','view.c','context.c','event.c','alert_many.c','thread.c','tls.c','wait.c','exit.c','realtime.c','kuser.c','luid.c']],'-DWCON_WINE_VERSION="'+wine_version+'"','-DWCON_WINE_BUILD="'+wine_build+'"','-I'+str(wine_virtual.parent),'-DWCON_NTDLL_FILE="'+str(wine_dll)+'"','-DWCON_CONSOLE_FILE="'+str(wine_process)+'"','-DWCON_WINE_DISPATCHER="'+str(wine_dispatcher)+'"']
                 if a.wine_server_transport:sources += [str(wine_virtual.parent/'server_channel.c'),'-DWCON_SERVER_TRANSPORT=1']
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),str(wine_virtual.parent/'semaphore.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']
@@ -703,7 +705,7 @@ def main():
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
             if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
-            if a.wine_wow64_ntdll and name=='WineBootstrap':sources += ['-DWCON_WOW64=1','-DWCON_WOW64_NTDLL_FILE="'+str(wow64_ntdll)+'"']
+            if a.wine_wow64_ntdll and name=='WineBootstrap':sources += [str(wine_virtual.parent/'wow64_teb.c'),'-DWCON_WOW64=1','-DWCON_WOW64_NTDLL_FILE="'+str(wow64_ntdll)+'"']
             if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
             if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
             if (a.wine_exceptions or a.wine_console_text is not None) and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]

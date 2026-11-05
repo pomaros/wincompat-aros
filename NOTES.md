@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-11-05 — Real Windows x86 worker lifecycle
+
+Queue161/162 (backend254bfde1) admits observed WoW64 thread masks, owns low
+TEB64/TEB32/CPU snapshots and guarded low stacks, and transports bounded copied
+thread-alert arrays to real retained alert events. Independent dispatcher
+captures identify the actual creation and alert requests before implementation.
+The actual x86 file/two-worker/event/resume/wait/join diagnostic passes through
+unmodified FEX:66 stdout bytes independently reread, exit0, zero resources.
+ARM64 CPU/exception/file regression passes:10 joined workers,105 stdout bytes,
+zero pending services/pages. Both are QEMU component diagnostics.
+All162 patches replay to dab9de667e51e1a2c0847ae0c3f81f875ca95e4c.
+HOST parser/TEB-layout/bounded-VM/alert-fragment sanitizer controls pass.
+Mixed-bitness child processes, browser, HTTPS and native M1 remain unqualified.
+Evidence: wincompat-aros/docs/desktop/wow64-thread-evidence.json.
+
 ## Windows x86 named-event mechanism and installer advancement
 
 The real installer advances beyond corrected absent CRT inheritance and holds

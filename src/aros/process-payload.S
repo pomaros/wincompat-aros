@@ -45,6 +45,25 @@ Child:
  mov x0,x19
  add x1,x19,#512
  bl Request
+#ifdef WCON_WOW64
+ /* Publish this child's owned TEB/CPU snapshot before any Wine instruction.
+  * The native controller checks channel, identity and sequential offsets. */
+ add x28,x19,#512
+ ldr x22,[x28,#8]
+ mov x23,#0x6000
+ mov x24,#0
+ChildTeb:
+ mov x9,#22
+ stp x9,x24,[x19]
+ and x9,x20,#0x7fffffffffffffff
+ str x9,[x19,#16]
+ mov x0,x19
+ add x1,x22,x24
+ bl Request
+ add x24,x24,#256
+ cmp x24,x23
+ b.lo ChildTeb
+#endif
 Initialize:
  add x28,x19,#512
  ldr x18,[x28,#8]

@@ -1,0 +1,98 @@
+{
+  "result": "WINDOWS_X86_TWO_WORKERS_FILE_SYNC_JOIN_PASS",
+  "profile": "artifacts/w-bnet-x86-threads-alerts/result.json",
+  "receipt_sha256": "dae189e5e146fdfb67abc28a81dbce4022af41626ac1a6bc8e366814caecd53d",
+  "core": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+  "wine_backend": "254bfde1",
+  "wine_queue": 162,
+  "console": {
+    "pe_sha256": "8f7940d1749ade57af10a85fba05f9332c806bd7a3d5120c6fc776fe9663a18b",
+    "stdout_bytes": 66,
+    "machine": "I386",
+    "stdout": "[W-WOW] x86 file=roundtrip threads=2 synchronized=1 joined=2 PASS\n",
+    "file_roundtrip": true,
+    "windows_threads": 2,
+    "worker_values": [
+      100,
+      101
+    ],
+    "worker_exit_codes": [
+      0,
+      0
+    ],
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "scope": "QEMU two-CPU component diagnostic through unmodified FEX WoW64; not coherent application/native M1 acceptance",
+  "mechanisms": [
+    "Real Windows x86 file write/seek/read/close",
+    "Two actual Windows x86 worker functions execute and publish100/101",
+    "Suspended native startup publishes owned low TEB64/TEB32 and CPU snapshot before exposing a handle",
+    "Guarded low32 stack allocation honors observed0x7fffffff mask;0xffffffff mask is admitted by HOST controls",
+    "Real event synchronization, resume, wait-all, joined exit status and handle closure",
+    "Owned copied NtAlertMultipleThreadByThreadId arrays wake real per-thread alert objects",
+    "Independent exact stdout reread, exit0, two joined workers and zero retained pages/pending services"
+  ],
+  "diagnoses": [
+    "../Build/w-bnet-night/x86-thread-request.json",
+    "artifacts/w-bnet-x86-threads-alert-debug/call-stacks.json"
+  ],
+  "host_receipts": [
+    "../Build/w-bnet-night/wow64-thread-parser-host/result.json",
+    "../Build/w-bnet-night/wow64-teb-host/result.json",
+    "../Build/w-bnet-night/wow64-thread-virtual-host/result.json",
+    "../Build/w-bnet-night/alert-many-host/result.json"
+  ],
+  "limits": [
+    "Initially suspended same-process x86 threads with default stack sizes and concrete access masks",
+    "No mixed-bitness child process or native ARM64 helper thread inside this WoW64 profile",
+    "Foreign32-bit context operations and browser/process tree remain unqualified",
+    "Thread alerts are controller-local and bounded to256 retained TIDs; shared broker remains W-OBJ",
+    "No Battle.net visible login/HTTPS or M1 execution acceptance"
+  ],
+  "arm64_regression": {
+    "profile": "artifacts/w-bnet-arm64-wow-thread-regression/result.json",
+    "receipt_sha256": "7072bc79f977002c42c44d14f3006abbf790e8850429d8da285319c116f898ec",
+    "result": "DIAGNOSTIC_PASS",
+    "console": {
+      "pe_sha256": "dc270da06b402e01b825c9e82511c86cd2acf036c30f8452efcde26785f3082f",
+      "stdout_bytes": 105,
+      "machine": "ARM64",
+      "stdout": "[W-CON] ARM64 file=roundtrip threads=2 synchronized=1 joined=2 av=1 brk=1 cpu=1 order=1 simd=0x0000 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 10,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0,
+      "access_violation_continued": 1,
+      "breakpoint_continued": 1,
+      "native_api": 35,
+      "cpu_workload": {
+        "atomic_threads": 4,
+        "iterations_per_thread": 20000,
+        "jit_rewrites": 2,
+        "qsort_callback": 1,
+        "vector_threads": 2,
+        "message_passing_rounds": 100000,
+        "x87": false,
+        "simd_mask": "0x0000"
+      }
+    }
+  },
+  "queue_replay": {
+    "patches": 162,
+    "tree": "dab9de667e51e1a2c0847ae0c3f81f875ca95e4c",
+    "result": "QUEUE_REPLAY_PASS"
+  }
+}

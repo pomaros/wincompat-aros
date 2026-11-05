@@ -32,5 +32,18 @@
     "name": "NtOpenEvent",
     "protocol": 1,
     "result": "Held unsupported; no GUI accepted"
+  },
+  "after_named_events": {
+    "profile": "artifacts/w-bnet-installer-events-controller-debug/result.json",
+    "scope": "Bounded exploratory real installer; stopped CPU capture PASS, no application acceptance",
+    "progress": "Advances beyond previous NtOpenEvent hold; Native window objects are created; NtCreateThreadEx id85/protocol18 occurs before a sustained performance-counter loop",
+    "visible_ui": "Framebuffer captures show AROS Shell only; no Battle.net window/login qualified",
+    "captures": [
+      "artifacts/w-bnet-installer-events-controller-debug/runtime/stopped-guest.json",
+      "artifacts/w-bnet-installer-events-controller-debug/intermediate-qmp.json",
+      "artifacts/w-bnet-installer-events-controller-debug/bnet-window-capture.json",
+      "artifacts/w-bnet-installer-events-controller-debug/shell-depth-observation.json"
+    ],
+    "next": "Isolate Windows x86 CreateThread in the existing two-worker console, inspect exact marshalled request before changing lifetime/TEB/stack behavior"
   }
 }

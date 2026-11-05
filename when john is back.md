@@ -16,7 +16,7 @@ and actual application acceptance remain distinct.
   until discussed with John. All commits below are local. No upstream submission.
 - Quota watcher PID4155, tool session30474, checks every1800s. Read
   `~/.local/share/codex-quota/aros-watch.json` before stages. Last observed
-  03:34UTC:97%, next04:04UTC. Below20%: close operations, update this file,
+  04:34UTC:97%, next05:04UTC. Below20%: close operations, update this file,
   pause the goal and stop. Watcher does not stop builds/VMs itself.
 - QEMU first. No M1 boot/deploy/install in this batch. Earlier read-only proxy
   identity passed on `/dev/cu.usbmodemC02G906XQ6LW1`; re-read native milestones
@@ -97,9 +97,56 @@ matches treebafc0c202718a35e4a792b006a09e367cbed98a4.
 The ARM64 multiworker regression in
 `artifacts/w-bnet-arm64-event-regression/result.json` is terminal DIAGNOSTIC_PASS:
 10 joined workers,105 stdout bytes independently verified, exit0 and zero resources.
-No live VM at this checkpoint; quota watcher remains live. Next rerun actual
-installer with event source160 and `--wine-named-events`. Event batch has passed
-its targeted gates; local integration/cleanup is in progress, no publication.
+Event batch is locally integrated and its owner branches deleted: wincompat
+main285054a, wine-aros maine32acbf; no publication. The initial generic observer
+`artifacts/w-bnet-installer-events` stopped too early at known NtFreeVirtualMemory
+(id1e), so it did not test installer advancement. Its filter was corrected.
+The retry `artifacts/w-bnet-installer-events-retry`, session68947, is terminal:
+the observer also intercepted known NtAreMappedFilesTheSame (id6c). The filter
+now derives known protocol1 services from the actual controller source, with
+main termination retained as an observation point. These early exploratory
+stops are tool limitations, not installer regressions.
+The controller-bound run `artifacts/w-bnet-installer-events-controller-debug`,
+session25510, is terminal exploratory FAIL: it advances beyond NtOpenEvent,
+creates Native window objects, calls NtCreateThreadEx (id85/protocol18), then
+loops on NtQueryPerformanceCounter. Stopped CPU/register capture PASS.
+Screenshots show only AROS Shell, including after its depth gadget was clicked;
+no visible Battle.net/login claim. See docs/desktop/bnet-startup-diagnosis.json.
+It used backend source
+`../Build/w-bnet-event-source`ceaf2665 with `--wine-named-events`; command/log in
+`../Build/w-bnet-night/installer-events-controller-debug-{command.json,log}`. Observer derives
+fallthrough/termination addresses from the exact ELF and source-bound service
+exclusions, captures first unknown
+native service or termination with registers/x86 context/OBJECT_ATTRIBUTES.
+The small x86 request capture `artifacts/w-bnet-x86-threads-debug` is terminal:
+NtCreateThreadEx protocol18 has flags1, ZeroBits7fffffff, default stack sizes and
+valid two PS_ATTRIBUTE outputs. The old parser rejected that mask. New source
+`../Build/w-bnet-thread-source`254bfde1 admits explicit2/4GiB masks, builds
+owned TEB64/TEB32/CPU snapshots and guarded low stacks in the existing VM ledger.
+Child bootstrap uploads its6-page snapshot before ready/suspended publication;
+joined retirement frees both reservations. Native ARM64 zero-mask path stays
+separate; native helper threads in a WoW64 process/default-nonzero stack hints
+are not admitted by this initial profile.
+
+The first low-thread run creates both real children but reaches unsupported
+NtAlertMultipleThreadByThreadId. Independent capture
+`artifacts/w-bnet-x86-threads-alert-debug/call-stacks.json` records count1,
+reserved0/0 and actual TID4. Queue162 adds bounded owned raw-array transport,
+validates every TID before signaling existing protected alert events and polls
+real waiters. HOST data/fragment/lifetime tests pass.
+
+**Accepted:** `artifacts/w-bnet-x86-threads-alerts/result.json` DIAGNOSTIC_PASS:
+actual x86 file roundtrip, two worker functions publish100/101, synchronize,
+join, exit0,66-byte stdout independently reread, zero pages/pending services.
+See docs/desktop/wow64-thread-evidence.json. This does not qualify mixed-bitness
+process trees, browser/HTTPS or native hardware.
+
+**Terminal:** ARM64 CPU/exception/console10-worker regression passes at
+`artifacts/w-bnet-arm64-wow-thread-regression/result.json`:105 independently
+reread stdout bytes, exit0, zero retained pages/pending services. Full162-patch
+replay matches tree dab9de667e51e1a2c0847ae0c3f81f875ca95e4c.
+Source254bfde1 contains queues161/162. No publication. Next integrate this
+verified batch locally, then rerun the actual installer with this backend.
 
 W-OBJ is added to the roadmap: a common typed namespace/broker must qualify
 cross-process identity, event/mutant cross-type name collisions, inheritance
@@ -109,8 +156,8 @@ generic-access mappings are explicitly outside its diagnostic profile.
 
 ## Source routing and continuation
 
-- wincompat-aros local main84a316b, work/bnet-events carries live debugger/docs
-  edits; wine-aros local maind6ae360. Networking batch
+- wincompat-aros local main285054a, work/bnet-threads carries live controller/observer/
+  handover edits; wine-aros local maine32acbf. Networking batch
   integrated, owner work/bnet-network branches deleted, no publication.
 - Frozen Wine sources: `../Build/w-bnet-wine-source`fa766b49 (queue157),
   `../Build/w-bnet-network-source`c1c79528 (158), startup source4b1f9468 (159).
@@ -134,8 +181,8 @@ generic-access mappings are explicitly outside its diagnostic profile.
   the maintained recipe reproduced it byte-for-byte. `tools/test-dns-wire.py`
   records sanitizers and pinned Windows32/64 header layout checks.
 
-Next: finish the ARM64 regression, rerun the installer with named events, then
-implement its observed next missing service.
+Next: inspect the small x86 thread request and implement/qualify the observed
+thread boundary, then rerun the real installer.
 AFD sockets, encrypted TLS/Schannel, x86 child threads, mixed/child processes,
 browser/GUI and native AGX/interface4 remain genuine work. Nonnumeric resolver
 failure can enter Wine's local-FQDN fallback: Windows computer-name registry

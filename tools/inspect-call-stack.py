@@ -29,6 +29,10 @@ try:
   pc=reg('pc')
   breakpoint=pc in addresses
   if not breakpoint and os.environ.get('AROS_CAPTURE_STOPS')!='1':continue
+  excluded={int(x,0) for x in filter(None,os.environ.get('AROS_BREAK_EXCLUDE','').split(','))}
+  if breakpoint and reg('x8') in excluded:
+   assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
+   continue
   match=os.environ.get('AROS_BREAK_MATCH')
   if breakpoint and match:
    name,value=match.split('=',1)
@@ -60,6 +64,13 @@ try:
    try:hit['stack'].append(hex(u64(sp+offset)))
    except ValueError:break
   hit['memory']={}
+  hit['register_regions']={}
+  for spec in filter(None,os.environ.get('AROS_BREAK_MEMORY_REG','').split(',')):
+   name,length=spec.split(':');length=int(length,0)
+   if name not in regs or not 0<length<=4096:raise ValueError('invalid register memory region')
+   address=reg(name)
+   try:hit['register_regions'][name]={'address':hex(address),'hex':memory(address,length).hex()}
+   except ValueError:hit['register_regions'][name]={'address':hex(address),'hex':None}
   for spec in filter(None,os.environ.get('AROS_BREAK_MEMORY','').split(',')):
    address,length=(int(x,0) for x in spec.split(':'))
    if not 0<length<=4096:raise ValueError('debug memory length must be in1..4096')
