@@ -3,6 +3,36 @@
 
 # Journal
 
+## 2026-11-05 — Wine's unmodified Linux side under a Linux personality
+
+Direction change approved by John: instead of reimplementing NT services one
+call at a time behind a packet protocol, Wine 11.0 is built unmodified as an
+aarch64-linux-musl program (unix side, wineserver, PE DLLs for aarch64 and
+i386) and runs in restricted domains under LinuxHost (src/linux), a native
+controller that serves Linux system calls: ELF exec with the musl
+interpreter, mmap over domain reservations with demand commit, shared memory
+files backed by kernel shared objects (page-offset views), fork, vfork, exec,
+wait, futexes, pipes, AF_UNIX with descriptor passing, epoll, poll, signals,
+and a /tmp, /dev, /proc namespace over WORK. musl carries its system calls
+over the domain mailbox (third_party/musl). The only Wine change is an AROS
+display driver in win32u (wine-aros/patches-linux).
+
+Kernel additions on aros-core: owner copies into a domain (API 36), a
+contiguous low window to 8 GiB, a high window from 20 GiB and a wide window
+from 1 TiB to 64 TiB, page-offset shared views, and validation of stale
+restricted execution records instead of a halt.
+
+Verified in QEMU (4096 MiB, HVF, two CPUs): the Linux smoke test (threads,
+fork, posix_spawn, pipes, SCM_RIGHTS, shared memory across processes, memfd,
+SIGSEGV handler, unix sockets) passes; wine --version runs; wineboot starts
+wineserver, services, winedevice, plugplay and explorer, and the shared
+session works. Prefix creation and cmd output are in progress.
+
+Found on the way: both CPUs writing the kernel debug console stall it
+(LinuxHost logs to WORK files); a DOS context task can carry a stale
+restricted execution record on SMP (now cleared and counted). Codex's runs
+never met either because everything was pinned to CPU 0.
+
 ## 2026-11-05 — CEF image admission and software OpenGL exploration
 
 The actual unchanged Battle.net client publishes the complete167264256-byte CEF
