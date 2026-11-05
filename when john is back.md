@@ -532,3 +532,39 @@ queue164 exported but Wine owner branch changes remain uncommitted. Both VM
 runtime input sets were frozen; only docs/provenance archival changed. All
 original STATIC probe source/builder/exports were reconstructed and hash-checked
 against its receipt. No publication/M1 access. Next quota refresh05:34UTC.
+
+## Timer gate PASSED; earlier class failures were an incomplete test profile
+
+artifacts/w-bnet-window-timers-gui/result.json is terminal DIAGNOSTIC_PASS,
+session5620 exit0, backendf4073287/queue164. The genuine public Windows x86
+window/thread timer test passes blocking GetMessage, replacement/peek/kill,
+class/window closure, independent53-byte stdout, exit0 and zero resources.
+Two Native windows are closed without forced teardown. Evidence:
+docs/desktop/window-timer-evidence.json. HOST12 groups/layout and full164 replay
+match. Exact DLL/runtime configuration now matches the actual installer.
+
+The earlier probe commands derived from a console fixture omitted
+--wine-server-classes AND --wine-server-atoms; independent inner-call trace
+artifacts/w-bnet-wow-class-inner-debug/wow-class-capture.json proves calloc
+succeeds and create_class203 is refused at transport execute. The actual
+installer profile always enabled those features. No missing-module/STATIC
+semantic bug was demonstrated. Native50 and stale x86LastError126 remain a real
+separate PE-mode error-propagation concern: Unix Wine's RtlSetLastWin32Error
+(dlls/ntdll/unix/env.c:2428) updates both TEBs, PE ntdll/error.c only Native.
+A future Win32u PE-local adapter should preserve that Unix contract, not blindly
+copy stale errors around every WoW64 call. No fix made yet; don't modify FEX.
+
+Harness --wine-server-refusals now requires GUI server classes and rejects the
+old incomplete command before any build/VM (negative check passed). Also fixed
+generic receipt metadata: custom console programs no longer inherit standard
+fixture file_roundtrip/worker_values/worker_exit_codes. The raw timer receipt
+remains immutable; its evidence explicitly excludes those three irrelevant
+fields, retaining the actual stdout/thread-count/exit/resource proof.
+
+All sessions5620/34017/75725/89174 are terminal. Actual installer with timers no
+longer logs the missing126 service or an unknown generic call; main busy QPC
+output subsides after a worker exits0, but no screenshot/delivery/login proof.
+Next inspect actual WM_TIMER dispatch/wait and capture the real framebuffer.
+Wine owner candidatebc78c1f is ready for local integration; wincompat candidate
+contains timer coordinator/probe, bounded diagnostic guards and precise receipts.
+Quota05:34UTC96%, next06:04UTC. No publication or M1 access; login/HTTPS unproved.

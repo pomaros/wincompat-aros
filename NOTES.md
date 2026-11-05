@@ -3,6 +3,22 @@
 
 # Journal
 
+## 2026-11-05 — Real Windows x86 window and thread timers
+
+Queue164/f4073287 owns real monotonic timer deadlines and QS_TIMER/event wakes,
+periodic coalescing, filtered/non-consuming retrieval, replacement, allocated
+thread timer IDs, cancellation and window/thread teardown. The coordinator
+polls actual due state; no fabricated periodic message stream is used.
+HOST sanitizer suite12 groups/layout checks pass; full164 replay matches tree
+e366efd7471e24e2332c11e127357afeaae9a426. Actual Windows x86 SetTimer/GetMessage/
+KillTimer passes QEMU through unmodified FEX for both window and thread timers:
+53 stdout bytes independently reread, exit0, zero pages/services/timers, clean
+window/class teardown. This is a component diagnostic; Battle.net and native
+hardware remain separate. Evidence: wincompat-aros/docs/desktop/window-timer-evidence.json.
+Earlier probe profiles omitted GUI classes; their create_class203 refusals were
+configuration failures, not missing-module proof. Native last-error propagation
+in the PE-mode WoW64 GUI path needs separate follow-up.
+
 ## 2026-11-05 — Owned query-only process token handles
 
 Actual installer worker capture identifies NtOpenProcessToken0xb5, process=-1,

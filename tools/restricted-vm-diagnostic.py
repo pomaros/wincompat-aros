@@ -174,7 +174,7 @@ def main():
     if a.wine_native_keyboard and not a.wine_server_classes:p.error('--wine-native-keyboard requires --wine-server-classes')
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
     if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
-    if a.wine_server_refusals and not (a.wine_process and a.wine_server_transport):p.error('--wine-server-refusals requires a process and server transport')
+    if a.wine_server_refusals and not (a.wine_process and a.wine_server_classes):p.error('--wine-server-refusals requires a process and GUI server classes')
     if a.wine_named_events and not a.wine_process:p.error('--wine-named-events requires --wine-process')
     if a.wine_unix_helpers and not a.wine_process:p.error('--wine-unix-helpers requires --wine-process')
     if a.wine_network_bsp and not (a.wine_unix_helpers and a.wine_process):p.error('--wine-network-bsp requires --wine-process and --wine-unix-helpers')
@@ -997,9 +997,10 @@ def main():
                 result['gui_lifecycle_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':gui_bytes,'stdout':gui_output,'process_exit':0,'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
             else:
                 result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':console_bytes,'machine':'I386' if a.wine_wow64_ntdll else 'AMD64' if a.wine_arm64ec else 'ARM64',
-                    'stdout':application+'\n','file_roundtrip':True,'windows_threads':console_threads,
-                    'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
+                    'stdout':application+'\n','windows_threads':console_threads,'process_exit':0,
                     'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
+                if a.wine_console_text is None:
+                    result['console_checks'].update({'file_roundtrip':True,'worker_values':[100,101],'worker_exit_codes':[0,0]})
                 if a.wine_exceptions:result['console_checks'].update({'access_violation_continued':1,'breakpoint_continued':1,'native_api':native_api})
                 if a.wine_cpu is not None:result['console_checks'].update({'cpu_workload':{'atomic_threads':4,'iterations_per_thread':20000,'jit_rewrites':2,'qsort_callback':1,'vector_threads':2,'message_passing_rounds':100000,'x87':bool(a.wine_arm64ec),'simd_mask':'0x'+a.wine_cpu}})
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'

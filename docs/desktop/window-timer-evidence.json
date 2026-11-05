@@ -1,0 +1,37 @@
+{
+  "result": "WINDOWS_X86_WINDOW_AND_THREAD_TIMER_WAKE_CANCEL_PASS",
+  "scope": "QEMU component diagnostic through unmodified FEX; no Battle.net login/native M1 qualification",
+  "profile": "artifacts/w-bnet-window-timers-gui/result.json",
+  "receipt_sha256": "61fd3d33f63a21316f76a53930f78fe9e0260734a8c85209c7817399631ed655",
+  "wine_backend": "f4073287",
+  "wine_queue": 164,
+  "console": {
+    "pe_sha256": "e74e761d8b5860cc99b9df8840d1b02797f9ce9643f9e6bc36162f9bec1948f9",
+    "stdout_bytes": 53,
+    "machine": "I386",
+    "stdout": "[W-TIMER] x86 window=1 thread=1 wake=1 cancel=1 PASS\n",
+    "windows_threads": 0,
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "mechanisms": [
+    "Registered actual Windows class and created its hidden window",
+    "Window timer wakes blocking GetMessage with exact HWND/message/id",
+    "Replacement with a later deadline suppresses immediate PeekMessage",
+    "Window timer killed; thread timer receives allocated ID and wakes blocking thread-only GetMessage",
+    "Timers cancelled, window destroyed and class unregistered",
+    "53-byte stdout independently reread, exit0, zero retained pages/services; two Native windows closed with no forced teardown",
+    "Required WCONTIMER live=0 marker passes"
+  ],
+  "host": "../Build/w-bnet-night/window-timers-host/result.json",
+  "queue_replay_tree": "e366efd7471e24e2332c11e127357afeaae9a426",
+  "receipt_scope_correction": "Raw generic console_checks also included file_roundtrip/worker_values/worker_exit_codes from a prior harness template. Those three fields do not describe this zero-worker timer probe and are excluded here; harness now omits them for custom probes. Raw receipt is retained unchanged.",
+  "earlier_failures": "STATIC/custom-class attempts lacked --wine-server-classes/atoms. Independent packet trace confirms create_class203 transport NOT_SUPPORTED; not evidence of a missing module. Native error50 vs stale x86 error126 remains a separate PE-mode last-error propagation concern.",
+  "limits": [
+    "Callback TIMERPROC delivery is not exercised; callback pointer is preserved by the backend",
+    "Cross-process timers unsupported; local window-thread routing tested on HOST",
+    "No Battle.net visible login/HTTPS or M1 acceptance"
+  ]
+}
