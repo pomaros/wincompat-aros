@@ -1,0 +1,58 @@
+{
+  "result": "FEX_WOW64_DLL_BUILD_PASS_NOT_EXECUTED",
+  "source_commit": "d321f49fb5551b7e7ad0e09eee73940bf236e370",
+  "source_authored_changes": false,
+  "source": "https://github.com/FEX-Emu/FEX.git",
+  "binary": {
+    "path": "Build/w-bnet-fex-wow64/Bin/libwow64fex.dll",
+    "sha256": "35016bbe0f747c888971e76881fa9db3ead321d9609a02036c9ed048612a77ea",
+    "bytes": 5013504,
+    "machine": "ARM64"
+  },
+  "imports": [
+    "wow64.dll",
+    "ntdll.dll"
+  ],
+  "exports": [
+    "BTCpuFlushInstructionCache2",
+    "BTCpuFlushInstructionCacheHeavy",
+    "BTCpuGetBopCode",
+    "BTCpuGetContext",
+    "BTCpuIsProcessorFeaturePresent",
+    "BTCpuNotifyMapViewOfSection",
+    "BTCpuNotifyMemoryAlloc",
+    "BTCpuNotifyMemoryDirty",
+    "BTCpuNotifyMemoryFree",
+    "BTCpuNotifyMemoryProtect",
+    "BTCpuNotifyProcessExecuteFlagsChange",
+    "BTCpuNotifyReadFile",
+    "BTCpuNotifyUnmapViewOfSection",
+    "BTCpuProcessInit",
+    "BTCpuProcessTerm",
+    "BTCpuResetToConsistentState",
+    "BTCpuSetContext",
+    "BTCpuSimulate",
+    "BTCpuSuspendLocalThread",
+    "BTCpuThreadInit",
+    "BTCpuThreadTerm",
+    "BTCpuUpdateProcessorInformation",
+    "__wine_get_unix_opcode"
+  ],
+  "build_logs": {
+    "fex-configure-ready.log": "1589fbe5aa72a45be42f3364f913a0a119f2819cfee5a78a749dc3219f6424f4",
+    "fex-build-ready.log": "f7a018fa8b57c12afc0abb20e7c776abf64ed4c202994a636eeb502bffea69b7"
+  },
+  "configuration": {
+    "MINGW_TRIPLE": "aarch64-w64-mingw32",
+    "TUNE_CPU": "none",
+    "target": "wow64fex",
+    "build": "Release",
+    "LTO": false
+  },
+  "compiler_sha256": "9dfa50416c5007108ba812d1821ba75a65c168692b80b77629ac82c0d6007a7b",
+  "limits": [
+    "DLL compilation and inspection only",
+    "No x86 execution under AROS is established by this receipt",
+    "No FEX sources changed or submitted"
+  ]
+}

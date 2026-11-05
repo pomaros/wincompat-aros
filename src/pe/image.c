@@ -5,6 +5,7 @@
 static uint16_t u16(const unsigned char *p) { return p[0] | (uint16_t)p[1]<<8; }
 static uint32_t u32(const unsigned char *p) { return u16(p) | (uint32_t)u16(p+2)<<16; }
 static uint64_t u64(const unsigned char *p) { return u32(p) | (uint64_t)u32(p+4)<<32; }
+static void put32(unsigned char *p,uint32_t v) { for(unsigned i=0;i<4;++i) p[i]=(unsigned char)(v>>(i*8)); }
 static void put64(unsigned char *p,uint64_t v) { for(unsigned i=0;i<8;++i) p[i]=(unsigned char)(v>>(i*8)); }
 static int range(size_t total,size_t at,size_t size) { return at<=total && size<=total-at; }
 static uint32_t extent(const unsigned char *s) { uint32_t a=u32(s+8),b=u32(s+16);return a>b?a:b; }
@@ -15,23 +16,25 @@ int wcon_pe_open_machine(const void *bytes,size_t length,uint16_t machine,struct
     size_t pe=u32(f+60);
     if(!range(length,pe,24) || u32(f+pe)!=0x4550) return WCON_PE_FORMAT;
     uint16_t raw_machine=u16(f+pe+4);
-    if(machine!=WCON_PE_ARM64 && machine!=WCON_PE_AMD64 && machine!=WCON_PE_ARM64EC && machine!=WCON_PE_ARM64X)return WCON_PE_ARCH;
-    if(raw_machine!=WCON_PE_ARM64 && raw_machine!=WCON_PE_AMD64 && raw_machine!=WCON_PE_ARM64EC && raw_machine!=WCON_PE_ARM64X)return WCON_PE_ARCH;
+    if(machine!=WCON_PE_I386 && machine!=WCON_PE_ARM64 && machine!=WCON_PE_AMD64 && machine!=WCON_PE_ARM64EC && machine!=WCON_PE_ARM64X)return WCON_PE_ARCH;
+    if(raw_machine!=WCON_PE_I386 && raw_machine!=WCON_PE_ARM64 && raw_machine!=WCON_PE_AMD64 && raw_machine!=WCON_PE_ARM64EC && raw_machine!=WCON_PE_ARM64X)return WCON_PE_ARCH;
+    int pe32=raw_machine==WCON_PE_I386;
     unsigned count=u16(f+pe+6),optional=u16(f+pe+20);
-    if(!count || count>96 || optional<240 || !range(length,pe+24,optional)) return WCON_PE_FORMAT;
+    if(!count || count>96 || optional<(pe32?224:240) || !range(length,pe+24,optional)) return WCON_PE_FORMAT;
     const unsigned char *o=f+pe+24;
-    if(u16(o)!=0x20b || u32(o+108)!=16) return WCON_PE_FORMAT;
+    if(u16(o)!=(pe32?0x10b:0x20b) || u32(o+(pe32?92:108))!=16) return WCON_PE_FORMAT;
     uint32_t section_align=u32(o+32),file_align=u32(o+36);
     if(section_align<4096 || section_align>65536 || (section_align&(section_align-1)) || file_align<512 || file_align>65536 ||
        (file_align&(file_align-1)) || file_align>section_align) return WCON_PE_FORMAT;
     struct wcon_pe v={0};v.file=f;v.file_size=length;v.sections=count;v.machine=machine;
-    v.preferred_base=u64(o+24);v.image_size=u32(o+56);v.headers_size=u32(o+60);v.entry=u32(o+16);
+    v.preferred_base=pe32?u32(o+28):u64(o+24);v.image_size=u32(o+56);v.headers_size=u32(o+60);v.entry=u32(o+16);
     size_t sections=pe+24+optional;
     if(sections>UINT32_MAX || !v.image_size || (v.image_size&(section_align-1)) ||
        !v.headers_size || v.headers_size%file_align || v.headers_size>v.image_size ||
        !range(length,0,v.headers_size) || !range(v.headers_size,sections,count*40) ||
        v.entry>=v.image_size || (v.preferred_base&65535) ||
-       v.preferred_base>UINT64_MAX-v.image_size) return WCON_PE_RANGE;
+       v.preferred_base>UINT64_MAX-v.image_size ||
+       (pe32 && v.preferred_base+v.image_size>UINT64_C(0x100000000))) return WCON_PE_RANGE;
     v.section_offset=(uint32_t)sections;
     int executable_entry=!v.entry;
     for(unsigned i=0;i<count;++i) {
@@ -53,7 +56,8 @@ int wcon_pe_open_machine(const void *bytes,size_t length,uint16_t machine,struct
     }
     if(!executable_entry) return WCON_PE_FORMAT;
     for(unsigned i=0;i<16;++i) {
-        uint32_t at=u32(o+112+i*8),size=u32(o+116+i*8);
+        unsigned directory=pe32?96:112;
+        uint32_t at=u32(o+directory+i*8),size=u32(o+directory+4+i*8);
         if((!at)!=(!size)) return WCON_PE_FORMAT;
         /* Security directory addresses file bytes, every other directory RVAs. */
         if(size && !range(i==4?length:v.image_size,at,size)) return WCON_PE_RANGE;
@@ -62,7 +66,7 @@ int wcon_pe_open_machine(const void *bytes,size_t length,uint16_t machine,struct
     /* On-disk ARM64X commonly says ARM64; ARM64EC commonly says AMD64.
      * Classify from CHPE metadata, not an inspector's normalized machine label. */
     uint64_t chpe=0;
-    if(v.directories[10][1]>=208) {
+    if(!pe32 && v.directories[10][1]>=208) {
         const unsigned char *cfg=NULL;uint32_t rva=v.directories[10][0];
         if(range(v.headers_size,rva,208))cfg=f+rva;
         for(unsigned i=0;!cfg && i<count;++i) {
@@ -100,6 +104,8 @@ int wcon_pe_materialize(const struct wcon_pe *p,void *storage,size_t capacity,ui
 {
     if(!p || !storage || capacity<p->image_size || (base&65535) || base>UINT64_MAX-p->image_size)
         return WCON_PE_RANGE;
+    if(p->machine==WCON_PE_I386 && (base>=UINT64_C(0x100000000) ||
+       base+p->image_size>UINT64_C(0x100000000)))return WCON_PE_RANGE;
     if(p->machine==WCON_PE_ARM64X)return WCON_PE_ARCH; /* dynamic view selection is explicit */
     int result=wcon_pe_copy_image(p,storage,capacity);if(result)return result;
     unsigned char *image=storage;
@@ -125,8 +131,10 @@ int wcon_pe_materialize(const struct wcon_pe *p,void *storage,size_t capacity,ui
             uint16_t item=u16(reloc+pos+j);unsigned type=item>>12;
             if(!type) continue;
             uint64_t target=(uint64_t)page+(item&4095);
-            if(type!=10 || target>SIZE_MAX || !range(p->image_size,(size_t)target,8)) return WCON_PE_RELOCATION;
-            put64(image+(size_t)target,u64(image+(size_t)target)+delta);
+            unsigned width=p->machine==WCON_PE_I386?4:8;
+            if(type!=(width==4?3:10) || target>SIZE_MAX || !range(p->image_size,(size_t)target,width)) return WCON_PE_RELOCATION;
+            if(width==4)put32(image+(size_t)target,u32(image+(size_t)target)+(uint32_t)delta);
+            else put64(image+(size_t)target,u64(image+(size_t)target)+delta);
         }
         pos+=block;
     }
@@ -235,6 +243,8 @@ int wcon_pe_bind_imports(const struct wcon_pe_module *modules,size_t count,
         const struct wcon_pe_module *m=&modules[i];
         if(!m->name || !*m->name || !m->pe || !m->image || m->capacity<m->pe->image_size ||
            (m->base&65535) || m->base>UINT64_MAX-m->pe->image_size) return WCON_PE_RANGE;
+        if(m->pe->machine==WCON_PE_I386 && (m->base>=UINT64_C(0x100000000) ||
+           m->base+m->pe->image_size>UINT64_C(0x100000000)))return WCON_PE_RANGE;
         for(size_t j=0;j<i;++j) {
             const struct wcon_pe_module *n=&modules[j];
             if(module_equal(m->name,n->name) ||
@@ -244,6 +254,8 @@ int wcon_pe_bind_imports(const struct wcon_pe_module *modules,size_t count,
     size_t planned=0;
     for(size_t i=0;i<count;++i) {
         const struct wcon_pe_module *m=&modules[i];const unsigned char *image=m->image;
+        unsigned width=m->pe->machine==WCON_PE_I386?4:8;
+        uint64_t ordinal_flag=width==4?UINT64_C(0x80000000):UINT64_C(0x8000000000000000);
         uint32_t start=m->pe->directories[1][0],size=m->pe->directories[1][1];
         if(!size) continue;
         int terminated=0;
@@ -254,16 +266,16 @@ int wcon_pe_bind_imports(const struct wcon_pe_module *modules,size_t count,
             if(!name || name>=m->pe->image_size || !memchr(image+name,0,m->pe->image_size-name) || !iat) return WCON_PE_FORMAT;
             if(!lookup) lookup=iat;
             for(size_t j=0;;++j) {
-                size_t at=(size_t)lookup+j*8,slot=(size_t)iat+j*8;
-                if(!range(m->pe->image_size,at,8) || !range(m->pe->image_size,slot,8)) return WCON_PE_RANGE;
-                uint64_t thunk=u64(image+at),value;
+                size_t at=(size_t)lookup+j*width,slot=(size_t)iat+j*width;
+                if(!range(m->pe->image_size,at,width) || !range(m->pe->image_size,slot,width)) return WCON_PE_RANGE;
+                uint64_t thunk=width==4?u32(image+at):u64(image+at),value;
                 if(!thunk) break;
                 uint32_t directory=m->pe->directories[12][0],extent=m->pe->directories[12][1];
-                if(slot<directory || !range(extent,slot-directory,8)) return WCON_PE_RANGE;
-                if(slot<(uint64_t)start+size && start<slot+8) return WCON_PE_OVERLAP;
+                if(slot<directory || !range(extent,slot-directory,width)) return WCON_PE_RANGE;
+                if(slot<(uint64_t)start+size && start<slot+width) return WCON_PE_OVERLAP;
                 int rc;
-                if(thunk>>63) {
-                    if(thunk&UINT64_C(0x7fffffffffff0000)) return WCON_PE_FORMAT;
+                if(thunk&ordinal_flag) {
+                    if(thunk&~(ordinal_flag|UINT64_C(0xffff))) return WCON_PE_FORMAT;
                     rc=resolve_export(modules,count,(const char *)image+name,NULL,(uint32_t)(thunk&65535),0,&value);
                 } else {
                     if(thunk>UINT32_MAX || !range(m->pe->image_size,(size_t)thunk,3) ||
@@ -271,14 +283,19 @@ int wcon_pe_bind_imports(const struct wcon_pe_module *modules,size_t count,
                     rc=resolve_export(modules,count,(const char *)image+name,(const char *)image+(size_t)thunk+2,0,0,&value);
                 }
                 if(rc) return rc;
+                if(width==4 && value>UINT32_MAX)return WCON_PE_RANGE;
                 if(planned==capacity) return WCON_PE_CAPACITY;
                 for(size_t k=0;k<planned;++k)
-                    if(scratch[k].module==i && slot<scratch[k].rva+UINT64_C(8) && scratch[k].rva<slot+8) return WCON_PE_OVERLAP;
+                    if(scratch[k].module==i && slot<(uint64_t)scratch[k].rva+width && scratch[k].rva<slot+width) return WCON_PE_OVERLAP;
                 scratch[planned++]=(struct wcon_pe_fixup){i,(uint32_t)slot,value};
             }
         }
         if(!terminated) return WCON_PE_FORMAT;
     }
-    for(size_t i=0;i<planned;++i) put64(modules[scratch[i].module].image+scratch[i].rva,scratch[i].value);
+    for(size_t i=0;i<planned;++i) {
+        const struct wcon_pe_module *m=&modules[scratch[i].module];
+        if(m->pe->machine==WCON_PE_I386)put32(m->image+scratch[i].rva,(uint32_t)scratch[i].value);
+        else put64(m->image+scratch[i].rva,scratch[i].value);
+    }
     *used=planned;return WCON_PE_OK;
 }

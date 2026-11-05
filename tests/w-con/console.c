@@ -11,6 +11,9 @@ static DWORD values[2];
 #elif defined(__x86_64__)
 #define PROBE_ARCH "x64"
 #define PROBE_ID "W-XLT"
+#elif defined(__i386__)
+#define PROBE_ARCH "x86"
+#define PROBE_ID "W-WOW"
 #else
 #error Unsupported acceptance architecture
 #endif

@@ -18,7 +18,7 @@ enum wcon_pe_error { WCON_PE_OK, WCON_PE_FORMAT, WCON_PE_RANGE,
     WCON_PE_ARCH, WCON_PE_RELOCATION, WCON_PE_OVERLAP, WCON_PE_NOT_FOUND, WCON_PE_CAPACITY };
 /* Output is unchanged on failure. Files remain caller-owned and immutable. */
 int wcon_pe_open(const void *, size_t, struct wcon_pe *);
-enum wcon_pe_machine { WCON_PE_ARM64=0xaa64, WCON_PE_AMD64=0x8664,
+enum wcon_pe_machine { WCON_PE_I386=0x014c, WCON_PE_ARM64=0xaa64, WCON_PE_AMD64=0x8664,
     WCON_PE_ARM64EC=0xa641, WCON_PE_ARM64X=0xa64e };
 /* Explicit image inspection/admission. The ordinary bootstrap stays ARM64-only. */
 int wcon_pe_open_machine(const void *,size_t,uint16_t,struct wcon_pe *);

@@ -318,6 +318,9 @@ struct UtilityBase *UtilityBase;
 static uint64_t main_affinity;
 extern const unsigned char WineBootstrap[],WineBootstrapEnd[],RawNtdll[],RawNtdllEnd[];
 extern const unsigned char RawConsole[],RawConsoleEnd[],__wine_aros_dispatcher[],__wine_aros_unix_call[];
+#ifdef WCON_WOW64
+extern const unsigned char RawWowNtdll[],RawWowNtdllEnd[];
+#endif
 static const struct AROSRestrictedAPI *api;
 static uint64_t domain;
 static struct AROSRestrictedResult result;
@@ -365,9 +368,16 @@ static int complete_work(struct AROSRestrictedWork *work)
     return api->complete(work);
 }
 #define NTDLL UINT64_C(0x200000000)
+#ifdef WCON_WOW64
+#define EXE UINT64_C(0x00400000)
+/* Keep the fixed WoW64 structures below QEMU's physical RAM/loader window. */
+#define TEB UINT64_C(0x30000000)
+#define PEB UINT64_C(0x30100000)
+#else
 #define EXE UINT64_C(0x204000000)
 #define TEB UINT64_C(0x201000000)
 #define PEB UINT64_C(0x201010000)
+#endif
 #define STACK_BYTES (256*1024)
 struct region { uint64_t base,size; unsigned char *bytes; };
 /* Bootstrap regions: ntdll, the executable, the process parameters and, when
@@ -721,13 +731,13 @@ static void clipboard_service_held(void)
 #include "native-input.h"
 #endif
 
-#ifdef WCON_ARM64EC
+#if defined(WCON_ARM64EC) || defined(WCON_WOW64)
 static int open_profile_image(const void *,size_t,struct wcon_pe *);
 #endif
 static int validate_section(const void *bytes,size_t length,uint64_t *base,uint64_t *size)
 {
     struct wcon_pe pe;
-#ifdef WCON_ARM64EC
+#if defined(WCON_ARM64EC) || defined(WCON_WOW64)
     if(!open_profile_image(bytes,length,&pe))return 0;
 #else
     if(wcon_pe_open(bytes,length,&pe)!=WCON_PE_OK)return 0;
@@ -803,10 +813,29 @@ static int open_profile_image(const void *bytes,size_t length,struct wcon_pe *pe
     for(unsigned i=0;i<sizeof(kinds)/sizeof(*kinds);++i)if(wcon_pe_open_machine(bytes,length,kinds[i],pe)==WCON_PE_OK)return 1;
     return 0;
 }
+#elif defined(WCON_WOW64)
+static int open_profile_image(const void *bytes,size_t length,struct wcon_pe *pe)
+{
+    return wcon_pe_open_machine(bytes,length,WCON_PE_ARM64,pe)==WCON_PE_OK ||
+           wcon_pe_open_machine(bytes,length,WCON_PE_I386,pe)==WCON_PE_OK;
+}
 #else
 #define open_profile_image(bytes,length,pe) (wcon_pe_open(bytes,length,pe)==WCON_PE_OK)
 #endif
 static uint64_t next_view=UINT64_C(0x240000000),next_shared_top=UINT64_C(0x300000000);
+#ifdef WCON_WOW64
+/* Outside the private32-bit allocation pool and below its ntdll mapping. */
+static uint64_t next_view32=UINT64_C(0x31000000);
+#define VIEW32_END UINT64_C(0x38000000)
+/* NLS/raw snapshots are also consumed by the32-bit side of WoW64. Keeping
+ * native NLS views low avoids pointer truncation in Wine's WoW64 thunks. */
+static uint64_t next_data32=UINT64_C(0x39000000);
+#define DATA_VIEW_CURSOR next_data32
+#define DATA_VIEW_END UINT64_C(0x40000000)
+#else
+#define DATA_VIEW_CURSOR next_view
+#define DATA_VIEW_END UINT64_C(0x300000000)
+#endif
 static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,void **object)
 {
     if(!api->reserve_memory(domain,v->base,v->size)) {
@@ -821,6 +850,13 @@ static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,
 #endif
         free(v->bytes);free(v->protection);free(v);return 0xc0000017u;
     }
+#ifdef WCON_WOW64
+    if(v->base>=UINT64_C(0x31000000) && v->base<VIEW32_END)
+        next_view32=(v->base+v->size+65535)&~UINT64_C(65535);
+    else if(v->base>=UINT64_C(0x39000000) && v->base<DATA_VIEW_END)
+        next_data32=(v->base+v->size+65535)&~UINT64_C(65535);
+    else
+#endif
     next_view=(v->base+v->size+65535)&~UINT64_C(65535);
     *base=v->base;*size=v->size;*object=v;return 0;
 }
@@ -828,9 +864,13 @@ static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t
 {
     (void)unused;struct wcon_pe pe;
     if(!open_profile_image(bytes,length,&pe))return 0xc000007bu;
-    if(pe.image_size>64*1024*1024 || next_view>UINT64_C(0x300000000)-pe.image_size)return 0xc0000017u;
+    uint64_t cursor=next_view,limit=UINT64_C(0x300000000);
+#ifdef WCON_WOW64
+    if(pe.machine==WCON_PE_I386){cursor=next_view32;limit=VIEW32_END;}
+#endif
+    if(pe.image_size>64*1024*1024 || pe.image_size>limit || cursor>limit-pe.image_size)return 0xc0000017u;
     struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
-    v->size=pe.image_size;v->base=next_view;
+    v->size=pe.image_size;v->base=cursor;
     v->bytes=malloc(v->size);v->protection=malloc(v->size/4096);
     if(!v->bytes || !v->protection) {free(v->bytes);free(v->protection);free(v);return 0xc0000017u;}
 #ifdef WCON_ARM64EC
@@ -848,8 +888,8 @@ static uint32_t begin_raw(void *unused,const void *bytes,size_t length,uint64_t 
     (void)unused;
     if(!length || length>64*1024*1024)return 0xc0000017u;
     struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
-    v->data=1;v->size=(length+4095)&~UINT64_C(4095);v->base=next_view;
-    if(v->base>UINT64_C(0x300000000)-v->size){free(v);return 0xc0000017u;}
+    v->data=1;v->size=(length+4095)&~UINT64_C(4095);v->base=DATA_VIEW_CURSOR;
+    if(v->size>DATA_VIEW_END || v->base>DATA_VIEW_END-v->size){free(v);return 0xc0000017u;}
     v->bytes=calloc(1,v->size);v->protection=malloc(v->size/4096);
     if(!v->bytes || !v->protection){free(v->bytes);free(v->protection);free(v);return 0xc0000017u;}
     memcpy(v->bytes,bytes,length);memset(v->protection,1,v->size/4096);
@@ -862,9 +902,9 @@ static uint32_t begin_data(void *unused,const char *file,uint64_t *base,uint64_t
     uint64_t native,length;uint32_t status=open_file(NULL,path,&native,&length);if(status)return status;
     if(!length || length>64*1024*1024) {close_file(NULL,native);return 0xc000007bu;}
     struct image_view *v=calloc(1,sizeof(*v));if(!v) {close_file(NULL,native);return 0xc0000017u;}
-    v->data=1;v->size=(length+4095)&~UINT64_C(4095);v->base=next_view;
+    v->data=1;v->size=(length+4095)&~UINT64_C(4095);v->base=DATA_VIEW_CURSOR;
     v->bytes=calloc(1,v->size);v->protection=malloc(v->size/4096);
-    if(!v->bytes || !v->protection || next_view>UINT64_C(0x300000000)-v->size)status=0xc0000017u;
+    if(!v->bytes || !v->protection || v->size>DATA_VIEW_END || v->base>DATA_VIEW_END-v->size)status=0xc0000017u;
     for(uint64_t at=0;!status && at<length;) {
         size_t actual;status=read_file(NULL,native,at,v->bytes+at,(size_t)(length-at),&actual);
         if(!status && !actual)status=0xc0000011u;
@@ -1294,9 +1334,13 @@ int main(int argc,char **argv)
     CHECK(wcon_pe_open_machine(RawConsole,RawConsoleEnd-RawConsole,WCON_PE_AMD64,&pe[1])==WCON_PE_OK);
 #else
     CHECK(wcon_pe_open(RawNtdll,RawNtdllEnd-RawNtdll,&pe[0])==WCON_PE_OK);
+#ifdef WCON_WOW64
+    CHECK(wcon_pe_open_machine(RawConsole,RawConsoleEnd-RawConsole,WCON_PE_I386,&pe[1])==WCON_PE_OK);
+#else
     CHECK(wcon_pe_open(RawConsole,RawConsoleEnd-RawConsole,&pe[1])==WCON_PE_OK);
 #endif
-    struct region regions[4]={{NTDLL,pe[0].image_size,NULL},{EXE,pe[1].image_size,NULL},{0,0,NULL},{0,0,NULL}};
+#endif
+    struct region regions[8]={{NTDLL,pe[0].image_size,NULL},{EXE,pe[1].image_size,NULL},{0,0,NULL},{0,0,NULL}};
     for(unsigned i=0;i<2;++i) {
         regions[i].bytes=malloc(regions[i].size);CHECK(regions[i].bytes);
         if(i) CHECK(wcon_pe_copy_image(&pe[i],regions[i].bytes,regions[i].size)==WCON_PE_OK);
@@ -1314,6 +1358,9 @@ int main(int argc,char **argv)
 #endif
     }
     CHECK(wine_aros_image_info_init(&image_info,pe[1].file,pe[1].file_size,EXE));
+#ifdef WCON_WOW64
+    CHECK(wine_aros_image_info_wow64(&image_info,PEB+4096));
+#endif
     CHECK(permissions(&pe[1],pe[1].entry)==5);
     uint64_t dispatcher=symbol(&pe[0],regions[0].bytes,"__wine_syscall_dispatcher",3);
     uint64_t dispatcher_va=UINT64_C(0x400000000)+(__wine_aros_dispatcher-WineBootstrap);
@@ -1355,7 +1402,14 @@ int main(int argc,char **argv)
      * image-view ranges and below the bootstrap code window. */
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x300000000),UINT64_C(0x400000000),WINE_AROS_VM_INTERPRETED_X64));
 #else
+#ifdef WCON_WOW64
+    /* The allocator pool excludes the separately published main image. */
+    uint64_t low_pool=(EXE+pe[1].image_size+65535)&~UINT64_C(65535);
+    if(low_pool<UINT64_C(0x1000000))low_pool=UINT64_C(0x1000000);
+    CHECK(wine_aros_vm_init(&vm,&ops,low_pool,TEB,WINE_AROS_VM_NATIVE_ARM64));
+#else
     CHECK(wine_aros_vm_init(&vm,&ops,UINT64_C(0x220000000),UINT64_C(0x230000000),WINE_AROS_VM_NATIVE_ARM64));
+#endif
 #endif
 #if WCON_RESTRICTED_API>=34
     /* PAGE_EXECUTE_READWRITE becomes a native JIT page when the kernel has a
@@ -1426,6 +1480,75 @@ int main(int argc,char **argv)
     regions[2].bytes=calloc(1,regions[2].size);CHECK(regions[2].bytes);
     CHECK(wine_aros_params_build(regions[2].bytes,regions[2].size,regions[2].base,&params)==param_bytes);
     load_apiset(&regions[3]);
+#ifdef WCON_WOW64
+    uint64_t wow_apiset=region_count==4?regions[3].base:0;CHECK(wow_apiset<=UINT32_MAX);
+    struct wcon_pe wow_pe;unsigned wow_index=region_count;
+    CHECK(wcon_pe_open_machine(RawWowNtdll,RawWowNtdllEnd-RawWowNtdll,WCON_PE_I386,&wow_pe)==WCON_PE_OK);
+    struct region *wow=&regions[region_count++];
+    *wow=(struct region){UINT64_C(0x38000000),wow_pe.image_size,NULL};
+    wow->bytes=malloc(wow->size);CHECK(wow->bytes);
+    CHECK(wcon_pe_materialize(&wow_pe,wow->bytes,wow->size,wow->base)==WCON_PE_OK);
+    reserve(wow->base,wow->size);
+    struct region *teb_init=&regions[region_count++],*peb_init=&regions[region_count++];
+    *teb_init=(struct region){TEB,6*4096,calloc(1,6*4096)};
+    *peb_init=(struct region){PEB,3*4096,calloc(1,3*4096)};
+    CHECK(teb_init->bytes && peb_init->bytes);
+    struct region *params32=&regions[region_count++];
+    params32->size=wine_aros_params32_size(&params);CHECK(params32->size);
+    lazy=vm.lazy;vm.lazy=0;
+    CHECK(!wine_aros_vm_allocate(&vm,&params32->base,&params32->size,0x3000,4));vm.lazy=lazy;
+    params32->bytes=calloc(1,params32->size);CHECK(params32->bytes);
+    CHECK(wine_aros_params32_build(params32->bytes,params32->size,params32->base,&params));
+    uint32_t value=0x2000;memcpy(teb_init->bytes+0x180c,&value,4);
+    value=(uint32_t)(PEB+4096);memcpy(teb_init->bytes+0x2030,&value,4);
+    value=(uint32_t)(TEB+0x2000);memcpy(teb_init->bytes+0x2018,&value,4);
+    value=UINT32_MAX;memcpy(teb_init->bytes+0x2000,&value,4);
+    value=(uint32_t)TEB;memcpy(teb_init->bytes+0x2f70,&value,4);
+    value=(uint32_t)-0x2000;memcpy(teb_init->bytes+0x2fdc,&value,4);
+    value=(uint32_t)EXE;memcpy(peb_init->bytes+0x1008,&value,4);
+    value=(uint32_t)params32->base;memcpy(peb_init->bytes+0x1010,&value,4);
+    value=(uint32_t)wow_apiset;memcpy(peb_init->bytes+0x1038,&value,4);
+    value=10;memcpy(peb_init->bytes+0x10a4,&value,4);
+    value=2;memcpy(peb_init->bytes+0x10b0,&value,4);
+    uint64_t cpu_area=TEB+0x5000;memcpy(teb_init->bytes+0x1488,&cpu_area,8);
+    value=0x14c0000;memcpy(teb_init->bytes+0x5000,&value,4);
+    unsigned char *context32=teb_init->bytes+0x5004;
+    value=0x1003f;memcpy(context32,&value,4);
+    value=0x27f;memcpy(context32+0x1c,&value,4);
+    memcpy(context32+0xcc,&value,2); /* FEX reads the FXSAVE control word. */
+    value=0xffff;memcpy(context32+0x24,&value,4);memcpy(context32+0xe8,&value,4);
+    value=0x1f80;memcpy(context32+0xe4,&value,4);
+    value=0x23;memcpy(context32+0xbc,&value,4);
+    value=0x2b;memcpy(context32+0x94,&value,4);memcpy(context32+0x98,&value,4);memcpy(context32+0xc8,&value,4);
+    value=0x53;memcpy(context32+0x90,&value,4);
+    value=0x202;memcpy(context32+0xc0,&value,4);
+    uint64_t stack32=0,stack32_size=(1<<20)+8192;
+    CHECK(!wine_aros_vm_allocate(&vm,&stack32,&stack32_size,0x2000,4));
+    uint64_t stack32_middle=stack32+4096,stack32_length=stack32_size-8192;
+    CHECK(!wine_aros_vm_allocate(&vm,&stack32_middle,&stack32_length,0x1000,4));
+    CHECK(stack32_middle+stack32_length<=UINT32_MAX);
+    value=(uint32_t)(stack32_middle+stack32_length);memcpy(teb_init->bytes+0x2004,&value,4);
+    /* Match Wine's i386 thread-entry ABI: RtlUserThreadStart writes its
+     * arguments at ESP+4/+8, below the guarded StackBase. */
+    value-=16;memcpy(context32+0xc4,&value,4);
+    value=(uint32_t)stack32_middle;memcpy(teb_init->bytes+0x2008,&value,4);
+    value=(uint32_t)(EXE+pe[1].entry);memcpy(context32+0xb0,&value,4);
+    value=(uint32_t)(PEB+4096);memcpy(context32+0xa4,&value,4);
+    value=(uint32_t)(TEB+0x2184);memcpy(teb_init->bytes+0x21a8,&value,4);
+    value=(uint32_t)(TEB+0x2188);memcpy(teb_init->bytes+0x2188,&value,4);memcpy(teb_init->bytes+0x218c,&value,4);
+    /* Populate native ntdll's documented-in-Wine WoW64 init-block pointers
+     * from exports of the actual mapped x86 ntdll. */
+    uint64_t block=symbol(&pe[0],regions[0].bytes,"LdrSystemDllInitBlock",3)-NTDLL;
+    const char *exports[]={"LdrInitializeThunk","KiUserExceptionDispatcher","KiUserApcDispatcher","KiUserCallbackDispatcher","RtlUserThreadStart",NULL,NULL,"LdrSystemDllInitBlock"};
+    for(unsigned i=0;i<8;++i)if(exports[i]) {
+        struct wcon_pe_export entry;CHECK(!wcon_pe_find_export(&wow_pe,wow->bytes,wow->size,exports[i],&entry) && !entry.forwarder);
+        uint64_t address=wow->base+entry.rva;memcpy(regions[0].bytes+block+24+i*8,&address,8);
+    }
+    memcpy(regions[0].bytes+block+72,&wow->base,8);
+    struct wcon_pe_export start32;CHECK(!wcon_pe_find_export(&wow_pe,wow->bytes,wow->size,"RtlUserThreadStart",&start32) && !start32.forwarder);
+    value=(uint32_t)(wow->base+start32.rva);memcpy(context32+0xb8,&value,4);
+    bug("[WWOW64] PE32 ntdll=%lx teb32=%lx peb32=%lx params32=%lx prepared\n",(unsigned long)wow->base,(unsigned long)(TEB+0x2000),(unsigned long)(PEB+4096),(unsigned long)params32->base);
+#endif
     bug("[WCONPROCESS] prepared ntdll=%lx exe=%lx entry=%lx params=%lx ldr=%lx\n",(unsigned long)NTDLL,(unsigned long)EXE,(unsigned long)(EXE+pe[1].entry),(unsigned long)regions[2].base,(unsigned long)ldr);
     CHECK(wine_aros_events_init(&events,&handles));
     sections.files=&files;sections.validate=validate_section;sections.create_shared=create_anonymous_shared;
@@ -1466,6 +1589,11 @@ int main(int argc,char **argv)
 #endif
     CHECK(wine_aros_registry_string(&registry,interpreter_key,"",WCON_X64_TRANSLATOR));
 #endif
+#ifdef WCON_WOW64
+    const char *wow_key="\\Registry\\Machine\\Software\\Microsoft\\Wow64\\x86";
+    CHECK(wine_aros_registry_key(&registry,wow_key));
+    CHECK(wine_aros_registry_string(&registry,wow_key,"","libwow64fex.dll"));
+#endif
 #ifdef WCON_SERVER_CLASSES
     /* This process owns its private volatile display metadata. Wine populates
      * values itself; grant these parent branches instead of supplying a fake
@@ -1496,6 +1624,10 @@ int main(int argc,char **argv)
     bug("[WCONPROCESS] current native uid=%lu Wine user key=%s\n",(unsigned long)token.native_uid,WINE_AROS_USER_KEY);
     struct utsname host;CHECK(!uname(&host));
     CHECK(wine_aros_system_init(&system_info,WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release));
+#ifdef WCON_WOW64
+    CHECK(wine_aros_system_emulation(&system_info,WCON_PE_I386));
+    if(image_info.bytes[44]&0x20)system_info.emulated_maximum=UINT64_C(0xfffeffff);
+#endif
     CHECK(wine_aros_system_random(&system_info,NULL,system_entropy));
     bug("[WCONPROCESS] metadata wine=%s build=%s host=%s release=%s\n",WCON_WINE_VERSION,WCON_WINE_BUILD,host.sysname,host.release);
     uint32_t windows_pid=allocate_windows_identity();
@@ -1607,6 +1739,9 @@ int main(int argc,char **argv)
             CHECK(complete_work(&work));
         } else if(words[0]==12) {
             CHECK(index==region_count && !published && words[1]>=STACK_BYTES && !(words[1]&15));publish(&pe[0],&regions[0]);publish(&pe[1],&regions[1]);published=1;
+#ifdef WCON_WOW64
+            publish(&wow_pe,&regions[wow_index]);
+#endif
             CHECK(wine_aros_thread_bind(&threads,main_object,work.channel,TEB));
             CHECK(wine_aros_thread_set_schedule(&threads,main_object,__atomic_load_n(&main_affinity,__ATOMIC_ACQUIRE),8,8));
             uint64_t memory=(uint64_t)AvailMem(MEMF_TOTAL);
@@ -1796,7 +1931,7 @@ int main(int argc,char **argv)
                 wine_aros_events_dispatch(&events,work.bytes);
                 CHECK(wine_aros_waits_poll(&waits));
                 CHECK(complete_work(&work));
-            } else if(words[1]==0x43 && words[2]==14) {
+            } else if((words[1]==0x43 && words[2]==14) || (words[1]==0xf8 && words[2]==1)) {
                 const struct wine_aros_context_ops context_ops={NULL,test_user_apcs};
                 wine_aros_context_dispatch(&context_ops,work.channel,work.bytes);
                 bug("[WCONPROCESS] continue admission status=%lx flags=%lx\n",(unsigned long)le32(work.bytes),(unsigned long)words[12]);
@@ -1840,7 +1975,7 @@ int main(int argc,char **argv)
             } else if(words[1]==0x5a && words[2]==20) {
                 const struct wine_aros_realtime_ops realtime_ops={NULL,realtime_snapshot};
                 wine_aros_realtime_dispatch(&realtime_ops,work.bytes);CHECK(complete_work(&work));
-            } else if(words[1]==0x36 && words[2]==7) {
+            } else if((words[1]==0x36 || words[1]==0xcb) && words[2]==7) {
                 wine_aros_system_dispatch(&system_info,work.bytes);
                 bug("[WCONPROCESS] system service class=%lu status=%lx\n",(unsigned long)words[4],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
@@ -2069,7 +2204,7 @@ CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&re
     venus_shutdown();
 #endif
     CHECK(wine_aros_vm_destroy(&vm));CHECK(api->close_domain(domain)==1);
-    for(unsigned i=0;i<3;++i) free(regions[i].bytes);
+    for(unsigned i=0;i<region_count;++i) free(regions[i].bytes);
 #ifndef WCON_PAIR_PROCESS
     struct AROSRestrictedLifetime life;api->lifetime(&life);
     CHECK(!life.live && !life.pending && !life.pages && !life.domains && !life.shared_objects &&
@@ -2081,6 +2216,8 @@ CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&re
 #else
 #ifdef WCON_ARM64EC
     bug("[WXLTPROCESS] PASS windows_x64=1 threads_joined=%u exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_THREADS,(unsigned)WCON_CONSOLE_BYTES);
+#elif defined(WCON_WOW64)
+    bug("[WCONPROCESS] PASS windows_x86=1 threads_joined=%u exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_THREADS,(unsigned)WCON_CONSOLE_BYTES);
 #else
     bug("[WCONPROCESS] PASS windows_arm64=1 threads_joined=%u exit=0 stdout_bytes=%u pending=0 retained_pages=0\n",(unsigned)WCON_CONSOLE_THREADS,(unsigned)WCON_CONSOLE_BYTES);
 #endif

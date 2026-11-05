@@ -32,7 +32,9 @@ def main():
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
+    p.add_argument('--wine-wow64-dll',type=Path,action='append',default=[],help='inject a pinned I386 DLL into disposable windows/syswow64; requires WoW64')
     p.add_argument('--wine-system-dll',type=Path,action='append',default=[],help='inject a pinned DLL into the disposable C:windows/system32 directory; repeat per DLL')
+    p.add_argument('--wine-wow64-ntdll',type=Path,help='experimental x86 WoW64 startup with this PE32 ntdll; does not establish launcher compatibility')
     p.add_argument('--build', type=Path, default=BASE/'Build/pomaros-vm-common-reference')
     p.add_argument('--resources', type=Path, required=True)
     p.add_argument('--source', type=Path, required=True)
@@ -120,6 +122,7 @@ def main():
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    if a.wine_wow64_ntdll and (not a.wine_process or a.wine_arm64ec or a.wine_pair or a.wine_gui_lifecycle):p.error('WoW64 exploration requires one x86 process and excludes ARM64EC/GUI fixture modes')
     if a.wine_window_reference_diagonal!=63 and not a.wine_window_reference:p.error('negative diagonal requires --wine-window-reference')
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
     gui_bytes=len(gui_output.encode('ascii'))
@@ -167,6 +170,7 @@ def main():
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
     if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
     wine_modules={}
+    wow_modules={}
     wine_data={}
     if a.wine_server_classes and (not a.wine_server_atoms or not a.wine_shared_session):p.error('--wine-server-classes requires --wine-server-atoms and --wine-shared-session')
     if a.wine_shared_session and not a.wine_process:p.error('--wine-shared-session requires --wine-process')
@@ -181,6 +185,13 @@ def main():
         if not re.fullmatch(r'[a-z0-9_.-]+\.dll',name) or name in wine_modules:p.error('invalid or duplicate system DLL name')
         if module.read_bytes()[:2]!=b'MZ':p.error('system DLL must be a PE file')
         wine_modules[name]=module
+    if a.wine_wow64_dll and not a.wine_wow64_ntdll:p.error('--wine-wow64-dll requires --wine-wow64-ntdll')
+    for item in a.wine_wow64_dll:
+        module=item.resolve(strict=True);name=module.name.lower();data=module.read_bytes()
+        if not re.fullmatch(r'[a-z0-9_.-]+\.dll',name) or name in wow_modules:p.error('invalid or duplicate WoW64 DLL name')
+        offset=int.from_bytes(data[60:64],'little') if len(data)>=64 else len(data)
+        if data[:2]!=b'MZ' or data[offset:offset+6]!=b'PE\0\0\x4c\x01':p.error('WoW64 DLL must be I386 PE')
+        wow_modules[name]=module
     translator_dll={'box64ec':'box64ec.dll','fex':'libarm64ecfex.dll'}[a.x64_translator]
     translator_evidence=(a.box64ec_evidence if a.x64_translator=='box64ec' else a.fex_evidence).resolve()
     if a.wine_arm64ec:
@@ -265,6 +276,7 @@ def main():
         wine_process=a.wine_process.resolve(strict=True) if a.wine_process else None
         wine_dispatcher=a.wine_dispatcher.resolve(strict=True) if a.wine_dispatcher else None
         wine_virtual=a.wine_virtual.resolve(strict=True) if a.wine_virtual else None
+        wow64_ntdll=a.wine_wow64_ntdll.resolve(strict=True) if a.wine_wow64_ntdll else None
         if a.wine_process:
             wine_root=wine_virtual.parents[3]
             if subprocess.check_output(['git','status','--porcelain'],cwd=wine_root): p.error('commit Wine backend before process exploration')
@@ -273,7 +285,7 @@ def main():
             if not version_match: p.error('unrecognized Wine VERSION')
             if a.wine_nls_dir:
                 if a.wine_nls_dir.resolve(strict=True)!=(wine_root/'nls').resolve():p.error('NLS inputs must come from the clean pinned Wine tree')
-                nls_names=['locale.nls','l_intl.nls']+[f'c_{cp:03d}.nls' for cp in sorted({1252,437,*a.wine_nls_codepage})]
+                nls_names=['locale.nls','l_intl.nls',*(['sortdefault.nls','normnfc.nls','normnfd.nls','normnfkc.nls','normnfkd.nls','normidna.nls'] if a.wine_wow64_ntdll else [])]+[f'c_{cp:03d}.nls' for cp in sorted({1252,437,*a.wine_nls_codepage})]
                 wine_data={name:(wine_root/'nls'/name).resolve(strict=True) for name in nls_names}
             wine_version=version_match[1]
             wine_build='wine-'+wine_version+'-aros-'+wine_backend_commit[:12]
@@ -372,16 +384,21 @@ def main():
             result['wine_virtual_sha256']=sha(wine_virtual)
     if a.wine_process:
         result['scope']=('EXPLORATORY real Wine Windows console; debugger capture requires review' if a.debugger_script else 'coherent AROS execution of genuine Windows ARM64 console through Wine: file, two threads, independently reread stdout and drained shutdown')
+        if a.wine_wow64_ntdll:result['scope']='EXPLORATORY WoW64 startup; no Battle.net UI or native hardware acceptance'
         result['wine_metadata']={'version':wine_version,'build':wine_build,'backend_commit':wine_backend_commit}
         result['wine_nls_data']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_data.items()}
+        result['wine_wow64_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wow_modules.items()}
         result['wine_system_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_modules.items()}
     libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
-    inputs += list(paired.values())+list(wine_modules.values())+list(wine_data.values())
+    inputs += list(paired.values())+list(wine_modules.values())+list(wow_modules.values())+list(wine_data.values())
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
+    if a.wine_wow64_ntdll:
+        inputs += [wow64_ntdll]
+        result['wow64_ntdll']={'path':str(wow64_ntdll),'sha256':sha(wow64_ntdll),'scope':'experimental PE32 startup, not accepted application execution'}
     if a.wine_arm64ec:inputs += [ROOT/'src/pe/hybrid.c',ROOT/'tests/w-con/ec-layout.c',ROOT/'sources.lock.json',translator_evidence]
     if a.wine_arm64ec and a.debugger_script:inputs += [ROOT/'tools/inspect-wgui-pair.py']
     if a.wine_dispatcher: inputs += [wine_dispatcher]
@@ -654,6 +671,7 @@ def main():
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
             if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
+            if a.wine_wow64_ntdll and name=='WineBootstrap':sources += ['-DWCON_WOW64=1','-DWCON_WOW64_NTDLL_FILE="'+str(wow64_ntdll)+'"']
             if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
             if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
             if (a.wine_exceptions or a.wine_console_text is not None) and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
@@ -709,6 +727,7 @@ def main():
             if wine_virtual: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=4 zero_recommit=1 stack_parameters=1 invalid_service=1 retained_pages=0'
             if a.wine_heap: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
             if a.wine_process: expected=rf'\[WCONPROCESS\] PASS windows_arm64=1 threads_joined={console_threads} exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
+            if a.wine_wow64_ntdll:expected=rf'\[WCONPROCESS\] PASS windows_x86=1 threads_joined={console_threads} exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
             if a.wine_arm64ec:expected=rf'\[WXLTPROCESS\] PASS windows_x64=1 threads_joined={console_threads} exit=0 stdout_bytes={console_bytes} pending=0 retained_pages=0'
             if a.wine_gui_lifecycle:expected=rf'\[WGUIPROCESS\] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes={gui_bytes} pending=0 retained_pages=0'
             if a.wine_query: expected=r'\[WCONBOOT\] PASS wine_ntdll_pe=1 nt_yields=16 nt_memory=7 nt_query=2 image_base=1 heap_query=1 heap_create=1 heap_zero=512 heap_free=1 process_cleanup=1 invalid_service=1 retained_pages=0'
@@ -747,7 +766,7 @@ def main():
         result['retirement_proof']=a.retirement_proof or a.owner_proof
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
         run_image = res/'System.img'
-        if wine_modules or wine_data:
+        if wine_modules or wow_modules or wine_data:
             # This is workload preparation, never a mutation of the qualified OS image.
             # The pinned qemu-product-check disk contract places WORK at 64 MiB.
             work_offset = 64 * 1024 * 1024
@@ -761,7 +780,7 @@ def main():
                        'commands':[], 'scope':'workload directories only; OS components unchanged'}
             result['workload_image'] = fixture
             env = {**os.environ, 'TZ':'UTC', 'LC_ALL':'en_US.UTF-8'}
-            for directory in ('windows', 'windows/system32'):
+            for directory in ('windows', 'windows/system32', *(['windows/syswow64'] if wow_modules else [])):
                 command = ['mmd','-i',str(staged_image)+'@@'+str(work_offset),'::/'+directory]
                 check = subprocess.run(['mdir',*command[1:]],env=env,capture_output=True,text=True,timeout=30)
                 if check.returncode:
@@ -784,6 +803,7 @@ def main():
         cmd = [str(harness),str(runtime),'--image',str(run_image),'--firmware',str(res/'edk2-aarch64-code.fd'),
             *[arg for name,path in diagnostic_components.items() for arg in ['--component',name+'='+str(path)]],
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
+            *(['--session',os.environ.get('AROS_WOW64_SESSION_SECONDS','420'),'--linger-until',r'\[WCONBOOT\] (FAIL|observed-command-rc=)|\[WCONPROCESS\] FAIL|held for debugger'] if a.wine_wow64_ntdll else []),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
             '--accel','tcg','--cpus',str(cpus),'--timeout',os.environ.get('AROS_VM_TIMEOUT') or ('1500' if a.venus_sdk else None) or (('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('180' if a.wine_arm64ec else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'))),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
@@ -800,7 +820,8 @@ def main():
             *(['--expect',r'\[WGUICLIPFEED\] published=1 text=Natif_on_AROS native_version=[1-9][0-9]*','--expect',r'\[WGUICLIPFEED\] joined=1 ports=0 requests=0 devices=0','--expect',r'\[WGUICLIPWORKER\].* imports=1 held=0'] if a.wine_clipboard_roundtrip else []),
             *(['--expect',r'\[WGUICLIPNATIVE\] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0'] if a.wine_clipboard_native_proof else []),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
-            *(['--linger',os.environ.get('AROS_VM_LINGER') or ('1400' if a.venus_sdk else None) or ('200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))))] if smp else []),
+            *[arg for name,path in wow_modules.items() for arg in ['--file','windows/syswow64/'+name+'='+str(path)]],
+            *(['--linger',os.environ.get('AROS_VM_LINGER') or ('390' if a.wine_wow64_ntdll else None) or ('1400' if a.venus_sdk else None) or ('200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))))] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner+(' pair' if a.wine_pair else (' '+a.wine_session if a.wine_session else '')),
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',
             *(['--expect',r'\[WXLTFILE\] bytes=32 verified=1'] if a.wine_arm64ec and not a.venus_sdk else []),
@@ -936,7 +957,7 @@ def main():
             if a.wine_gui_lifecycle:
                 result['gui_lifecycle_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':gui_bytes,'stdout':gui_output,'process_exit':0,'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
             else:
-                result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':console_bytes,'machine':'AMD64' if a.wine_arm64ec else 'ARM64',
+                result['console_checks']={'pe_sha256':sha(wine_process),'stdout_bytes':console_bytes,'machine':'I386' if a.wine_wow64_ntdll else 'AMD64' if a.wine_arm64ec else 'ARM64',
                     'stdout':application+'\n','file_roundtrip':True,'windows_threads':console_threads,
                     'worker_values':[100,101],'worker_exit_codes':[0,0],'process_exit':0,
                     'independent_stdout_reread':True,'pending_services':0,'retained_pages':0}
@@ -944,6 +965,7 @@ def main():
                 if a.wine_cpu is not None:result['console_checks'].update({'cpu_workload':{'atomic_threads':4,'iterations_per_thread':20000,'jit_rewrites':2,'qsort_callback':1,'vector_threads':2,'message_passing_rounds':100000,'x87':bool(a.wine_arm64ec),'simd_mask':'0x'+a.wine_cpu}})
         if a.wine_gui_lifecycle:result['scope']='Actual Windows ARM64 editor typing/system-close and zero-resource teardown; broader GUI application acceptance separate'
         if a.wine_arm64ec:result['scope']='Actual Windows x64 console through pinned Box64EC/Wine on AROS; broader W-CPU criteria separate'
+        if a.wine_wow64_ntdll:result['scope']='Experimental x86 WoW64 component diagnostic; application compatibility and native hardware acceptance separate'
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         if a.wine_clipboard_native_proof:result['clipboard_native_checks']={'unit':0,'text_bytes':13,'text':'Natif on AROS' if a.wine_clipboard_roundtrip else 'aWine on AROS','independent_after_producer_exit':True,'exports':1,'queued':0,'active':0,'joined':1,'ports':0,'requests':0,'devices':0}

@@ -1,0 +1,86 @@
+{
+  "scope": "Experimental x86 WoW64 component diagnostic passes under QEMU; broader x86 applications, Battle.net, HTTPS and native M1 acceptance separate",
+  "wine_patch_count": 155,
+  "wine_queue_commit": "470ed3e",
+  "wine_development_commit": "ff0b4fec",
+  "wine_tree": "bded1962a654b361c6674ac9df9927e39a2d0e47",
+  "queue_replay": "Build/w-bnet-night/queue-replay-alert/result.json",
+  "host_components": [
+    {
+      "receipt": "Build/w-bnet-night/image-info/result.json",
+      "sha256": "1e3b6aa71fa9d56c60d231bcf3a5511fdc500b33d674e890c1eba0ecd7590f9d",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/process-params/result.json",
+      "sha256": "902d4ee43ef72089e39741c4933118b4f0b4dfa6023098e7c52f60a9ef49b0c7",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/system-architectures/result.json",
+      "sha256": "8c5e65a7a8a2ef17ebf88544658d98bfc8316f66215ce71fb1f39f626f4ede8f",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/system-wow64/result.json",
+      "sha256": "c66d18833ed510ff0f3b8309dd4a61589db065e511fdc254a4d2d16d6a47e83b",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/image-wow64/result.json",
+      "sha256": "9be575153163d99cf06dbb9b0c35108067c4999f85ad614c2d4b7042c5238cb1",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/virtual-constraints/result.json",
+      "sha256": "c5f973f6d7397f40836e68ff9c456ae677006a0f263641793b67b1adf9fab93e",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/view-constraints/result.json",
+      "sha256": "e9e52ed777422f2d990b54d8d05a39419344552ef91aabd245de68a5676be1e0",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/view-nls/result.json",
+      "sha256": "1c36ab6b1fabb562dc0e849d69e0e1743e95b0efc2098c20ec05e5b5f65bbb56",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    },
+    {
+      "receipt": "Build/w-bnet-night/context-test-alert/result.json",
+      "sha256": "8385d052099bb79bec2bb962efaf1b2ff56003d613594534b57bc8532c25e1e8",
+      "result": "HOST_PASS_NOT_EXECUTED"
+    }
+  ],
+  "runtime": {
+    "installer": "artifacts/w-bnet-wow-runtime/result.json",
+    "installer_progress": "FEX enters x86 Wine loader; missing kernel32.dll in initial profile",
+    "syswow64": "artifacts/w-bnet-syswow-start/result.json",
+    "syswow64_progress": "Opens I386 kernel32.dll; pre153 backend rejects nonzero image-map ZeroBits",
+    "smoke": "artifacts/w-bnet-wow-smoke/result.json",
+    "smoke_progress": "Maps I386 kernel32/kernelbase after153; exits with c0000005 before expected stdout; not accepted",
+    "debugger_followup": "Completed; entry fault corrected with initial ESP=StackBase-16",
+    "nls_debugger": "artifacts/w-bnet-wow-nls-fault/call-stacks.json",
+    "nls_debugger_finding": "Native KernelBase init_locale dereferences an invalid sort table after unsupported NLS type9;154 maps actual data",
+    "minimal": "artifacts/w-bnet-wow-smoke-minimal/result.json",
+    "minimal_progress": "Real NLS files and NtTestAlert pass initialization; c0000005 before stdout remains",
+    "entry_debugger": "artifacts/w-bnet-wow-entry-debug/call-stacks.json",
+    "entry_debugger_finding": "I386 RtlUserThreadStart at3804d05c writes ESP+8 into top guard1121008; initial ESP equals StackBase1121000 instead of Wine ABI StackBase-16",
+    "stack_correction_run": "artifacts/w-bnet-wow-stack-entry",
+    "first_x86_application": {
+      "receipt": "artifacts/w-bnet-wow-stack-entry/result.json",
+      "sha256": "fceee4b5284df7c5d393bee4056b07dac9a8d0a4312dfd2d1549549901e71a59",
+      "result": "DIAGNOSTIC_PASS",
+      "stdout": "[W-WOW] x86 entry and stdout PASS\n",
+      "stdout_bytes": 34,
+      "joined_workers": 0,
+      "exit": 0,
+      "retained_pages": 0,
+      "core": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "api": 35,
+      "scope": "Experimental x86 WoW64 component diagnostic; application compatibility and native hardware acceptance separate"
+    }
+  },
+  "hardware": "Not executed in this batch",
+  "publication": "Local only; user requires discussion before any publication"
+}

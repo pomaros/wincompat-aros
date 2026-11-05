@@ -7,7 +7,7 @@ out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),
 wire=Path(__file__).with_name('inspect-wgui-pair.py');tree=ast.parse(wire.read_text())
 exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {'receive','send','cmd','xml','memory'}],type_ignores=[]),str(wire),'exec'))
 addresses=[int(x,16) for x in os.environ['AROS_BREAK_ADDRESSES'].split(',')];limit=int(os.environ.get('AROS_BREAK_LIMIT','4'))
-hits=[]
+hits=[];error=None
 cmd('qSupported:multiprocess+;qXfer:features:read+')
 roots=[ET.fromstring(xml('target.xml').replace('xi:include','include'))]
 for child in roots[0]:
@@ -25,6 +25,7 @@ try:
   try:stop=cmd('c')
   except TimeoutError:s.sendall(b'\x03');stop=receive()
   s.settimeout(60)
+  if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
   pc=reg('pc')
   if pc not in addresses:continue
   hit={'pc':hex(pc),'lr':hex(reg('x30')),'args':[hex(reg(f'x{i}')) for i in range(8)],'frames':[]}
@@ -46,12 +47,20 @@ try:
   for offset in range(0,4096,8):
    try:hit['stack'].append(hex(u64(sp+offset)))
    except ValueError:break
+  hit['memory']={}
+  for spec in filter(None,os.environ.get('AROS_BREAK_MEMORY','').split(',')):
+   address,length=(int(x,0) for x in spec.split(':'))
+   if not 0<length<=4096:raise ValueError('debug memory length must be in1..4096')
+   try:hit['memory'][hex(address)]=memory(address,length).hex()
+   except ValueError:hit['memory'][hex(address)]=None
   hits.append(hit)
   assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
+except Exception as failure:
+ error=repr(failure);raise
 finally:
  for address in addresses:
   try:cmd(f'z1,{address:x},4')
   except Exception:pass
- (out/'call-stacks.json').write_text(json.dumps({'addresses':[hex(a) for a in addresses],'hits':hits},indent=1)+'\n')
+ (out/'call-stacks.json').write_text(json.dumps({'addresses':[hex(a) for a in addresses],'hits':hits,'error':error,'scope':'Exploratory debugger capture; no application acceptance verdict'},indent=1)+'\n')
  try:send('c')
  except Exception:pass

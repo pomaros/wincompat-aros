@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Battle.net installer audit](docs/desktop/bnet-installer-evidence.json) and [FEX WoW64 build](docs/desktop/fex-wow64-build-evidence.json): the official launcher entry is PE32; compilation and HOST admission are separate from runtime acceptance.
+- [PE32 loader checks](tests/pe/pe32-run.py): HIGHLOW fixups, four-byte named/ordinal imports, bounds/refusals and actual application images under HOST sanitizers.
+
 - [Graphics integration design](docs/desktop/GRAPHICS.md) and [sync cohort](docs/desktop/gfx-sync-evidence.json): OOP Vulkan admission, ARM64/FEX D3D12 and explicit remaining native/D3D11 gates.
 - [Framebuffer capture observer](tools/capture-gfx-triangle.py): captures a real presented triangle through QMP and compares4096 visible pixels.
 - [DOS64 consumer check](tools/test-dos64-consumers.py): source-body packet cases, sparse host IO and unported negative controls; HOST evidence has separate scope from guest execution.

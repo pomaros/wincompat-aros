@@ -3,6 +3,38 @@
 
 # Journal
 
+## 2026-11-05 — First minimal Windows x86 application completes under QEMU
+
+`artifacts/w-bnet-wow-stack-entry` returns DIAGNOSTIC_PASS on corebe6ff43dc6,
+restricted API35, Wine backendff0b4fec and unmodified FEXd321f49. The I386 PE
+writes34 bytes of its own stdout, independently reread by WineRun, and exits0
+with zero retained pages. No worker threads in this probe. Actual x86 execution
+is separate from earlier PE/FEX compilation and HOST admission evidence.
+The exception debugger pinpointed I386 RtlUserThreadStart writing ESP+8 into its
+top guard; matching Wine's StackBase-16 initial ABI fixes that failure. NLS data
+is mapped low; actual sort/normalization tables and owned NtTestAlert checks
+complete initialization. Full155-patch replay matches the development tree.
+The cohort uses declared component deltas; no coherent distribution or native
+M1 claim. Battle.net UI, network encryption/DNS, child processes and broader
+x86 thread behavior remain unqualified. [Evidence](docs/desktop/wow64-groundwork-evidence.json).
+
+## 2026-11-05 — WoW64 loader reaches x86 system DLLs
+
+The official Battle.net installer is I386/PE32. Built the unmodified pinned FEX
+WoW64 module and32 Wine I386 DLLs; added PE32 admission, bootstrap CPU/TEB/PEB,
+SysWOW64 staging and a low image arena in wincompat. Wine queue147–153 supplies
+32-bit process metadata, bounded allocation, current x86 context groups and
+image-map ZeroBits validation. Full153-patch replay matches the development tree;
+focused HOST sanitizer/layout checks pass. QEMU executes the translated loader
+and maps x86 kernel32/kernelbase. The minimal x86 program then terminates with
+c0000005 before its expected stdout; a debugger follow-up is in progress.
+No completed x86 application, Battle.net window, HTTPS/login or native M1 runtime
+is qualified. [Groundwork receipts](docs/desktop/wow64-groundwork-evidence.json).
+The M1 proxy identity was observed with the native target tool; no boot or install.
+All changes stay local under John's publication hold. Identical lavapipe files
+in terminal profiles were deduplicated with paths/hashes preserved, recovering
+about12GiB; the manifest is Build/w-bnet-night/immutable-lavapipe-dedup.json.
+
 ## 2026-11-05 — Promote the qualified graphics merge to core main
 
 Core main was fast-forwarded and pushed to be6ff43dc6 after a fresh complete

@@ -1,6 +1,169 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 John Knipper -->
 
+# Battle.net night goal
+
+John authorized work toward the actual Windows Battle.net login screen on
+native AROS/M1, ready for him to enter credentials. The goal is active; a login
+screen, HTTPS, physical input and a relaunch procedure are required for success.
+No login screen or successful x86 execution is established yet.
+
+## Standing directions for this run
+
+- Make implementation choices autonomously; record unresolved questions here.
+- Nothing is published on the internet, including pushes to our own/private
+  repositories, until discussed again with John. Local commits are retained.
+- The quota watcher is running as session30474 (PID4155), checks every1800s,
+  and writes `~/.local/share/codex-quota/aros-watch.json`. Below20%, close active
+  operations, update this handover and stop. The first30-minute refresh also reports99% remaining.
+- QEMU first, then M1. The target is declared AVAILABLE; John confirmed it is
+  running the proxy. Read-only identity observation on
+  `/dev/cu.usbmodemC02G906XQ6LW1` passed with the native `.venv/bin/python`
+  and `tools/m1n1-identity`. No M1 boot or installation in this batch.
+
+## Network/browser scope to retain
+
+The accepted W-CON/TLS gate tests thread-local storage, not TLS encryption.
+There is no HTTPS acceptance evidence in this batch. Source inspection confirms
+Wine ws2_32 uses native AFD device IOCTLs and a Unix helper, and secur32's
+Schannel uses a GnuTLS Unix helper. Our AROS backend does not yet provide those
+services. Building the PE DLLs does not provide networking. Once x86 execution
+is qualified, implement and test the native socket/DNS and encrypted-transport
+boundary with real certificate validation before attempting user login. Do not
+claim the old TLS fixture covers this. Battle.net's browser/child-process path
+also requires actual qualification; no credentials or M5 prefix are copied.
+
+## Accepted minimal x86 checkpoint
+
+`artifacts/w-bnet-wow-stack-entry/result.json` is DIAGNOSTIC_PASS. The genuine
+I386 program produces34 independently verified stdout bytes, exits0 and drains
+all pages. Unmodified FEX, Wine155, API35, corebe6ff43dc6, QEMU only. No workers,
+Battle.net UI, networking or M1 application qualification. Session52642 is done.
+The exact initial ESP correction (StackBase-16) is verified in this receipt.
+Next: retain this checkpoint locally, rerun the actual installer with its built
+I386 DLL set, and qualify x86 threads plus native64 regression when appropriate.
+Nothing is published. WatcherPID4155 reports98% at01:34UTC; next02:04UTC.
+
+## Live continuation update: initial x86 stack correction
+
+The entry debugger captured EIP3804d05c (I386 RtlUserThreadStart), write fault
+at1121008 with ESP1121000. Bootstrap ESP equalled StackBase; Wine's ARM64 WoW64
+and i386 initial-thread code both use StackBase-16. The controller now applies
+that exact ABI. Active run: session52642, `artifacts/w-bnet-wow-stack-entry`;
+its source inputs are frozen. The previous debugger session83415 is terminal.
+No execution/exit PASS yet. Source queue155 and publication hold stay as below.
+
+## Current continuation: queue155 and second exception investigation
+
+The active QEMU run is session83415, `artifacts/w-bnet-wow-entry-debug`.
+Its source inputs are frozen: Wine development HEADff0b4fec, tree
+bded1962a654b361c6674ac9df9927e39a2d0e47, full155-patch replay PASS.
+The owning wine-aros branchwork/bnet-night is clean at470ed3e, local only.
+The observer stops at native NtRaiseException/NtTerminateProcess and records
+x86 CPU state. Current source/build/run commands are in Build/w-bnet-night.
+
+The prior x86 fault was located precisely at ntdll32 locale_init+0x5a,
+EIP3802f4da, reading412b0010: a native NLS mapping pointer was truncated.
+The bootstrap now uses a separate low data arena39000000..40000000.
+That exposed missing sort/normalization data in native KernelBase init_locale;
+`w-bnet-wow-nls-fault/call-stacks.json` independently captures that failure.
+Queue154 maps actual pinned sortdefault/norm* tables, with HOST controls.
+The next hold was NtTestAlert f8. Queue155 invokes the existing live-channel APC
+provider rather than unconditionally succeeding. Its HOST checks pass.
+
+`w-bnet-wow-smoke-minimal` includes no GUI/clipboard fixtures and reaches those
+initialization steps, but still terminates with c0000005 before expected stdout.
+Do not claim x86 application completion, networking, Battle.net UI or M1 runtime.
+This current section supersedes live handles and queue revisions below.
+Quota refresh at01:34UTC reports98%, next check02:04UTC; watcherPID4155 stays live.
+
+## Latest diagnostic checkpoint
+
+Wine queue147–153 is committed locally in wine-aros at eefdd86 on
+work/bnet-night. Full replay matches the development source (including graphics
+145/146), HEADaea2e2d2, treea41c6272b08af519981f9ec61dc7355412833d0b.
+Component sanitizer/layout checks pass; compilation and replay are not runtime
+acceptance. See [groundwork receipts](docs/desktop/wow64-groundwork-evidence.json).
+
+The actual installer reached x86 Wine loader code through unmodified FEX.
+The initial profile was missing32-bit kernel32; SysWOW64 staging and a separate
+low-address image arena now open/map kernel32 and kernelbase. Queue153 handles
+the observed ZeroBits7fffffff image-map request, validates the complete placement
+and retires high provider placements before copying/publishing.
+
+The minimal x86 smoke program is compiled at artifacts/w-bnet-wow-smoke-pe.
+Its first guest run artifacts/w-bnet-wow-smoke terminates with c0000005 before
+expected stdout; no Windows application PASS. The active follow-up is session47045,
+artifacts/w-bnet-wow-smoke-debug, with native NtRaiseException/NtTerminateProcess
+breakpoints and captured x86 CPU context. Preserve this live run's source inputs.
+The earlier observation, SysWOW64 trial and DLL builds are terminal.
+Build/w-bnet-night retains exact commands, logs and32-DLL compilation hashes.
+
+Disk cleanup completed:121 identical lavapipe files in terminal profiles share
+immutable backing. Paths and SHA256 contents are preserved. Manifest:
+`../Build/w-bnet-night/immutable-lavapipe-dedup.json`; about12GiB available.
+No accepted SDK, profile reference, source or Apple build was deleted.
+
+The following detailed bootstrap history predates this checkpoint; source
+commits/export state in it are historical. No publication is authorized.
+
+## Concrete inputs and work
+
+- Official installer: `../Build/w-bnet-night/downloads/Battle.net-Setup.exe`,
+  version2.0.0.4232, PE32/I386. SHA and434 direct imports from17 libraries:
+  [installer evidence](docs/desktop/bnet-installer-evidence.json).
+- D4Mac reference is already pinned at0b5dc10c. John's M5 successfully ran
+  Diablo IV using D4Mac. Its launcher uses a32-bit Battle.net/CEF path and x86
+  VC++ dependencies; macOS's runtime is a reference, not an AROS binary provider.
+- Pinned unmodified FEX d321f49 builds `libwow64fex.dll` for native ARM64,
+  importing wow64.dll and ntdll.dll. [Build receipt](docs/desktop/fex-wow64-build-evidence.json).
+  Build `../Build/w-bnet-fex-wow64`; compilation is not x86 execution evidence.
+- Wine's x86 ntdll and ARM64 wow64/wow64win DLLs built in
+  `../Build/w-bnet-wine` from e476e630. Host tools remain in w-con-wine-tools.
+- Wine backend worktree `../Build/w-bnet-wine-source`, branchwork/w-bnet:
+  8b51e2ab adds PE32 image metadata;2e5af0fb adds bounded normalized32-bit
+  process parameters. Both HOST checks pass under sanitizers and compile-time
+  ABI checks. Export into the private Wine patch queue after the batch passes.
+- wincompat branchwork/bnet-night: PE32 header/relocation/import support,
+  exact four-byte IAT stores,4GiB bounds and HIGHLOW fixups. Sanitizer fixtures
+  and actual Battle.net/ntdll32 materialization pass in
+  `artifacts/w-bnet-pe32-wine`; old PE64 fixture regression passes in
+  `artifacts/w-bnet-pe64-regression`. WoW64 startup integration is exploratory.
+- First actual-installer attempt `artifacts/w-bnet-installer-start` stops at
+  native memory reservation before Wine. Independent debugger reproduction
+  `artifacts/w-bnet-address-debug/call-stacks.json` captures ntdll at8GiB,
+  the PE32 main image at0x400000, then the refused TEB at0x70000000, inside
+  the QEMU loader's retained allocation. No kernel protection was relaxed.
+- The revised profile places TEB/PEB at0x30000000/0x30100000 and ntdll32 at
+  0x38000000. The low-address attempt passed reservation, then refused publication because
+  the VM allocation pool included the main image. The pool begins after the
+  main image (at least16MiB). Native Wine enters its real WoW64 loader.
+- New Wine commits84ccd752 and8121af26 provide architecture enumeration,
+  emulation basic information and the owned32-bit PEB query. HOST checks pass.
+  06feea91 adds copied address constraints and contiguous ZeroBits masks; HOST
+  VM tests pass. The real FEX WoW64 module loads under AROS and allocates its
+  native caches in the high window.
+- The FEX allocation attempt stops after ThreadWow64Context queries. Its
+  stopped debugger state is retained in `artifacts/w-bnet-fex-allocate`.
+  Wine commit783c961d implements get/set of selected x86 context groups for
+  the current owned WoW64 thread. New experiment session27068 is terminal;
+  context experiment is `artifacts/w-bnet-fex-context` (launcher session handle
+  recorded in the chat). Poll current handles/result before restarting.
+- The private patch queue branchwork/bnet-night carries patches147..151.
+  Full149-patch replay passes; replay151+ and export the context patch before
+  closing the batch. Nothing has been pushed.
+- The frozen core/main SDK remains be6ff43dc6; retained diagnostic package,
+  matching clipboard and equivalence-checked kernel are in
+  `../Build/w-gfx-main-review`. Product pins and accepted references are intact.
+
+## Questions
+
+No question currently requires John. Credentials and interactive sign-in are
+reserved for him. The native AGX interface4 integration and full Battle.net
+browser/network/process closure require their own actual-runtime evidence.
+
+## Earlier Windows demonstration handover
+
 # Windows compatibility delivery
 
 The first Windows ARM64 application and translated x64 console milestone passes

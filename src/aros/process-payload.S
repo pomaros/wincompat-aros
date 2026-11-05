@@ -77,6 +77,10 @@ Initialize:
  str x9,[x18,#16]
  ldp x9,x10,[x28,#72]
  stp x9,x10,[x18,#0x40]
+#ifdef WCON_WOW64
+ add x11,x18,#2,lsl #12
+ stp w9,w10,[x11,#0x20]
+#endif
  ldr x26,[x28,#16]
  str x26,[x18,#0x60]
  ldr x9,[x28,#88]
@@ -89,6 +93,10 @@ Initialize:
  str x9,[x26,#0x68]
  ldr w9,[x28,#104] /* actual process CPU count from native basic profile */
  str w9,[x26,#0xb8]
+#ifdef WCON_WOW64
+ add x11,x26,#1,lsl #12
+ str w9,[x11,#0x64]
+#endif
  mov w9,#2
  str w9,[x26,#0x124]
  mov w9,#10
@@ -217,3 +225,10 @@ RawNtdllEnd:
 RawConsole:
 .incbin WCON_CONSOLE_FILE
 RawConsoleEnd:
+#ifdef WCON_WOW64
+.balign 16
+.global RawWowNtdll,RawWowNtdllEnd
+RawWowNtdll:
+.incbin WCON_WOW64_NTDLL_FILE
+RawWowNtdllEnd:
+#endif
