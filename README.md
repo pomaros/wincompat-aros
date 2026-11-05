@@ -39,6 +39,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Real Windows directory creation](docs/desktop/directory-create-evidence.json): ARM64/x86 creation, collisions, missing parents, preserved file contents, actual enumeration and clean exit; installer cache creation observed separately.
+
 - [Windows process error mode](docs/desktop/process-error-mode-evidence.json): real ARM64/x86 get/set/previous values, invalid-update preservation and restoration; [installer input diagnosis](docs/desktop/bnet-process-error-mode-diagnosis.json).
 
 - [Windows folder profile](docs/desktop/windows-folder-profile-evidence.json): same-PE controls, real Shell folder resolution, Wine username initialization and complete resource cleanup.

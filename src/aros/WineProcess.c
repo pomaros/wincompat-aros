@@ -415,6 +415,7 @@ static uint32_t dos_status(LONG error)
 {
     switch(error) {
     case ERROR_OBJECT_NOT_FOUND:return 0xc0000034u;
+    case ERROR_OBJECT_EXISTS:return 0xc0000035u;
     case ERROR_DIR_NOT_FOUND:return 0xc000003au;
     case ERROR_OBJECT_WRONG_TYPE:return 0xc0000103u;
     case ERROR_OBJECT_IN_USE:return 0xc0000043u;
@@ -444,6 +445,29 @@ static uint32_t open_directory(void *unused,const char *relative,uint64_t *nativ
     if(Info(lock,&disk) && disk.id_BytesPerBlock>0)d->block_size=(uint64_t)disk.id_BytesPerBlock;
     *native=(uint64_t)(uintptr_t)d;
     bug("[WCONPROCESS] real AROS directory opened name=%s\n",name);
+    return 0;
+}
+/* Prepare all controller resources before the mutating filesystem request.
+ * CreateDir atomically returns either a new directory lock or a real error. */
+static uint32_t create_directory(void *unused,const char *relative,uint64_t *native)
+{
+    (void)unused;char name[272];size_t length=strlen(relative);
+    if(length>256)return 0xc0000033u;
+    memcpy(name,"VMWORK0:",8);memcpy(name+8,relative,length+1);
+    struct native_directory *d=calloc(1,sizeof(*d));if(!d)return 0xc0000017u;
+    d->fib=AllocDosObject(DOS_FIB,NULL);
+    if(!d->fib){free(d);return 0xc0000017u;}
+    d->lock=CreateDir((CONST_STRPTR)name);
+    if(!d->lock) {
+        LONG error=IoErr();FreeDosObject(DOS_FIB,d->fib);free(d);
+        /* Missing parent components of a create are PATH_NOT_FOUND, not a
+         * missing existing leaf; Shell32 uses this to recurse through parents. */
+        return error==ERROR_OBJECT_NOT_FOUND || error==ERROR_DIR_NOT_FOUND?0xc000003au:dos_status(error);
+    }
+    struct InfoData disk;
+    if(Info(d->lock,&disk) && disk.id_BytesPerBlock>0)d->block_size=disk.id_BytesPerBlock;
+    *native=(uint64_t)(uintptr_t)d;
+    bug("[WCONPROCESS] real AROS directory created name=%s\n",name);
     return 0;
 }
 /* The qualification volume uses UTC DOS DateStamps. Only its available write
@@ -1714,13 +1738,18 @@ int main(int argc,char **argv)
 #endif
     for(unsigned i=0;i<2;++i) reserve(regions[i].base,regions[i].size);
     reserve(TEB,6*4096);reserve(PEB,3*4096);
+#ifdef WCON_IMAGE_PATH_UNITS
+    static const uint16_t image[]=WCON_IMAGE_PATH_UNITS;
+    static const uint16_t directory[]=WCON_CURRENT_DIRECTORY_UNITS;
+#else
     static const uint16_t image[]={'C',':','\\','c','o','n','s','o','l','e','.','e','x','e'};
     static const uint16_t directory[]={'C',':','\\'};
+#endif
     static const uint16_t dlls[]={'C',':','\\','w','i','n','d','o','w','s','\\','s','y','s','t','e','m','3','2'};
     static const uint16_t env[]={0,0};
     const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file,query_attributes};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
-    const struct wine_aros_directory_ops directory_ops={NULL,next_directory};
+    const struct wine_aros_directory_ops directory_ops={.opaque=NULL,.next=next_directory,.create_directory=create_directory};
     CHECK(DOS64Base && wine_aros_files_bind_directory(&files,&directory_ops));
     stdout_binding.handle=Output();CHECK(stdout_binding.handle);
     const struct wine_aros_output_ops output_ops={&stdout_binding,write_output,release_output};
@@ -1753,8 +1782,19 @@ int main(int argc,char **argv)
     params.environment=environment;params.environment_units=environment_units;
 #endif
     params.strings[WINE_AROS_IMAGE_PATH]=(struct wine_aros_string){image,sizeof(image)/2};
-    uint16_t command_line[64];size_t command_units=sizeof(image)/2;
-    memcpy(command_line,image,sizeof(image));
+#ifdef WCON_COMMAND_LINE_UNITS
+    static const uint16_t initial_command[]=WCON_COMMAND_LINE_UNITS;
+#else
+    const uint16_t *initial_command=image;
+#endif
+    uint16_t command_line[512];
+#ifdef WCON_COMMAND_LINE_UNITS
+    size_t command_units=sizeof(initial_command)/2;
+#else
+    size_t command_units=sizeof(image)/2;
+#endif
+    CHECK(command_units+32<sizeof(command_line)/2);
+    memcpy(command_line,initial_command,command_units*2);
     if(*session_name) {
         command_line[command_units++]=' ';
         for(const char *p=session_name;*p;++p)command_line[command_units++]=(unsigned char)*p;

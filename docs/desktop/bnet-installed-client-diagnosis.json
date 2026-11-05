@@ -1,0 +1,29 @@
+{
+  "result": "EXPLORATORY_INSTALLED_CLIENT_DIRECTORY_BOUNDARY",
+  "scope": "Actual official Windows Battle.net17986 launcher through Wine/FEX on AROS/QEMU; no usable UI/login/HTTPS/M1 qualification",
+  "acquisition_receipt": "../Build/w-bnet-d4mac-host/client-acquisition.json",
+  "public_client_inventory": "../Build/w-bnet-d4mac-host/client-files.json",
+  "runtime": "artifacts/w-bnet-installed-client-2g/result.json",
+  "debugger_capture": "artifacts/w-bnet-installed-client-2g/call-stacks.json",
+  "image_path": "C:\\apps\\bnet\\Battle.net.exe",
+  "application_directory": "C:\\apps\\bnet",
+  "observed": [
+    "Native DOS opens the actual application directory",
+    "Native NtQueryDirectoryFile receives FileIdExtdBothDirectoryInformation63, buffer8192 bytes and a non-NULL counted search expression",
+    "Pinned Wine kernelbase FindFirstFileExW unconditionally uses class63; there is no fallback to classes1/3"
+  ],
+  "implementation_boundary": [
+    "AROS directory marshaller refuses non-NULL search expressions",
+    "AROS directory provider serializes classes1/3 only"
+  ],
+  "return_status_scope": "The retained debugger capture is at API entry, not a returned-status capture",
+  "next_action": "Admit the actual all-files mask and serialize class63 from real native entries, then rerun the unchanged installed client",
+  "capacity": {
+    "package": "../Build/w-bnet-client-2g-package/result.json",
+    "work_mib": 2048,
+    "source_owner": "pomaros-vm main5c06b9b",
+    "host_geometry_and_roundtrip": "../Build/w-bnet-client-disk/disk-reproducibility.log"
+  },
+  "mask_capture": "artifacts/w-bnet-client-directory-mask/call-stacks.json",
+  "captured_mask": "*"
+}

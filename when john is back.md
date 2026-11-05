@@ -3,161 +3,128 @@
 
 # When John is back
 
-## Objective and rules
+## Goal and operating rules
 
-Goal active: the real Windows Battle.net client must reach a usable login under
-native AROS/M1, ready for John to enter his own credentials. QEMU first. No login,
-browser, HTTPS, Diablo IV or native-M1 execution is qualified by this work.
-Nothing is published, including own/private pushes, until discussed with John.
-Do not modify FEX or submit anything upstream. No subagents or M1 probes.
+Goal active: genuine Windows Battle.net usable login under native AROS/M1,
+ready for John to enter his own credentials. QEMU first. No usable client UI,
+browser, HTTPS, login, restart or M1 execution is qualified. John reported that
+hours of microtests had not delivered the goal: return to the actual client
+after each necessary correction and report an application checkpoint every30min.
+Do not treat mechanism gates as application acceptance or promise an overnight
+login without evidence. Questions belong here; routine decisions are autonomous.
 
-Make routine decisions autonomously. Keep questions here. Generic OS code belongs
-in shared aros-core; Apple sources stay private in pomaros-native. Use fresh
-locked QEMU profiles and inspect failures with the independent debugger.
+No publication or push this run. No attribution, FEX edits, upstream submissions
+or subagents. Generic OS belongs in shared aros-core; Apple sources stay private.
+Use fresh locked QEMU profiles, preserve passing references, debugger before
+speculation. No M1 probes without current native availability/target procedure.
 
-## Verified progress
+## Application evidence — 2026-11-05 10:48 UTC
 
-Real Windows x86 and ARM64 GDI font probes pass under AROS/QEMU: actual Wine
-system.ttf/tahoma.ttf, memory DC, Unicode metrics/extent, exact45-byte stdout,
-exit0 and zero pending/retained pages. Real NT-directory probes pass for both
-architectures: actual entries,64-bit metadata consistency, end/restart/close,
-exact56-byte stdout, exit0 and clean resources. x86 uses unmodified FEX.
+The actual installer now creates its Microsoft/Windows/INetCache, History and
+INetCookies directory hierarchy through native DOS CreateDir. It then requests
+ProgramData/Battle.net with a non-NULL security descriptor (absolute revision1,
+control4, three inheritable GENERIC_ALL allow ACEs: Users, Administrators,
+Creator Owner), rejected as NOT_SUPPORTED. Capture:
+artifacts/w-bnet-installer-directory-progress/directory-create.json.
+The earlier corrupted-path cause is fixed by the Windows profile/WINEUSERNAME.
+Do not silently claim ACL preservation.
 
-- [GDI evidence](docs/desktop/wow64-gdi-font-evidence.json).
-- [Directory evidence](docs/desktop/directory-enumeration-evidence.json).
-- Wine main `e37273a` carries queue167..171. Wincompat main `342c104` integrates
-  both verified batches and the explicit prefix profile. All changes are local;
-  completed owner task branches were merged and deleted.
-- Wine source `../Build/w-bnet-directory-source`, is clean at
-  `64e37b21` on `work/w-bnet-process-error-mode`. Full171-patch
-  isolated-index replay matches its tree;
-  this is not a claim of a new full git-am replay.
-- HOST directory/file/read/create/write/output sanitizer regressions pass;
-  file backend compiles for AROS. Owner tool `../wine-aros/tools/test-directory.py`.
-- Native Win32u `artifacts/w-bnet-native-nls-candidate/win32u.dll` SHA256
-  `66b602736288fb48b23cbe153218708f6dda64bff8fb534c39cd0c7f05e008b6`.
+John confirmed no installed D4Mac prefix is available and directed us to
+https://github.com/MichaelLod/D4Mac . Read-only reference:
+../references/d4mac-michaellod at d5ee259b3e8fe35dc6203ec1169f04b2f9212e6e.
+Public release v0.4.4 downloaded, hash verified, Wine11.0 started, isolated macOS
+prefix initialized, x86 VC++ installed, actual Battle.net17986 client installed.
+Installer exits0 and records client handoff. No credentials entered; home/root
+links were removed before running the installer. Prefix-specific wineserver was
+stopped. This is macOS acquisition only. Evidence and364 public payload hashes
+(803046110bytes): ../Build/w-bnet-d4mac-host/client-acquisition.json and
+client-files.json. Public client, agent, logs and recipes survive. Duplicate ZIP
+and temporary host runtime were retired with per-file hash receipts; extracted
+Wine and prefix/windows are deliberately absent, so host-run.py needs reacquisition
+before reuse. Do not look for a working M5 prefix again.
 
-These are component-delta diagnostics, not coherent-distribution qualification.
-The next coherent package must include demand-loaded dos64.library. The runtime
-library was built from existing shared-core sources at
-`../Build/w-bnet-night/dos64-component-full`; adding it as a boot resident was
-correctly refused by the exact resident-count check. No core/boot guard changed.
-Selected SDK is `../Build/w-gfx-main-sdk`, Resources and API35 kernel delta under
-`../Build/w-gfx-main-review`. Validated references remain intact.
+The actual installed launcher runs under Wine/FEX in QEMU with image identity
+C:\apps\bnet\Battle.net.exe, real files beside it and matching current directory.
+Native DOS opens this application directory. Independent NtQueryDirectoryFile
+captures show class63/FileIdExtdBothDirectoryInformation,8192-byte buffer and
+actual counted mask `*`. Pinned Wine FindFirstFileExW has no class1/3 fallback.
+Our marshaller rejects non-NULL masks; backend serializes only classes1/3.
+These are the next real client boundaries, not a diagnosed browser failure.
 
-## Installer diagnosis and current live operation
+- docs/desktop/bnet-installed-client-diagnosis.json
+- artifacts/w-bnet-installed-client-2g/call-stacks.json
+- artifacts/w-bnet-client-directory-mask/call-stacks.json
 
-Actual installer run `artifacts/w-bnet-installer-font-directory` got past the
-Native NLS/font fault, with zero new Native faults captured after the first
-timer. Its snapshot contains a directory-creation error message; the actual
-frame shows a gray rectangle, not a usable dialogue or login. The observer was
-intentionally stopped after preserving this new boundary.
+Both runs are terminal exploratory FAIL, with no acceptance claim. Sessions80815
+and61533 terminal. No QEMU or host Wine operation remains active from these runs.
+The first1GiB profile failed during staging, before boot; its receipt is preserved.
 
-[Focused independent capture](docs/desktop/bnet-directory-create-diagnosis.json)
-records a real worker NtCreateFile call BEFORE transport: a corrupt path prefix,
-FILE_CREATE2, options0x200021 and a non-NULL security descriptor. Directory creation
-is additionally unsupported, but implementing mkdir alone is not established as
-the fix. Do not create directories with the captured corrupt names.
+Next: admit a genuine single-star all-files mask, add class63 record layout over
+real native enumeration, verify public Windows FindFirstFile/FindNextFile and
+rerun the unchanged installed launcher. Broader wildcard filtering, child process
+creation/mixed bitness, browser and HTTPS remain separate requirements. No
+application-name exceptions or synthesized entries. Stable file-ID availability
+must be stated separately from FindFirstFile metadata.
 
-A genuine public-API x86 probe `tests/w-con/shell-folders.c` checks ProgramData,
-SHGetFolderPathW common/user/AppData/local folders and GetTempPathW. Built PE:
-`artifacts/w-bnet-folders-x86-pe/probe.exe`. Negative control
-`artifacts/w-bnet-folders-empty-environment` is terminalFAIL with genuine
-ExitProcess251: ProgramData environment assertion fails. The existing installer
-profile passes no --wine-env values; its Windows environment is empty.
+## Sources and integrated components
 
-**No VM is active.** The first owned-prefix installer run reached unsupported
-NtSetInformationProcess0x1c/class12 before any directory-create call. Its focused
-independent capture is `artifacts/w-bnet-installer-error-mode/call-stacks.json`:
-current process, length4, actual ULONG value1. See
-[diagnosis](docs/desktop/bnet-process-error-mode-diagnosis.json).
+- Shared core be6ff43dc6671bb30d9e53d7b672fd83663c0281 unchanged.
+- SDK ../Build/w-gfx-main-sdk; Resources/API35 kernel delta:
+  ../Build/w-gfx-main-review. Demand-loaded DOS64:
+  ../Build/w-bnet-night/dos64-component-full/dos64.library. Boot guards unchanged.
+- Native Win32u artifacts/w-bnet-native-nls-candidate/win32u.dll SHA256
+  66b602736288fb48b23cbe153218708f6dda64bff8fb534c39cd0c7f05e008b6.
+- Wine owner main08b8e94 integrates queue173 native directory creation. Owner task
+  branch deleted. Full173-patch isolated-index replay matches source93d6bdb0;
+  this is not a new git-am history replay. Receipt:
+  ../Build/w-bnet-night/directory-create-queue-replay/result.json.
+- Wine source ../Build/w-bnet-directory-source clean at93d6bdb0 on
+  work/w-bnet-create-directory; no live consumer. Preserve pinned evidence.
+- Both ARM64/x86 directory-create runtime gates pass,73 exact stdout bytes,
+  collision/parent/file preservation, child enumeration, closed handles,
+  exit0 and no pending/pages. docs/desktop/directory-create-evidence.json.
+- Wincompat work/bnet-directory-create closes provider, application staging/real
+  image identity, debug mask capture and documentation changes before next batch.
+  Check actual Git state; local main before integration is d06a8b2.
+- VM main5c06b9b integrates256..2048MiB WORK through distribution/core packaging,
+  disk creation and runner. FAT16 above1GiB uses32KiB clusters. Real2GiB geometry
+  and file roundtrip, reproducibility/negative controls and four distribution
+  closure checks pass. No push. The task branch was deleted.
 
-Source `../Build/w-bnet-directory-source` is clean at `64e37b21` on
-`work/w-bnet-process-error-mode`. Candidate queue172 owns per-process mode query
-and copied set separately from immutable PE metadata. Both genuine ARM64/x86
-error-mode probes pass,61 exact stdout bytes, exit0 and zero pending/pages:
-[class-independent evidence](docs/desktop/process-error-mode-evidence.json).
-HOST state/isolation/refusal tests, AROS/assembly compilation, image-query
-regression and full172-patch isolated-index replay pass. The owner/controller
-changes are staged for local integration; no broad NtSetInformationProcess,
-child inheritance or native AROS error-dialogue policy is claimed.
+## Reproduction and capacity
 
-Queue171 normalizes empty class descriptors; genuine Windows ARM64 and x86
-class probes pass, including nonempty refusal without key creation, all public
-handles closed, exact62-byte stdout, exit0 and zero pending/retained pages.
-See [class evidence](docs/desktop/empty-registry-class-evidence.json).
-Full171-patch isolated-index replay matches the candidate tree.
+../Build/w-bnet-client-2g-package/Resources is a fresh maintained package:
+--smp --loader-reservation512 --work-size2048 (space-separate flags/values).
+It regenerates both FAT and WORK.mount bounds; image resizing alone is insufficient.
+Source OS payloads stay pinned; runtime Wine/kernel diagnostics are component
+deltas, not a newly qualified coherent distribution or M1 result.
 
-[Windows folder profile](docs/desktop/windows-folder-profile-evidence.json)
-passes the IDENTICAL original x86 PE across the causal controls: missing env251;
-env only252/NOT_SUPPORTED; normalized class252/access denied; owned ProfileList
-253/missing Wine username; WINEUSERNAME makes every API assertion pass. Final
-`artifacts/w-bnet-folders-profile-cleanup` is strict DIAGNOSTIC_PASS:53-byte stdout,
-exit0 and zero resources. It observes2classes/2slots before normal destruction;
-both full-cache and absent-cache fixture assumptions were inappropriate. The
-custom observe mode requires exact stdout and preserves all final zero checks;
-standard W-CON keeps its full-cache assertion.
-
-The versioned profile `profiles/windows-local.json` supplies Windows base folders,
-environment including WINEUSERNAME, and owns only Software ProfileList metadata.
-Wine writes its profile registry values through normal calls. No Battle.net
-folder is precreated. Other machine rights remain unchanged. Standard paths
-resolve; native directory creation/security descriptors and NtDeleteKey0x8e
-remain separate capabilities. GetUserNameW in pinned Wine reads WINEUSERNAME;
-Shell32 USERPROFILE expansion uses its result unchecked on failure, explaining
-the corruption mechanism. Actual installer valid-path rerun remains required.
-
-Observed folder-debug probe/source/builder snapshots are retained with verified
-hashes. The maintained folder source was restored to the original and rebuilt:
-`artifacts/w-bnet-folders-current-x86-pe` is byte-identical to every original
-negative/positive control PE. The instrumentation was diagnostic only.
-
-Next: locally integrate queue172 and controller, then run the real installer
-with the owned prefix and file-create observer (AROS_CREATE_KIND=create,
-AROS_DIRECTORY_CREATE_LIMIT=1). It captures the first non-FILE_OPEN request,
-including temp-file creation, and its actual SD/DACL. Implement only real
-request semantics after that capture; no malformed-path directories or fake
-successes. No browser/HTTPS/login/native-M1 acceptance.
-
+Commands: ../Build/w-bnet-night/installed-client-2g-command.json and
+client-directory-mask-command.json. Use a fresh output directory. Actual public
+client source tree: ../Build/w-bnet-d4mac-host/prefix/drive_c/Program Files (x86)/Battle.net.
+Selected runtime fonts remain genuine Wine system.ttf/tahoma.ttf with their
+source/licenses, unmodified FEX WoW64 and the explicit Windows local profile.
 
 ## Quota and cleanup
 
-Watcher PID4155, original session30474:
-`python3 ~/.local/share/codex-quota/aros-watch.py`. State:
-`~/.local/share/codex-quota/aros-watch.json`. Last09:04UTC94%, next09:34UTC,
-interval30minutes. Below20%: close active operations, update this document, pause
-the goal and stop. An absent/error reading is unknown, not unlimited quota.
+Watcher PID4155 verified live. ~/.local/share/codex-quota/aros-watch.json:
+last10:34UTC94%, next11:04UTC, every30min. Below20% close operations promptly,
+write exact handover, pause the goal and stop. Missing/error is unknown quota.
 
-All earlier runtime/build handles are terminal. Four owned terminal FAILED
-profile disks/bundles were retired under locks after no-open-file checks; each
-has a `retired-runtime-files.json` with hashes. Captures, serial, frames, source
-identities, passing receipts, SDKs and reference images are preserved. Owner
-integration task branches were merged locally/deleted; active source worktrees
-remain for frozen binaries/diagnosis. Never clean another agent's resources.
+Free disk space was1.7GiB with the last2GiB exploratory image present. Before
+another run, retire only our terminal FAIL runtime/System.img under profile.lock,
+verify no lsof consumer and retain its hash receipt. Captures/source/profile
+metadata and passing references survive. Older failed-runtime cleanup receipt:
+artifacts/bnet-failed-runtime-retention-20261105.json. First1GiB candidate and
+terminal2GiB runtime images have their own retirement receipts. Never clean
+another agent's work. Do not recreate retired SDK/source trees.
 
-Earlier broad build cleanup is recorded in `artifacts/build-cleanup-20261101/`
-and `../Build/README.md`; xSysInfo's retained material has its own RETENTION.md.
-Historical details live in Git/NOTES.md rather than stale live-operation entries.
+## Questions and later follow-ups
 
-## Questions and follow-ups
+No question blocks the captured all-files/class63 correction. Native M1 access
+needs a fresh hold/procedure check when QEMU application prerequisites are ready.
 
-Where is the working D4Mac prefix on John's M5? Standard locations on the workspace
-Mac did not contain it. Its installed public client binaries could help dependency
-comparison, without copying login tokens or credentials. This does not block work.
-
-Native GUI last-error propagation needs a scoped follow-up: PE Win32u failure
-set Native50 while x86 retained stale126. Unix Wine updates both TEBs; PE
-ntdll/error.c updates Native only. Preserve the intended contract locally;
-do not blindly copy every error or modify FEX. Earlier STATIC/class failures
-were incomplete GUI profiles, not proof of class/module defects.
-
-Current NT-directory support is synchronous, NULL search expression only, with
-classes1/3 and owned controller-local cursors. Cross-process sharing, wildcard
-search and asynchronous semantics are separate work. Custom console receipts do
-not inherit standard W-CON fixture file/thread claims. Keep compilation, HOST,
-component integration, coherent qualification and real application operation
-separate in every result.
-
-John owns physical GPU/M1 work. Before any future target access reread native
-milestones/hold and target-control procedure; a running proxy is not a hardware
-lease. No physical access is needed for this current diagnosis.
+Native/TEB32 last-error propagation remains a scoped follow-up: Native Win32u
+failure can leave stale x86 last-error. Preserve Wine's intended contract and do
+not modify FEX or copy every error blindly. Cross-process shared object and
+mixed-bitness child lifetime remain unqualified. No login ETA is established.

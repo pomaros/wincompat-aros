@@ -12,6 +12,7 @@ def main():
     p.add_argument('--build',type=Path,required=True)
     p.add_argument('--efi',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--work-size',type=int,choices=range(256,2049,64),default=256,metavar='MIB',help='private FAT16 WORK capacity')
     p.add_argument('--smp',action='store_true',help='bounded two-CPU QEMU qualification distribution')
     p.add_argument('--loader-reservation',type=int,choices=[128,256,384,512],default=128,help='declared qualification profile MiB, applied before final disk/provenance assembly')
     a=p.parse_args();build=a.build.resolve();efi=a.efi.resolve(strict=True);out=a.out.resolve()
@@ -39,7 +40,7 @@ def main():
         try:
             resources=out/'Resources';resources.mkdir();distribution=out/'distribution';esp=distribution/'esp'
             commands=[['python3',str(tools/'distribution.py'),'package','--backend','qemu',
-                '--build',str(build),'--efi',str(efi),'--output',str(distribution),
+                '--build',str(build),'--efi',str(efi),'--output',str(distribution),'--work-size',str(a.work_size),
                 *(['--smp-exec'] if a.smp else [])],
                 ['python3',str(tools/'make-disk.py'),'--esp',str(esp),'--work-volume','--output',str(resources/'System.img')]]
             for i,cmd in enumerate(commands):

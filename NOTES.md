@@ -3,6 +3,34 @@
 
 # Journal
 
+## 2026-11-05 — Actual directory creation and installed-client acquisition
+
+Queue173 and the native CreateDir provider pass real ARM64/x86 directory creation,
+collisions, missing parents, file preservation, enumeration and owned-handle
+cleanup:73 exact stdout bytes, exit0, zero pending/pages. Full173-patch isolated
+index replay matches93d6bdb0. The actual installer independently creates its cache
+hierarchy, then rejects a non-NULL security descriptor for ProgramData/Battle.net.
+See [directory evidence](docs/desktop/directory-create-evidence.json).
+
+John confirmed no installed D4Mac prefix is available. MichaelLod/D4Mac v0.4.4's
+Wine11 runtime initialized an isolated macOS prefix, installed the x86 VC++ runtime
+and the official Battle.net client17986 (364 public payload files,803046110bytes).
+No credentials were entered. The bootstrapper exits0 and its log records client
+handoff; this is macOS acquisition only, never AROS login evidence. Provenance,
+client hashes and installer logs are under ../Build/w-bnet-d4mac-host. Temporary
+host runtime files were retired after prefix-specific wineserver shutdown, with
+hash receipts; public client payload and diagnostics remain.
+
+The first direct AROS client profile did not boot: application plus Wine files
+filled1GiB WORK during staging. Enlarged FAT16 support and a properly regenerated
+mount configuration prepare a2GiB workload; QEMU boots this candidate and the actual installed launcher opens its application
+directory. Independent Native NtQueryDirectoryFile captures expose class63 and
+a non-NULL search mask, both beyond the earlier raw-enumeration gates. Pinned
+Wine FindFirstFileExW has no class1/3 fallback. See
+[client diagnosis](docs/desktop/bnet-installed-client-diagnosis.json). The mask
+content and real client operation require separate follow-up. No publication or
+M1 access.
+
 ## 2026-11-05 — Owned process hard-error mode
 
 The actual installer independently calls NtSetInformationProcess class12,

@@ -1,0 +1,48 @@
+{
+  "result": "DIAGNOSTIC_QEMU_ARM64_X86_DIRECTORY_CREATE_PASS",
+  "scope": "Genuine Windows APIs through Wine on AROS/QEMU; x86 through unmodified FEX; component delta only",
+  "wine_source_commit": "93d6bdb0fa34ac63055c5338130087745e71f526",
+  "wine_owner_commit": "08b8e94",
+  "host_receipt": "artifacts/w-bnet-directory-create-owner-host/result.json",
+  "file_regression": "../Build/w-bnet-night/directory-create-file-regression/result.json",
+  "queue_replay": "../Build/w-bnet-night/directory-create-queue-replay/result.json",
+  "runtime": {
+    "arm64": {
+      "receipt": "artifacts/w-bnet-directory-create-arm64-runtime/result.json",
+      "receipt_sha256": "52ec7c67c42a97552ce8212c85ae1f7dddc2eb642ed32e27065eaf3e944390df",
+      "checks": {
+        "pe_sha256": "6606f48001e2bd6d79bc094f689f8f4441d12e5d6ba4b8c8a1b266570c999d65",
+        "stdout_bytes": 73,
+        "machine": "ARM64",
+        "stdout": "[W-MKDIR] create=1 collision=1 parents=1 entries=1 handles_closed=1 PASS\n",
+        "windows_threads": 0,
+        "process_exit": 0,
+        "independent_stdout_reread": true,
+        "pending_services": 0,
+        "retained_pages": 0
+      }
+    },
+    "x86": {
+      "receipt": "artifacts/w-bnet-directory-create-x86-runtime/result.json",
+      "receipt_sha256": "d38f33107d32b2bfdf883f1a4adf8b221f3d9b2c734aa846efd7d3268a41a5ab",
+      "checks": {
+        "pe_sha256": "a01ea73b81d46bb3f6d85317d6d551d746613a0e10b03c8ba900965df66bc979",
+        "stdout_bytes": 73,
+        "machine": "I386",
+        "stdout": "[W-MKDIR] create=1 collision=1 parents=1 entries=1 handles_closed=1 PASS\n",
+        "windows_threads": 0,
+        "process_exit": 0,
+        "independent_stdout_reread": true,
+        "pending_services": 0,
+        "retained_pages": 0
+      }
+    }
+  },
+  "actual_installer_capture": "artifacts/w-bnet-installer-directory-progress/directory-create.json",
+  "actual_installer_result": "Real INetCache/History/INetCookies and parent creation succeeds; non-NULL security descriptor for ProgramData/Battle.net returns NOT_SUPPORTED",
+  "limits": [
+    "No non-NULL security descriptors or ACL preservation",
+    "No deletion or asynchronous directory semantics",
+    "No browser/HTTPS/login/native M1 qualification"
+  ]
+}

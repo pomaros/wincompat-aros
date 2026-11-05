@@ -1501,3 +1501,26 @@ the controller records actual classes/slots and then requires normal class
 teardown and zero shared objects. Standard W-CON retains its complete-cache
 assertion. Neither absence nor a full-cache threshold is inferred for arbitrary
 programs from their use of a console subsystem.
+
+## Installed application diagnostic
+
+Use --wine-image-path 'C:\apps\application\program.exe' together with
+--wine-application-dir SOURCE and --wine-process SOURCE/program.exe. The driver
+checks the entry matches the selected PE, rejects links/special files and
+case-colliding destinations, bounds the tree to8192 entries/1GiB, records all
+file hashes, and stages it under the image's parent directory. The Windows PEB
+image path, quoted command line and current directory use the declared identity.
+Without these options the existing console identity is preserved.
+
+Choose sufficient private WORK capacity when packaging, for example
+package-restricted-candidate.py --work-size 2048. Packaging regenerates the volume and WORK.mount bounds;
+resizing the image alone is insufficient. --loader-reservation retains its own
+memory contract. This prepares application inputs; it grants no application
+acceptance and changes no reference disk.
+
+For a focused FindFirstFile diagnosis use inspect-call-stack.py with
+AROS_BREAK_MATCH=x7=0x3f and AROS_BREAK_DIRECTORY_MASK=1 at the exact Native
+NtQueryDirectoryFile export. It captures the real counted mask on the Native
+stack; the class63 layout and wildcard semantics require their own backend
+implementation. Debugger entry captures are separate from returned-status or
+client-operation evidence.

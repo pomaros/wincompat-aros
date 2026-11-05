@@ -85,6 +85,15 @@ try:
     if length>1024 or length%2:raise ValueError('invalid counted UTF16 length')
     hit['object_attributes']={'address':hex(oa),'root':hex(u64(oa+8)),'attributes':hex(int.from_bytes(raw[24:28],'little')),'unicode_string':hex(us),'length':length,'buffer':hex(buffer),'name':memory(buffer,length).decode('utf-16-le') if length else ''}
    except Exception as failure:hit['object_attributes_error']=repr(failure)
+  if breakpoint and os.environ.get('AROS_BREAK_DIRECTORY_MASK')=='1':
+   try:
+    pointer=u64(sp+8);hit['directory_mask_pointer']=hex(pointer)
+    if pointer:
+     raw=memory(pointer,16);length=int.from_bytes(raw[:2],'little');maximum=int.from_bytes(raw[2:4],'little');buffer=int.from_bytes(raw[8:16],'little')
+     if length>maximum or length>2048 or length%2:raise ValueError('invalid directory mask length')
+     hit['directory_mask']={'descriptor':raw.hex(),'text':memory(buffer,length).decode('utf-16-le') if length else ''}
+    else:hit['directory_mask']=None
+   except Exception as failure:hit['directory_mask_error']=repr(failure)
   hits.append(hit)
   (out/'call-stacks.json').write_text(json.dumps({'addresses':[hex(a) for a in addresses],'hits':hits,'error':None,'scope':'Exploratory debugger capture; no application acceptance verdict'},indent=1)+'\n')
   if not breakpoint:continue

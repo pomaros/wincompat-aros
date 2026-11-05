@@ -32,6 +32,8 @@ def main():
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
+    p.add_argument('--wine-image-path',help='absolute C: image identity for an actual application')
+    p.add_argument('--wine-application-dir',type=Path,help='regular application tree staged beside --wine-image-path in the private WORK image')
     p.add_argument('--wine-prefix-profile',type=Path,help='explicit isolated Windows environment/directories and owned Software registry keys')
     p.add_argument('--wine-font',action='append',default=[],metavar='NAME.ttf',help='install/register an unmodified font and corresponding source/license from the selected Wine tree')
     p.add_argument('--wine-server-refusals',action='store_true',help='bounded diagnostic of copied server NOT_SUPPORTED/NOT_IMPLEMENTED/INVALID_PARAMETER replies')
@@ -133,6 +135,36 @@ def main():
     a = p.parse_args()
     if a.wine_console_class_cache=='observe' and not (a.wine_process and a.wine_console_text is not None):p.error('observed cache mode requires a custom console process and exact stdout contract')
     if a.wine_console_class_cache=='observe' and (a.wine_exceptions or a.wine_arm64ec or a.venus_sdk):p.error('selected exception/translator/graphics fixture has its own cache contract')
+    application_files={};application_directories=[];application_identity={}
+    if a.wine_application_dir and not (a.wine_process and a.wine_image_path):p.error('application tree requires process and image identity')
+    if a.wine_image_path:
+        value=a.wine_image_path
+        if not a.wine_process or not value.startswith('C:\\') or len(value)>240 or any(ord(c)<32 or ord(c)>126 or c in ':*?<>|"/' for c in value[2:]) or any(x in ('','.','..') for x in value[3:].split('\\')):p.error('invalid absolute C: application image path')
+        directory=value.rsplit('\\',1)[0]+'\\'
+        application_identity={'image_path':value,'current_directory':directory,'command_line':'"'+value+'"'}
+    if a.wine_application_dir:
+        app=a.wine_application_dir.resolve(strict=True)
+        if not app.is_dir():p.error('application source is not a directory')
+        entry=app/a.wine_image_path.rsplit('\\',1)[1]
+        if not entry.is_file() or entry.resolve()!=a.wine_process.resolve():p.error('application entry does not match selected PE')
+        destination=application_identity['current_directory'][3:].replace('\\','/').rstrip('/')
+        if not destination:p.error('application tree requires a private directory below C:')
+        folded=set();total=0
+        for source in sorted(app.rglob('*')):
+            if source.is_symlink() or not (source.is_file() or source.is_dir()):p.error('application tree contains a link or special file')
+            name=source.relative_to(app).as_posix()
+            if any(ord(c)<32 or ord(c)>126 or c in ':\\*?<>|"=' for c in name) or any(x in ('','.','..') for x in name.split('/')):p.error('invalid application relative name')
+            dest=destination+'/'+name
+            if dest.casefold() in folded:p.error('case-colliding application paths')
+            folded.add(dest.casefold())
+            if len(folded)>8192:p.error('application tree exceeds8192 entries')
+            if source.is_dir():application_directories.append(dest)
+            else:
+                total+=source.stat().st_size
+                if total>1024**3:p.error('application tree exceeds1GiB')
+                application_files[dest]=source
+        parts=destination.split('/')
+        application_directories=['/'.join(parts[:n]) for n in range(1,len(parts)+1)]+application_directories
     prefix_profile={};prefix_directories=[];prefix_keys=[];prefix_path=None
     if a.wine_prefix_profile:
         if not a.wine_process:p.error('--wine-prefix-profile requires a Windows process')
@@ -475,6 +507,9 @@ def main():
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
+    if application_identity:result['application_identity']=application_identity
+    if application_files:result['application_files']={name:{'source':str(path),'bytes':path.stat().st_size,'sha256':sha(path)} for name,path in application_files.items()}
+    inputs += list(application_files.values())
     inputs += list(paired.values())+list(wine_modules.values())+list(wow_modules.values())+list(wine_data.values())
     if prefix_path:inputs += [prefix_path,prefix_header,out/'windows-prefix-profile.json']
     inputs += list(wine_fonts.values())+list(wine_font_sources.values())+([font_header] if font_header else [])
@@ -781,6 +816,9 @@ def main():
             if a.wine_clipboard_native_proof and name=='WineRun':sources += [str(ROOT/'src/clipboard/text.c'),'-DWGUI_CLIPBOARD_NATIVE_VERIFY']
             if a.wine_clipboard_roundtrip and name=='WineRun':sources += [str(ROOT/'src/clipboard/worker.c'),'-isystem',str(sdk/'include/aros/posixc'),'-DWGUI_CLIPBOARD_ROUNDTRIP']
             if a.wine_document and name=='WineRun':sources += ['-DWGUI_DOCUMENT_VERIFY']
+            if application_identity and name=='WineBootstrap':
+                for macro,key in [('WCON_IMAGE_PATH_UNITS','image_path'),('WCON_CURRENT_DIRECTORY_UNITS','current_directory'),('WCON_COMMAND_LINE_UNITS','command_line')]:
+                    sources += ['-D'+macro+'={'+','.join(str(ord(c)) for c in application_identity[key])+'}']
             if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
             if a.wine_wow64_ntdll and name=='WineBootstrap':sources += [str(wine_virtual.parent/'wow64_teb.c'),'-DWCON_WOW64=1','-DWCON_WOW64_NTDLL_FILE="'+str(wow64_ntdll)+'"']
             if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
@@ -880,7 +918,7 @@ def main():
         result['retirement_proof']=a.retirement_proof or a.owner_proof
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
         run_image = res/'System.img'
-        if wine_modules or wow_modules or wine_data or wine_fonts or prefix_directories:
+        if wine_modules or wow_modules or wine_data or wine_fonts or prefix_directories or application_directories:
             # This is workload preparation, never a mutation of the qualified OS image.
             # The pinned qemu-product-check disk contract places WORK at 64 MiB.
             work_offset = 64 * 1024 * 1024
@@ -894,7 +932,7 @@ def main():
                        'commands':[], 'scope':'workload directories only; OS components unchanged'}
             result['workload_image'] = fixture
             env = {**os.environ, 'TZ':'UTC', 'LC_ALL':'en_US.UTF-8'}
-            for directory in ('windows', 'windows/system32', *(['windows/syswow64'] if wow_modules else []), *(['windows/fonts','windows/fonts/source'] if wine_fonts else []), *prefix_directories):
+            for directory in ('windows', 'windows/system32', *(['windows/syswow64'] if wow_modules else []), *(['windows/fonts','windows/fonts/source'] if wine_fonts else []), *prefix_directories, *application_directories):
                 command = ['mmd','-i',str(staged_image)+'@@'+str(work_offset),'::/'+directory]
                 check = subprocess.run(['mdir',*command[1:]],env=env,capture_output=True,text=True,timeout=30)
                 if check.returncode:
@@ -935,6 +973,7 @@ def main():
             *(['--expect',r'\[WGUIDOCUMENT\] PASS opened=1 edited=1 saved=1 reloaded=1 native_reread=1 bytes=26 producer_exited=1'] if a.wine_document else []),
             *(['--expect',r'\[WGUICLIPFEED\] published=1 text=Natif_on_AROS native_version=[1-9][0-9]*','--expect',r'\[WGUICLIPFEED\] joined=1 ports=0 requests=0 devices=0','--expect',r'\[WGUICLIPWORKER\].* imports=1 held=0'] if a.wine_clipboard_roundtrip else []),
             *(['--expect',r'\[WGUICLIPNATIVE\] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0'] if a.wine_clipboard_native_proof else []),
+            *[arg for name,path in application_files.items() for arg in ['--file',name+'='+str(path)]],
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
             *[arg for name,path in wow_modules.items() for arg in ['--file','windows/syswow64/'+name+'='+str(path)]],
             *[arg for name,path in wine_fonts.items() for arg in ['--file','windows/fonts/'+name+'='+str(path)]],

@@ -15,8 +15,8 @@ state={'scope':__doc__,'ntdll_sha256':hashlib.sha256(native.read_bytes()).hexdig
        'helper_sha256':helper_sha,'target':hex(target),'calls':[],'error':None}
 def save():(out/'directory-create.json').write_text(json.dumps(state,indent=2)+'\n')
 try:
-    arm(target);deadline=time.monotonic()+180
-    limit=int(os.environ.get('AROS_DIRECTORY_CREATE_LIMIT','4'));assert 1<=limit<=16
+    arm(target);deadline=time.monotonic()+int(os.environ.get('AROS_CREATE_SECONDS','180'))
+    limit=int(os.environ.get('AROS_DIRECTORY_CREATE_LIMIT','4'));assert 1<=limit<=32
     while len(state['calls'])<limit and time.monotonic()<deadline:
         pc=resume()
         if pc!=target:continue
@@ -44,7 +44,20 @@ try:
                     item['security']['dacl']=memory(acl,size).hex()
             else:item['security']=None
         except Exception as error:item['name_error']=repr(error)
-        state['calls'].append(item);save();step(pc)
+        state['calls'].append(item);save()
+        if os.environ.get('AROS_CREATE_RETURNS')=='1':
+            caller=reg('x30');teb=reg('x18');remove(pc);arm(caller)
+            while time.monotonic()<deadline:
+                stopped=resume()
+                if stopped==caller and reg('x18')==teb:break
+                if stopped==caller:step(caller)
+            else:raise RuntimeError('captured file create did not return')
+            item['status']=hex(reg('x0')&0xffffffff)
+            if not reg('x0')&0xffffffff:
+                try:item['handle']=hex(u64(args[0]));item['iosb']=memory(args[3],16).hex()
+                except Exception as error:item['output_error']=repr(error)
+            save();remove(caller);assert cmd('s').startswith('T');arm(pc)
+        else:step(pc)
     state['frame']=frame('directory-create-end')
 except BaseException as error:state['error']=repr(error);raise
 finally:
