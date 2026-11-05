@@ -1,3 +1,23 @@
+## Installer path diagnosis — no VM active
+
+Both installer runs are terminal exploratoryFAIL. Font-directory run76607 was
+stopped intentionally after preserving an installer directory-error message,
+zero new Native faults, live registers/stacks and gray-window frame (no usable
+UI). The focused run38349 captured a real worker NtCreateFile before transport:
+GENERIC_READ|SYNCHRONIZE, dispositionFILE_CREATE2, options0x200021, a non-NULL
+security descriptor and a corrupt path prefix. See
+`docs/desktop/bnet-directory-create-diagnosis.json`. This means mkdir alone is
+not established as a solution. Next isolate Windows environment/shell-folder
+resolution in a genuine public-API probe, then provide an explicit owned prefix
+profile and separately implement needed directory semantics/security handling.
+Current work branch `work/bnet-folder-profile`; source remains213d9ab9 unchanged.
+Wine mainaa694ab and wincompat mainb43113a include the passing font/directory lot.
+
+Four owned terminal FAILED profile runtime images/bundles were retired after
+profile locks/no-open-file checks; each has `retired-runtime-files.json`. All
+serial/debugger/frame/source evidence and validated references remain intact.
+No publication or M1 access. Goal active; quota95%, next08:34UTC, watcher4155.
+
 ## Local batch integrated; real installer rerun active
 
 Both genuine Windows x86 and ARM64 GDI/NT-directory probes pass, including exact

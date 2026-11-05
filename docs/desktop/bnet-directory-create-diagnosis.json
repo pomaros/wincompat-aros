@@ -1,0 +1,34 @@
+{
+  "result": "INDEPENDENT_DIRECTORY_CREATE_BAD_PATH_OBSERVED",
+  "scope": "Real Battle.net installer under QEMU; exploratory diagnosis, not working UI/login",
+  "capture": "artifacts/w-bnet-installer-directory-create/directory-create.json",
+  "capture_sha256": "44bab207c40412adcc2bd7654dd82b7c36933d6afca6a31b8df735e7470837a4",
+  "helper_unchanged": true,
+  "calls": [
+    {
+      "args": [
+        "0x1000e2588",
+        "0x80100000",
+        "0x1000e24c0",
+        "0x1000e24b0",
+        "0x0",
+        "0x80",
+        "0x1",
+        "0x2"
+      ],
+      "options": "0x200021",
+      "disposition": 2,
+      "stack": "21002000000000000000000000000000000000001f000000",
+      "teb": "0x1b10000",
+      "caller": "0x24001132c",
+      "path": "\\??\\C:\\\u0084LJ\u0001\u0080LJ\u0001h\u0004\u0012\u0001\u0003Xl",
+      "attributes": "30000000000000000000000000000000f0240e0001000000400000000000000000250e00010000000000000000000000",
+      "unicode_string": "2c0036000000000018414b0100000000"
+    }
+  ],
+  "interpretation": "Corrupt prefix exists in copied Native OBJECT_ATTRIBUTES before backend execution. Native backend additionally refuses unsupported directory-create options/security descriptor. Do not infer that implementing mkdir alone fixes this.",
+  "next": "Check public Windows environment and shell-folder APIs with a real executable; implement an explicit owned prefix profile and verify folder resolution separately from directory creation.",
+  "prior_frame": "artifacts/w-bnet-installer-font-directory/installer-directory-error.png",
+  "prior_frame_scope": "Gray rectangle only; no usable text/dialogue/login acceptance",
+  "native_faults_in_prior_capture": 0
+}

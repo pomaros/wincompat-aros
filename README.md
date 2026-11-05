@@ -234,6 +234,7 @@ same rule. This keeps each change in one authoritative home.
 - [Development procedure](docs/DEVELOPMENT.md).
 - [Coherent candidate disk packager](tools/package-restricted-candidate.py): build a source-bound QEMU disk and record packaging separately from execution.
 - [Copied directory/metadata HOST checks](../wine-aros/tools/test-directory.py): sanitizer-backed stream, lifetime and 64-bit metadata tests plus ARM64 assembly compilation; separate from AROS runtime acceptance.
+- [Directory-create debugger observer](tools/inspect-directory-create.py): captures actual Native NtCreateFile paths, scalar/stack options and security metadata before transport.
 - [Restricted-task diagnostic driver](tools/restricted-vm-diagnostic.py): explicit coherent or mixed SDK/image identities, bounded debugger scripts, locked profile and supervised execution; `--remote-retire-proof` selects the native two-CPU retirement prerequisite.
 - [Candidate boot regression driver](tools/candidate-boot.py): package a coherent SDK and run supervised native timer/IRQ/platform checks.
 - [Isolation control audit](tools/audit-isolation-controls.py): bind 33 semantic negative controls to candidate sources; [scope and reproduction](docs/isolation/CONTROLS.md).
