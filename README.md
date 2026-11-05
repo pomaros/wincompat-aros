@@ -39,6 +39,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Windows x86 ANSI module lookup and dynamic critical-section forwarder](docs/desktop/wow64-ansi-module-evidence.json): unchanged-PE A/W negative control and real recursive entry; [installer null-call diagnosis](docs/desktop/bnet-null-dynamic-call-diagnosis.json).
+
 - [Native/Windows32 debug-output boundary](docs/desktop/wow64-debug-write-evidence.json): actual x86 and ARM64 debug text, independent stdout and clean rundown; [original installer null-execute diagnosis](docs/desktop/wow64-debug-write-diagnosis.json) remains separate.
 
 - [Public Windows x86 named events](docs/desktop/named-events-evidence.json): fragmented names, Local alias, open/create/rights/reset/wait/close and clean rundown; controller-local only, shared object identity belongs to W-OBJ.

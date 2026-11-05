@@ -1,0 +1,31 @@
+{
+  "result": "INDEPENDENT_INSTALLER_NULL_DYNAMIC_CALL_OBSERVED",
+  "scope": "Exploratory QEMU debugger capture and genuine unchanged Windows A/W negative control; no application acceptance",
+  "capture": "artifacts/w-bnet-installer-null-execute/null-execute.json",
+  "capture_sha256": "d9be4f6ce5bd8936e961afb72e9e610d004eb853f0cdee5e24acea03ced5b1cd",
+  "exception": {
+    "code": "0xc0000005",
+    "address": "0x0",
+    "record": "050000c000000000000000000000000000000000000000000200000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "first_chance": 1,
+    "teb": "0x30000000"
+  },
+  "x86_eip": "0x0",
+  "call_return": "0x4bd9f1",
+  "call_site": "0x4bd9ef: call eax",
+  "static_path": [
+    "GetModuleHandleA(\"kernel32.dll\")",
+    "GetProcAddress(module,\"TryEnterCriticalSection\")",
+    "Store returned pointer and call without null check"
+  ],
+  "exports_present": [
+    "kernel32!TryEnterCriticalSection forwards NTDLL.RtlTryEnterCriticalSection",
+    "ntdll!RtlTryEnterCriticalSection is present"
+  ],
+  "negative_control": {
+    "profile": "artifacts/w-bnet-dynamic-critical-aw/result.json",
+    "process_exit": "0x5007e",
+    "meaning": "ANSI kernel32 module lookup fails with126; Unicode lookup succeeds; no fake success verdict"
+  },
+  "downstream_defect": "WoW64 TEB builder omitted StaticUnicodeString.MaximumLength and Buffer. Nonallocating ANSI file/module conversions use that per-thread buffer. Canonical Wine initializes both fields in init_teb32."
+}

@@ -1412,6 +1412,15 @@ Battle.net UI and native hardware require separate gates. See the
 
 ## ntdll debug-output diagnostic
 
+`tools/build-wcon-probe.py --machine x86 --dynamic-critical` builds the public
+module lookup and critical-section gate. It compares the actual kernel32
+TryEnterCriticalSection forwarder to ntdll's resolved target, then calls it
+twice with checked recursion and balanced cleanup. An ANSI lookup failure uses
+Unicode as a negative control: exit0x5007e means kernel32 is found with W but
+not A, with error126. Use the identical PE before/after a TEB correction and
+require `[W-DYN] module=1 forward=1 recursive=1 PASS`, independent44-byte stdout,
+exit0 and zero retained pages/services in the console profile.
+
 Build `tools/build-debug-write-probe.py --machine x86|arm64 --wine PINNED_WINE
 --out FRESH --llvm-bin LLVM_BIN`. This compiles an actual PE against clean pinned
 headers. Run it through the corresponding console profile with custom marker

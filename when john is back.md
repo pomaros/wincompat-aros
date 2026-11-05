@@ -3,7 +3,7 @@
 
 # When John is back
 
-## Current status — 2026-11-05, about06:31UTC
+## Current status — 2026-11-05, about06:43UTC
 
 The full goal remains ACTIVE: real Battle.net login usable on native AROS/M1,
 with actual UI/input/HTTPS/relaunch. It is not achieved. No Battle.net login,
@@ -50,20 +50,43 @@ Native64 regression is also terminal DIAGNOSTIC_PASS, session80944 exited0.
 Both accepted receipts and exact serial-byte checks are consolidated in
 `docs/desktop/wow64-debug-write-evidence.json`.
 
-Live actual installer fault inspection: `artifacts/w-bnet-installer-null-execute`,
-session12207, process60033; command/log/env
-`../Build/w-bnet-night/installer-null-execute-{command.json,env.json,log}`.
-Observer `tools/inspect-wow-null-execute.py`, outer timeout440, VM480/WoW420,
+Installer null inspection is terminal, with an actual captured exception at
+EIP0. ESP11202b0 points to return4bd9f1: installer call eax at4bd9ef after
+GetModuleHandleA("kernel32.dll") / GetProcAddress("TryEnterCriticalSection").
+Both exports exist on disk. Actual unchanged Windows A/W control exits5007e:
+ANSI kernel32 lookup fails126 while Unicode succeeds. Source inspection finds
+our WoW64 TEB builder omitted StaticUnicodeString initialization, used by
+nonallocating ANSI filename/module conversion. Canonical init_teb32 initializes
+it; Native64 bootstrap already initializes its corresponding fields.
+See docs/desktop/bnet-null-dynamic-call-diagnosis.json.
+
+Candidate166 is7cb4d1b0 in a small sparse worktree
+`../Build/w-bnet-ansi-source`, branch work/w-bnet-ansi-teb. It initializes the
+owned32-bit per-thread522-byte buffer; HOST sanitizer/layout tests pass.
+Original bf8cd4ba source remains intact as the accepted debug-write reference.
+The unchanged-PE rerun is terminal DIAGNOSTIC_PASS:
+artifacts/w-bnet-dynamic-critical-ansi-teb/result.json; session76027 exited0.
+It resolves both ANSI modules and the real forwarded critical-section function,
+actually enters recursively, balances cleanup, rereads44 stdout bytes and exits0
+with no retained services/pages. Full166 replay matches
+9b788a0785af5abbb3e041a43ece2b309f12e4cb. Consolidated evidence:
+docs/desktop/wow64-ansi-module-evidence.json. Wine owner local main07f6c75.
+
+LIVE actual installer GUI-flow rerun: artifacts/w-bnet-installer-ansi-gui-flow,
+session35057, process84589; command/log/env
+`../Build/w-bnet-night/installer-ansi-gui-flow-{command.json,env.json,log}`.
+Observer tools/inspect-bnet-gui-flow.py captures actual SetTimer, userdata and
+WM_TIMER dispatch-preparation calls with frames; outer440, VM480/WoW420,
 observer390. Freeze controller/backend/observer until terminal. Inspect
-null-execute.json for original saved x86 stack and actual32-bit DLL identities.
-Do not mistake successful diagnostic output for a fixed installer null call.
+timer-dispatch.json and actual frames before choosing the next change. Three
+prepared timers do not imply a usable Battle.net login. No publication/M1 use.
 
 ## Source state and ownership
 
 - wincompat local main integration includes the timer observers, explicit WoW64
   debug-handle loader, real32/64 diagnostic probes and null-execute observer.
   Query git log for the final local integration commit; no publication.
-- wine-aros local main c02525e; queue165 exported, HOST12 groups/layout and real
+- wine-aros local main07f6c75; queue166 exported, HOST12 groups/layout and real
   Windows timer gate pass. Clean frozen Wine source:
   `../Build/w-bnet-timer-source` f4073287, branch work/w-bnet-timers. Do not edit
   it while the current VM consumes it; preserve validated source references.
@@ -109,7 +132,7 @@ means an available hardware lease. No hardware change is needed for current work
 
 Quota watcher PID4155/session30474:
 `python3 ~/.local/share/codex-quota/aros-watch.py`.
-State `~/.local/share/codex-quota/aros-watch.json`; last06:04UTC96%, next06:34UTC,
+State `~/.local/share/codex-quota/aros-watch.json`; last06:34UTC96%, next07:04UTC,
 interval30min. Below20%: close current operations, update this handover, pause the
 goal and stop, as John explicitly requested. Verify the watcher/process is live.
 

@@ -14,12 +14,14 @@ def main():
     parser.add_argument('--llvm-bin', type=Path, default=Path('/opt/homebrew/opt/llvm/bin'))
     parser.add_argument('--linker', type=Path, default=Path('/opt/homebrew/bin/lld-link'))
     parser.add_argument('--window-timers',action='store_true',help='x86 public window/thread timer and blocking message workload')
+    parser.add_argument('--dynamic-critical',action='store_true',help='x86 runtime kernel32/ntdll forwarded export and recursive critical-section workload')
     parser.add_argument('--query-token',action='store_true',help='x86 query-only token handle lifecycle workload')
     parser.add_argument('--named-events',action='store_true',help='x86 public named-event lifetime/rights/fragmentation workload')
     parser.add_argument('--smoke', action='store_true', help='minimal x86 entry/stdout/exit probe without worker threads')
     parser.add_argument('--exceptions', action='store_true', help='vectored-handler access violation and breakpoint continuation workload')
     parser.add_argument('--cpu', action='store_true', help='W-CPU workload (atomics, JIT, callback, SIMD, vector threads); implies --exceptions')
     args = parser.parse_args()
+    if args.dynamic_critical and (args.machine!='x86' or any([args.window_timers,args.query_token,args.named_events,args.smoke,args.exceptions,args.cpu])):parser.error('--dynamic-critical requires x86 and excludes other workloads')
     if args.window_timers and (args.machine!='x86' or args.query_token or args.named_events or args.smoke or args.exceptions or args.cpu):parser.error('--window-timers requires x86 and excludes other workloads')
     if args.query_token and (args.machine!='x86' or args.named_events or args.smoke or args.exceptions or args.cpu):parser.error('--query-token requires x86 and excludes other workloads')
     if args.named_events and (args.machine!='x86' or args.smoke or args.exceptions or args.cpu):parser.error('--named-events requires x86 and excludes other workloads')
@@ -40,6 +42,7 @@ def main():
     if args.named_events:code,exports=ROOT/'tests/w-con/named-events.c',ROOT/'tests/w-con/kernel32-named-events.def'
     if args.query_token:code,exports=ROOT/'tests/w-con/query-token.c',ROOT/'tests/w-con/kernel32-wow64-smoke.def'
     if args.window_timers:code,exports=ROOT/'tests/w-con/window-timers.c',ROOT/'tests/w-con/kernel32-timers.def'
+    if args.dynamic_critical:code,exports=ROOT/'tests/w-con/dynamic-critical.c',ROOT/'tests/w-con/kernel32-dynamic-x86.def'
     user32_exports = ROOT/'tests/w-con/user32-timers.def'
     ntdll_exports = ROOT/('tests/w-con/ntdll-token.def' if args.query_token else 'tests/w-con/ntdll-cpu.def')
     triple, dll_machine, pe_machine = {
@@ -81,6 +84,7 @@ def main():
         result['binary_sha256'] = hashlib.sha256((out/'console.exe').read_bytes()).hexdigest()
         result['imports'] = required
         result['window_timers'] = args.window_timers
+        result['dynamic_critical'] = args.dynamic_critical
         result['query_token'] = args.query_token
         result['named_events'] = args.named_events
         result['smoke'] = args.smoke

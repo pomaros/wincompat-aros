@@ -1,0 +1,39 @@
+{
+  "result": "WINDOWS_X86_ANSI_MODULE_FORWARDER_CRITICAL_SECTION_PASS",
+  "scope": "Source-bound AROS/QEMU component diagnostic through unmodified FEX; no Battle.net/M1 acceptance",
+  "receipt": "artifacts/w-bnet-dynamic-critical-ansi-teb/result.json",
+  "receipt_sha256": "e9ad4de881ea7959f2e3624cca7caa18393eb5cc947bb62b69b38148c8975970",
+  "wine_backend": "7cb4d1b0",
+  "wine_queue": 166,
+  "negative_control": {
+    "receipt": "artifacts/w-bnet-dynamic-critical-aw/result.json",
+    "receipt_sha256": "f245c69cd32605d6acb59e374c20f5acd88a721a97597be2046e5d695928a8e7",
+    "exit": "0x5007e",
+    "same_pe_sha256": "80eb941f7d58ccac04ca427fa2decbfca98d59cc1fafe105e9da300621336a00",
+    "meaning": "ANSI kernel32 lookup fails with126, while Unicode lookup succeeds"
+  },
+  "console_checks": {
+    "pe_sha256": "80eb941f7d58ccac04ca427fa2decbfca98d59cc1fafe105e9da300621336a00",
+    "stdout_bytes": 44,
+    "machine": "I386",
+    "stdout": "[W-DYN] module=1 forward=1 recursive=1 PASS\n",
+    "windows_threads": 0,
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "mechanisms": [
+    "GetModuleHandleA locates actual kernel32 and ntdll",
+    "GetProcAddress resolves RtlTryEnterCriticalSection directly and kernel32 forwarder to the same pointer",
+    "Resolved function really enters owned critical section twice with recursion counts1 and2, followed by balanced leave/delete",
+    "Independent stdout reread, exit0 and zero retained services/pages"
+  ],
+  "host": "../Build/w-bnet-night/ansi-teb-host/result.json",
+  "queue_replay": "../Build/w-bnet-night/queue-replay-ansi-teb/result.json",
+  "limits": [
+    "Probe main thread only; common TEB builder and HOST bounds checks cover other TEB addresses, not another live worker ANSI call",
+    "Original actual installer progression requires a separate rerun",
+    "No browser, TCP/HTTPS, login or physical hardware acceptance"
+  ]
+}
