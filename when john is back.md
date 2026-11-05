@@ -25,11 +25,12 @@ exact56-byte stdout, exit0 and clean resources. x86 uses unmodified FEX.
 
 - [GDI evidence](docs/desktop/wow64-gdi-font-evidence.json).
 - [Directory evidence](docs/desktop/directory-enumeration-evidence.json).
-- Wine main `aa694ab` carries queue167..170. Wincompat main `b43113a` integrates
-  the provider/profile/probes; current branch `work/bnet-folder-profile` at
-  `fa66523` contains the following installer diagnosis.
+- Wine main `e37273a` carries queue167..171. Wincompat main `342c104` integrates
+  both verified batches and the explicit prefix profile. All changes are local;
+  completed owner task branches were merged and deleted.
 - Wine source `../Build/w-bnet-directory-source`, branch `work/w-bnet-directory`,
-  is clean at `213d9ab9`. Full170-patch isolated-index replay matches its tree;
+  is clean at `a770d81d` on `work/w-bnet-empty-key-class`. Full171-patch
+  isolated-index replay matches its tree;
   this is not a claim of a new full git-am replay.
 - HOST directory/file/read/create/write/output sanitizer regressions pass;
   file backend compiles for AROS. Owner tool `../wine-aros/tools/test-directory.py`.
@@ -65,8 +66,17 @@ SHGetFolderPathW common/user/AppData/local folders and GetTempPathW. Built PE:
 ExitProcess251: ProgramData environment assertion fails. The existing installer
 profile passes no --wine-env values; its Windows environment is empty.
 
-**No VM is active.** Latest owner source is clean at `a770d81d` on
-`work/w-bnet-empty-key-class` in `../Build/w-bnet-directory-source`.
+**Live:** real installer profile `artifacts/w-bnet-installer-owned-prefix`,
+tool session15075. Command/log
+`../Build/w-bnet-night/installer-owned-prefix-{command.json,log}`.
+It uses committed prefix/controller, frozen sourcea770d81d, Native Win32u66b602...
+and DOS64. Independent observer `inspect-directory-create.py` captures one real
+directory request, including SD/DACL metadata. Runtime300s/WoW340s,
+AROS_DIRECTORY_CREATE_LIMIT=1 and exact AROS_WIN32U_DLL binding. Do not mutate
+its hashed inputs until terminal. Every earlier runtime/build handle is terminal.
+
+Latest owner source is clean at `a770d81d` on `work/w-bnet-empty-key-class` in
+`../Build/w-bnet-directory-source`.
 Queue171 normalizes empty class descriptors; genuine Windows ARM64 and x86
 class probes pass, including nonempty refusal without key creation, all public
 handles closed, exact62-byte stdout, exit0 and zero pending/retained pages.
@@ -97,12 +107,8 @@ hashes. The maintained folder source was restored to the original and rebuilt:
 `artifacts/w-bnet-folders-current-x86-pe` is byte-identical to every original
 negative/positive control PE. The instrumentation was diagnostic only.
 
-Next: integrate these reviewed local changes, then rerun the actual installer
-with --wine-prefix-profile profiles/windows-local.json and the independent
-`tools/inspect-directory-create.py`, AROS_DIRECTORY_CREATE_LIMIT=1. It now
-captures actual SD/DACL metadata alongside the requested path/options. Bind
-AROS_WIN32U_DLL to the candidate66b602... DLL. Implement only the real valid
-request semantics after that capture; no malformed-path directories or fake
+Next: inspect the active real installer directory/SD capture. Implement only
+the real valid request semantics after that capture; no malformed-path directories or fake
 successes. No browser/HTTPS/login/native-M1 acceptance.
 
 
