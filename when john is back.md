@@ -435,3 +435,18 @@ Host clock/layout/ownership/coalescing/refusal tests plus a public Windows timer
 probe should precede the real installer rerun. No kernel change identified.
 Current observer session51727 is still live and inputs frozen. Diagnostics only
 are on work/bnet-server-observer; no semantic timer implementation started yet.
+
+## Observer batch closed, timer worktree ready
+
+Session51727 is terminal exit1 after deliberately interrupting its debugger
+with SIGINT once the actual timer refusal had been captured. See profile
+observer-stop-reason.json; do not present its zero generic hits as a completed
+390s observation or an app acceptance gate. Its isolated disk is retired under
+lock after no lsof consumer; serial, captures, receipts and stop reason retained.
+The bounded observer is verified compiled (marker in binary) and exercised by
+the genuine installer op126 record. No semantic compatibility change in this lot.
+Prepared clean ../Build/w-bnet-timer-source, branch work/w-bnet-timers, base
+e6c554dd (queue163); no timer code changes yet. Accepted source references stay
+unchanged. Next add timer126/127 support there, its owned queue/poll integration
+in wincompat, HOST/layout/public Windows timer gates and the installer rerun.
+No live VM left from this lot; quota watcher remains live. No publication.

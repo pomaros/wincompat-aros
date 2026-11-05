@@ -39,5 +39,11 @@
   "limits": [
     "One missing service observed; causal sufficiency for login is unproven",
     "No visible Battle.net login, HTTPS or M1 execution acceptance"
-  ]
+  ],
+  "terminal": {
+    "result": "FAIL",
+    "receipt_sha256": "1f7444e77b99d96f9d9915acaac1b55462d0399865eae8c5a0e2552698481f2e",
+    "reason": "Observer deliberately interrupted with SIGINT after concrete prerequisite capture; not an application acceptance run",
+    "stop_reason": "artifacts/w-bnet-installer-server-refusals/observer-stop-reason.json"
+  }
 }
