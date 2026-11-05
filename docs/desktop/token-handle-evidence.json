@@ -1,0 +1,36 @@
+{
+  "result": "WINDOWS_X86_QUERY_TOKEN_LIFECYCLE_PASS",
+  "scope": "QEMU component diagnostic through unmodified FEX WoW64; no Battle.net or M1 acceptance",
+  "profile": "artifacts/w-bnet-token-handles/result.json",
+  "receipt_sha256": "bd604c6ae592274073e54428acd27a6d8261c59adcf6307d545678e8de6238b9",
+  "wine_backend": "e6c554dd",
+  "wine_queue": 163,
+  "console": {
+    "pe_sha256": "9645f186d9f7a215613f18ac77878f7fd62ece6925dc430d695c8a050ad413e3",
+    "stdout_bytes": 58,
+    "machine": "I386",
+    "stdout": "[W-TOKEN] x86 query=1 sid=1 rights=1 close=1 stale=1 PASS\n",
+    "file_roundtrip": true,
+    "windows_threads": 0,
+    "worker_values": [
+      100,
+      101
+    ],
+    "worker_exit_codes": [
+      0,
+      0
+    ],
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "host_receipt": "../Build/w-bnet-night/token-handles-host/result.json",
+  "replay_tree": "b7fa35582e504d9e3f4e43a06fb47f6d2c30b4ae",
+  "limits": [
+    "Current process only, query access or zero rights",
+    "Only TokenUser query implemented; other classes explicitly unsupported",
+    "No privilege adjustment, impersonation or ACL enforcement claim",
+    "No visible Battle.net login, encrypted HTTPS or M1 qualification"
+  ]
+}

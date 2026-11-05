@@ -163,6 +163,23 @@ follow; capture them before choosing their semantics. Still no Battle.net UI,
 login, encrypted HTTPS or native M1 acceptance. No VM left running from this lot.
 Command/log: ../Build/w-bnet-night/installer-threads-long-{command.json,log}.
 
+## Current query-token batch
+
+Queue163 source ../Build/w-bnet-token-source e6c554dd adds owned query-only
+current-process token handles to the common process handle table, reuses the
+existing native-user TokenUser identity, enforces per-open rights and normal
+close/duplicate lifetime, and transports the real output handle through Native
+ARM64 ntdll. No privilege adjustment/impersonation/admin authority is admitted.
+HOST sanitizer/layout tests: ../Build/w-bnet-night/token-handles-host/result.json
+passes. Full163 replay matches b7fa35582e504d9e3f4e43a06fb47f6d2c30b4ae.
+Real Windows x86 test artifacts/w-bnet-token-handles serial shows PASS:
+58-byte independent stdout, correct SID, short length, denied access and stale
+handle refusals, exit0, zero pages/services. Terminal result.json confirms DIAGNOSTIC_PASS, session39149 exit0. Public PE builder supports --query-token.
+Actual installer exploratory rerun is live: artifacts/w-bnet-installer-token,
+session30739, same backend; observer390s / VM480s. Runtime inputs frozen.
+Wine owner and wincompat work/bnet-token branches contain unintegrated work.
+No publication, no M1 access, no visible Battle.net login or HTTPS acceptance.
+
 W-OBJ is added to the roadmap: a common typed namespace/broker must qualify
 cross-process identity, event/mutant cross-type name collisions, inheritance
 and wake/close lifetime before the Battle.net browser/agent tree. This local

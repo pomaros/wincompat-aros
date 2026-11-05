@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-05 — Owned query-only process token handles
+
+Actual installer worker capture identifies NtOpenProcessToken0xb5, process=-1,
+TOKEN_QUERY8. Queue163/e6c554dd binds owned token handles to the common table;
+rights, failure rollback, duplicate/close and stale identity are enforced.
+The x86 Windows probe passes through unmodified FEX: short TokenUser length,
+exact SID, refused adjustment rights, query denied on zero-right handle, close
+and stale refusal;58 stdout bytes independently reread, exit0, zero resources.
+HOST sanitizer/layout controls and full163-patch replay pass, tree
+b7fa35582e504d9e3f4e43a06fb47f6d2c30b4ae. QEMU component diagnostic only.
+Other token information classes and actual Battle.net/browser/HTTPS/M1 remain
+unqualified. See wincompat-aros/docs/desktop/token-handle-evidence.json.
+
 ## 2026-11-05 — Real Windows x86 worker lifecycle
 
 Queue161/162 (backend254bfde1) admits observed WoW64 thread masks, owns low

@@ -1,0 +1,7 @@
+; SPDX-License-Identifier: MIT
+; Copyright (c) 2026 John Knipper
+LIBRARY ntdll.dll
+EXPORTS
+NtOpenProcessToken@12
+NtQueryInformationToken@20
+NtClose@4

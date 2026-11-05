@@ -1807,6 +1807,7 @@ int main(int argc,char **argv)
     wine_aros_section_release(session);
 #endif
     wine_aros_token_init(&token,(uint32_t)getuid());
+    CHECK(wine_aros_token_bind(&token,&handles));
     CHECK(wine_aros_registry_key(&registry,WINE_AROS_USER_KEY));
     CHECK(wine_aros_registry_key_access(&registry,WINE_AROS_USER_KEY,0xf003f));
     bug("[WCONPROCESS] current native uid=%lu Wine user key=%s\n",(unsigned long)token.native_uid,WINE_AROS_USER_KEY);
@@ -2175,7 +2176,7 @@ int main(int argc,char **argv)
                 wine_aros_image_info_dispatch(&image_info,work.bytes);
                 bug("[WCONPROCESS] process image query status=%lx\n",(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
-            } else if(words[1]==0x21 && words[2]==8) {
+            } else if((words[1]==0x21 || words[1]==0xb5) && words[2]==8) {
                 wine_aros_token_dispatch(&token,work.bytes);
                 bug("[WCONPROCESS] token query class=%lu status=%lx\n",(unsigned long)words[5],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
