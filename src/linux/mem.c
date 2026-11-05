@@ -72,6 +72,7 @@ static void free_state(struct region *r)
 
 static int window_of(uint64_t a, uint64_t len, uint64_t *lo, uint64_t *hi)
 {
+    if (a < host_refused_hi && host_refused_lo < a + len) return 0;
     static const uint64_t w[4][2] = {{LOW_BASE, LOW_END}, {DYN_BASE, DYN_END}, {HIGH_BASE, HIGH_END}, {WIDE_BASE, WIDE_END}};
     for (int i = 0; i < 4; ++i)
         if (a >= w[i][0] && a < w[i][1] && len <= w[i][1] - a) {
@@ -205,7 +206,7 @@ static int commit_page(struct mm *mm, struct region *r, uint64_t a, int prot)
 }
 
 /* Allocate a free range: top-down in the dynamic window, then the high window. */
-static int window_refused[3];
+static int window_refused[3], window_ok[3];
 static uint64_t pick(struct mm *mm, uint64_t len, uint64_t align)
 {
     static const uint64_t w[3][2] = {{WIDE_BASE, WIDE_END - 0x100000000ULL}, {HIGH_BASE, HIGH_END}, {DYN_BASE, DYN_END}};
@@ -220,8 +221,9 @@ static uint64_t pick(struct mm *mm, uint64_t len, uint64_t align)
             for (struct region *r = mm->regions; r; r = r->next)
                 if (cand < r->start + r->len && r->start < cand + len) { if (!hit || r->start < hit->start) hit = r; }
             if (!hit) {
-                /* probe the window once: the kernel admits it per domain */
-                if (!window_refused[i] && api->reserve_memory(mm->domain, cand, len)) { api->release_memory(mm->domain, cand); return cand; }
+                /* probe each window once: the kernel admits it for every domain */
+                if (window_ok[i]) return cand;
+                if (api->reserve_memory(mm->domain, cand, len)) { api->release_memory(mm->domain, cand); window_ok[i] = 1; return cand; }
                 LOG("[LX] window %d refused at %llx\n", i, (unsigned long long)cand);
                 window_refused[i] = 1;
                 break;
@@ -286,7 +288,12 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
         if (!a) return -ENOMEM_;
     }
     if (shared) return map_shared(mm, a, len, prot, shared, offset);
-    if (!api->reserve_memory(mm->domain, a, len)) return (flags & NOREPLACE) ? -EEXIST_ : -ENOMEM_;
+    if (!api->reserve_memory(mm->domain, a, len)) {
+        if (!(reserve_failures++ % 256))
+            LOG("[LX] reservation %llu refused at %llx+%llx flags %x\n", (unsigned long long)reserve_failures,
+                (unsigned long long)a, (unsigned long long)len, flags);
+        return (flags & NOREPLACE) ? -EEXIST_ : -ENOMEM_;
+    }
     struct region *r = calloc(1, sizeof(*r));
     if (!r) { api->release_memory(mm->domain, a); return -ENOMEM_; }
     r->start = a; r->len = len;

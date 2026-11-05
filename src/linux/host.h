@@ -213,6 +213,10 @@ int display_pump(void);
 
 /* elf.c */
 extern char host_reserve_env[64];
+/* Range the kernel keeps for itself inside the low window; never asked for. */
+extern uint64_t host_refused_lo, host_refused_hi;
+/* Reservations the kernel refused: each one costs a CPU rendezvous. */
+extern uint64_t reserve_failures;
 long elf_exec(struct proc *p, const char *path, char *const argv[], char *const envp[], uint64_t start[6]);
 
 #endif

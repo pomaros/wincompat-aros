@@ -61,12 +61,21 @@ char host_reserve_env[64];
 
 /* The kernel refuses domain memory over its own boot allocation, which can
  * sit just above 4 GiB where Wine allocates bottom-up. Find that range. */
+uint64_t host_refused_lo, host_refused_hi, reserve_failures;
+/* The kernel's own range starts at 4 GiB and is contiguous: find its end by
+ * bisection on 64 KiB granules (each refused probe costs a CPU rendezvous). */
 static void probe_reserved(uint64_t domain)
 {
-    uint64_t a = 0x100000000ULL, end = 0x200000000ULL;
-    while (a < end && !api->reserve_memory(domain, a, 0x10000)) a += 0x10000;
-    if (a < end) api->release_memory(domain, a);
-    if (a > 0x100000000ULL) snprintf(host_reserve_env, sizeof(host_reserve_env), "WINEPRELOADRESERVE=100000000-%llx", (unsigned long long)a);
+    const uint64_t G = 0x10000;
+    uint64_t lo = 0x100000000ULL, hi = 0x200000000ULL; /* lo refused?, hi admitted */
+    if (api->reserve_memory(domain, lo, G)) { api->release_memory(domain, lo); return; }
+    while (hi - lo > G) {
+        uint64_t mid = lo + (((hi - lo) / G) / 2) * G;
+        if (api->reserve_memory(domain, mid, G)) { api->release_memory(domain, mid); hi = mid; }
+        else lo = mid;
+    }
+    host_refused_lo = 0x100000000ULL; host_refused_hi = hi;
+    snprintf(host_reserve_env, sizeof(host_reserve_env), "WINEPRELOADRESERVE=100000000-%llx", (unsigned long long)hi);
 }
 
 static int next_pid = 100;
