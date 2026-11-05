@@ -1,0 +1,10 @@
+; SPDX-License-Identifier: MIT
+; Copyright (c) 2026 John Knipper
+LIBRARY ws2_32.dll
+EXPORTS
+WSACleanup@0
+WSAStartup@8
+freeaddrinfo@4
+getaddrinfo@16
+gethostbyname@4
+gethostname@8

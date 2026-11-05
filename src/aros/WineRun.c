@@ -173,6 +173,13 @@ int main(int argc,char **argv)
         Delay(5);
     }
     if(attempt==200) { bug("[WCONBOOT] FAIL desktop barrier\n");return 20; }
+#ifdef WCON_NET_BSP
+    for(attempt=0;attempt<1200;++attempt) {
+        if(GetVar((CONST_STRPTR)"Sys/WineNetworkAccepted",ready,sizeof(ready),GVF_GLOBAL_ONLY)>0)break;
+        Delay(5);
+    }
+    if(attempt==1200){bug("[WCONBOOT] FAIL native network admission\n");return 20;}
+#endif
     Delay(500);
     /* Synchronous SYS_Output leaves ownership here. Read the closed output file
      * independently after the Windows process returns, not its request buffer. */

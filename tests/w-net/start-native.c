@@ -19,6 +19,9 @@ int main(void)
     LONG status=SystemTags((CONST_STRPTR)"Run >RAM:WineNet-stack.log <NIL: VMWORK0:System/C/WNet-SMP-Run 0 SYS:System/Network/AROSTCP/C/AROSTCP",TAG_DONE);
     if(status){bug("[WNETNATIVE] FAIL stack launch rc=%ld\n",(long)status);return 20;}
     status=SystemTags((CONST_STRPTR)"VMWORK0:System/C/WNet-SMP-Run 0 VMWORK0:System/C/WNet-Probe",TAG_DONE);
+    if(!status && !SetVar((CONST_STRPTR)"Sys/WineNetworkAccepted",(CONST_STRPTR)"1",1,GVF_GLOBAL_ONLY)) {
+        bug("[WNETNATIVE] FAIL publish network admission\n");return 20;
+    }
     bug("[WNETNATIVE] observer rc=%ld\n",(long)status);
     return status?20:0;
 }

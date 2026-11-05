@@ -33,6 +33,7 @@ def main():
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
     p.add_argument('--wine-unix-helpers',action='store_true',help='experimental typed host helpers; no general Unix library execution')
+    p.add_argument('--wine-network-bsp',type=Path,help='explicit experimental native CPU0 network probe/configuration directory; requires typed helpers')
     p.add_argument('--wine-ca-bundle',type=Path,help='explicit public CA PEM bundle for the typed crypt32 root provider')
     p.add_argument('--wine-wow64-dll',type=Path,action='append',default=[],help='inject a pinned I386 DLL into disposable windows/syswow64; requires WoW64')
     p.add_argument('--wine-system-dll',type=Path,action='append',default=[],help='inject a pinned DLL into the disposable C:windows/system32 directory; repeat per DLL')
@@ -172,6 +173,7 @@ def main():
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
     if a.wine_tls_proof and not a.wine_process:p.error('--wine-tls-proof requires --wine-process')
     if a.wine_unix_helpers and not a.wine_process:p.error('--wine-unix-helpers requires --wine-process')
+    if a.wine_network_bsp and not (a.wine_unix_helpers and a.wine_process):p.error('--wine-network-bsp requires --wine-process and --wine-unix-helpers')
     if a.wine_ca_bundle and not (a.wine_unix_helpers and a.wine_nls_dir):p.error('--wine-ca-bundle requires --wine-unix-helpers and --wine-nls-dir')
     wine_modules={}
     wow_modules={}
@@ -434,6 +436,18 @@ def main():
     inputs += [sdk/'lib'/('lib'+x+'.a') for x in libraries]
     # Include every SDK header: the receipt binds the compile interface, not only archives.
     inputs += sorted(x for x in (sdk/'include').rglob('*') if x.is_file())
+    network_files={}
+    if a.wine_network_bsp:
+        net=a.wine_network_bsp.resolve(strict=True);receipt=net/'build-result.json'
+        evidence=json.loads(receipt.read_text())
+        if evidence['result']!='NATIVE_NETWORK_PROBES_BUILT_NOT_EXECUTED' or evidence['source_revision']!=meta['source_revision']:raise RuntimeError('network SDK/source cohort mismatch')
+        for name,digest in evidence['binaries'].items():
+            if sha(net/name)!=digest:raise RuntimeError('network binary changed: '+name)
+        for path,digest in evidence['inputs'].items():
+            if sha(Path(path))!=digest:raise RuntimeError('network source/configuration changed: '+path)
+        network_files={**{'System/C/'+n:net/n for n in ['WNet-Start','WNet-SMP-Run','WNet-Probe']},**{'System/System/Network/AROSTCP/db/'+n:net/n for n in ['general.config','interfaces','netdb']},'System/DNS.REQ':net/'DNS.REQ'}
+        inputs += [receipt,*network_files.values(),*[Path(x) for x in evidence['inputs']],ROOT/'src/aros/native-net.h',ROOT/'src/net/dns-wire.c',ROOT/'src/net/dns-wire.h']
+        result['network_bsp']={'scope':'Experimental CPU0-only native BSD and Windows IPv4 resolver; no AFD sockets, reverse/nameinfo, IPv6, TLS or unpinned SMP acceptance','source_commit':evidence['source_revision'],'receipt_sha256':sha(receipt),'files':{name:sha(path) for name,path in network_files.items()}}
     clipboard_library=None
     if a.wine_clipboard_library:
         clipboard_library=a.wine_clipboard_library.resolve(strict=True)
@@ -672,6 +686,9 @@ def main():
                 if a.wine_server_atoms:sources += [str(wine_virtual.parent/'server_atoms.c'),str(wine_virtual.parent/'atom_query.c'),str(wine_virtual.parent/'mutant.c'),str(wine_virtual.parent/'semaphore.c'),'-DWCON_SERVER_ATOMS=1']
                 if a.wine_server_classes:sources += [str(wine_virtual.parent/'server_classes.c'),str(wine_virtual.parent/'server_winstation.c'),str(wine_virtual.parent/'server_shared.c'),str(wine_virtual.parent/'server_desktop.c'),str(wine_virtual.parent/'server_region.c'),str(wine_virtual.parent/'server_user.c'),str(wine_virtual.parent/'server_queue.c'),str(wine_virtual.parent/'server_properties.c'),'-DWCON_SERVER_CLASSES=1']
                 if a.wine_shared_session:sources += ['-DWCON_SHARED_SESSION=1']
+            if a.wine_network_bsp:
+                sources += ['-DWCON_NET_BSP']
+                if name=='WineBootstrap':sources += [str(ROOT/'src/net/dns-wire.c')]
             if clipboard_library:sources += [str(wine_virtual.parent/'server_clipboard.c'),str(wine_virtual.parent/'server_sent.c'),'-iquote',str(ROOT/'src/clipboard'),'-DWCON_CLIPBOARD_LIBRARY="VMWORK0:System/Libs/pomclipboard.library"']
             if clipboard_device and name=='WineBootstrap':sources += [str(ROOT/'src/clipboard/worker.c'),str(ROOT/'src/clipboard/text.c'),'-DWCON_CLIPBOARD_DEVICE="VMWORK0:System/Devs/clipboard.device"']
             if a.wine_clipboard_native_proof and name=='WineRun':sources += [str(ROOT/'src/clipboard/text.c'),'-DWGUI_CLIPBOARD_NATIVE_VERIFY']
@@ -828,6 +845,8 @@ def main():
             *(['--expect',r'\[WGUICLIPNATIVE\] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0'] if a.wine_clipboard_native_proof else []),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
             *[arg for name,path in wow_modules.items() for arg in ['--file','windows/syswow64/'+name+'='+str(path)]],
+            *[arg for name,path in network_files.items() for arg in ['--file',name+'='+str(path)]],
+            *(['--run','Run VMWORK0:System/C/WNet-Start','--expect',r'\[WNETNATIVE\] observer rc=0','--expect',r'\[VM\] AROSTCP DHCP DNS lookup PASS','--expect',r'\[WCONNET\] sockets=0 provider_closed=1 PASS'] if a.wine_network_bsp else []),
             *(['--linger',os.environ.get('AROS_VM_LINGER') or ('390' if a.wine_wow64_ntdll else None) or ('1400' if a.venus_sdk else None) or ('200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))))] if smp else []),
             '--run',('Run ' if smp else '')+'VMWORK0:System/C/'+runner+(' pair' if a.wine_pair else (' '+a.wine_session if a.wine_session else '')),
             '--expect',expected,'--expect',r'\['+prefix+r'\] observed-command-rc=0',

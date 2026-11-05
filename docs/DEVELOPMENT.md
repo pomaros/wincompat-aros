@@ -1379,3 +1379,32 @@ both source headers and the built SDK. `tools/test-dos64-consumers.py` tests the
 actual core packet cases against sparse host IO/models and fails on the old
 handlers. It is HOST evidence. Main promotion requires the new runtime receipts;
 product pins, Native AGX admission and hardware tests have their own gates.
+
+
+## IPv4 Winsock resolver diagnostic
+
+Run `tools/test-dns-wire.py --out FRESH --wine PINNED_WINE --cross CLANG`
+for sanitized Windows32/64 serialization and independent pinned-header layout
+checks. This gate performs no network lookup. Build the public Windows workload with `tools/build-winsock-dns-probe.py
+--out FRESH --wine PINNED_WINE --toolchain LLVM_MINGW_BIN`. It compiles
+`tests/w-con/winsock-dns.c` with i386 import libraries and emits an I386 PE.
+Compilation evidence and runtime evidence remain separate.
+
+`restricted-vm-diagnostic.py --wine-process PE --wine-unix-helpers
+--wine-network-bsp NETWORK_PACKAGE` enables the explicit CPU0-only profile.
+The package receipt must bind the selected core, all binary/configuration hashes
+and all source inputs. Its native launcher waits for the desktop, starts the
+existing AROSTCP stack on CPU0 through the core SMP launcher, and runs the
+maintained VM DHCP/DNS probe. Only successful completion publishes the native
+network readiness variable. WineRun waits for that variable before starting
+WineBootstrap. Neither the accepted disk nor the maintained packager's combined
+SMP/network qualification guard is modified.
+
+Require native DHCP/DNS, public Windows gethostname/getaddrinfo/gethostbyname,
+numeric IPv4, freeaddrinfo/WSACleanup, independent stdout reread, exit0 and
+zero pending/page resources. Record CPU0 affinity and component-delta scope.
+The typed backend rejects reverse/nameinfo/IPv6 and bounds hostname/service
+inputs; these explicit limits are not general Winsock acceptance. AFD sockets,
+TCP, asynchronous completion, encrypted TLS with certificate/hostname validation,
+Battle.net UI and native hardware require separate gates. See the
+[resolver evidence](desktop/winsock-dns-evidence.json).

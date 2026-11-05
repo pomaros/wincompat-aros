@@ -1,0 +1,69 @@
+{
+  "result": "WINDOWS_X86_WINSOCK_IPV4_RESOLVER_PASS_NOT_TCP_OR_HTTPS",
+  "profile": "artifacts/w-bnet-winsock-dns-start/result.json",
+  "receipt_sha256": "acfbca0c43458bf75ff63975b83b861c204111c6d116150c452fd760104bb47c",
+  "core": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+  "execution": "QEMU TCG two CPUs; Wine controller and native networking pinned to CPU0",
+  "console": {
+    "pe_sha256": "544c33dc6587b779497a919d176217bc0f9cf9f5c9da1444fbdb7394939c5834",
+    "stdout_bytes": 73,
+    "machine": "I386",
+    "stdout": "[W-NET] x86 hostname=pomaros-qemu-wine dns=IPv4 numeric=1 cleanup=1 PASS\n",
+    "file_roundtrip": true,
+    "windows_threads": 0,
+    "worker_values": [
+      100,
+      101
+    ],
+    "worker_exit_codes": [
+      0,
+      0
+    ],
+    "process_exit": 0,
+    "independent_stdout_reread": true,
+    "pending_services": 0,
+    "retained_pages": 0
+  },
+  "limits": [
+    "No AFD sockets, TCP or encrypted TLS qualification",
+    "IPv4 only; reverse lookup and nameinfo explicitly unsupported",
+    "No general SMP networking qualification",
+    "No Battle.net login screen or native M1 acceptance",
+    "Nonnumeric failed lookup may enter Wine local-FQDN fallback; Windows computer-name configuration is not qualified"
+  ],
+  "host_checks": "../Build/w-bnet-night/dns-wire-host/result.json",
+  "reproducible_build": "artifacts/w-bnet-winsock-dns-repro/result.json",
+  "wine_queue_replay": "../Build/w-bnet-night/queue-replay-network/result.json",
+  "refusals": {
+    "result": "PUBLIC_WINDOWS_X86_REFUSALS_AND_RECOVERY_PASS",
+    "profile": "artifacts/w-bnet-winsock-refusals/result.json",
+    "receipt_sha256": "af550ce433a5ecb0a50c1eab6f48d3fc868453bfa772c8fe5a8599ab43de04dd",
+    "console": {
+      "pe_sha256": "c269bfe802fbc64dcb29645394e61e2cc815c59bb5d26d924539930b9135a1a4",
+      "stdout_bytes": 78,
+      "machine": "I386",
+      "stdout": "[W-NET] x86 short=1 ipv6=refused numeric=refused long=refused recovery=1 PASS\n",
+      "file_roundtrip": true,
+      "windows_threads": 0,
+      "worker_values": [
+        100,
+        101
+      ],
+      "worker_exit_codes": [
+        0,
+        0
+      ],
+      "process_exit": 0,
+      "independent_stdout_reread": true,
+      "pending_services": 0,
+      "retained_pages": 0
+    },
+    "cases": [
+      "gethostname short buffer returns WSAEFAULT without modifying output",
+      "numeric IPv6 explicitly unsupported",
+      "invalid numeric IPv4 rejected without DNS fallback",
+      "128-byte hostname rejected",
+      "subsequent valid numeric lookup, freeaddrinfo and WSACleanup succeed"
+    ]
+  }
+}

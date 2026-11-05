@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Public Windows x86 Winsock IPv4 resolver](docs/desktop/winsock-dns-evidence.json), [reproducible PE builder](tools/build-winsock-dns-probe.py) and [HOST serialization checks](tools/test-dns-wire.py): actual QEMU DNS and clean rundown; CPU0-only diagnostic, no TCP/HTTPS or M1 acceptance.
+- [Battle.net CRT startup diagnosis](docs/desktop/bnet-startup-diagnosis.json): independent x86 register/stack capture and corrected absent process parameters; actual client UI remains separate.
+
 - [Certificate data boundary](docs/desktop/CERTIFICATES.md) and [HOST checks](tools/test-certs.py): atomic bounded public-root decoding; crypto/trust and HTTPS qualification are separate.
 
 - [Battle.net installer audit](docs/desktop/bnet-installer-evidence.json) and [FEX WoW64 build](docs/desktop/fex-wow64-build-evidence.json): the official launcher entry is PE32; compilation and HOST admission are separate from runtime acceptance.

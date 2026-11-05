@@ -3,6 +3,21 @@
 
 # Journal
 
+## Windows x86 IPv4 resolver execution
+
+The public Winsock diagnostic passes under two-CPU QEMU: WSAStartup, actual
+native hostname, example.com getaddrinfo/gethostbyname, numeric IPv4, freeaddrinfo,
+WSACleanup, independently reread stdout and clean exit. The native controller
+and networking use CPU0 affinity. No AFD sockets/TCP/HTTPS or M1 claim.
+[Evidence](docs/desktop/winsock-dns-evidence.json). Sanitized HOST serialization
+and both Windows ABI layout checks pass; Wine queue158 replays exactly.
+The public refusal/recovery workload also passes: short hostname buffer,
+numeric IPv6/invalid address/oversized name refusal, subsequent valid lookup,
+independent stdout and zero-resource exit. Nonnumeric Wine FQDN fallback needs
+its own Windows computer-name configuration. The installer CRT inheritance
+failure is independently diagnosed; corrected application execution is pending.
+All changes remain local under John's publication hold.
+
 ## 2026-11-05 — Native BSP DHCP/DNS on the selected SMP QEMU core
 
 `artifacts/w-bnet-native-network` passes in18.2s: native socket library,

@@ -762,9 +762,15 @@ static unsigned permissions(const struct wcon_pe *pe,uint32_t page)
     return 0;
 }
 
+#ifdef WCON_NET_BSP
+#include "native-net.h"
+#endif
 struct image_view {uint64_t base,size,reservation;unsigned char *bytes,*protection;unsigned registered,data;
 #ifdef WCON_UNIX_HELPERS
     struct image_view *unix_next;unsigned unix_helper;uint16_t unix_machine;size_t cert_cursor;
+#ifdef WCON_NET_BSP
+    unsigned char *net_reply;uint32_t net_length,net_operation;unsigned net_pending;
+#endif
 #endif
 #ifdef WCON_ARM64EC
     struct image_view *ec_next;struct wcon_pe ec_pe;unsigned char *ec_snapshot;
@@ -774,27 +780,47 @@ struct image_view {uint64_t base,size,reservation;unsigned char *bytes,*protecti
 #define UNIX_CERT_HANDLE_TAG UINT64_C(0x4352000000000000)
 static struct image_view *unix_images;
 static uint64_t cert_handle(const struct image_view *v)
-{return UNIX_CERT_HANDLE_TAG|v->base|(v->unix_machine==WCON_PE_I386);}
+{
+#ifdef WCON_NET_BSP
+    if(v->unix_helper==2)return UINT64_C(0x5753000000000000)|v->base|(v->unix_machine==WCON_PE_I386);
+#endif
+    return UNIX_CERT_HANDLE_TAG|v->base|(v->unix_machine==WCON_PE_I386);
+}
 static struct image_view *cert_module(uint64_t handle)
 {
-    if((handle&UINT64_C(0xffff000000000000))!=UNIX_CERT_HANDLE_TAG || (handle&65534))return NULL;
+    uint64_t tag=handle&UINT64_C(0xffff000000000000);
+    if((tag!=UNIX_CERT_HANDLE_TAG
+#ifdef WCON_NET_BSP
+        && tag!=UINT64_C(0x5753000000000000)
+#endif
+        ) || (handle&65534))return NULL;
     for(struct image_view *v=unix_images;v;v=v->unix_next)
-        if(v->registered && v->unix_helper==1 && cert_handle(v)==handle)return v;
+        if(v->registered && v->unix_helper && cert_handle(v)==handle)return v;
     return NULL;
 }
 static uint32_t unix_lookup(void *unused,uint64_t module,unsigned wow64,uint64_t *handle)
 {
     (void)unused;
-    if(!public_roots.count)return 0xc0000135u;
     for(struct image_view *v=unix_images;v;v=v->unix_next)
-        if(v->base==module && v->registered && v->unix_helper==1 &&
-           ((v->unix_machine==WCON_PE_I386)==!!wow64)) {*handle=cert_handle(v);return 0;}
+        if(v->base==module && v->registered && ((v->unix_machine==WCON_PE_I386)==!!wow64)) {
+            if(v->unix_helper==1 && public_roots.count){*handle=cert_handle(v);return 0;}
+#ifdef WCON_NET_BSP
+            if(v->unix_helper==2 && SocketBase){*handle=cert_handle(v);return 0;}
+#endif
+        }
     return 0xc0000135u;
 }
 static uint32_t root_peek(void *unused,uint64_t handle,const unsigned char **bytes,uint32_t *size)
 {
     (void)unused;struct image_view *v=cert_module(handle);
-    if(!v || !public_roots.count)return 0xc0000008u;
+    if(!v)return 0xc0000008u;
+#ifdef WCON_NET_BSP
+    if(v->unix_helper==2) {
+        if(!v->net_reply || !v->net_length)return 0xc00000bbu;
+        *bytes=v->net_reply;*size=v->net_length;return 0;
+    }
+#endif
+    if(!public_roots.count)return 0xc0000008u;
     if(v->cert_cursor>=public_roots.count)return 0x8000001au;
     *bytes=public_roots.certs[v->cert_cursor].bytes;
     *size=(uint32_t)public_roots.certs[v->cert_cursor].length;return 0;
@@ -802,10 +828,18 @@ static uint32_t root_peek(void *unused,uint64_t handle,const unsigned char **byt
 static void root_advance(void *unused,uint64_t handle)
 {
     (void)unused;struct image_view *v=cert_module(handle);
-    CHECK(v && v->cert_cursor<public_roots.count);++v->cert_cursor;
+    CHECK(v);
+#ifdef WCON_NET_BSP
+    if(v->unix_helper==2){free(v->net_reply);v->net_reply=NULL;v->net_length=v->net_pending=0;return;}
+#endif
+    CHECK(v->cert_cursor<public_roots.count);++v->cert_cursor;
 }
 static void load_public_roots(void)
 {
+    unix_services.ops=(struct wine_aros_unix_ops){.lookup=unix_lookup,.root_peek=root_peek,.root_advance=root_advance};
+#ifdef WCON_NET_BSP
+    CHECK(!native_net_init());
+#endif
     uint64_t file,length;uint32_t status=open_file(NULL,"windows/system32/cacert.pem",&file,&length);
     if(status==0xc0000034u)return; /* No provider is admitted without a configured bundle. */
     CHECK(!status && length && length<=POM_CERTS_INPUT_LIMIT);
@@ -815,9 +849,43 @@ static void load_public_roots(void)
         at+=actual;
     }
     close_file(NULL,file);CHECK(!pom_certs_load(&public_roots,bytes,(size_t)length));free(bytes);
-    unix_services.ops=(struct wine_aros_unix_ops){.lookup=unix_lookup,.root_peek=root_peek,.root_advance=root_advance};
     bug("[WCONCERT] public_roots=%lu loaded; trust verification remains in Wine\n",(unsigned long)public_roots.count);
 }
+#ifdef WCON_NET_BSP
+static void net_dispatch(uint64_t channel,unsigned char packet[256])
+{
+    uint64_t h[12];memcpy(h,packet,sizeof(h));
+    uint32_t status=10045,code=(uint32_t)h[5];
+    struct image_view *v=cert_module(h[4]);
+    if(!v || v->unix_helper!=2){status=10022;goto failed;}
+    if(code!=0 && code!=2 && code!=3)goto failed;
+    if(h[3]) {
+        if(!v->net_pending || v->net_operation!=code){status=10022;goto failed;}
+    } else {
+        if(v->net_pending){status=10036;goto failed;}
+        unsigned presence=(unsigned)(h[5]>>32);
+        if(presence&~3u || !memchr(packet+96,0,128) || !memchr(packet+224,0,32)){status=10022;goto failed;}
+        struct pom_dns_hints hints={(uint32_t)h[10],(uint32_t)(h[10]>>32),(uint32_t)h[11],(uint32_t)(h[11]>>32)};
+        free(v->net_reply);v->net_reply=NULL;v->net_length=0;
+        status=native_dns_blob(code,v->unix_machine==WCON_PE_I386?32:64,h[6],
+            (const char *)packet+96,presence&1,(const char *)packet+224,presence&2,&hints,&v->net_reply,&v->net_length);
+        if(status)goto failed;
+        v->net_operation=code;
+    }
+    h[1]=0x1002;h[2]=WINE_AROS_UNIX_PROTOCOL;h[5]=6;
+    memcpy(packet,h,sizeof(h));wine_aros_unix_dispatch(&unix_services,channel,packet);
+    status=le32(packet);
+    if(!h[3]) {
+        if(status==0x103)v->net_pending=1;
+        else {
+            free(v->net_reply);v->net_reply=NULL;v->net_length=0;
+            if(!status) {status=code==3?10014:122;memcpy(packet,&status,4);}
+        }
+    }
+    return;
+failed:memset(packet,0,256);memcpy(packet,&status,4);
+}
+#endif
 #endif
 #ifdef WCON_ARM64EC
 #define EC_BITMAP_BASE UINT64_C(0x206000000)
@@ -944,6 +1012,10 @@ static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t
         uint32_t name=le32(v->bytes+exp+12);
         if(name<=v->size && v->size-name>=sizeof("crypt32.dll") &&
            !memcmp(v->bytes+name,"crypt32.dll",sizeof("crypt32.dll")))v->unix_helper=1;
+#ifdef WCON_NET_BSP
+        if(name<=v->size && v->size-name>=sizeof("ws2_32.dll") &&
+           !memcmp(v->bytes+name,"ws2_32.dll",sizeof("ws2_32.dll")))v->unix_helper=2;
+#endif
     }
 #endif
     for(uint64_t offset=0;offset<v->size;offset+=4096)v->protection[offset/4096]=permissions(&pe,(uint32_t)offset);
@@ -1065,6 +1137,9 @@ static int release_view(void *unused,void *object)
         if(*link){*link=v->ec_next;CHECK(ec_bitmap_refresh());}
         free(v->ec_snapshot);
     }
+#endif
+#ifdef WCON_NET_BSP
+    free(v->net_reply);
 #endif
     free(v->bytes);free(v->protection);free(v);return 1;
 }
@@ -1941,6 +2016,12 @@ int main(int argc,char **argv)
                 venus_dispatch(&work,words);
             } else
 #endif
+#ifdef WCON_NET_BSP
+            if(words[1]==0x1003 && words[2]==0x574e) {
+                CHECK(api->thread_state(domain,work.channel)&AROS_RESTRICTED_THREAD_ACTIVE);
+                net_dispatch(work.channel,work.bytes);CHECK(complete_work(&work));
+            } else
+#endif
 #ifdef WCON_UNIX_HELPERS
             if(words[2]==WINE_AROS_UNIX_PROTOCOL && (words[1]==0x23 || words[1]==0x1002)) {
                 CHECK(api->thread_state(domain,work.channel)&AROS_RESTRICTED_THREAD_ACTIVE);
@@ -2265,6 +2346,10 @@ int main(int argc,char **argv)
     CHECK(wine_aros_views_destroy(&views));
 #ifdef WCON_UNIX_HELPERS
     CHECK(!unix_images);pom_certs_destroy(&public_roots);
+#ifdef WCON_NET_BSP
+    if(SocketBase){CloseLibrary(SocketBase);SocketBase=NULL;}
+    bug("[WCONNET] sockets=0 provider_closed=1 PASS\n");
+#endif
     bug("[WCONCERT] transfers=0 modules=0 roots=0 PASS\n");
 #endif
     wine_aros_sections_destroy(&sections);CHECK(!anonymous_shared_live);

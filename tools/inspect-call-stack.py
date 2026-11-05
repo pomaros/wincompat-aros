@@ -27,9 +27,10 @@ try:
   s.settimeout(60)
   if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
   pc=reg('pc')
-  if pc not in addresses:continue
+  breakpoint=pc in addresses
+  if not breakpoint and os.environ.get('AROS_CAPTURE_STOPS')!='1':continue
   arg2=os.environ.get('AROS_BREAK_ARG2')
-  if arg2 is not None and reg('x2')!=int(arg2,0):
+  if breakpoint and arg2 is not None and reg('x2')!=int(arg2,0):
    assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
    continue
   hit={'pc':hex(pc),'lr':hex(reg('x30')),'args':[hex(reg(f'x{i}')) for i in range(8)],'frames':[]}
@@ -57,7 +58,10 @@ try:
    if not 0<length<=4096:raise ValueError('debug memory length must be in1..4096')
    try:hit['memory'][hex(address)]=memory(address,length).hex()
    except ValueError:hit['memory'][hex(address)]=None
+  hit['breakpoint']=breakpoint
   hits.append(hit)
+  (out/'call-stacks.json').write_text(json.dumps({'addresses':[hex(a) for a in addresses],'hits':hits,'error':None,'scope':'Exploratory debugger capture; no application acceptance verdict'},indent=1)+'\n')
+  if not breakpoint:continue
   assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
 except Exception as failure:
  error=repr(failure);raise

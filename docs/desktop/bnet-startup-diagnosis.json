@@ -1,0 +1,30 @@
+{
+  "result": "DEBUGGER_DIAGNOSED_STARTUP_CRT_INHERITANCE",
+  "scope": "Actual Windows x86 official installer under QEMU; no GUI/HTTPS/M1 acceptance",
+  "capture": "artifacts/w-bnet-installer-network-payload-debug/call-stacks.json",
+  "capture_sha256": "5a15838d1215f7beae54c956f8ceb500f39978b0fd401c332575ab65291a9145",
+  "x86": {
+    "eip": "0x6b2b47",
+    "ecx": 5,
+    "esp": "0x1120da0",
+    "ebp": "0x1120dc0",
+    "termination": "0xc0000409"
+  },
+  "observed_startupinfo": {
+    "address": "0x1120e6c",
+    "cb": 68,
+    "cbReserved2": 2,
+    "lpReserved2": "0x1260abe"
+  },
+  "interpretation": "GetStartupInfoW exposes RuntimeInfo.MaximumLength as cbReserved2. Our absent RuntimeInfo was serialized as an allocated two-byte empty string; installer CRT interprets a descriptor count without a valid inherited table and invokes invalid-parameter fastfail.",
+  "correction": {
+    "wine_commit": "4b1f9468",
+    "patch": 159,
+    "change": "Absent optional strings have zero Length/MaximumLength/Buffer in native64 and WoW64 parameters; explicit empty text remains distinct.",
+    "host_positive": "../Build/w-bnet-night/startup-params-host/result.json",
+    "old_code_negative": "../Build/w-bnet-night/startup-params-negative/result.json",
+    "actual_installer_retry": "artifacts/w-bnet-installer-startup/result.json",
+    "retry_status": "DESKTOP_BARRIER_FAILED_BEFORE_WINE_NOT_TESTED"
+  },
+  "desktop_failure_capture": "artifacts/w-bnet-installer-startup/runtime/stopped-guest.json"
+}

@@ -6,7 +6,48 @@
 John authorized work toward the actual Windows Battle.net login screen on
 native AROS/M1, ready for him to enter credentials. The goal is active; a login
 screen, HTTPS, physical input and a relaunch procedure are required for success.
-No login screen or successful x86 execution is established yet.
+Real minimal x86 execution and public Winsock IPv4 resolver execution pass under
+QEMU. No Battle.net login screen or HTTPS is established.
+
+## Current Windows networking checkpoint
+
+`artifacts/w-bnet-winsock-dns-start/result.json` is DIAGNOSTIC_PASS:
+actual Windows x86 WSAStartup, gethostname, getaddrinfo(example.com:443),
+gethostbyname, numeric IPv4 lookup, freeaddrinfo and WSACleanup; independently
+reread stdout, exit0, no pending services or retained pages. The actual native
+DHCP/DNS gate also passes. This is IPv4 resolver execution, not TCP/HTTPS.
+See docs/desktop/winsock-dns-evidence.json. Networking and the Wine controller
+are deliberately CPU0-pinned; broader SMP socket use is not qualified.
+The maintained probe builder reproduces the exact accepted PE SHA256.
+
+Official installer `artifacts/w-bnet-installer-network` passed the former DLL
+initialization failure but terminatesc0000409 before a window. Independent
+payload breakpoint `artifacts/w-bnet-installer-network-payload-debug` captured
+EIP6b2b47,ECX5 (invalid-argument fastfail). The actual STARTUPINFO has
+cbReserved2=2 because our absent RuntimeInfo received a two-byte empty string.
+Its CRT treats this as an inherited descriptor table. See
+`docs/desktop/bnet-startup-diagnosis.json` and captured x86 frame chain under
+`../Build/w-bnet-night/installer-invalid-argument-frames.json`.
+
+Wine correction4b1f9468 in `../Build/w-bnet-startup-source` preserves absent
+optional fields with zero Length/MaximumLength/Buffer for both Windows layouts.
+Sanitized HOST tests pass and reject unchanged pre-fix code. Patch159 is exported
+but not yet committed in wine-aros. The first corrected installer retry
+`artifacts/w-bnet-installer-startup`, session58715, failed the desktop barrier
+before Wine; stopped-guest capture PASS shows CPU idle. It does not test the
+CRT correction. command/log in
+`../Build/w-bnet-night/installer-startup-{command.json,log}`. Sources for ongoing runs stay frozen.
+
+Wine owner queue158 is integrated locally on mainfee3013 (no push); replay
+matches developmentc1c79528/treeb88d512f83aaa16110f3705ed45c7012a41dad65.
+Wincompat network branch still has uncommitted implementation and evidence.
+The public API refusal probe initially exits132: nonnumeric getaddrinfo error
+triggers Wine's local-FQDN fallback; Windows computer-name configuration needs
+separate qualification. A numeric-only refusal probe is compiled in
+artifacts/w-bnet-winsock-errors-numeric-pe and passed in `artifacts/w-bnet-winsock-refusals`, session47282 terminal. It covers
+short buffers, IPv6/numeric/oversized input errors and successful recovery.
+Quota latest observed check:03:04UTC,98%; next scheduled03:34UTC.
+Historical checkpoints below are superseded where this section differs.
 
 ## Standing directions for this run
 
