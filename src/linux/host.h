@@ -149,6 +149,7 @@ struct call {
     struct proc *p;
     uint64_t w[32];             /* request words; reply written back */
     uint64_t deadline;          /* 0: none; absolute microseconds */
+    uint64_t domain;            /* to wake the caller after the reply */
     int retried;
     struct AROSRestrictedWork work;
 };
@@ -209,6 +210,7 @@ unsigned display_poll(void *d);
 int display_pump(void);
 
 /* elf.c */
+extern char host_reserve_env[64];
 long elf_exec(struct proc *p, const char *path, char *const argv[], char *const envp[], uint64_t start[6]);
 
 #endif

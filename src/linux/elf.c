@@ -100,10 +100,24 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
     size_t argc = 0, envc = 0, strbytes = 0;
     while (argv[argc]) strbytes += strlen(argv[argc++]) + 1;
     while (envp[envc]) strbytes += strlen(envp[envc++]) + 1;
+    /* Wine must never place memory in the range the kernel keeps for itself;
+     * it reads this variable once and drops it, so every exec gets it again. */
+    char **env2 = NULL;
+    if (host_reserve_env[0]) {
+        int have = 0;
+        for (size_t i = 0; i < envc; ++i) if (!strncmp(envp[i], "WINEPRELOADRESERVE=", 19)) have = 1;
+        if (!have) {
+            env2 = calloc(envc + 2, sizeof(*env2));
+            for (size_t i = 0; i < envc; ++i) env2[i] = envp[i];
+            env2[envc++] = host_reserve_env;
+            envp = env2;
+            strbytes += strlen(host_reserve_env) + 1;
+        }
+    }
     strbytes += strlen(path) + 1 + 8 + 16;
     size_t area = (strbytes + 15) & ~15ULL;
     unsigned char *img = calloc(1, area);
-    if (!img) return -12;
+    if (!img) { free(env2); return -12; }
     uint64_t strbase = top - area, cur = 0;
     uint64_t *argp = calloc(argc + 1, 8), *envpp = calloc(envc + 1, 8);
     for (size_t i = 0; i < argc; ++i) { argp[i] = strbase + cur; size_t l = strlen(argv[i]) + 1; memcpy(img + cur, argv[i], l); cur += l; }
@@ -131,7 +145,7 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
     v[w++] = 0;
     for (size_t i = 0; i < naux; ++i) { v[w++] = aux[i][0]; v[w++] = aux[i][1]; }
     int ok = mm_write(p->mm, sp, v, words * 8);
-    free(v); free(argp); free(envpp);
+    free(v); free(argp); free(envpp); free(env2);
     if (!ok) return -14;
     start[0] = exe.interp[0] ? interp.entry : exe.entry;
     start[1] = sp;

@@ -34,7 +34,7 @@ def need_stopped():
         sys.exit('VM is running; stop it before writing the image')
 
 def mtools(*args):
-    subprocess.run(['/opt/homebrew/bin/' + args[0], *args[1:]], check=True)
+    subprocess.run(['/opt/homebrew/bin/' + args[0], *args[1:]], check=True, env={**os.environ, 'MTOOLS_SKIP_CHECK': '1'})
 
 def encode(name):
     out = ''

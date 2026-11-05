@@ -54,6 +54,18 @@ static void *watchdog(void *unused)
     return NULL;
 }
 
+char host_reserve_env[64];
+
+/* The kernel refuses domain memory over its own boot allocation, which can
+ * sit just above 4 GiB where Wine allocates bottom-up. Find that range. */
+static void probe_reserved(uint64_t domain)
+{
+    uint64_t a = 0x100000000ULL, end = 0x200000000ULL;
+    while (a < end && !api->reserve_memory(domain, a, 0x10000)) a += 0x10000;
+    if (a < end) api->release_memory(domain, a);
+    if (a > 0x100000000ULL) snprintf(host_reserve_env, sizeof(host_reserve_env), "WINEPRELOADRESERVE=100000000-%llx", (unsigned long long)a);
+}
+
 static int next_pid = 100;
 static uint64_t next_seed = 1;
 static uint64_t epoch_us;
@@ -302,6 +314,7 @@ static void reply(struct call *c, long value)
     memcpy(c->work.bytes, c->w, 256);
     c->work.length = 256;
     if (!api->complete(&c->work)) LOG("[LX] complete failed channel %llu\n", (unsigned long long)c->work.channel);
+    else if (c->domain) api->wake_thread(c->domain, c->work.channel);
 }
 static void reply_exit_thread(struct call *c)
 {
@@ -1463,6 +1476,7 @@ static void handle(struct AROSRestrictedWork *work)
     c->work = *work;
     c->t = thread_by_channel(work->channel);
     c->p = c->t ? c->t->p : NULL;
+    c->domain = c->p && c->p->mm ? c->p->mm->domain : 0;
     if (!c->t || !c->p || w[0] != 1) {
         LOG("[LX] stray request kind %llu channel %llu\n", (unsigned long long)w[0], (unsigned long long)work->channel);
         reply_exit_thread(c);
@@ -1634,6 +1648,8 @@ int main(int argc, char **argv)
     p->mm = mm_create();
     if (!p->mm) return 20;
     p->mm_owner = 1;
+    probe_reserved(p->mm->domain);
+    LOG("[LX] kernel-reserved range: %s\n", host_reserve_env[0] ? host_reserve_env : "none");
     snprintf(p->cwd, sizeof(p->cwd), "%s", cwd);
     for (int fd = 0; fd < 3; ++fd) {
         struct file *f = file_new(F_CONSOLE);
