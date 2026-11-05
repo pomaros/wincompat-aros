@@ -1,0 +1,27 @@
+{
+  "result": "DIAGNOSTIC_QEMU_X86_ARM64_DIRECTORY_PASS",
+  "scope": "Genuine Windows x86 under unmodified FEX and Wine on AROS/QEMU; component delta, not coherent or M1 qualification",
+  "wine_source_commit": "213d9ab95975",
+  "runtime_receipt": "artifacts/w-bnet-directory-x86-console/result.json",
+  "runtime_receipt_sha256": "974e3b4087e7d1f42dc8eaaea356123a863447690d87510a44f4dd7a0a2378d7",
+  "guest_result": "[WCONPROCESS] PASS windows_x86=1 threads_joined=0 exit=0 stdout_bytes=56 pending=0 retained_pages=0",
+  "runtime_verdict": "PASS",
+  "stdout": "[W-DIR] metadata=1 enumerate=1 restart=1 cleanup=1 PASS\n",
+  "host_receipt": "artifacts/w-bnet-directory-metadata-owner-host/result.json",
+  "aros_object_receipt": "artifacts/w-bnet-file-full-metadata-owner/result.json",
+  "queue_replay": "../Build/w-bnet-night/directory-queue-replay/result.json",
+  "replay_method": "Full ordered170-patch isolated-index application, resulting tree equals tested source; no claim of a new full git-am replay",
+  "negative_runtime": "artifacts/w-bnet-directory-x86-runtime/result.json",
+  "negative_diagnosis": "Windows program reached exit0 and wrote56bytes; GUI-fixture cache expectation refused kernel32/ntdll-only console. Explicit absent-cache profile verifies no classes/shared objects instead.",
+  "limits": [
+    "Null search expression only; no wildcard or async directory requests",
+    "One controller/process; no cross-process directory sharing guarantee",
+    "No Battle.net login/browser/HTTPS or native M1 qualification"
+  ],
+  "native_arm64": {
+    "receipt": "artifacts/w-bnet-directory-arm64-runtime/result.json",
+    "receipt_sha256": "06adc2f24c0c154af67e3289269f26b3c1ae0f08c22778dfc4c2a6da51d97406",
+    "runtime_verdict": "PASS",
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=56 pending=0 retained_pages=0"
+  }
+}

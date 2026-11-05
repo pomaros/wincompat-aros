@@ -1,0 +1,47 @@
+{
+  "result": "DIAGNOSTIC_QEMU_GDI_FONT_PASS",
+  "scope": "Genuine Windows x86 under unmodified FEX and Wine on AROS/QEMU; component delta, not coherent/M1/Battle.net acceptance",
+  "receipt": "artifacts/w-bnet-gdi-fonts-full-attributes/result.json",
+  "receipt_sha256": "6882e1c33395f473049189ea3ebc093c4e061b11af7efda9e9bde213a53b1b0d",
+  "serial_sha256": "425f8fae5350f610dbeb948dcb8bb04a14cd26cdd4433aad8142995796698da4",
+  "wine_source_commit": "213d9ab9",
+  "native_win32u_sha256": "66b602736288fb48b23cbe153218708f6dda64bff8fb534c39cd0c7f05e008b6",
+  "guest_result": "[WCONPROCESS] PASS windows_x86=1 threads_joined=0 exit=0 stdout_bytes=45 pending=0 retained_pages=0",
+  "stdout": "[W-GDI] dc=1 font=1 unicode=1 cleanup=1 PASS\n",
+  "stdout_bytes": 45,
+  "runtime_verdict": "PASS",
+  "directory_requests": 8,
+  "full_metadata_requests": 3,
+  "fonts": {
+    "system.ttf": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-bnet-directory-source/fonts/system.ttf",
+      "sha256": "fae4ce39aeb8d5fb93a228e43e54342cf6d3b9f8dffe40a5df9a87fefb4d5d7c",
+      "registry_name": "System (TrueType)",
+      "source_sha256": "88596900ca3df8dcf6ef257793a3b52baf666cc7f72140598bd2aef4787e9a41"
+    },
+    "tahoma.ttf": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-bnet-directory-source/fonts/tahoma.ttf",
+      "sha256": "90f1abad4da0ce03da5d2277ee75a9600ce812d37c90eab76e0838ffa7937e55",
+      "registry_name": "Tahoma (TrueType)",
+      "source_sha256": "0c1a3182a3a6b3d444113421121cbacf87322111aff245ee616109bd47479710"
+    }
+  },
+  "runtime_libraries": {
+    "dos64.library": {
+      "path": "/Users/jkn/Source/aros-project/Build/w-bnet-night/dos64-component-full/dos64.library",
+      "sha256": "e6552379f9295fa29e0129436cfc325f5fd9aa99b1e43a7444ed452d2003dbdd"
+    }
+  },
+  "limits": [
+    "No arbitrary wildcard search or asynchronous directory I/O",
+    "No browser, HTTPS, Battle.net login, Diablo IV or native M1 execution acceptance",
+    "Source-built core DOS64 component over verified base; no boot guard changes",
+    "Standalone Windows directory probes and GDI font probe pass in both x86 and ARM64 diagnostic profiles"
+  ],
+  "native_arm64": {
+    "receipt": "artifacts/w-bnet-gdi-fonts-arm64-runtime/result.json",
+    "receipt_sha256": "748c25d953c836aed196f9e86ab91fddab718f8bb631314b87e2d6a3746c1b60",
+    "runtime_verdict": "PASS",
+    "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=45 pending=0 retained_pages=0"
+  }
+}

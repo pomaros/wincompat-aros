@@ -1,3 +1,80 @@
+## Verified font/directory progress — next ARM64 and installer
+
+Genuine x86 GDI font probe passes (45 independently checked stdout bytes, exit0,
+no retained pages): `docs/desktop/wow64-gdi-font-evidence.json`. Standalone real
+x86 directory probe also passes (56bytes, exit0, no pending/pages):
+`docs/desktop/directory-enumeration-evidence.json`. Its first run was refused by
+a GUI-cache fixture expectation; explicit absent-cache mode now verifies the
+correct cache absence. No filesystem/backend change was needed for that failure.
+
+Current locked ARM64 directory regression is
+`artifacts/w-bnet-directory-arm64-runtime`, tool20310. Inputs frozen candidate
+`213d9ab9`; command/log under `../Build/w-bnet-night/directory-arm64-runtime-*`.
+Previous handles63342/88272/51932/12478/3600/60415 are terminal.
+Wine owner has uncommitted patches168..170, file protocol documentation and
+`tools/test-directory.py`. Full170-patch isolated-index replay produces the exact
+candidate tree (`../Build/w-bnet-night/directory-queue-replay/result.json`).
+Existing file/read/create/write/output HOST regressions pass; file backend also
+compiles for AROS. Output tool had a stale3-versus4 marker count, corrected.
+
+Next: finish ARM64 directory/GDI regression, integrate candidate167..170 and
+wincompat changes locally after review; rerun the real installer with actual
+frame/debugger. No publication, no M1 access, no login/HTTPS/browser acceptance.
+Quota watcher4155:95% at08:04UTC, next08:34UTC. Goal remains active.
+
+## Full metadata follow-up — active run
+
+The DOS64 autoload run is terminal diagnosticFAIL, not a boot failure: Wine
+reached missing Native service0xbe=NtQueryFullAttributesFile. The existing
+harness independently stopped the guest and retained registers/stack/instructions
+in `artifacts/w-bnet-gdi-fonts-directory-autoload/runtime/stopped-*`.
+Source candidate `../Build/w-bnet-directory-source` is now frozen at`213d9ab9`.
+It extends copied path protocol4 and supplies genuine DOS64 EOF/allocation.
+`artifacts/w-bnet-directory-metadata-host/result.json` records sanitizer-backed
+file/directory tests and assembly compilation. These pass HOST only.
+
+Current locked runtime `artifacts/w-bnet-gdi-fonts-full-attributes`, tool88272,
+uses the same genuine x86 GDI probe and candidate Native Win32u. Command/log:
+`../Build/w-bnet-night/gdi-fonts-full-attributes-{command.json,log}`. Runtime
+limit360s, WoW session320s; source/controller/runner inputs frozen until terminal.
+New public NT directory Windows probes compile for x86 and ARM64 at
+`artifacts/w-bnet-directory-{x86,arm64}-pe`; not yet executed. They compare actual
+font directory entries with full metadata, then test restart/close. No168queue
+export/integration, no Battle.net/login/HTTPS/M1 acceptance or publication.
+
+## Directory enumeration candidate — 08:12 UTC
+
+Goal active: no Battle.net login, browser, HTTPS or native M1 acceptance. Nothing
+published and no target access. Quota watcher4155 checked08:04UTC:95%, next08:34.
+
+Directory implementation source `../Build/w-bnet-directory-source` is frozen at
+`56e678c3` (branch `work/w-bnet-directory`), with Native dispatch and real native
+DOS64 enumeration. HOST sanitizer stream/lease/duplicate-handle tests pass;
+assembly and i386/ARM64 directory structure layouts compile. These are mechanism
+checks, not Windows runtime acceptance. Queue168 is not exported/integrated.
+Wincompat branch `work/bnet-exception-loop` has uncommitted WineProcess native
+provider and runner runtime-library packaging. Native NLS queue167 is a candidate.
+
+The first directory run could not autoload dos64.library. Building the existing
+shared core's DOS64 component succeeded at
+`../Build/w-bnet-night/dos64-component-full/result.json`. Injecting it as a boot
+resident was correctly rejected by coldstart_proof's exact resident count
+(detail0x3ff). No guard/core changes made; live QMP capture and intentional stop
+are in `artifacts/w-bnet-gdi-fonts-directory-dos64` (terminalFAIL).
+
+Current isolated locked run:
+`artifacts/w-bnet-gdi-fonts-directory-autoload`, tool session63342. Command/log:
+`../Build/w-bnet-night/gdi-fonts-directory-autoload-{command.json,log}`.
+DOS64 is staged in System/Libs and assigned to LIBS before WineRun; boot and
+Wine module loading are observed. Runtime not yet qualified. Inputs must remain
+unchanged until terminal. Native Win32u candidate SHA66b602... plus real Wine
+system.ttf/tahoma.ttf. QMP live registers/frame saved in this profile. Inspect
+result/serial and independent debugger on any stall before changing code.
+
+Next: establish GDI font runtime result; independently inspect any new boundary;
+add a public Windows directory regression and structured HOST receipt; review
+and export queue168, integrate only after targeted gates. Do not touch FEX.
+
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 John Knipper -->
 

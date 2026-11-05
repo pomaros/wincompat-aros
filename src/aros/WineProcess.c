@@ -11,6 +11,7 @@
 #include <proto/utility.h>
 #include <resources/task.h>
 #include <proto/dos.h>
+#include <proto/dos64.h>
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <aros/debug.h>
@@ -418,16 +419,25 @@ static uint32_t dos_status(LONG error)
     default:return 0xc0000001u;
     }
 }
+struct native_directory { BPTR lock;struct FileInfoBlock *fib;uint64_t block_size; };
 static uint32_t open_directory(void *unused,const char *relative,uint64_t *native)
 {
-    (void)unused;char name[272];struct FileInfoBlock info;
+    (void)unused;char name[272];
     size_t length=strlen(relative);if(length>256)return 0xc0000033u;
     memcpy(name,"VMWORK0:",8);memcpy(name+8,relative,length+1);
     BPTR lock=Lock((CONST_STRPTR)name,ACCESS_READ);
     if(!lock)return dos_status(IoErr());
-    if(!Examine(lock,&info)) {uint32_t status=dos_status(IoErr());UnLock(lock);return status;}
-    if(info.fib_DirEntryType<=0) {UnLock(lock);return 0xc0000103u;}
-    *native=(uint64_t)lock;
+    struct native_directory *d=calloc(1,sizeof(*d));
+    if(!d){UnLock(lock);return 0xc0000017u;}
+    d->lock=lock;d->fib=AllocDosObject(DOS_FIB,NULL);
+    if(!d->fib){UnLock(lock);free(d);return 0xc0000017u;}
+    uint32_t status=0;
+    if(!Examine64(lock,d->fib,NULL))status=dos_status(IoErr());
+    else if(d->fib->fib_DirEntryType<=0)status=0xc0000103u;
+    if(status){FreeDosObject(DOS_FIB,d->fib);UnLock(lock);free(d);return status;}
+    struct InfoData disk;
+    if(Info(lock,&disk) && disk.id_BytesPerBlock>0)d->block_size=(uint64_t)disk.id_BytesPerBlock;
+    *native=(uint64_t)(uintptr_t)d;
     bug("[WCONPROCESS] real AROS directory opened name=%s\n",name);
     return 0;
 }
@@ -440,7 +450,10 @@ static uint32_t query_attributes(void *unused,const char *relative,struct wine_a
     memcpy(name,"VMWORK0:",8);memcpy(name+8,relative,length+1);
     BPTR lock=Lock((CONST_STRPTR)name,ACCESS_READ);
     if(!lock)return dos_status(IoErr());
-    BOOL examined=Examine(lock,&info);LONG error=examined?0:IoErr();UnLock(lock);
+    BOOL examined=Examine64(lock,&info,NULL);LONG error=examined?0:IoErr();
+    struct InfoData disk;uint64_t block_size=0;
+    if(examined && Info(lock,&disk) && disk.id_BytesPerBlock>0)block_size=disk.id_BytesPerBlock;
+    UnLock(lock);
     if(!examined)return dos_status(error);
     if(info.fib_Date.ds_Minute<0 || info.fib_Date.ds_Minute>=1440 ||
        info.fib_Date.ds_Tick<0 || info.fib_Date.ds_Tick>=60*TICKS_PER_SECOND)return 0xc000000du;
@@ -452,11 +465,40 @@ static uint32_t query_attributes(void *unused,const char *relative,struct wine_a
     out->attributes=info.fib_DirEntryType>0?0x10u:0;
     if(info.fib_Protection&FIBF_WRITE)out->attributes|=1;
     if(!out->attributes)out->attributes=0x80;
+    if(info.fib_DirEntryType<0)out->size=info.fib_Size64;
+    if(block_size && info.fib_NumBlocks64>UINT64_MAX/block_size)return 0xc0000095u;
+    out->allocation=info.fib_NumBlocks64*block_size;
     return 0;
 }
 static void close_directory(void *unused,uint64_t native)
 {
-    (void)unused;UnLock((BPTR)native);
+    (void)unused;struct native_directory *d=(void *)(uintptr_t)native;
+    FreeDosObject(DOS_FIB,d->fib);UnLock(d->lock);free(d);
+}
+static uint32_t next_directory(void *unused,uint64_t native,int restart,struct wine_aros_directory_entry *out)
+{
+    (void)unused;struct native_directory *d=(void *)(uintptr_t)native;
+    if(restart && !Examine64(d->lock,d->fib,NULL))return dos_status(IoErr());
+    if(!ExNext64(d->lock,d->fib,NULL)) {
+        LONG error=IoErr();return error==ERROR_NO_MORE_ENTRIES?0x80000006u:dos_status(error);
+    }
+    struct FileInfoBlock *f=d->fib;size_t n=0;
+    while(n<sizeof(f->fib_FileName) && f->fib_FileName[n])++n;
+    if(n==sizeof(f->fib_FileName) || n>=sizeof(out->name))return 0xc0000033u;
+    if(f->fib_Date.ds_Minute<0 || f->fib_Date.ds_Minute>=1440 || f->fib_Date.ds_Tick<0 ||
+       f->fib_Date.ds_Tick>=60*TICKS_PER_SECOND)return 0xc000000du;
+    int64_t seconds=INT64_C(11896934400)+(int64_t)f->fib_Date.ds_Days*86400+
+        (int64_t)f->fib_Date.ds_Minute*60+f->fib_Date.ds_Tick/TICKS_PER_SECOND;
+    if(seconds<0 || seconds>INT64_MAX/10000000-1)return 0xc000000du;
+    memset(out,0,sizeof(*out));memcpy(out->name,f->fib_FileName,n);
+    out->basic.write=(uint64_t)seconds*10000000+(f->fib_Date.ds_Tick%TICKS_PER_SECOND)*(10000000/TICKS_PER_SECOND);
+    out->basic.attributes=f->fib_DirEntryType>0?0x10u:0;
+    if(f->fib_Protection&FIBF_WRITE)out->basic.attributes|=1;
+    if(!out->basic.attributes)out->basic.attributes=0x80;
+    if(f->fib_DirEntryType<0)out->size=f->fib_Size64;
+    if(d->block_size && f->fib_NumBlocks64>UINT64_MAX/d->block_size)return 0xc0000095u;
+    out->allocation=f->fib_NumBlocks64*d->block_size;
+    return 0;
 }
 /* PEB.ApiSetMap, as Wine's Unix loader finds it: the .apiset section of
  * system32\\apisetschema.dll. Its entries are offsets from the map, so the
@@ -1673,6 +1715,8 @@ int main(int argc,char **argv)
     static const uint16_t env[]={0,0};
     const struct wine_aros_file_ops file_ops={NULL,open_directory,close_directory,open_file,read_file,close_file,same_file,overwrite_file,write_file,query_attributes};
     CHECK(wine_aros_files_init(&files,&file_ops,&handles));
+    const struct wine_aros_directory_ops directory_ops={NULL,next_directory};
+    CHECK(DOS64Base && wine_aros_files_bind_directory(&files,&directory_ops));
     stdout_binding.handle=Output();CHECK(stdout_binding.handle);
     const struct wine_aros_output_ops output_ops={&stdout_binding,write_output,release_output};
     uint64_t stdout_handle;
@@ -2200,8 +2244,9 @@ int main(int argc,char **argv)
                 bug("[WCONPROCESS] continue admission status=%lx flags=%lx\n",(unsigned long)le32(work.bytes),(unsigned long)words[12]);
                 CHECK(complete_work(&work));
             } else if(((words[1]==6 || words[1]==8) && words[2]==15) ||
+                      (words[1]==0x35 && words[2]==0x4449) ||
                       ((words[1]==0x11 || words[1]==0x27) && words[2]==16) ||
-                      ((words[1]==0x33 || words[1]==0x55 || words[1]==0x3d) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
+                      ((words[1]==0x33 || words[1]==0x55 || words[1]==0x3d || words[1]==0xbe) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
                 wine_aros_files_dispatch(&files,work.channel,work.bytes);
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
@@ -2411,6 +2456,8 @@ int main(int argc,char **argv)
     CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
 #elif WCON_CONSOLE_CLASSES
     CHECK(shared_objects.next_id>=6);
+#else
+    CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
 #endif
     /* Builtin user32 classes are process-owned caches. Window users have
      * drained; destroy their owner before requiring the zero-resource state. */
@@ -2465,7 +2512,7 @@ int main(int argc,char **argv)
     bug("[WCONCERT] transfers=0 modules=0 roots=0 PASS\n");
 #endif
     wine_aros_sections_destroy(&sections);CHECK(!anonymous_shared_live);
-    CHECK(!files.reads && !files.read_count);wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);
+    CHECK(!files.reads && !files.read_count && !files.directories && !files.directory_count);wine_aros_files_destroy(&files);CHECK(!stdout_binding.leases);
 #ifdef WCON_VENUS
     CHECK(!stderr_leases);
 #endif

@@ -47,6 +47,7 @@ def main():
     p.add_argument('--probe-source', type=Path, help='clean test-only revision; production tree must match --source exactly')
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--stage2', type=Path, required=True)
+    p.add_argument('--runtime-library',action='append',default=[],metavar='NAME.library=PATH',help='stage a native demand-loaded library in isolated LIBS; diagnostic delta only')
     p.add_argument('--diagnostic-component',action='append',default=[],metavar='NAME=PATH',help='explicit component delta over a verified base; never a coherent verdict')
     p.add_argument('--coherent', action='store_true', help='require a coherent SDK and matching packaged image')
     p.add_argument('--remote-retire-proof', action='store_true', help='two-CPU native removal prerequisite; does not exercise restricted admission')
@@ -75,6 +76,7 @@ def main():
     p.add_argument('--wine-env',action='append',default=[],metavar='KEY=VALUE',help='environment variable of the Windows process (exploration)')
     p.add_argument('--wine-window-reference',action='store_true',help='with --venus-sdk: the AROS window must match the exact image of tests/w-gfx/d3d12tri_reference.h, pixel by pixel, after each of three frames the Wine driver presents')
     p.add_argument('--wine-window-reference-diagonal',type=int,choices=[62,63],default=63,help='native expected triangle diagonal;62 is an explicit negative control, leaving the Windows executable unchanged')
+    p.add_argument('--wine-console-class-cache',choices=['present','absent'],default='present',help='require presence or absence of user32 class cache for this console workload')
     p.add_argument('--wine-console-threads',type=int,help='worker threads the Windows process joins, in place of the W-CON count')
     p.add_argument('--shared-view-proof', action='store_true', help='require API35 native views of shared objects: both directions, one view, refusals, orphan reaping')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
@@ -171,6 +173,20 @@ def main():
         diagnostic_components[name]=Path(path).resolve(strict=True)
         if not diagnostic_components[name].is_file():p.error('diagnostic component must be a file')
     if diagnostic_components and not a.coherent:p.error('diagnostic component deltas require a verified coherent base')
+    if a.runtime_library and not a.coherent:p.error('runtime library deltas require a verified coherent base')
+    runtime_libraries={}
+    if len(a.runtime_library)>16:p.error('runtime library list exceeds16')
+    for spec in a.runtime_library:
+        name,separator,path=spec.partition('=')
+        if not separator or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\.library',name) or name.casefold() in {n.casefold() for n in runtime_libraries} or name.casefold()=='pomclipboard.library':
+            p.error('runtime library requires a unique non-reserved NAME.library=PATH')
+        library=Path(path).resolve(strict=True)
+        if not library.is_file():p.error('runtime library must be a file')
+        header=library.read_bytes()[:20]
+        if len(header)!=20 or header[:7]!=b'\x7fELF\x02\x01\x01' or int.from_bytes(header[18:20],'little')!=183:
+            p.error('runtime library must be native little-endian AArch64 ELF')
+        runtime_libraries[name]=library
+
     if a.wine_native_keyboard and a.wine_native_events:p.error('choose keyboard consumer or raw source proof')
     if a.wine_native_keyboard and not a.wine_server_classes:p.error('--wine-native-keyboard requires --wine-server-classes')
     if a.wine_native_events and not a.wine_server_classes:p.error('--wine-native-events requires --wine-server-classes')
@@ -419,7 +435,7 @@ def main():
         if a.wine_ca_bundle:result['wine_ca_bundle']={'path':str(a.wine_ca_bundle.resolve()),'sha256':sha(a.wine_ca_bundle),'scope':'public-root snapshots only; not X.509 or HTTPS acceptance'}
         result['wine_wow64_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wow_modules.items()}
         result['wine_system_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_modules.items()}
-    libraries = ['pthread','posixc','stdcio','stdc','dos','exec','aros','autoinit','libinit','utility','amiga','arossupport']
+    libraries = ['pthread','posixc','stdcio','stdc','dos','dos64','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
@@ -451,7 +467,8 @@ def main():
         inputs += [wine_root/'VERSION']
     if a.coherent: inputs += [Path(x) for x in package_inputs]
     else: inputs += [delta_path]
-    inputs += list(diagnostic_components.values())
+    inputs += list(diagnostic_components.values())+list(runtime_libraries.values())
+    if runtime_libraries:result['runtime_libraries']={name:{'path':str(path),'sha256':sha(path)} for name,path in runtime_libraries.items()}
     if a.debugger_script:
         inputs += [a.debugger_script.resolve(strict=True),ROOT/'tools/inspect-call-stack.py',ROOT/'tools/native_input_inspection.py',ROOT/'tools/native_file_inspection.py',ROOT/'tools/png_image.py']
         if os.environ.get('AROS_NATIVE_LAYOUT'):inputs += [Path(os.environ['AROS_NATIVE_LAYOUT']).resolve(strict=True)]
@@ -538,7 +555,7 @@ def main():
         else:delta_include=package/'api-include';result['kernel_delta']=record
     if a.wine_gui_lifecycle:inputs += [ROOT/'tests/w-gui/lifecycle-output.h']
     process = None; monitor = None; log = None
-    if diagnostic_components:
+    if diagnostic_components or runtime_libraries:
         result['base_coherent']=True
         result['coherent']=False
         result['scope']='Explicit component-delta diagnostic over verified base; not coherent qualification'
@@ -730,7 +747,7 @@ def main():
             if a.wine_process:sources += ['-DWCON_RESTRICTED_API='+str(native_api)]
             if a.wine_wow64_ntdll and name=='WineBootstrap':sources += [str(wine_virtual.parent/'wow64_teb.c'),'-DWCON_WOW64=1','-DWCON_WOW64_NTDLL_FILE="'+str(wow64_ntdll)+'"']
             if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
-            if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
+            if (a.wine_exceptions or a.wine_console_class_cache=='absent') and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
             if (a.wine_exceptions or a.wine_console_text is not None) and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
             if a.wine_console_threads is not None and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_THREADS='+str(console_threads)]
             if font_header and name=='WineBootstrap':sources += ['-DWCON_SYSTEM_FONT_FILE="'+str(font_header)+'"']
@@ -865,6 +882,8 @@ def main():
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
             '--accel','tcg','--cpus',str(cpus),'--timeout',os.environ.get('AROS_VM_TIMEOUT') or ('1500' if a.venus_sdk else None) or (('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('180' if a.wine_arm64ec else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'))),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
+            *[arg for name,path in runtime_libraries.items() for arg in ['--file','System/Libs/'+name+'='+str(path)]],
+            *(['--run','Assign LIBS: VMWORK0:System/Libs ADD'] if runtime_libraries else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
             *([arg for f in venus_staged for arg in ['--file','System/Libs/'+f.name+'='+str(f)]]+
@@ -1032,7 +1051,7 @@ def main():
         result['guest_result'] = matches[0]
         if frozen != {str(x):sha(x) for x in inputs}: raise RuntimeError('inputs changed during proof')
         if a.wine_clipboard_native_proof:result['clipboard_native_checks']={'unit':0,'text_bytes':13,'text':'Natif on AROS' if a.wine_clipboard_roundtrip else 'aWine on AROS','independent_after_producer_exit':True,'exports':1,'queued':0,'active':0,'joined':1,'ports':0,'requests':0,'devices':0}
-        result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components and (not clipboard_device or a.wine_native_clipboard) and not a.wine_loader_memory else 'DIAGNOSTIC_PASS'
+        result['result'] = 'PASS_COHERENT_AROS' if a.coherent and not diagnostic_components and not runtime_libraries and (not clipboard_device or a.wine_native_clipboard) and not a.wine_loader_memory else 'DIAGNOSTIC_PASS'
     except Exception as e:
         result['error'] = str(e)
         # The underlying harness captures a stopped guest on semantic failure.

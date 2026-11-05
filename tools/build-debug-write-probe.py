@@ -6,12 +6,15 @@ import argparse,hashlib,json,subprocess
 from pathlib import Path
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--machine',choices=['x86','arm64'],required=True)
+p.add_argument('--directory',action='store_true',help='build native NT directory enumeration and full metadata workload')
 p.add_argument('--gdi-fonts',action='store_true',help='build public GDI memory-DC/font/Unicode boundary workload')
 p.add_argument('--wine',type=Path,required=True)
 p.add_argument('--out',type=Path,required=True)
 p.add_argument('--llvm-bin',type=Path,required=True)
 p.add_argument('--linker',type=Path,default=Path('/opt/homebrew/bin/lld-link'))
-a=p.parse_args();root=Path(__file__).resolve().parents[1];out=a.out.resolve();wine=a.wine.resolve();tools=a.llvm_bin.resolve()
+a=p.parse_args()
+if a.gdi_fonts and a.directory:p.error('choose one workload')
+root=Path(__file__).resolve().parents[1];out=a.out.resolve();wine=a.wine.resolve();tools=a.llvm_bin.resolve()
 if out.exists():p.error('fresh output required')
 lock=json.loads((root/'sources.lock.json').read_text());pin=next(s['commit'] for s in lock['sources'] if s['name']=='wine')
 if subprocess.check_output(['git','rev-parse','HEAD'],cwd=wine,text=True).strip()!=pin or subprocess.check_output(['git','status','--porcelain'],cwd=wine):p.error('clean pinned headers required')
@@ -23,14 +26,18 @@ if a.gdi_fonts:
           'user32':['RegisterClassW','CreateWindowExW','DefWindowProcW','DestroyWindow','UnregisterClassW','GetDC','ReleaseDC'],
           'gdi32':['CreateCompatibleDC','DeleteDC','GetTextMetricsW','GetTextExtentPoint32W']}
     arguments.update(GetModuleHandleW=4,RegisterClassW=4,CreateWindowExW=48,DefWindowProcW=16,DestroyWindow=4,UnregisterClassW=8,GetDC=4,ReleaseDC=8,CreateCompatibleDC=4,DeleteDC=4,GetTextMetricsW=8,GetTextExtentPoint32W=16)
+if a.directory:
+    defs={'kernel32':['ExitProcess','GetStdHandle','WriteFile'],
+          'ntdll':['NtQueryFullAttributesFile','NtOpenFile','NtQueryDirectoryFile','NtClose']}
+    arguments.update(NtQueryFullAttributesFile=8,NtOpenFile=24,NtQueryDirectoryFile=44,NtClose=4)
 for dll,names in defs.items():
     if x86:names=[n+'@'+str(arguments[n]) for n in names]
     (out/(dll+'.def')).write_text('LIBRARY '+dll+'.dll\nEXPORTS\n'+'\n'.join(names)+'\n')
-src=root/('tests/w-con/gdi-fonts.c' if a.gdi_fonts else 'tests/w-con/debug-write.c')
+src=root/('tests/w-con/directory.c' if a.directory else 'tests/w-con/gdi-fonts.c' if a.gdi_fonts else 'tests/w-con/debug-write.c')
 commands=[[str(tools/'clang'),'--target='+('i686' if x86 else 'aarch64')+'-w64-windows-gnu','-ffreestanding','-fno-stack-protector','-O1','-I'+str(wine/'include'),'-I'+str(wine/'include/msvcrt'),'-MD','-MF',str(out/'probe.d'),'-c',str(src),'-o',str(out/'probe.obj')]]
 for dll in defs:commands.append([str(tools/'llvm-dlltool'),'-m','i386' if x86 else 'arm64',*(['-k'] if x86 else []),'-d',str(out/(dll+'.def')),'-l',str(out/(dll+'.lib'))])
 commands.extend([[str(a.linker.absolute()),'/machine:'+a.machine,'/entry:mainCRTStartup','/subsystem:console','/nodefaultlib','/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'probe.exe'),str(out/'probe.obj'),*[str(out/(dll+'.lib')) for dll in defs]],[str(tools/'llvm-readobj'),'--file-headers','--coff-imports',str(out/'probe.exe')]])
-receipt={'result':'FAIL','scope':__doc__,'workload':'gdi-fonts' if a.gdi_fonts else 'debug-write','machine':a.machine,'commands':[]}
+receipt={'result':'FAIL','scope':__doc__,'workload':'directory' if a.directory else 'gdi-fonts' if a.gdi_fonts else 'debug-write','machine':a.machine,'commands':[]}
 try:
     for i,c in enumerate(commands):
         r=subprocess.run(c,capture_output=True,text=True,timeout=60);(out/f'step-{i}.log').write_text(r.stdout+r.stderr);receipt['commands'].append({'argv':c,'exit':r.returncode})

@@ -39,6 +39,10 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Real Windows x86 directory enumeration](docs/desktop/directory-enumeration-evidence.json): metadata consistency, copied records, end/restart and clean shutdown through unmodified FEX.
+
+- [Real-font GDI x86 execution](docs/desktop/wow64-gdi-font-evidence.json): native NLS, DOS64 directory/metadata, text metrics, Unicode extent and clean exit under QEMU; separate from application/native-hardware acceptance.
+
 - [Native WoW64 font-case fault](docs/desktop/bnet-native-nls-diagnosis.json) and [real font-directory request](docs/desktop/font-directory-boundary.json): exact debugger diagnosis, native NLS binding and explicit unimplemented directory-enumeration boundary; no font/login acceptance.
 
 - [Windows x86 ANSI module lookup and dynamic critical-section forwarder](docs/desktop/wow64-ansi-module-evidence.json): unchanged-PE A/W negative control and real recursive entry; [installer null-call diagnosis](docs/desktop/bnet-null-dynamic-call-diagnosis.json).
@@ -229,6 +233,7 @@ same rule. This keeps each change in one authoritative home.
 - [Source inventory](docs/SOURCES.md) and [source lock](sources.lock.json).
 - [Development procedure](docs/DEVELOPMENT.md).
 - [Coherent candidate disk packager](tools/package-restricted-candidate.py): build a source-bound QEMU disk and record packaging separately from execution.
+- [Copied directory/metadata HOST checks](../wine-aros/tools/test-directory.py): sanitizer-backed stream, lifetime and 64-bit metadata tests plus ARM64 assembly compilation; separate from AROS runtime acceptance.
 - [Restricted-task diagnostic driver](tools/restricted-vm-diagnostic.py): explicit coherent or mixed SDK/image identities, bounded debugger scripts, locked profile and supervised execution; `--remote-retire-proof` selects the native two-CPU retirement prerequisite.
 - [Candidate boot regression driver](tools/candidate-boot.py): package a coherent SDK and run supervised native timer/IRQ/platform checks.
 - [Isolation control audit](tools/audit-isolation-controls.py): bind 33 semantic negative controls to candidate sources; [scope and reproduction](docs/isolation/CONTROLS.md).
