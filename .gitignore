@@ -4,3 +4,4 @@ sources/
 prefixes/
 *.log
 .DS_Store
+__pycache__/

@@ -33,6 +33,24 @@ boundary with real certificate validation before attempting user login. Do not
 claim the old TLS fixture covers this. Battle.net's browser/child-process path
 also requires actual qualification; no credentials or M5 prefix are copied.
 
+## Current stage: Wine crypto host helpers
+
+All QEMU/build observers are terminal. Last diagnostic:
+`artifacts/w-bnet-unix-helper-debug/call-stacks.json`, two matching class1001
+queries (bcrypt and crypt32), no debugger error. The full installer profile
+`artifacts/w-bnet-installer-full-dlls` fails c0000142 at crypt32 initialization;
+no window. The static62-module I386 dependency set is compiled and retained.
+The ARM64 CPU/exception/file regression passes with ten joined workers.
+
+Original certificate store code in src/certs plus tools/test-certs.py passes
+HOST sanitizers and independent decoding for118 pinned public roots. Receipt:
+Build/w-bnet-night/cert-store-atomic/result.json. This does not verify X.509,
+signatures, HTTPS or user login. The next implementation is typed host-helper
+admission and a real certificate enumeration provider; PFX/other unavailable
+services must fail explicitly. Preserve Wine PE DLLs, certificate checks and
+source ownership; do not make crypt32 attach succeed via a fake service.
+No active VM consumes the wincompat source. Publication stays prohibited.
+
 ## Accepted minimal x86 checkpoint
 
 `artifacts/w-bnet-wow-stack-entry/result.json` is DIAGNOSTIC_PASS. The genuine

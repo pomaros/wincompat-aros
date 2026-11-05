@@ -28,6 +28,10 @@ try:
   if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
   pc=reg('pc')
   if pc not in addresses:continue
+  arg2=os.environ.get('AROS_BREAK_ARG2')
+  if arg2 is not None and reg('x2')!=int(arg2,0):
+   assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
+   continue
   hit={'pc':hex(pc),'lr':hex(reg('x30')),'args':[hex(reg(f'x{i}')) for i in range(8)],'frames':[]}
   fp=reg('x29')
   for _ in range(24):

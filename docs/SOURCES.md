@@ -16,6 +16,7 @@ one coordinated change when changing that base.
 | Wine 11.0 | ntdll host boundary, loader, server, ARM64 and ARM64EC audit | Wine file licenses and COPYING.LIB; derivatives retain their terms |
 | FreeType 2.14.3 | Font engine for the ARM64 PE graphics profile; static archive compiled only | FTL; retain upstream notices and binary documentation attribution |
 | FEX | Candidate translator/ARM64EC feasibility audit | Inspect root and FEXCore licenses plus dependency notices before reuse |
+| Mozilla public CA bundle through curl | Pinned certificate input for the host-helper profile; HOST decoding only | MPL2.0; retain source/license notices when packaging |
 | jonx/D4Mac | Launcher/game dependencies and macOS comparison | MIT launcher; bundled third-party components have separate terms |
 
 Clones are shallow, detached and pinned, with no recursive submodule checkout.

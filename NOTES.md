@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-11-05 — Battle.net reaches its crypto host-helper boundary
+
+The unchanged official installer with its62 compiled I386 dependencies loads
+its system DLLs but terminates with c0000142 before UI. The independent debugger
+in `artifacts/w-bnet-unix-helper-debug/call-stacks.json` captures native
+NtQueryVirtualMemory class1001 for mapped bcrypt32120000 and crypt3231450000;
+crypt32 DllMain requires the missing Wine host helper. No loader bypass or trust
+verification change. Certificate snapshots are prepared as original MIT code:
+118 public roots from the pinned Mozilla/curl export match an independent
+Python decoder under sanitizers. Failure-atomic malformed suffix and capacity
+controls pass. This is data preparation, not cryptographic validation.
+[Certificate evidence](docs/desktop/certificate-bundle-evidence.json).
+The roadmap separates host helpers and networking from thread-local-storage
+fixtures. No M1 runtime or Battle.net login claim. All changes remain local.
+
 ## 2026-11-05 — Native ARM64 regression and complete static x86 DLL set
 
 `artifacts/w-bnet-arm64-regression` returns DIAGNOSTIC_PASS against Wine155

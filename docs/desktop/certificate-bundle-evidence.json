@@ -1,0 +1,15 @@
+{
+  "source": "https://curl.se/ca/cacert-2026-10-20.pem",
+  "information": "https://curl.se/docs/caextract.html",
+  "license": "MPL-2.0",
+  "sha256": "796f1389bfea13c0ed78f663b765baaff54a508e5483786bd6ece73c5e3e3cbe",
+  "bytes": 200116,
+  "certificates": 118,
+  "scope": "Pinned public CA input and HOST PEM-to-DER snapshots; not X.509 chain validation, Wine certificate import, HTTPS or login acceptance",
+  "host_check": {
+    "receipt": "Build/w-bnet-night/cert-store-atomic/result.json",
+    "sha256": "b63b8a0175e5941dd9a74df8269a0a5e00d61e07de9f126f86e990f902fd342c",
+    "result": "HOST_CERT_PEM_PASS_NOT_TRUST_VALIDATED",
+    "der_sha256": "7a713f238d42397d0360c7f8523d45bedee6824f583372d6afd96a129ea5c1f1"
+  }
+}

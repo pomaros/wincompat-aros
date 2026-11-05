@@ -39,6 +39,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Certificate data boundary](docs/desktop/CERTIFICATES.md) and [HOST checks](tools/test-certs.py): atomic bounded public-root decoding; crypto/trust and HTTPS qualification are separate.
+
 - [Battle.net installer audit](docs/desktop/bnet-installer-evidence.json) and [FEX WoW64 build](docs/desktop/fex-wow64-build-evidence.json): the official launcher entry is PE32; compilation and HOST admission are separate from runtime acceptance.
 - [PE32 loader checks](tests/pe/pe32-run.py): HIGHLOW fixups, four-byte named/ordinal imports, bounds/refusals and actual application images under HOST sanitizers.
 
