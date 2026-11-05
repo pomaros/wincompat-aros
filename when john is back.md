@@ -3,7 +3,7 @@
 
 # When John is back
 
-## Current status — 2026-11-05, about05:55UTC
+## Current status — 2026-11-05, about06:31UTC
 
 The full goal remains ACTIVE: real Battle.net login usable on native AROS/M1,
 with actual UI/input/HTTPS/relaunch. It is not achieved. No Battle.net login,
@@ -26,28 +26,44 @@ local storage, not encrypted transport. All164 Wine patches replay exactly to
 
 ## Current live operation and next action
 
-Only our current Wine experiment is
-`artifacts/w-bnet-installer-gui-flow`, tool session14558, process5014.
-Read the actual handle/result before retry: VM480s, WoW420s, observer390s.
-Command/log: `../Build/w-bnet-night/installer-gui-flow-{command.json,log}`.
-Runtime inputs are frozen until terminal. Backend f4073287 (queue164), original
-cryptbase, full GUI/clipboard/network experimental profile, kernel API35.
+Confirmed independent diagnosis:
+`artifacts/w-bnet-installer-debug-write-bounded/call-stacks.json` captures
+Native Unix-call handle0/op2 with original x86 args at111f778: pointer32
+30003404, length113. The old64-bit decoder reads invalid pointer7130003404.
+The recovered real message is an earlier unhandled execute access at address0.
+Logging failure masks that original installer exception; fixing logging alone
+will not make Battle.net work. See docs/desktop/wow64-debug-write-diagnosis.json.
+The bounded capture is terminal (session50277 exited1, exploratory).
 
-`tools/inspect-bnet-timer.py` resolves the real Native Win32u module and observes
-NtUserMessageCall(msgWM_TIMER113, kindNtUserGetDispatchParams3001), captures
-parameters/stack and actual QMP frames. USER32 normally routes timers through
-that call; NtUserDispatchMessage is used for WM_PAINT/WM_SYSTIMER instead. The
-previous observer targeted the latter, was intentionally stopped, and proves no
-absence of timer delivery. Stop reason/captures are retained in its profile.
-Next inspect `timer-dispatch.json` and captured PPM frames; convert/view without
-editing their content. Prove actual behavior before choosing the next fix.
+Candidate Wine backend bf8cd4ba, new retained source
+`../Build/w-bnet-debug-source`, branch work/w-bnet-debug-write, queue165.
+Native ntdll keeps handle0; loader assigns x86 ntdll handle1 and dispatcher
+selects pointer32/length@4 explicitly. FEX remains unmodified. HOST Unix-helper
+checks pass, all165 patches replay exactly to c6e298afcd4e44935bf4f6f4e33d8e5b7b1d76ed.
+Actual x86 console diagnostic passes:
+`artifacts/w-bnet-debug-write-x86-console/result.json`, session9567 exited0;
+384 exact debug bytes appear once, empty write returns0, stdout31 bytes reread,
+exit0, zero retained pages/services. Earlier GUI-profile attempt exited0 inside
+Windows but failed the harness's class-cache fixture requirement; not accepted.
+
+Native64 regression is also terminal DIAGNOSTIC_PASS, session80944 exited0.
+Both accepted receipts and exact serial-byte checks are consolidated in
+`docs/desktop/wow64-debug-write-evidence.json`.
+
+Live actual installer fault inspection: `artifacts/w-bnet-installer-null-execute`,
+session12207, process60033; command/log/env
+`../Build/w-bnet-night/installer-null-execute-{command.json,env.json,log}`.
+Observer `tools/inspect-wow-null-execute.py`, outer timeout440, VM480/WoW420,
+observer390. Freeze controller/backend/observer until terminal. Inspect
+null-execute.json for original saved x86 stack and actual32-bit DLL identities.
+Do not mistake successful diagnostic output for a fixed installer null call.
 
 ## Source state and ownership
 
-- wincompat local main e491249; current branch work/bnet-timer-dispatch, last
-  tool commitc3c7e12. Timer integration/probe is locally merged; new observer
-  remains a separate diagnostic batch.
-- wine-aros local main bc78c1f; queue164 exported, HOST12 groups/layout and real
+- wincompat local main integration includes the timer observers, explicit WoW64
+  debug-handle loader, real32/64 diagnostic probes and null-execute observer.
+  Query git log for the final local integration commit; no publication.
+- wine-aros local main c02525e; queue165 exported, HOST12 groups/layout and real
   Windows timer gate pass. Clean frozen Wine source:
   `../Build/w-bnet-timer-source` f4073287, branch work/w-bnet-timers. Do not edit
   it while the current VM consumes it; preserve validated source references.
@@ -93,7 +109,7 @@ means an available hardware lease. No hardware change is needed for current work
 
 Quota watcher PID4155/session30474:
 `python3 ~/.local/share/codex-quota/aros-watch.py`.
-State `~/.local/share/codex-quota/aros-watch.json`; last05:34UTC96%, next06:04UTC,
+State `~/.local/share/codex-quota/aros-watch.json`; last06:04UTC96%, next06:34UTC,
 interval30min. Below20%: close current operations, update this handover, pause the
 goal and stop, as John explicitly requested. Verify the watcher/process is live.
 

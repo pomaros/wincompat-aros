@@ -39,6 +39,8 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Native/Windows32 debug-output boundary](docs/desktop/wow64-debug-write-evidence.json): actual x86 and ARM64 debug text, independent stdout and clean rundown; [original installer null-execute diagnosis](docs/desktop/wow64-debug-write-diagnosis.json) remains separate.
+
 - [Public Windows x86 named events](docs/desktop/named-events-evidence.json): fragmented names, Local alias, open/create/rights/reset/wait/close and clean rundown; controller-local only, shared object identity belongs to W-OBJ.
 
 - [Public Windows x86 Winsock IPv4 resolver](docs/desktop/winsock-dns-evidence.json), [reproducible PE builder](tools/build-winsock-dns-probe.py) and [HOST serialization checks](tools/test-dns-wire.py): actual QEMU DNS and clean rundown; CPU0-only diagnostic, no TCP/HTTPS or M1 acceptance.

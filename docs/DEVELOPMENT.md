@@ -1410,6 +1410,26 @@ Battle.net UI and native hardware require separate gates. See the
 [resolver evidence](desktop/winsock-dns-evidence.json).
 
 
+## ntdll debug-output diagnostic
+
+Build `tools/build-debug-write-probe.py --machine x86|arm64 --wine PINNED_WINE
+--out FRESH --llvm-bin LLVM_BIN`. This compiles an actual PE against clean pinned
+headers. Run it through the corresponding console profile with custom marker
+`[W-DBG] write=384 empty=0 PASS` and zero worker threads. A console without
+user32 imports must not use a GUI fixture that requires builtin-class creation.
+Require exact384-byte debug text in the independent serial stream, the marker
+independently reread from Windows stdout, exit0 and zero retained resources.
+The32-bit loader must assign its explicit ntdll Unix handle; retain the native
+64-bit regression. Compilation/HOST checks alone do not qualify this boundary.
+
+`tools/inspect-wow-debug-write.py` binds the actual bootstrap ELF and captures
+operation2 arguments plus the main32-bit TEB diagnostic buffer. Configure the
+outer debugger timeout explicitly longer than its330-second bound. The observer
+does not grant application acceptance. `tools/inspect-wow-null-execute.py`
+captures the original null-address exception at Native NtRaiseException, saved
+x86 context/stack and loaded32-bit module identities; use it to separate an
+application failure from a secondary diagnostic marshalling fault.
+
 ## Controller-local named event diagnostic
 
 Build `tools/build-wcon-probe.py --machine x86 --named-events --wine PINNED_WINE

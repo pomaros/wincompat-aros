@@ -1,0 +1,51 @@
+{
+  "result": "WINDOWS_X86_AND_ARM64_DEBUG_WRITE_PASS",
+  "scope": "Source-bound AROS/QEMU component diagnostics; no Battle.net/native M1 acceptance",
+  "wine_backend": "bf8cd4ba0287ade21859ca0085bb5329794ac4b2",
+  "wine_queue": 165,
+  "queue_replay_tree": "c6e298afcd4e44935bf4f6f4e33d8e5b7b1d76ed",
+  "diagnosis": "wow64-debug-write-diagnosis.json",
+  "profiles": {
+    "x86": {
+      "receipt": "artifacts/w-bnet-debug-write-x86-console/result.json",
+      "receipt_sha256": "64ff2f7f55bc9112c1d01acf70426a5713cd8b5f000370c1e9d62bb1dbb0a6cc",
+      "exact_debug_bytes": 384,
+      "exact_debug_occurrences": 1,
+      "empty_write_return": 0,
+      "console_checks": {
+        "pe_sha256": "3aca3e08ba0125170f82b86b789f66a91906fb5b29ee7361f04a7884467fd0ef",
+        "stdout_bytes": 31,
+        "machine": "I386",
+        "stdout": "[W-DBG] write=384 empty=0 PASS\n",
+        "windows_threads": 0,
+        "process_exit": 0,
+        "independent_stdout_reread": true,
+        "pending_services": 0,
+        "retained_pages": 0
+      }
+    },
+    "arm64": {
+      "receipt": "artifacts/w-bnet-debug-write-arm64/result.json",
+      "receipt_sha256": "51a8d4dd94efbb577b1ac3ae51544abebf63f0916ead369d04a63bee49cd284c",
+      "exact_debug_bytes": 384,
+      "exact_debug_occurrences": 1,
+      "empty_write_return": 0,
+      "console_checks": {
+        "pe_sha256": "4a93a44ad5ab6fa9b7e0222f9676cb1eaf32e47f14ea50b546b941ff88458a41",
+        "stdout_bytes": 31,
+        "machine": "ARM64",
+        "stdout": "[W-DBG] write=384 empty=0 PASS\n",
+        "windows_threads": 0,
+        "process_exit": 0,
+        "independent_stdout_reread": true,
+        "pending_services": 0,
+        "retained_pages": 0
+      }
+    }
+  },
+  "limits": [
+    "Valid caller buffers only; debug output does not qualify unrelated Unix operations",
+    "Original installer null-execute fault remains under investigation",
+    "No browser, TCP/HTTPS, login or hardware acceptance"
+  ]
+}

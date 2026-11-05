@@ -1728,6 +1728,14 @@ int main(int argc,char **argv)
     *wow=(struct region){UINT64_C(0x38000000),wow_pe.image_size,NULL};
     wow->bytes=malloc(wow->size);CHECK(wow->bytes);
     CHECK(wcon_pe_materialize(&wow_pe,wow->bytes,wow->size,wow->base)==WCON_PE_OK);
+    /* Match Wine's separate native/WoW64 ntdll Unix tables. This reserved
+     * backend handle selects the 32-bit argument schema without guessing from
+     * pointer values or changing the unmodified translator. */
+    struct wcon_pe_export wow_unix_handle;
+    CHECK(!wcon_pe_find_export(&wow_pe,wow->bytes,wow->size,"__wine_unixlib_handle",&wow_unix_handle) && !wow_unix_handle.forwarder);
+    CHECK(wow_unix_handle.rva<=wow->size-8);
+    uint64_t wow_ntdll_unix_handle=1;
+    memcpy(wow->bytes+wow_unix_handle.rva,&wow_ntdll_unix_handle,8);
     reserve(wow->base,wow->size);
     struct region *teb_init=&regions[region_count++],*peb_init=&regions[region_count++];
     *teb_init=(struct region){TEB,6*4096,calloc(1,6*4096)};

@@ -1,0 +1,14 @@
+{
+  "result": "INDEPENDENT_WOW64_DEBUG_LAYOUT_MISMATCH_OBSERVED",
+  "scope": "Exploratory QEMU debugger evidence; no application acceptance",
+  "profile": "artifacts/w-bnet-installer-debug-write-bounded",
+  "capture_sha256": "1d86d631dc3cd74411a84791de72b35a7991fd889b371cf4237c182f8c2066a4",
+  "native_handle": "0x0",
+  "operation": "0x2",
+  "argument_pointer": "0x111f778",
+  "pointer32": "0x30003404",
+  "length32": 113,
+  "incorrect_native_pointer64": "0x7130003404",
+  "message": "wine: Unhandled page fault on execute access to 00000000 at address 00000000 (thread 2004), starting debugger...\n",
+  "conclusion": "Debug-write marshalling masks an earlier installer null-execute fault. Repair logging and independently inspect that original fault. FEX passes the original argument pointer without layout conversion; no FEX modification required."
+}

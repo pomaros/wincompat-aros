@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+"""Build a Windows PE for ntdll debug-output marshalling; not runtime acceptance."""
+import argparse,hashlib,json,subprocess
+from pathlib import Path
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument('--machine',choices=['x86','arm64'],required=True)
+p.add_argument('--wine',type=Path,required=True)
+p.add_argument('--out',type=Path,required=True)
+p.add_argument('--llvm-bin',type=Path,required=True)
+p.add_argument('--linker',type=Path,default=Path('/opt/homebrew/bin/lld-link'))
+a=p.parse_args();root=Path(__file__).resolve().parents[1];out=a.out.resolve();wine=a.wine.resolve();tools=a.llvm_bin.resolve()
+if out.exists():p.error('fresh output required')
+lock=json.loads((root/'sources.lock.json').read_text());pin=next(s['commit'] for s in lock['sources'] if s['name']=='wine')
+if subprocess.check_output(['git','rev-parse','HEAD'],cwd=wine,text=True).strip()!=pin or subprocess.check_output(['git','status','--porcelain'],cwd=wine):p.error('clean pinned headers required')
+out.mkdir(parents=True);x86=a.machine=='x86'
+defs={'kernel32':['ExitProcess','GetStdHandle','WriteFile'],'ntdll':['__wine_dbg_write']}
+for dll,names in defs.items():
+    if x86:names=[n+'@'+str({'ExitProcess':4,'GetStdHandle':4,'WriteFile':20,'__wine_dbg_write':8}[n]) for n in names]
+    (out/(dll+'.def')).write_text('LIBRARY '+dll+'.dll\nEXPORTS\n'+'\n'.join(names)+'\n')
+src=root/'tests/w-con/debug-write.c'
+commands=[[str(tools/'clang'),'--target='+('i686' if x86 else 'aarch64')+'-w64-windows-gnu','-ffreestanding','-fno-stack-protector','-O1','-I'+str(wine/'include'),'-I'+str(wine/'include/msvcrt'),'-MD','-MF',str(out/'probe.d'),'-c',str(src),'-o',str(out/'probe.obj')]]
+for dll in defs:commands.append([str(tools/'llvm-dlltool'),'-m','i386' if x86 else 'arm64',*(['-k'] if x86 else []),'-d',str(out/(dll+'.def')),'-l',str(out/(dll+'.lib'))])
+commands.extend([[str(a.linker.absolute()),'/machine:'+a.machine,'/entry:mainCRTStartup','/subsystem:console','/nodefaultlib','/dynamicbase','/nxcompat','/timestamp:0','/out:'+str(out/'probe.exe'),str(out/'probe.obj'),str(out/'kernel32.lib'),str(out/'ntdll.lib')],[str(tools/'llvm-readobj'),'--file-headers','--coff-imports',str(out/'probe.exe')]])
+receipt={'result':'FAIL','scope':__doc__,'machine':a.machine,'commands':[]}
+try:
+    for i,c in enumerate(commands):
+        r=subprocess.run(c,capture_output=True,text=True,timeout=60);(out/f'step-{i}.log').write_text(r.stdout+r.stderr);receipt['commands'].append({'argv':c,'exit':r.returncode})
+        if r.returncode:raise RuntimeError(f'step{i} failed')
+    report=(out/f'step-{len(commands)-1}.log').read_text()
+    for name in ['__wine_dbg_write','WriteFile','ExitProcess']:
+        if 'Symbol: '+name+' (' not in report:raise RuntimeError('missing import '+name)
+    deps=(out/'probe.d').read_text().replace('\\\n','').split(': ',1)[1].split()
+    inputs=[src,Path(__file__).resolve(),*[out/(d+'.def') for d in defs],*[Path(d) for d in deps]]
+    receipt.update(result='PE_BUILD_PASS_NOT_EXECUTED',binary_sha256=hashlib.sha256((out/'probe.exe').read_bytes()).hexdigest(),inputs={str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in inputs})
+except Exception as e:receipt['error']=str(e)
+(out/'result.json').write_text(json.dumps(receipt,indent=2)+'\n');print(receipt['result'],receipt.get('error',''));raise SystemExit(receipt['result']=='FAIL')
