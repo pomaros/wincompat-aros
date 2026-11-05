@@ -3,6 +3,33 @@
 
 # Journal
 
+## 2026-11-05 — Promote the qualified graphics merge to core main
+
+Core main was fast-forwarded and pushed to be6ff43dc6 after a fresh complete
+SDK build and fourteen positive QEMU gates. ARM64 and FEX x64 Windows D3D12
+windows each match all4096 pixels in an actual QMP framebuffer capture. Both
+close with18 joined threads, zero pending work and zero retained pages. The
+unchanged Windows program fails against the62-diagonal reference with exactly
+144 mismatches. [Evidence](docs/desktop/gfx-main-evidence.json) keeps every
+receipt and the separate historical sync cohort. One FEX CPU boot stopped in
+EDK2 before AROS; registers/stack/instructions are retained and a single fresh
+profile retry passes. Windows runs are component diagnostics with a kernel
+override whose baseline ELF equivalence was checked.
+
+John's AFS+3e677b2 passes the development packet matrix and handler shell cross
+compilation with the rebuilt SDK. Core stat/List use the full-width metadata;
+Hosted and exFAT implement MorphOS pointer seek/resize packets. Sanitizer checks
+exercise the actual packet bodies and >4GiB sparse host IO, including null,
+unaligned and aliased pointers; unported controls fail. Mounted AFS+ runtime,
+full Rust handler qualification, private AGX/M1 and DXVK D3D11 are separate.
+The existing Hosted OS4 scalar-seek result and Shell GL-context lifetime issues
+are recorded in the sync kit. Product pins and installed hardware were retained.
+
+The first clipboard preparation attempt passed a directory as the compiler;
+its failure receipt was retained and the corrected invocation used bin/clang.
+Unused downloaded LLVM/Clang test trees were removed after the completed build,
+with manifests, to free space; accepted binaries and project sources remain.
+
 ## 2026-11-05 — Prepare the graphics main integration review
 
 John authorized advancing core main and confirmed AFS+ main contains the new

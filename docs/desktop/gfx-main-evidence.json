@@ -1,0 +1,250 @@
+{
+  "scope": "QEMU TCG, two CPUs, software Vulkan; source-bound main integration cohort. Windows verdicts are component diagnostics with an equivalence-checked kernel override.",
+  "core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+  "wincompat_commit": "0968362b0a7f2701c466b3b6656bf00cf1cb9105",
+  "upstream_commit": "6fabae71cb3fb74acf0cbd9aff78da8035eab4b6",
+  "sdk": "Build/w-gfx-main-sdk",
+  "qualification": "Build/w-gfx-main-review/qualification-result.json",
+  "qualification_sha256": "a35d18aaa8893f305eff1fd8ac099ca71c6c5659ad9a472f8b6c8f56dfe2204e",
+  "result": "ALL_GATES_PASS_EXPECTED_NEGATIVE_FAIL",
+  "positive_gates": 14,
+  "runs": {
+    "main-gfx-lavapipe": {
+      "result": "GFX_NATIVE_VULKAN_AROS_QEMU_PASS",
+      "error": null,
+      "guest_result": null,
+      "sdk_core_commit": null,
+      "receipt": "wincompat-aros/artifacts/main-gfx-lavapipe/result.json",
+      "receipt_sha256": "81f23720fbbcd4667ec69497de16c15f8033214d68a3cee6fdfce4eea8da58f8",
+      "graphics_lines": []
+    },
+    "main-gfx-venus": {
+      "result": "GFX_VENUS_LOOPBACK_AROS_QEMU_PASS",
+      "error": null,
+      "guest_result": null,
+      "sdk_core_commit": null,
+      "receipt": "wincompat-aros/artifacts/main-gfx-venus/result.json",
+      "receipt_sha256": "c97884eef79198108e7bf2abe118d3835d5cae2597c7bb877a24e8e8500262b0",
+      "graphics_lines": []
+    },
+    "main-gfx-arm-offscreen-a": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=12 exit=0 stdout_bytes=137 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-arm-offscreen-a/result.json",
+      "receipt_sha256": "5824fdfbe0f47ce3deb1fa88e0d16f7be36f98ffce006d8d986d819285b9b257",
+      "graphics_lines": [
+        "[WGFXPRESENT] frames=0 pixels=0 window_mismatches=0",
+        "[W-GFX] d3d12 arm64 adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS"
+      ]
+    },
+    "main-gfx-arm-offscreen-b": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=12 exit=0 stdout_bytes=137 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-arm-offscreen-b/result.json",
+      "receipt_sha256": "91d11a7dd10e5bee2de589007bbe2fa6da69e796f2068f431f953087289219cf",
+      "graphics_lines": [
+        "[WGFXPRESENT] frames=0 pixels=0 window_mismatches=0",
+        "[W-GFX] d3d12 arm64 adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS"
+      ]
+    },
+    "main-gfx-arm64-window": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=18 exit=0 stdout_bytes=144 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-arm64-window/result.json",
+      "receipt_sha256": "21ac51d8338b9a463ec3173643fa8e56c24ce09c1e09ab8d2160833d7658a01d",
+      "graphics_lines": [
+        "[WGFXPRESENT] frames=3 pixels=12288 window_mismatches=0",
+        "[W-GFX] d3d12 arm64 window adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS"
+      ]
+    },
+    "main-gfx-x64-window": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=18 exit=0 stdout_bytes=142 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-x64-window/result.json",
+      "receipt_sha256": "2e95c1f4f1128b7d47a51f875e8761e7e882d2f202747009a1b7e868172c4d66",
+      "graphics_lines": [
+        "[WGFXPRESENT] frames=3 pixels=12288 window_mismatches=0",
+        "[W-GFX] d3d12 x64 window adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS"
+      ]
+    },
+    "main-gfx-x64-offscreen": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=12 exit=0 stdout_bytes=135 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-x64-offscreen/result.json",
+      "receipt_sha256": "c61d04997bd08c3dc47e325a7a92c1f40dd52d61c0160b8d6c2c7d04d53232d2",
+      "graphics_lines": [
+        "[WGFXPRESENT] frames=0 pixels=0 window_mismatches=0",
+        "[W-GFX] d3d12 x64 adapter=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) pixels=4096 mismatches=0 sync=1 released=1 cycles=3 PASS"
+      ]
+    },
+    "main-gfx-vulkan-arm": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=136 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-vulkan-arm/result.json",
+      "receipt_sha256": "890897bbd1cc6ed2eef137c295fec8e3ecf98fbe0338d7e8fccb2645dae787fb",
+      "graphics_lines": [
+        "[WGFXPRESENT] frames=0 pixels=0 window_mismatches=0",
+        "[W-GFX] wine venus device=Virtio-GPU Venus (llvmpipe (LLVM 20.1.0, 128 bits)) api=1.4.334 pixels=4096 mismatches=0 sync=1 cycles=3 PASS"
+      ]
+    },
+    "main-gfx-arm-cpu": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=10 exit=0 stdout_bytes=105 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-arm-cpu/result.json",
+      "receipt_sha256": "4f28275c6d93a7c97d1dca4f10f14054647dc17062e7b81810c598cf5700fb4f",
+      "graphics_lines": []
+    },
+    "main-gfx-arm-exceptions": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=2 exit=0 stdout_bytes=79 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-arm-exceptions/result.json",
+      "receipt_sha256": "d1e4e8d1b6f09016f9f5126266bf666bde6ef94b6ab4f558c078de53c106ecf1",
+      "graphics_lines": []
+    },
+    "main-gfx-box-cpu": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-box-cpu/result.json",
+      "receipt_sha256": "954706060dfbbac61f5915b73487a1c53be4a38ce7105353e5292c3f4877747f",
+      "graphics_lines": []
+    },
+    "main-gfx-box-console": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-box-console/result.json",
+      "receipt_sha256": "436c1f36c6655c2cc616057ddf7c992dad6951036c76b66461f1e9540bdb90dd",
+      "graphics_lines": []
+    },
+    "main-gfx-fex-cpu": {
+      "result": "FAIL",
+      "error": "GUI input observer failed",
+      "guest_result": null,
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-fex-cpu/result.json",
+      "receipt_sha256": "5511d9e211bbe62f8cd8431c3f1b75ccfe296d9304b0af398a135b1ccd451b82",
+      "graphics_lines": []
+    },
+    "main-gfx-fex-cpu-firmware-retry": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=10 exit=0 stdout_bytes=109 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-fex-cpu-firmware-retry/result.json",
+      "receipt_sha256": "da129411928f06c4abc60761dc2cea052f42b06d49fc7b1c487dbf8927793a4c",
+      "graphics_lines": []
+    },
+    "main-gfx-fex-console": {
+      "result": "DIAGNOSTIC_PASS",
+      "error": null,
+      "guest_result": "[WXLTPROCESS] PASS windows_x64=1 threads_joined=2 exit=0 stdout_bytes=66 pending=0 retained_pages=0",
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-fex-console/result.json",
+      "receipt_sha256": "f4435fccc40b84ed8fcca558d82a3f84b4f78af19a60a34ac9d636d7c9540646",
+      "graphics_lines": []
+    },
+    "main-gfx-negative": {
+      "result": "FAIL",
+      "error": "runtime harness failed; inspect stopped-guest capture",
+      "guest_result": null,
+      "sdk_core_commit": "be6ff43dc6671bb30d9e53d7b672fd83663c0281",
+      "receipt": "wincompat-aros/artifacts/main-gfx-negative/result.json",
+      "receipt_sha256": "a845fc31b18e8842251920cc911b4520d78603da3fec8ce64532b6963b568ce5",
+      "graphics_lines": [
+        "[WGFXPRESENT] frames=3 pixels=12288 window_mismatches=144"
+      ]
+    }
+  },
+  "firmware_retries": {
+    "main-gfx-fex-cpu": "main-gfx-fex-cpu-firmware-retry"
+  },
+  "captures": {
+    "arm64": {
+      "result": "FRAMEBUFFER_TRIANGLE_MATCH",
+      "scope": "Capture the QEMU framebuffer during a real Vulkan/D3D12 present.",
+      "image": "wincompat-aros/artifacts/main-gfx-arm64-window/triangle-frame-1.png",
+      "image_sha256": "232e1c3287b18e11bb3fecea58f7dcbd98c9a9b23e6ca5d8c261af08296e4c92",
+      "checks": [
+        {
+          "rect": [
+            32,
+            32,
+            96,
+            96
+          ],
+          "pixels": 4096,
+          "mismatches": 0
+        }
+      ],
+      "attempts": 1,
+      "receipt": "wincompat-aros/artifacts/main-gfx-arm64-window/triangle-capture.json",
+      "receipt_sha256": "3f0fb533b18592a9a9e95fe4de4c3f3c874892c10273c8bec2d44832bae04c5b"
+    },
+    "x64": {
+      "result": "FRAMEBUFFER_TRIANGLE_MATCH",
+      "scope": "Capture the QEMU framebuffer during a real Vulkan/D3D12 present.",
+      "image": "wincompat-aros/artifacts/main-gfx-x64-window/triangle-frame-2.png",
+      "image_sha256": "e1e2f9b0019d10c614d246a5927a93fad5c4e5a1da7112aee1f3b1efd613bda4",
+      "checks": [
+        {
+          "rect": [
+            32,
+            32,
+            96,
+            96
+          ],
+          "pixels": 4096,
+          "mismatches": 0
+        }
+      ],
+      "attempts": 2,
+      "receipt": "wincompat-aros/artifacts/main-gfx-x64-window/triangle-capture.json",
+      "receipt_sha256": "2ceee9db2b7e89931b2bc49f2464fdfa5a928ad8f523850910077c58789e31a2"
+    }
+  },
+  "host_checks": {
+    "dos64-consumers": {
+      "receipt": "Build/w-gfx-main-review/packet-cases-final/result.json",
+      "sha256": "5d1ffae454378462ab081914f5321e3bb9106f4557aa81c7cfbd79c61b2968ae",
+      "result": "HOST_PACKET_PASS_NOT_AROS_EXECUTED"
+    },
+    "stat-metadata": {
+      "receipt": "Build/w-gfx-main-review/stat-metadata-pass/result.json",
+      "sha256": "f330941c09a4d12a8b5318f04020e7329a29963df3628dcd2ea87d05ba28faaf",
+      "result": "PASS"
+    }
+  },
+  "not_run": [
+    "M1 hardware",
+    "Hosted runtime",
+    "DXVK D3D11",
+    "Mounted AFS+ guest filesystem"
+  ],
+  "afsplus": {
+    "commit": "3e677b291c023787fa40eb782ff7f3f927e885eb",
+    "log": "Build/w-gfx-main-review/afsplus-built-sdk.log",
+    "sha256": "960bfd3cb0f6d950dd76baf1c3d5d71282b97a50b3406326a5a80449dc413d88",
+    "result": "PASS development packet matrix and handler shell cross compilation",
+    "limits": "Full Rust handler and mounted guest filesystem qualification are separate."
+  },
+  "negative_control": "Reference diagonal62 rejects unchanged Windows PE:48 pixels per frame,144 total; expected FAIL."
+}

@@ -246,7 +246,8 @@ is not a product ABI limit.
 
 The [graphics design](desktop/GRAPHICS.md) follows upstream's Vulkan subclass
 interface. [Sync evidence](desktop/gfx-sync-evidence.json) records the working
-QEMU native/Wine/D3D12/FEX cohort. Main integration requires a fresh matching SDK,
+QEMU native/Wine/D3D12/FEX cohort; [main evidence](desktop/gfx-main-evidence.json)
+records its source-bound merged-core acceptance. Main integration requires a fresh matching SDK,
 reconciled MorphOS DOS64 consumers and AFS+ packet checks, native Vulkan and
 Windows triangle/window gates, pixel negative controls, and CPU/console
 regressions. Native AGX interface admission and DXVK D3D11 extend this ladder.

@@ -181,7 +181,12 @@ once and logs it. It is a stall before AROS exists, not a verdict on the stack.
 [Sync-branch evidence](gfx-sync-evidence.json) binds native lavapipe, Venus,
 ARM64 Vulkan/D3D12, displayed D3D12, FEX x64, CPU/exception regressions and the
 negative pixel control to core `fed9e79be2`. These are QEMU results.
-The integration review uses a fresh SDK for the merge with upstream
-`6fabae71cb` and the two local policy commits. Its new runtime evidence is
-recorded separately; historical receipt identities retain their original commits.
+[Main integration evidence](gfx-main-evidence.json) binds the fresh SDK to
+`be6ff43dc6`, including upstream `6fabae71cb` and both local policy commits.
+Fourteen positive QEMU gates pass. Read-only framebuffer captures match all
+4096 displayed pixels for ARM64 and FEX x64; the changed-diagonal reference
+fails with exactly 144 mismatches. One FEX CPU attempt stopped in EDK2 before
+AROS and its single fresh-profile retry passed. Windows verdicts remain
+component diagnostics with an equivalence-checked kernel override. Historical
+receipt identities retain their original commits.
 DXVK D3D11 and the physical M1 require their own gates.
