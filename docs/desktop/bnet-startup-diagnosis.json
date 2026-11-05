@@ -45,5 +45,30 @@
       "artifacts/w-bnet-installer-events-controller-debug/shell-depth-observation.json"
     ],
     "next": "Isolate Windows x86 CreateThread in the existing two-worker console, inspect exact marshalled request before changing lifetime/TEB/stack behavior"
+  },
+  "after_wow64_workers": {
+    "profile": "artifacts/w-bnet-installer-threads-long",
+    "result": "EXPLORATORY_UNSUPPORTED_NT_CAPTURE_NOT_APPLICATION_PASS",
+    "capture_sha256": "a9a45f34e744fb14c077a63a386802c117166a28035298d5d61fc76c12272ae2",
+    "wine_backend": "254bfde1",
+    "queue": 162,
+    "observed": [
+      "Two real installer x86 worker creations publish suspended children",
+      "Copied NtAlertMultipleThreadByThreadId calls return success",
+      "Second worker reaches NtOpenProcessToken"
+    ],
+    "next_service": {
+      "id": "0xb5",
+      "name": "NtOpenProcessToken",
+      "process": "0xffffffffffffffff",
+      "desired_access": "0x8",
+      "output": "0x1000e2578",
+      "teb": "0x1ae0000"
+    },
+    "limits": [
+      "No Battle.net visible login or HTTPS acceptance",
+      "Current token backend supports TokenUser pseudo-handles only; real query token handle ownership/rights/close still required",
+      "QEMU component diagnostic only; no M1 deployment"
+    ]
   }
 }

@@ -150,10 +150,18 @@ branches removed. The first installer rerun
 artifacts/w-bnet-installer-threads terminated as exploratory FAIL: the110s
 observer deadline expired during actual loading/NLS before thread creation,
 with zero unknown-call hits. Do not claim this run passed creation.
-A longer fresh locked rerun is live: artifacts/w-bnet-installer-threads-long,
-session14452, source254bfde1, observer390s / VM480s. Command/log:
-../Build/w-bnet-night/installer-threads-long-{command.json,log}.
-Runtime inputs frozen until terminal. No publication.
+The longer rerun is terminal exploratory FAIL with a useful independent capture:
+artifacts/w-bnet-installer-threads-long/call-stacks.json. Actual installer now
+creates two suspended x86 workers and its real NtAlertMultipleThreadByThreadId
+calls succeed. The second worker reaches missing NtOpenProcessToken0xb5,
+process=-1, desired_access=TOKEN_QUERY8, output1000e2578, TEB1ae0000.
+Native PE service table confirms the function identity. Current token backend
+supports only TokenUser on pseudo-handles; next implement owned query-only
+token handles, rights, real query/close lifetime and refusal tests, then rerun.
+Do not substitute fabricated administrative privileges. More token queries may
+follow; capture them before choosing their semantics. Still no Battle.net UI,
+login, encrypted HTTPS or native M1 acceptance. No VM left running from this lot.
+Command/log: ../Build/w-bnet-night/installer-threads-long-{command.json,log}.
 
 W-OBJ is added to the roadmap: a common typed namespace/broker must qualify
 cross-process identity, event/mutant cross-type name collisions, inheritance
