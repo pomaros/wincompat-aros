@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
-"""Independent Native WM_TIMER dispatch/return and framebuffer observation."""
+"""Independent WM_TIMER GetDispatchParams preparation and framebuffer observation."""
 import ast,hashlib,json,re,socket,subprocess,sys,time,xml.etree.ElementTree as ET
 from pathlib import Path
 out=Path(sys.argv[2]);dll=Path(__file__).resolve().parents[1]/'artifacts/wv-4-link/win32u.dll'
 table=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-readobj','--coff-exports',str(dll)],text=True)
-rva=int(re.search(r'Name: NtUserDispatchMessage\s+RVA: (0x[0-9a-fA-F]+)',table)[1],16)
+rva=int(re.search(r'Name: NtUserMessageCall\s+RVA: (0x[0-9a-fA-F]+)',table)[1],16)
 s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 wire=Path(__file__).with_name('inspect-wgui-pair.py');tree=ast.parse(wire.read_text());exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {'receive','send','cmd','xml','memory'}],type_ignores=[]),str(wire),'exec'))
 cmd('qSupported:multiprocess+;qXfer:features:read+')
@@ -17,7 +17,7 @@ for root in roots:
  for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
 reg=lambda n:int.from_bytes(bytes.fromhex(cmd(f'p{regs[n]:x}')),'little')
 u64=lambda a:int.from_bytes(memory(a,8),'little')
-state={'scope':__doc__,'dll_sha256':hashlib.sha256(dll.read_bytes()).hexdigest(),'dispatch_rva':hex(rva),'queries':[],'dispatches':[],'error':None};armed=set();deadline=time.monotonic()+390
+state={'scope':__doc__,'dll_sha256':hashlib.sha256(dll.read_bytes()).hexdigest(),'message_call_rva':hex(rva),'dispatch_kind':'0x3001','other_dispatch_messages':{},'queries':[],'dispatches':[],'error':None};armed=set();deadline=time.monotonic()+390
 
 def save():(out/'timer-dispatch.json').write_text(json.dumps(state,indent=2)+'\n')
 def arm(a):assert cmd(f'Z1,{a:x},4')=='OK';armed.add(a)
@@ -61,18 +61,24 @@ try:
  while time.monotonic()<deadline:
   pc=resume()
   if pc!=address:continue
-  raw=memory(reg('x0'),48);msg=int.from_bytes(raw[8:12],'little')
-  if msg!=0x113:step(address);continue
-  teb=reg('x18');ret=reg('x30');item={'teb':hex(teb),'caller':hex(ret),'msg':hex(msg),'hwnd':hex(int.from_bytes(raw[:8],'little')),'id':hex(int.from_bytes(raw[16:24],'little')),'lparam':hex(int.from_bytes(raw[24:32],'little')),'raw_msg':raw.hex(),'frame_entry':frame('timer-dispatch-entry')};state['dispatches'].append(item)
+  msg=reg('x1')&0xffffffff;kind=reg('x5')&0xffffffff
+  if kind!=0x3001 or msg!=0x113:
+   if kind==0x3001:
+    key=hex(msg);state['other_dispatch_messages'][key]=state['other_dispatch_messages'].get(key,0)+1
+    if state['other_dispatch_messages'][key]<=4:save()
+   step(address);continue
+  teb=reg('x18');ret=reg('x30');params=reg('x4');sequence=len(state['dispatches'])+1
+  item={'teb':hex(teb),'caller':hex(ret),'msg':hex(msg),'kind':hex(kind),'hwnd':hex(reg('x0')),'id':hex(reg('x2')),'lparam':hex(reg('x3')),'params_address':hex(params),'frame_entry':frame('timer-prepare-entry-'+str(sequence))};state['dispatches'].append(item)
   try:
    cpu=u64(teb+0x1488);context=memory(cpu,720);item['cpu_area']=context.hex();esp=int.from_bytes(context[4+0xc4:4+0xc8],'little');item['x86_stack_address']=hex(esp&~4095);item['x86_stack']=memory(esp&~4095,4096).hex()
   except Exception as e:item['stack_error']=repr(e)
   save();remove(address);arm(ret)
   while time.monotonic()<deadline:
    if resume()==ret:
-    item['return']=hex(reg('x0'));item['frame_return']=frame('timer-dispatch-return');save();break
+    item['prepare_return']=hex(reg('x0'));item['params']=memory(params,72).hex();item['last_error64']=int.from_bytes(memory(teb+0x68,4),'little');item['last_error32']=int.from_bytes(memory(teb+0x2034,4),'little');item['frame_return']=frame('timer-prepare-return-'+str(sequence));save();break
    item['intermediate_stop']={'pc':hex(reg('pc')),'sp':hex(reg('sp')),'teb':hex(reg('x18'))};save()
-  break
+  if 'prepare_return' not in item or item['prepare_return']=='0x0' or sequence>=2:break
+  remove(ret);assert cmd('s').startswith('T');arm(address)
 except BaseException as e:state['error']=repr(e);raise
 finally:
  save()
