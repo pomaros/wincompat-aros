@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-05 — Persistent client iteration and VM memory diagnosis
+
+The native WineDev transport installs files into the existing locked QEMU guest,
+verifies CRC32 by actual guest reread, and submits asynchronous launch scripts.
+A warmed7.5MiB controller transfer takes2.657s; command submission0.006s is not
+application startup. Build-only controller delivery avoids disk/SDK reconstruction.
+
+Actual Battle.net17986 loading exposed missing API-set packaging and an image
+window smaller than its Qt/CEF dependency graph. The genuine apisetschema DLL,
+Wine patches175–177 and controller changes admit larger PE images, use tracked
+low allocation gaps, marshal actual atom names, and release copied image buffers
+after publication. The standard signer probe remains distinct from client trust.
+
+The4096MiB VM first failed domain creation: independent debugger inspection traced
+private DATA4GiB into inherited RAM block mappings. Core70c93d82ff prepares
+private aliases. Actual client then reached CEF and displayed its real DLL error:
+the W^X arena was full at63251pages despite3.46GB free native memory. This was
+not exhausted host RAM. Core656ffb9f1c allows a1GiB VM arena and moves private
+control/thread slots to128..132GiB; VMfef59c9 admits2GiB loader reservations.
+Only affected kernel/stage2/EFI components were rebuilt. Same installed disk,
+4096MiB physical RAM, current high-stack actual client execution under QEMU.
+CEF/main UI/login/browser/HTTPS acceptance is pending; no M1 activity or push.
+Detailed live continuation and receipts are in [when John is back](when%20john%20is%20back.md).
+
 ## 2026-11-05 — Standard PE SIP factory metadata
 
 Schema2 prefix manifests admit bounded typed defaults only inside explicitly

@@ -17,6 +17,31 @@ for root in roots:
  for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
 reg=lambda name:int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
 u64=lambda a:int.from_bytes(memory(a,8),'little')
+if os.environ.get('AROS_WINE_LOADER_TRACE')=='1':
+ # Configure Wine's real shared PEB debug-options page before loader entry.
+ # This changes diagnostics only; no loader status or application code changes.
+ entry=int(os.environ['AROS_WINE_LOADER_ENTRY'],16)
+ assert cmd(f'Z1,{entry:x},4')=='OK'
+ end=time.monotonic()+90
+ while True:
+  if time.monotonic()>=end:raise TimeoutError('Wine loader entry not reached')
+  s.settimeout(40)
+  try:stop=cmd('c')
+  except TimeoutError:s.sendall(b'\x03');stop=receive()
+  if 'thread:' in stop:assert cmd('Hg'+stop.split('thread:',1)[1].split(';',1)[0])=='OK'
+  if reg('pc')==entry:break
+ s.settimeout(60)
+ teb=reg('x18');peb=u64(teb+0x60)
+ peb32=int.from_bytes(memory(teb+0x2000+0x30,4),'little')
+ assert peb and peb32 and peb+0x2000==peb32+0x1000
+ address=peb+0x2000
+ records=b''.join(bytes([10])+name.encode().ljust(15,b'\0') for name in ['loaddll','module'])+bytes([2])+bytes(15)
+ before=memory(address,len(records))
+ assert not any(before),'preserve an already configured debug-options page'
+ assert cmd(f'M{address:x},{len(records):x}:'+records.hex())=='OK'
+ assert memory(address,len(records))==records
+ (out/'wine-loader-trace.json').write_text(json.dumps({'entry':hex(entry),'teb':hex(teb),'peb':hex(peb),'peb32':hex(peb32),'options':hex(address),'before':before.hex(),'after':records.hex(),'scope':'Enable real Wine ERR and module/loaddll TRACE diagnostics only'},indent=2)+'\n')
+ assert cmd(f'z1,{entry:x},4')=='OK'
 def capture_frame(label):
  argv=json.loads((out/'runtime/command.json').read_text());q=socket.socket(socket.AF_UNIX);q.settimeout(10);q.connect(argv[argv.index('-qmp')+1].split(',')[0][5:]);f=q.makefile('rwb',buffering=0);json.loads(f.readline())
  def call(name,args=None):

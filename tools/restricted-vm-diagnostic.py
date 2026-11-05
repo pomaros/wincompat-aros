@@ -33,6 +33,8 @@ def main():
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
     p.add_argument('--wine-image-path',help='absolute C: image identity for an actual application')
+    p.add_argument('--wine-build-only',action='store_true',help='compile WineBootstrap/WineRun for delivery to an existing development VM; no disk or VM creation')
+    p.add_argument('--wine-debug-loader',action='store_true',help='enable real Wine ERR and module/loaddll TRACE in the shared PEB debug-options page')
     p.add_argument('--wine-application-dir',type=Path,help='regular application tree staged beside --wine-image-path in the private WORK image')
     p.add_argument('--wine-prefix-profile',type=Path,help='explicit isolated Windows environment/directories and owned Software registry keys')
     p.add_argument('--wine-font',action='append',default=[],metavar='NAME.ttf',help='install/register an unmodified font and corresponding source/license from the selected Wine tree')
@@ -133,6 +135,7 @@ def main():
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    if (a.wine_build_only or a.wine_debug_loader) and not a.wine_process:p.error('Wine development options require --wine-process')
     if a.wine_console_class_cache=='observe' and not (a.wine_process and a.wine_console_text is not None):p.error('observed cache mode requires a custom console process and exact stdout contract')
     if a.wine_console_class_cache=='observe' and (a.wine_exceptions or a.wine_arm64ec or a.venus_sdk):p.error('selected exception/translator/graphics fixture has its own cache contract')
     application_files={};application_directories=[];application_identity={}
@@ -865,6 +868,7 @@ def main():
             if a.wine_pair and name=='WineBootstrap':sources += ['-DWCON_PAIR_PROCESS']
             if a.wine_pair and name=='WineRun':sources += ['-DWGUI_PAIR_VERIFY','-isystem',str(sdk/'include/aros/posixc')]
             if a.wine_gui_lifecycle:sources += ['-DWGUI_LIFECYCLE']
+            if a.wine_debug_loader:sources += ['-DWCON_WINE_DEBUG_LOADER']
             if delta_include: sources = ['-I'+str(delta_include)]+sources
             cmd = [str(cross/'bin/clang'),'--target=aarch64-unknown-aros','-O2','-Wall','-Wextra','-Werror','-mcmodel=large','-fno-pic','-fno-pie',
                 '-isystem',str(sdk/'include/aros/stdc'),'-isystem',str(sdk/'include'),'-I'+str(mapping),'-nostartfiles','-nodefaultlibs',
@@ -874,6 +878,11 @@ def main():
             (out/(name+'-build.log')).write_text(b.stdout+b.stderr)
             if b.returncode: raise RuntimeError(name+' build failed')
             result['builds'].append({'command':cmd,'binary_sha256':sha(out/name)})
+        if a.wine_build_only:
+            result.update(result='NATIVE_BUILT_NOT_EXECUTED',scope='Compiled native Wine development executables only; no guest execution',native_files={name:str(out/name) for name in (probe,runner)})
+            (out/'result.json').write_text(json.dumps(result,indent=2)+'\n')
+            print(json.dumps({'result':result['result'],'native_files':result['native_files']}))
+            return 0
         spec = importlib.util.spec_from_file_location('qmp_qualify',qmp_tool)
         module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
         with socket.socket() as s:
@@ -982,14 +991,14 @@ def main():
             *([] if a.coherent else ['--component','kernel.resource='+str(kernel),'--component','aros-apple-stage2='+str(stage2)]),
             *(['--session',os.environ.get('AROS_WOW64_SESSION_SECONDS','420'),'--linger-until',r'\[WCONBOOT\] (FAIL|observed-command-rc=)|\[WCONPROCESS\] FAIL|held for debugger'] if a.wine_wow64_ntdll else []),
             *[arg for name,path in paired.items() for arg in ['--component',name+'='+str(path)]],
-            '--accel','tcg','--cpus',str(cpus),'--timeout',os.environ.get('AROS_VM_TIMEOUT') or ('1500' if a.venus_sdk else None) or (('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('180' if a.wine_arm64ec else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'))),'--gdb',str(port),'--gdb-wait',
+            '--accel','tcg','--cpus',str(cpus),*(['--memory',os.environ['AROS_VM_MEMORY']] if os.environ.get('AROS_VM_MEMORY') else []),'--timeout',os.environ.get('AROS_VM_TIMEOUT') or ('1500' if a.venus_sdk else None) or (('260' if a.wine_pair else ('190' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else '150')) if a.wine_gui_lifecycle else ('180' if a.wine_arm64ec else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else '90'))),'--gdb',str(port),'--gdb-wait',
             *(['--keep-image'] if a.keep_runtime_image else []),
             *[arg for name,path in runtime_libraries.items() for arg in ['--file','System/Libs/'+name+'='+str(path)]],
             *(['--run','Assign LIBS: VMWORK0:System/Libs ADD'] if runtime_libraries else []),
             '--file','System/C/'+probe+'='+str(out/probe),
             '--file','System/C/'+runner+'='+str(out/runner),
             *([arg for f in venus_staged for arg in ['--file','System/Libs/'+f.name+'='+str(f)]]+
-              ['--run','Assign LIBS: VMWORK0:System/Libs ADD','--session','1500','--boot-stall','150','--linger-until',r'\[WCONBOOT\] (FAIL|observed-command-rc=)|\[WXLTFILE\] FAIL|\[WCONPROCESS\] FAIL|held for debugger',*(['--memory',os.environ['AROS_VM_MEMORY']] if os.environ.get('AROS_VM_MEMORY') else []),'--expect',r'\[WCONVENUS\] closed regions_left=0 PASS',*(['--expect',r'\[WGFXPRESENT\] frames=3 pixels=12288 window_mismatches=0'] if a.wine_window_reference else [])] if a.venus_sdk else []),
+              ['--run','Assign LIBS: VMWORK0:System/Libs ADD','--session','1500','--boot-stall','150','--linger-until',r'\[WCONBOOT\] (FAIL|observed-command-rc=)|\[WXLTFILE\] FAIL|\[WCONPROCESS\] FAIL|held for debugger','--expect',r'\[WCONVENUS\] closed regions_left=0 PASS',*(['--expect',r'\[WGFXPRESENT\] frames=3 pixels=12288 window_mismatches=0'] if a.wine_window_reference else [])] if a.venus_sdk else []),
             *(['--file','System/Libs/pomclipboard.library='+str(clipboard_library),'--expect',r'\[WGUICLIPBOARD\] attached=0 library=0 PASS','--expect',r'\[WCONSENT\] threads=0 sending=0 receiving=0 PASS'] if clipboard_library else []),
             *(['--file','System/Devs/clipboard.device='+str(clipboard_device)] if clipboard_device and not a.wine_native_clipboard else []),
             *(['--expect',r'\[WGUICLIPWORKER\] exports='+('1' if a.wine_clipboard_native_proof else '[0-9]+')+r' native_version=[0-9]+ queued=0 active=0 joined=1 ports=0 requests=0 devices=0'] if clipboard_device else []),

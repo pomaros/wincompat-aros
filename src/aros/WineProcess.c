@@ -1056,9 +1056,11 @@ static int open_profile_image(const void *bytes,size_t length,struct wcon_pe *pe
 #endif
 static uint64_t next_view=UINT64_C(0x240000000),next_shared_top=UINT64_C(0x300000000);
 #ifdef WCON_WOW64
-/* Outside the private32-bit allocation pool and below its ntdll mapping. */
-static uint64_t next_view32=UINT64_C(0x31000000);
+/* Prefer the dedicated DLL window. Large applications also use free gaps in
+ * the private low allocation window, with the same VM ledger excluding them. */
+#define VIEW32_BASE UINT64_C(0x31000000)
 #define VIEW32_END UINT64_C(0x38000000)
+static uint64_t next_view32=VIEW32_BASE;
 /* NLS/raw snapshots are also consumed by the32-bit side of WoW64. Keeping
  * native NLS views low avoids pointer truncation in Wine's WoW64 thunks. */
 static uint64_t next_data32=UINT64_C(0x39000000);
@@ -1083,11 +1085,11 @@ static uint32_t reserve_view(struct image_view *v,uint64_t *base,uint64_t *size,
         free(v->bytes);free(v->protection);free(v);return 0xc0000017u;
     }
 #ifdef WCON_WOW64
-    if(v->base>=UINT64_C(0x31000000) && v->base<VIEW32_END)
+    if(v->base>=VIEW32_BASE && v->base<VIEW32_END)
         next_view32=(v->base+v->size+65535)&~UINT64_C(65535);
     else if(v->base>=UINT64_C(0x39000000) && v->base<DATA_VIEW_END)
         next_data32=(v->base+v->size+65535)&~UINT64_C(65535);
-    else
+    else if(v->base>=UINT64_C(0x240000000))
 #endif
     next_view=(v->base+v->size+65535)&~UINT64_C(65535);
     *base=v->base;*size=v->size;*object=v;return 0;
@@ -1098,9 +1100,15 @@ static uint32_t begin_view(void *unused,const void *bytes,size_t length,uint64_t
     if(!open_profile_image(bytes,length,&pe))return 0xc000007bu;
     uint64_t cursor=next_view,limit=UINT64_C(0x300000000);
 #ifdef WCON_WOW64
-    if(pe.machine==WCON_PE_I386){cursor=next_view32;limit=VIEW32_END;}
+    if(pe.machine==WCON_PE_I386){
+        cursor=next_view32;limit=VIEW32_END;
+        if(pe.image_size>limit || cursor>limit-pe.image_size){
+            if(!wine_aros_vm_image_address(&vm,pe.image_size,&cursor))return 0xc0000017u;
+            limit=vm.end;
+        }
+    }
 #endif
-    if(pe.image_size>64*1024*1024 || pe.image_size>limit || cursor>limit-pe.image_size)return 0xc0000017u;
+    if(pe.image_size>WINE_AROS_IMAGE_MAX_BYTES || pe.image_size>limit || cursor>limit-pe.image_size)return 0xc0000017u;
     struct image_view *v=calloc(1,sizeof(*v));if(!v)return 0xc0000017u;
     v->size=pe.image_size;v->base=cursor;
     v->bytes=malloc(v->size);v->protection=malloc(v->size/4096);
@@ -1200,6 +1208,7 @@ static int copy_view(void *unused,void *object,uint64_t offset,void *bytes,size_
 {
     (void)unused;struct image_view *v=object;
     if(offset>v->size || length>v->size-offset)return 0;
+    if(!v->bytes)return 0;
     memcpy(bytes,v->bytes+offset,length);return 1;
 }
 static uint32_t publish_view(void *unused,void *object)
@@ -1211,8 +1220,16 @@ static uint32_t publish_view(void *unused,void *object)
         unsigned access=v->protection[i];v->protection[i]=access==5?0x20:access==3?4:access==1?2:1;
     }
     if(!(v->data?wine_aros_vm_register_readonly(&vm,v->base,v->size):
-         wine_aros_vm_register_image(&vm,v->base,v->size,v->protection)))return 0xc0000001u;
+         (v->base>=vm.begin && v->base<vm.end?
+          wine_aros_vm_register_pool_image(&vm,v->base,v->size,v->protection):
+          wine_aros_vm_register_image(&vm,v->base,v->size,v->protection))))return 0xc0000001u;
     v->registered=1;
+#ifdef WCON_WOW64
+    /* Publication has copied every image byte into the domain. Subsequent
+     * guest reads use those pages; helper capabilities retain their own
+     * classification, so the temporary materialization is no longer needed. */
+    if(!v->data){free(v->bytes);v->bytes=NULL;}
+#endif
 #ifdef WCON_UNIX_HELPERS
     if(!v->data){v->unix_next=unix_images;unix_images=v;}
 #endif
@@ -1832,6 +1849,15 @@ int main(int argc,char **argv)
     struct region *teb_init=&regions[region_count++],*peb_init=&regions[region_count++];
     *teb_init=(struct region){TEB,6*4096,calloc(1,6*4096)};
     *peb_init=(struct region){PEB,3*4096,calloc(1,3*4096)};
+#ifdef WCON_WINE_DEBUG_LOADER
+    /* Wine's actual shared native/WoW64 debug-options page: sorted channels
+     * followed by the default ERR-only record. Diagnostic state only. */
+    static const unsigned char loader_debug[48]={
+        10,'l','o','a','d','d','l','l',0,0,0,0,0,0,0,0,
+        10,'m','o','d','u','l','e',0,0,0,0,0,0,0,0,0,
+        2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+    CHECK(peb_init->bytes);memcpy(peb_init->bytes+8192,loader_debug,sizeof(loader_debug));
+#endif
     CHECK(teb_init->bytes && peb_init->bytes);
     struct region *params32=&regions[region_count++];
     params32->size=wine_aros_params32_size(&params);CHECK(params32->size);
@@ -2204,6 +2230,20 @@ int main(int argc,char **argv)
             /* Yields and Venus calls are too frequent to trace */
             if(!view_chunk && !tls_chunk && !registry_chunk && words[1]!=0x46 && words[1]!=0x31 && words[1]!=0x1000 && words[1]!=0x1001)bug("[WCONPROCESS] NT id=%lx protocol=%lu args=%lx,%lx,%lx,%lx,%lx,%lx\n",(unsigned long)words[1],(unsigned long)words[2],(unsigned long)words[4],(unsigned long)words[5],(unsigned long)words[6],(unsigned long)words[7],(unsigned long)words[8],(unsigned long)words[9]);
 #ifdef WCON_SERVER_ATOMS
+            if((words[1]==0x47 || words[1]==0x14) && words[2]==35) {
+                uint32_t atom=0,status=0xc000000du;
+                uint64_t bytes=words[5];
+                if(words[4] && words[6] && words[6]<=UINT64_MAX-2 && bytes && !(bytes&1)) {
+                    status=bytes>192?0xc00000bbu:wine_aros_global_atom(&server_atoms,work.bytes+64,(unsigned)bytes,words[1]==0x47,&atom);
+                }
+                memset(work.bytes,0,256);memcpy(work.bytes,&status,4);memcpy(work.bytes+8,&atom,4);
+                CHECK(complete_work(&work));
+            } else if(words[1]==0x8c && words[2]==1) {
+                unsigned char name[510];unsigned bytes=0;uint32_t count=0;
+                uint32_t status=words[4]>UINT16_MAX?0xc000000du:wine_aros_global_atom_info(&server_atoms,(uint32_t)words[4],name,&bytes,&count);
+                if(!status)wine_aros_global_atom_release(&server_atoms,(uint32_t)words[4]);
+                memset(work.bytes,0,256);memcpy(work.bytes,&status,4);CHECK(complete_work(&work));
+            } else
             if((words[1]==0x20 && words[2]==25) || (words[1]==0xc5 && words[2]==26)) {
                 wine_aros_mutants_dispatch(&mutants,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0xbf && (words[2]==23 || words[2]==24)) {
@@ -2436,13 +2476,15 @@ int main(int argc,char **argv)
 #ifdef WCON_SERVER_CLASSES
     CHECK(!native_left && native_opened==native_closed);
 #endif
-    CHECK(!result.status && !result.denied && !result.rejected);
-    CHECK(process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status);
+    /* Application errors still need complete domain/provider teardown before
+     * the qualification contract rejects the nonzero exit or missing output. */
+    int execution_ok=!result.status && !result.denied && !result.rejected &&
+        process_exit.started && process_exit.first_phase && process_exit.final_phase && !process_exit.exit_status;
 #ifdef WGUI_LIFECYCLE
-    CHECK(!joined_workers && !worker_exits && stdout_binding.bytes==sizeof(WGUI_LIFECYCLE_OUTPUT)-1);
+    execution_ok=execution_ok && !joined_workers && !worker_exits && stdout_binding.bytes==sizeof(WGUI_LIFECYCLE_OUTPUT)-1;
 #else
     bug("[WCONPROCESS] workers joined=%u exits=%u stdout_bytes=%lu\n",joined_workers,(unsigned)worker_exits,(unsigned long)stdout_binding.bytes);
-    CHECK(joined_workers==WCON_CONSOLE_THREADS && !worker_exits && stdout_binding.bytes==WCON_CONSOLE_BYTES);
+    execution_ok=execution_ok && joined_workers==WCON_CONSOLE_THREADS && !worker_exits && stdout_binding.bytes==WCON_CONSOLE_BYTES;
 #endif
     CHECK(!children && !waits.count && !waits.head && !names.pending && !names.count);
 #ifdef WCON_SERVER_TRANSPORT
@@ -2625,6 +2667,7 @@ CHECK(!registry.queries && !registry.query_count);wine_aros_registry_destroy(&re
           !life.metadata_pages && !life.table_pages && !life.waits && !life.timed_waits && !life.suspended_threads);
 #endif
     CloseLibrary((struct Library *)UtilityBase);UtilityBase=NULL;
+    CHECK(execution_ok);
 #ifdef WGUI_LIFECYCLE
     bug("[WGUIPROCESS] PASS windows_arm64=1 gui=1 threads_joined=0 exit=0 stdout_bytes=%lu pending=0 retained_pages=0\n",(unsigned long)(sizeof(WGUI_LIFECYCLE_OUTPUT)-1));
 #else

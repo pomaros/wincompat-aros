@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper */
+/* Development transport inside an owned QEMU guest. Uses the existing native
+ * TCP stack; it is unrelated to Windows Winsock/HTTPS qualification. */
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/kernel.h>
+#include <proto/task.h>
+#include <proto/bsdsocket.h>
+#include <dos/dostags.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <aros/debug.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+struct Library *SocketBase;
+APTR KernelBase,TaskResBase;
+static uint32_t table[256];
+static uint32_t crc(uint32_t v,const unsigned char *p,size_t n)
+{while(n--)v=table[(v^*p++)&255]^(v>>8);return v;}
+static uint32_t get32(const unsigned char *p)
+{return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;}
+static void put32(unsigned char *p,uint32_t v)
+{for(unsigned i=0;i<4;++i)p[i]=(unsigned char)(v>>(i*8));}
+static int read_all(int s,void *data,size_t n)
+{
+ unsigned char *p=data;
+ while(n){int got=recv(s,p,(int)(n>32768?32768:n),0);if(got<=0)return 0;p+=got;n-=(size_t)got;}
+ return 1;
+}
+static int write_all(int s,const void *data,size_t n)
+{
+ const unsigned char *p=data;
+ while(n){int got=send(s,p,(int)(n>32768?32768:n),0);if(got<=0)return 0;p+=got;n-=(size_t)got;}
+ return 1;
+}
+static int reply(int s,uint32_t status,uint32_t size,uint32_t sum,uint32_t result)
+{unsigned char h[16];put32(h,status);put32(h+4,size);put32(h+8,sum);put32(h+12,result);return write_all(s,h,sizeof(h));}
+static int owned_path(const char *p)
+{
+ if(strstr(p,"..")||strchr(p,'\n')||strchr(p,'\r'))return 0;
+ return !strncmp(p,"VMWORK0:",8)||!strncmp(p,"RAM:WDev/",9);
+}
+int main(void)
+{
+ KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");if(!KernelBase)return 20;
+ TaskResBase=OpenResource((CONST_STRPTR)"task.resource");if(!TaskResBase)return 20;
+ APTR mask=KrnAllocCPUMask();if(!mask)return 20;
+ KrnClearCPUMask(mask);KrnGetCPUMask(0,mask);int pinned=SetTaskAffinity(NULL,mask);KrnFreeCPUMask(mask);if(!pinned)return 20;
+ while(KrnGetCPUNumber()!=0)KrnSwitch();
+ for(unsigned i=0;i<256;++i){uint32_t v=i;for(unsigned j=0;j<8;++j)v=(v>>1)^((v&1)?UINT32_C(0xedb88320):0);table[i]=v;}
+ for(unsigned i=0;i<1500;++i){Forbid();int ready=FindPort((CONST_STRPTR)"AROSTCP")!=NULL;Permit();if(ready)break;Delay(1);}
+ SocketBase=OpenLibrary((CONST_STRPTR)"bsdsocket.library",0);if(!SocketBase)return 20;
+ struct sockaddr_in address;memset(&address,0,sizeof(address));address.sin_len=sizeof(address);address.sin_family=AF_INET;
+ address.sin_port=htons(18861);address.sin_addr.s_addr=htonl(UINT32_C(0x0a000202));
+ int s=-1;
+ for(unsigned i=0;i<120;++i){s=socket(AF_INET,SOCK_STREAM,0);if(s>=0&&!connect(s,(struct sockaddr *)&address,sizeof(address)))break;if(s>=0)CloseSocket(s);s=-1;Delay(50);}
+ if(s<0){CloseLibrary(SocketBase);return 20;}
+ unsigned char buffer[4096],header[16];
+ if(!reply(s,UINT32_C(0x57444556),1,0,0))goto done;
+ bug("[WDEV] ready native_tcp=1 cpu=0\n");
+ while(read_all(s,header,sizeof(header))){
+  uint32_t kind=get32(header),length=get32(header+4),expected=get32(header+8),names=get32(header+12);
+  if(kind==1){
+   char path[256],temporary[272];
+   if(!names||names>=sizeof(path)||length>UINT32_C(512)*1024*1024||!read_all(s,path,names))break;
+   path[names]=0;if(strlen(path)!=names||!owned_path(path))break;
+   memcpy(temporary,path,names);memcpy(temporary+names,".wdev-part",11);
+   BPTR file=Open((CONST_STRPTR)temporary,MODE_NEWFILE);if(!file)break;
+   uint32_t left=length,sum=UINT32_MAX;int okay=1;
+   while(left){size_t n=left>sizeof(buffer)?sizeof(buffer):left;if(!read_all(s,buffer,n)){okay=0;break;}if(Write(file,buffer,(LONG)n)!=(LONG)n){okay=0;break;}sum=crc(sum,buffer,n);left-=(uint32_t)n;}
+   if(!Close(file))okay=0;sum^=UINT32_MAX;
+   if(!okay||left||sum!=expected){DeleteFile((CONST_STRPTR)temporary);break;}
+   file=Open((CONST_STRPTR)temporary,MODE_OLDFILE);if(!file)break;
+   uint32_t actual=0,verified=UINT32_MAX;LONG n;
+   while((n=Read(file,buffer,sizeof(buffer)))>0){verified=crc(verified,buffer,(size_t)n);actual+=(uint32_t)n;}
+   LONG closed=Close(file);okay=n==0&&closed;verified^=UINT32_MAX;
+   if(!okay||actual!=length||verified!=expected){DeleteFile((CONST_STRPTR)temporary);break;}
+   /* Windows must be stopped before replacing a DLL it could still read. */
+   DeleteFile((CONST_STRPTR)path);
+   if(!Rename((CONST_STRPTR)temporary,(CONST_STRPTR)path))break;
+   bug("[WDEV] put bytes=%lu crc=%08lx path=%s\n",(unsigned long)actual,(unsigned long)verified,path);
+   if(!reply(s,0,actual,verified,0))break;
+  }else if(kind==2){
+   char command[1024];if(!length||length>=sizeof(command)||names||!read_all(s,command,length))break;
+   command[length]=0;if(strlen(command)!=length)break;
+   LONG result=SystemTags((CONST_STRPTR)command,TAG_END);
+   bug("[WDEV] command rc=%ld text=%s\n",(long)result,command);
+   if(!reply(s,0,0,0,(uint32_t)result))break;
+  }else if(kind==3){if(length||names||!reply(s,0,0,0,0))break;
+  }else if(kind==4){reply(s,0,0,0,0);break;
+  }else break;
+ }
+done:
+ CloseSocket(s);CloseLibrary(SocketBase);bug("[WDEV] closed\n");return 0;
+}

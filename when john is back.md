@@ -11,6 +11,108 @@ Apple stays private. Use isolated locked QEMU profiles, debugger before patches,
 keep passing references and close batches locally. Report actual application
 checkpoints, not counts of microtests. No reliable login ETA is established.
 
+## Live continuation — 2026-11-05, CEF arena capacity
+
+John requests QEMU only,4096MiB, fast execute/fix/iterate. No M1 probes or pushes.
+Persistent profile `artifacts/w-bnet-live-profile`, same installed System.img.
+Host control PID49123/session87087/socket `artifacts/w-bnet-live-control/control.sock`.
+Current QEMU PID95621; lock-holding wrapper session36805. Command/owner:
+`command-high-ready.json`, `owner-high-ready.json`; serial
+`runtime/serial-high-ready.log`, QMP `qmp.sock`, GDB60453 unowned.
+Do not host-write the active disk. Native agent reconnects after boot; wait for
+`[WDEV] ready` before sending commands (last early command returned guest transport
+closed against the preceding boot connection, not an application failure).
+
+Current controller on guest: `artifacts/w-bnet-live-build-atoms/WineBootstrap`,
+SHA60daa8c721870f53954cdb29a83f30d65ae3a9167a9f15ce5c3930bc3a61c318.
+Launch `Run Execute VMWORK0:System/C/LiveAtoms.script` (Stack262144, actual
+Battle.net17986). Use unique stdout when a failed run retains its handle.
+Native upload CRC32 reread proven; no Windows networking acceptance.
+
+Initial core correction70c93d82ff: private DATA/stack alias preparation fixed4096MiB
+startup. Actual client progressed through real atom names/protocol35, Qt and
+OpenGL imports to CEF, then real launcher DLL error. Serial `serial-alias.log`
+proves `[MM] code page arena ... used=63251 capacity=63251`: about247MiB arena
+exhaustion while native free memory was3.46GB. Screenshot `current.png` is this
+error, not a login. Previous diagnostic receipt `private-alias-progress.json`.
+
+Candidate core worktree `../Build/w-bnet-core-low-address`, branch
+`work/wine-low-identity`,656ffb9f1c: VM arena capacity1GiB, private control/thread
+window moved to128..132GiB above the64..128GiB public high window. This avoids
+DATA4GiB overlapping the loader's retained EL1 stack allocation when its
+reservation grows to2GiB. Mapping arena includes the new private slots;
+public RegionReserve range admission unchanged. Core main locally fast-forwarded to656ffb9f1c; private high-stack launch passes.
+Current kernel build
+`../Build/w-bnet-kernel-high-control-ready/result.json` passes baseline ELF
+comparison/relink, not application acceptance. Actual client loader runs with high stacks; CEF qualification pending.
+Stage2-only delta `../Build/w-bnet-large-arena-stage2/receipt.json` recompiles
+stage2_loader and retains selected SDK objects. EFI loader delta
+`../Build/w-bnet-large-arena-efi/BOOTAA64.EFI`. VM main localecf6f88 (codefef59c9) raises
+component reservation limit2GiB (schema and generated header); actual VM still4GiB.
+Current bundle `high-ready.BND`;2GiB loader reservation; expected arena~1GiB.
+No product CORE/TOOLS pins or validated reference changes.
+
+Frozen sparse baseline `../Build/w-bnet-baseline-core` atbe6ff43dc6 matches SDK.
+Use it for component builder now canonical main has moved. Run sparse-checkout
+init --cone --sparse-index BEFORE set/read-tree; full initial checkout exhausted
+host disk and was removed. Retired four superseded own boot bundles with hashes
+in `retired-boot-bundles.json`; current/preceding bundles retained. Host disk has
+little free space; do not recreate SDKs/full checkouts. Restart helper
+`../Build/w-bnet-night/restart-component.py` keeps installed disk, locks/excludes
+live consumers, replaces only kernel component, updates generation, starts4GiB VM.
+
+Wine queue main local9b89328 includes175–177; source worktreef648ba3ff877.
+Wincompat branch work/bnet-loader-trace has uncommitted current batch (native
+fast transport, build-only/debug flags, image buffer release, low-pool image
+placement, real atom names, strict cleanup before result assertions). No pushes.
+Goal ACTIVE; no usable launcher/login/browser/HTTPS acceptance.
+
+Actual hot delivery and independent guest file readback pass: 7.5MiB controller
+first17.309s, next2.657s; small wrapper0.085s; command accepted0.006s. Receipts
+`artifacts/w-bnet-live-control/operation-*.json`. Native agent build
+`../Build/w-bnet-dev-agent-ready/result.json`. No tests/matrices replacing client.
+
+Current actual client uses `artifacts/w-bnet-live-build-low/WineBootstrap`
+(SHA818361414623f5776bba79c6dd98dba1ff67069e571c805083df2b4bad55bc23),
+delivered into VMWORK0:System/C/WineBootstrap. Started via
+`Run Execute VMWORK0:System/C/LiveBnet.script`; script source
+`../Build/w-bnet-night/live-bnet-low.script` sets Stack262144 and launches the
+controller directly with unique stdout `VMWORK0:live-bnet-low.txt`. This avoids
+WineRun's fixture-only captured stdout, which remained locked after its earlier
+failure. Do not run simultaneous Battle.net instances or overwrite in-use DLLs.
+Observe the serial suffix after the last corresponding WDEV command marker.
+
+Real loader trace fixed missing apisetschema.dll (map1010000,83024bytes). The
+next actual failures exposed112MiB dedicated x86 DLL window and64MiB image cap.
+Wine source cleanf7a99e2a on work/bnet-large-images admits512MiB PE images and
+allows controller images to share free gaps in the VM low allocation window;
+private allocations exclude these views. Dedicated window31000000..38000000
+remains preferred. HOST existing virtual-ledger regression passes in0.85s.
+Source a51a7528 is its previous image-size-only commit. Owner wine-aros has
+uncommitted queue175/176 and series entries. No source/kernel/FEX rebuild.
+
+The rejected experiment with image window40000000..78000000 failed because
+QEMU's privileged physical identity mappings occupy that VA range. 2GiB VM
+also fails KUSER commit before Wine entry; restore validated1GiB physical RAM.
+Current persistent VM is1024MiB. Do not raise RAM or use identity-mapped guest
+VAs blindly. A prior failed controller may have retained a domain: its CHECK
+aborted before teardown. The latest controller defers execution-status/stdout
+assertions until after teardown, but other fixture assertions may still require
+application-mode cleanup. Avoid interpreting its PASS/FAIL fixture verdict as
+Battle.net acceptance. No usable login yet; inspect actual framebuffer.
+
+Wincompat main9ccd6bc; current work/bnet-loader-trace is dirty with fast-loop,
+image-placement and cleanup changes. Wine owner mainf3160d4, VM main5c06b9b.
+Native source/backend snapshots and binaries for current run are frozen in its
+build artifact; future edits compile into fresh build-only output directories.
+`--wine-build-only --wine-debug-loader` compiles the two native programs without
+creating a disk/VM and enables the genuine Wine debug-options page. Last source
+command `../Build/w-bnet-night/live-build-low-command.json`. Upload modified files
+through control tool, then launch an owned unique-output script in this VM.
+
+Quota watcher4155 remains live: last13:04UTC93%, next13:34UTC. Keep monitoring;
+below20% close operations, preserve handover, pause goal and stop. No publication.
+
 ## Current application checkpoint — 2026-11-05 12:16UTC
 
 Real unchanged Battle.net17986 previously rendered its required-DLL launch-error

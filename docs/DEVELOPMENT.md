@@ -57,6 +57,29 @@ and evidence needed to reproduce or diagnose the result. Never clean resources
 owned by John or another agent. Inspect a stalled guest through the independent
 debugger before adding speculative fixes.
 
+## Persistent application iteration
+
+Use the locked development VM for application debugging. Compile the affected
+controller with `restricted-vm-diagnostic.py --wine-build-only`; deliver it or a
+DLL using `wine-vm-control.py --control PATH put SOURCE VMWORK0:DEST`. The guest
+WineDev agent verifies CRC32 by rereading the installed file before acknowledging.
+Use `run 'Run Execute VMWORK0:System/C/Launch.script'` with Stack262144 and a
+unique stdout destination in each script. The command receipt acknowledges
+submission; the application serial/framebuffer establishes its actual result.
+Build the native development agent with `build-wine-dev.py`. Its TCP transport
+is independent of Windows Winsock and provides no application networking proof.
+
+Keep the installed application disk and running VM for controller/DLL changes.
+Rebuild and reboot only the changed boot component when the failure is in it;
+SDK reconstruction belongs to batch qualification. The selected Battle.net loop
+uses4096MiB physical RAM and2048MiB loader reservation, with the matching
+EFI loader, stage2 and one-GiB arena-capacity kernel. Native free memory and
+restricted code/table arenas are distinct resources: inspect the failed API
+before changing any limit. Never host-write an active VM disk. If a failing
+fixture retains its output handle, use a fresh stdout name rather than rebuilding
+the image. Diagnose a stopped application with the independent debugger; avoid
+repeating an unchanged launch as a substitute for identifying its failure.
+
 ## Coherent restricted-task candidate
 
 After the source-bound core and maintained `distribution.py build` targets

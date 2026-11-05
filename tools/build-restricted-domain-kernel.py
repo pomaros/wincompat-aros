@@ -38,6 +38,8 @@ try:
  headers=sorted({'arch/aarch64-apple/include/aros/apple/restricted.h',*[f for f in changed if f.startswith('arch/aarch64-apple/include/aros/apple/') and f.endswith('.h')]})
  for f in headers:shutil.copyfile(core/f,include/Path(f).name);dependencies.add(core/f)
  names=sorted({'restricted','restricted_service',*[Path(f).stem for f in changed if f.startswith('arch/aarch64-apple/kernel/') and f.endswith('.c') and '/' not in f[len('arch/aarch64-apple/kernel/'):]]})
+ if 'arch/aarch64-apple/include/aros/apple/page_arena.h' in changed:
+  names=sorted(set(names)|{'page_allocator'})
  r['headers']=headers;r['objects']=names
  for label,source in [('baseline',base),('candidate',core)]:
   replacements={}

@@ -8,7 +8,7 @@ assert 0<code_address<(1<<48) and not code_address&4095
 code_key=hex(code_address)
 # Preserve the original W-ISO inspector for its earlier fixed layout.
 extended_layout=code_address==0x400000000
-private_pages=[0x100001000,0x100003000]+([0x100005000,0x100007000] if extended_layout else [])
+private_pages=[0x2000001000,0x2000003000]+([0x2000005000,0x2000007000] if extended_layout else [])
 guard_pages=[0x100002000,0x100004000]+([0x100006000,0x100008000] if extended_layout else [])
 s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=50)
 out=Path(sys.argv[2]);records=[]
@@ -81,7 +81,7 @@ try:
     table=entry&0x0000fffffffff000
    raise RuntimeError('walk')
   pages={hex(va):walk(va) for va in [code_address,*private_pages,*guard_pages,0x40080000]}
-  data=pages['0x100001000'];r['data_value']=int.from_bytes(read(data['physical'],8),'little');r['pages']=pages;records.append(r)
+  data=pages['0x2000001000'];r['data_value']=int.from_bytes(read(data['physical'],8),'little');r['pages']=pages;records.append(r)
   (out/'layout-capture.json').write_text(json.dumps(records,indent=2)+'\n')
   assert cmd('Qqemu.PhyMemMode:0')=='OK'
   assert cmd(f'z1,{code_address:x},4')=='OK'

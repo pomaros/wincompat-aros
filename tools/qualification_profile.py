@@ -11,7 +11,7 @@ def sha(path):
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 def inputs():return [Path(__file__).resolve(),BUNDLE,GENERATION,SCHEMA]
 def configure_bundle(data,mib):
-    if mib not in (128,256,384,512):raise ValueError('unsupported qualification reservation')
+    if mib not in (128,256,384,512,1024,2048):raise ValueError('unsupported qualification reservation')
     code=runpy.run_path(str(BUNDLE));before=code['verify_bundle'](data)
     kernels=[i for i,e in enumerate(before) if e['type']==code['TYPE']['kernel']]
     if len(kernels)!=1:raise ValueError('exactly one loader reservation required')
