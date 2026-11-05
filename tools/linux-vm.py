@@ -3,7 +3,9 @@
 # Copyright (c) 2026 John Knipper
 """Persistent QEMU profile for the Linux personality: update in place, never rebuild.
 
-  prepare-kernel KERNEL   replace only kernel.resource in the image's boot bundle
+  prepare-kernel KERNEL [RAMPATH=FILE]...
+                          replace kernel.resource in the image's boot bundle, and
+                          optionally files of its RAM boot volume (e.g. Devs/virtio.device=...)
   sync DIR DEST           copy a host tree into the WORK volume (VM must be stopped)
   put FILE DEST           copy one file into the WORK volume (VM must be stopped)
   start                   boot the profile (HVF, 4096 MiB) in the background
@@ -77,7 +79,7 @@ def sync(src, dest):
         subprocess.run(['/opt/homebrew/bin/mcopy', '-s', '-o', '-D', 'o', '-i', WORK, str(entry), '::/' + dest.strip('/') + '/'], check=True)
     shutil.rmtree(staging)
 
-def prepare_kernel(kernel):
+def prepare_kernel(kernel, ram_files=()):
     need_stopped()
     qpc = runpy.run_path(str(BASE / 'pomaros-native/tools/qemu-product-check'))
     parts = PROFILE / 'parts'
@@ -86,7 +88,18 @@ def prepare_kernel(kernel):
     current = PROFILE / 'current.BND'
     mtools('mcopy', '-o', '-i', str(IMAGE), '::/AROS/GEN0.BND', str(current))
     out = PROFILE / 'linux.BND'
-    qpc['rebuild_bundle'](current, out, parts, '', {'kernel.resource': Path(kernel).resolve()})
+    components = {'kernel.resource': Path(kernel).resolve()}
+    qpc['rebuild_bundle'](current, out, parts, '', components)
+    if ram_files:
+        # The first pass left the RAM volume in parts/SYS; patch a copy and rebuild.
+        ram = PROFILE / 'ram-SYS.img'
+        shutil.copyfile(parts / 'SYS', ram)
+        for spec in ram_files:
+            dest, src = spec.split('=', 1)
+            mtools('mcopy', '-o', '-i', str(ram), str(Path(src).resolve()), '::/' + dest.strip('/'))
+            print('RAM volume:', dest, '<-', src)
+        components['SYS'] = ram
+        qpc['rebuild_bundle'](current, out, parts, '', components)
     boot = PROFILE / 'linux-BOOT0.ID'
     boot.unlink(missing_ok=True)
     subprocess.run(['python3', str(BASE / 'pomaros-vm/tools/boot_generation.py'), 'create', '--bundle', str(out),
@@ -133,7 +146,7 @@ def qmp(messages):
 
 def main():
     op = sys.argv[1]
-    if op == 'prepare-kernel': prepare_kernel(sys.argv[2])
+    if op == 'prepare-kernel': prepare_kernel(sys.argv[2], sys.argv[3:])
     elif op == 'sync': sync(sys.argv[2], sys.argv[3])
     elif op == 'put':
         need_stopped(); mtools('mcopy', '-o', '-D', 'o', '-i', WORK, sys.argv[2], '::/' + sys.argv[3].strip('/'))
