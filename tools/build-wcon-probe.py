@@ -44,7 +44,7 @@ def main():
         'x86': ('i686-w64-windows-gnu','i386','IMAGE_FILE_MACHINE_I386'),
     }[args.machine]
     commands = [
-        [str(clang),'--target='+triple,'-ffreestanding','-fno-stack-protector','-O1',*(['-DPROBE_EXCEPTIONS'] if args.exceptions else []),*(['-DPROBE_CPU'] if args.cpu or args.query_token else []),*(['-mcx16'] if args.cpu and args.machine=='x64' else []),
+        [str(clang),'--target='+triple,'-ffreestanding','-fno-stack-protector','-O1',*(['-DPROBE_EXCEPTIONS'] if args.exceptions else []),*(['-DPROBE_CPU'] if args.cpu else []),*(['-mcx16'] if args.cpu and args.machine=='x64' else []),
          '-I'+str(source/'include'),'-I'+str(source/'include/msvcrt'),'-MD','-MF',str(out/'console.d'),
          '-c',str(code),'-o',str(out/'console.obj')],
         [str(dlltool),'-m',dll_machine,*(['-k'] if args.machine=='x86' else []),'-d',str(exports),'-l',str(out/'kernel32.lib')],
