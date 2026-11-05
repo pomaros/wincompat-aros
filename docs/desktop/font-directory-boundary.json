@@ -1,0 +1,24 @@
+{
+  "result": "INDEPENDENT_FONT_DIRECTORY_REQUEST_AND_NATIVE_NLS_BINDING_OBSERVED",
+  "scope": "Exploratory AROS/QEMU public GDI probe; no font/UI acceptance",
+  "capture": "artifacts/w-bnet-font-directory-debug/call-stacks.json",
+  "capture_sha256": "8daefe0389d881a5a206b8a0bf946325e111312aa58772f0e83f004a695a45a8",
+  "request": {
+    "handle": "0x144",
+    "event_apc_context": [
+      "0x0",
+      "0x0",
+      "0x0"
+    ],
+    "iosb": "0x10003fe00",
+    "buffer": "0x10003ddb8",
+    "length": "0x2000",
+    "class": "0x3",
+    "stack_args": "0000000000000000000000000000000000000000000000000000000000000000",
+    "meaning": "FileBothDirectoryInformation3,8192 bytes, synchronous, single-entry false, no name pattern, restart false"
+  },
+  "native_peb_nls": "000052390000000000005439000000000000513900000000",
+  "native_rtl_case_tables": "0400513900000000360b513900000000",
+  "interpretation": "Native uppercase table is39510004 and lower39510b36, bound to real Unicode mapping39510000; the earlier null native table is initialized. NtQueryDirectoryFile35 remains unimplemented and prevents font-directory discovery.",
+  "next": "Implement real DOS64-backed directory enumeration with retained cursor, bounded copied outputs and proper terminal status. Do not return a fabricated empty directory."
+}

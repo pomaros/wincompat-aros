@@ -3,7 +3,7 @@
 
 # When John is back
 
-## Current status — 2026-11-05, about06:45UTC
+## Current status — 2026-11-05, about07:38UTC
 
 The full goal remains ACTIVE: real Battle.net login usable on native AROS/M1,
 with actual UI/input/HTTPS/relaunch. It is not achieved. No Battle.net login,
@@ -80,13 +80,110 @@ frame still shows Shell only; no Battle.net window/login is accepted.
 Evidence: docs/desktop/bnet-ansi-gui-flow-evidence.json. Third handler is not
 observed returning; observation deliberately stops after three preparations.
 
-No Wine VM/build is live at this handover. Quota watcher remains live.
-Next: use the recorded installer-ansi-gui-flow-command.json as the base for a
-fresh locked longer installer profile with tools/inspect-unhandled-nt.py and
-explicit outer440, VM480/WoW420; inspect the next unsupported Native operation
-or captured main exit independently. Do not keep tracing hot timer calls as a
-substitute for longer application progress. Capture actual framebuffer via QMP
-while live. Keep backend7cb4d1b0/queue166 and original cryptbase/full GUI profile.
+The longer unknown-NT observer is terminal:
+artifacts/w-bnet-installer-after-ansi/result.json, session33632 exited1
+(exploratory). Its390s capture contains zero unknown generic NT hits; that
+alone is no proof of a functioning application. The actual serial trace has
+12241 NtContinue calls,12064 with the same arguments/context address1000411d0.
+QMP snapshots find kernel contexts and cannot read low guest CPUArea; that is a
+mapping/observation limitation, not evidence that those guest pages are invalid.
+
+The first targeted session is terminal (session11010 exited1, exploratory),
+with8 worker-thread events: RPC error0x6ba and C++ exception0xe06d7363. Main
+CPU state was waiting in NtUserMessageCall. Its original observer was reconstructed
+and verified against receipt input SHA at observer-at-run.py before adaptation.
+
+The main-only follow-up is also terminal (session85062 exited1, exploratory):
+artifacts/w-bnet-installer-main-exception-loop/exception-loop.json captures
+NtContinue returning0xc0000005 to wow64!wow64_syscall_ret at24001bb7c, with x86
+return sites in NtUserMessageCall and NtGdiCreateCompatibleDC. Native callback
+returns at wow64!Wow64KiUserCallbackDispatcher are also present and legitimate;
+raw repeated NtContinue counts alone do not prove an infinite exception loop.
+Wine's wow64_syscall_handler catches Native exceptions and returns their code.
+No FEX defect is inferred. Original main observer is retained/hash-verified.
+
+Native hardware fault inspection is terminal exploratory, session21012 exited1.
+It captures3 faults at Native ntdll!RtlUpcaseUnicodeChar PC20004abac, FAR0,
+ESR92000006; x8 (the uppercase table pointer) is0. Native LR2406a044c resolves
+through the exact DLL map to Win32u find_cached_gdi_font. This is no FEX defect.
+The observer/helper sources were retained and checked against recorded hashes.
+
+Candidate167/6f9a794f lives in ../Build/w-bnet-native-nls-source (small sparse
+worktree). Before Native Win32u init_user, its guest helper initializes native
+RTL translations once from actual NLS mappings published to native PEB by the
+32-bit locale initializer. It uses RtlInitNlsTables/RtlResetRtlTranslations,
+requires the real Unicode case table and leaves ordinary Native64 startup alone.
+Native DLL candidate: artifacts/w-bnet-native-nls-candidate/win32u.dll,
+SHA66b602736288fb48b23cbe153218708f6dda64bff8fb534c39cd0c7f05e008b6.
+Only class.o and guest_module.o are rebuilt; all their transitive source-root
+inputs match the actual graphics source except the intended3 changed files.
+Link objects/libs and dependencies are hashed in its result.json.
+
+The public GDI probe compiles for x86/ARM64. Baseline without installed fonts
+exits224 at CreateCompatibleDC; candidate without fonts advances to225 at font
+metrics. This is NOT a pass. Earlier ARM64 demos embed their own Tahoma; a real
+unmodified application also needs installed fonts.
+
+Added opt-in --wine-font NAME.ttf to the workload runner. It stages actual fonts
+from the selected clean Wine tree, matching .sfd source and COPYING.LIB; registers
+their FullName/absolute Windows paths in the process-owned registry. The profile
+uses system.ttf and tahoma.ttf. Source6f9a794f materializes fonts in addition to
+include/nls/ntdll/aros/win32u; Git remains clean. OS images remain immutable.
+
+The system-font profile is terminal FAIL at real unimplemented NtQueryDirectoryFile
+35, before metrics can be qualified. artifacts/w-bnet-gdi-fonts-system-profile;
+session61206 exited1. Independent direct entry capture is also terminal:
+artifacts/w-bnet-font-directory-debug, session43302 exited1 (exploratory).
+It captures handle144; no event/APC; IOSB10003fe00; buffer10003ddb8;
+length8192; FileBothDirectoryInformation3; stack arguments all0 (single FALSE,
+pattern NULL, restart FALSE). Native NLS state is independently bound: PEB case
+39510000, ANSI39520000, OEM39540000; native RTL uppercase39510004/lower39510b36.
+See docs/desktop/font-directory-boundary.json. No fake empty directory is supplied.
+
+NO Wine VM/build is live at this handover. Quota watcher remains live.
+NEXT IMPLEMENTATION: real synchronous NtQueryDirectoryFile in the Wine backend,
+plus Native provider. This is meaningful work available without John; do not
+mark the goal blocked. Keep167/NLS candidate and font profile unchanged while
+adding directory support. Actual prefix command:
+../Build/w-bnet-night/gdi-fonts-system-profile-command.json.
+
+Suggested implementation constraints/evidence:
+- Use dos64.library50.1 Examine64/ExNext64 and real FileInfoBlock metadata, not
+  a second filesystem or invented listing. Current SDK has proto/dos64.h,
+  clib/dos64_protos.h and libdos64.a; it is ROM-resident. Classic FileInfoBlock
+  overlays fib_Size64/fib_NumBlocks64. Do not truncate game-file sizes.
+- Extend owned directory object/provider with retained DOS iterator and pending
+  entry, preserve duplicate-handle cursor/lifetime and cancel leases on rundown.
+- Marshal real FileBothDirectoryInformation (class3, filename offset94) and
+  optionally FileDirectoryInformation1, using pinned-header layout assertions.
+  Font scan uses NULL pattern, false single/restart. Explicit unsupported values
+  must fail; no synthesized success/empty listing. Buffer alignment, partial
+  capacity, end status and restart need genuine semantics and tests.
+- Reuse/adapt the existing copied read transfer mechanism (file.c/file.h,
+  NtReadFile protocol15) for variable output; no controller dereference of guest
+  VAs. Bind continuation to channel/token/cursor and own source state. Native
+  directory open/close currently expose a BPTR lock; upgrade their opaque binding
+  if iteration needs state. Other directory consumers must be audited.
+- Independent request capture already exists. Run HOST serialization/ABI and
+  an actual Windows directory workload, then the unchanged GDI/font workload
+  with installed fonts on candidate and baseline DLL, then ARM64 regression.
+- Wine main is07f6c75 (166). Queue167 is a LOCAL PENDING branch work/native-gui-nls (query git log for its owner commit);
+  compile/replay are good, broad GDI/font runtime is not qualified. Full167 tree
+  f39ef881daaacc987ff3c5b429452fa14d7b59d5. Integrate candidate167 plus directory
+  work only with targeted runtime gates; do not call candidate compiled a pass.
+
+GUI observers now accept AROS_WIN32U_DLL to bind export RVAs to a candidate DLL.
+For any candidate debug run set it to that exact profile DLL; record/check the
+observer DLL hash against the runtime module, not the old baseline export map.
+
+Exact actual Native Win32u symbol map is ready:
+artifacts/w-bnet-win32u-symbol-map/win32u.map. Relink with /map produced the
+identical actual DLL SHA dd4f377a47c3716626842946d2729f156e602bd8355d65310ad356bb9c7d3e83.
+Use loaded module base to convert actual PC to preferred addresses in that map.
+
+Read-only native milestone review records AVAILABLE and qualified Wi-Fi autojoin,
+address/DNS/Internet on its selected installed reference. No target was probed;
+M1 Wine/AFD/HTTPS acceptance remains separate. Reread target-control before access.
 
 Own terminal sources w-bnet-debug-source, w-bnet-timer-source and
 w-bnet-token-source use sparse checkouts retaining include/nls/dlls/ntdll/aros.
@@ -147,7 +244,7 @@ means an available hardware lease. No hardware change is needed for current work
 
 Quota watcher PID4155/session30474:
 `python3 ~/.local/share/codex-quota/aros-watch.py`.
-State `~/.local/share/codex-quota/aros-watch.json`; last06:34UTC96%, next07:04UTC,
+State `~/.local/share/codex-quota/aros-watch.json`; last07:34UTC95%, next08:04UTC,
 interval30min. Below20%: close current operations, update this handover, pause the
 goal and stop, as John explicitly requested. Verify the watcher/process is live.
 

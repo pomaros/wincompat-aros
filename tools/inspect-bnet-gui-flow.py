@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 """Independent bounded installer timer/window-data/message flow and framebuffer capture."""
-import ast,hashlib,json,re,socket,subprocess,sys,time,xml.etree.ElementTree as ET
+import ast,hashlib,json,os,re,socket,subprocess,sys,time,xml.etree.ElementTree as ET
 from pathlib import Path
-out=Path(sys.argv[2]);dll=Path(__file__).resolve().parents[1]/'artifacts/wv-4-link/win32u.dll'
+out=Path(sys.argv[2]);dll=Path(os.environ.get('AROS_WIN32U_DLL',str(Path(__file__).resolve().parents[1]/'artifacts/wv-4-link/win32u.dll')))
 table=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-readobj','--coff-exports',str(dll)],text=True)
 rva=int(re.search(r'Name: NtUserMessageCall\s+RVA: (0x[0-9a-fA-F]+)',table)[1],16)
 targets={name:int(re.search(r'Name: '+name+r'\s+RVA: (0x[0-9a-fA-F]+)',table)[1],16) for name in

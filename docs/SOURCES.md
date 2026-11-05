@@ -86,6 +86,13 @@ The compiled static archive is a prerequisite, not Wine font/runtime acceptance.
 
 ## Wine Tahoma fixture
 
+The installed system-font profile also carries the unmodified System.ttf and
+Tahoma.ttf from the selected Wine tree. System.sfd records Huw D M Davies and
+Dmitry Timoshkov's2004 copyright and LGPL2.1-or-later notice. The profile copies
+both corresponding SFD sources and Wine's COPYING.LIB alongside the runtime
+fonts, and binds their hashes. These third-party assets retain their original
+notices and license.
+
 The controlled font probe embeds the unmodified Tahoma.ttf from pinned Wine.
 The corresponding tahoma.sfd carries Larry Snyder's2004 copyright, the
 Bitstream Vera Sans2003 attribution and LGPL2.1-or-later license notice.

@@ -32,6 +32,7 @@ def main():
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
+    p.add_argument('--wine-font',action='append',default=[],metavar='NAME.ttf',help='install/register an unmodified font and corresponding source/license from the selected Wine tree')
     p.add_argument('--wine-server-refusals',action='store_true',help='bounded diagnostic of copied server NOT_SUPPORTED/NOT_IMPLEMENTED/INVALID_PARAMETER replies')
     p.add_argument('--wine-named-events',action='store_true',help='experimental controller-local named events and owned counted names')
     p.add_argument('--wine-unix-helpers',action='store_true',help='experimental typed host helpers; no general Unix library execution')
@@ -182,6 +183,9 @@ def main():
     wine_modules={}
     wow_modules={}
     wine_data={}
+    wine_fonts={};wine_font_sources={};wine_font_names={}
+    if a.wine_font and not (a.wine_process and a.wine_nls_dir and a.wine_server_classes):p.error('--wine-font requires process/NLS/GUI classes')
+    if len(a.wine_font)>32 or len({name.casefold() for name in a.wine_font})!=len(a.wine_font):p.error('font list must be unique and bounded to32')
     if a.wine_server_classes and (not a.wine_server_atoms or not a.wine_shared_session):p.error('--wine-server-classes requires --wine-server-atoms and --wine-shared-session')
     if a.wine_shared_session and not a.wine_process:p.error('--wine-shared-session requires --wine-process')
     if a.wine_server_atoms and (not a.wine_server_transport or not a.wine_nls_dir):p.error('--wine-server-atoms requires --wine-server-transport and --wine-nls-dir')
@@ -300,6 +304,15 @@ def main():
                 if a.wine_ca_bundle:wine_data['cacert.pem']=a.wine_ca_bundle.resolve(strict=True)
             wine_version=version_match[1]
             wine_build='wine-'+wine_version+'-aros-'+wine_backend_commit[:12]
+            for name in a.wine_font:
+                if not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}\.ttf',name):p.error('font must be a simple Wine TTF filename')
+                font=(wine_root/'fonts'/name).resolve(strict=True);notice=font.with_suffix('.sfd').resolve(strict=True)
+                if not 0<font.stat().st_size<=16*1024*1024:p.error('font size outside profile bound')
+                match=re.search(r'^FullName: (.+)$',notice.read_text(),re.M)
+                if not match or not re.fullmatch(r'[ -~]{1,100}',match[1]):p.error('font requires an ASCII FullName in its corresponding Wine source')
+                wine_fonts[name]=font;wine_font_names[name]=match[1]+' (TrueType)'
+                wine_font_sources['windows/fonts/source/'+notice.name]=notice
+            if wine_fonts:wine_font_sources['windows/fonts/source/COPYING.LIB']=(wine_root/'COPYING.LIB').resolve(strict=True)
     cpus = 2 if smp else 1
     mapping = core/'rom/kernel/mapping'; cross = BASE/'aros-crosstools'
     sdk = build/'bin/apple-aarch64/AROS/Developer'; host = build/'bin/darwin-aarch64/tools'
@@ -372,6 +385,11 @@ def main():
     out.mkdir(parents=True)
     profile_lock=(out/'profile.lock').open('x')
     fcntl.flock(profile_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    font_header=None
+    if wine_fonts:
+        font_header=out/'wine-font-profile.h'
+        rows=[('{'+json.dumps(wine_font_names[name])+','+json.dumps('C:\\windows\\fonts\\'+name)+'}') for name in wine_fonts]
+        font_header.write_text('/* SPDX-License-Identifier: MIT\n * Copyright (c) 2026 John Knipper */\n#define WCON_SYSTEM_FONT_COUNT '+str(len(rows))+'\nstatic const char *const wcon_system_fonts[][2]={'+','.join(rows)+'};\n')
     result = {'result':'FAIL', 'scope':('single-CPU coherent AROS integration; not full W-ISO acceptance' if a.coherent else 'single-CPU mixed-build restricted admission diagnostic; not coherent W-ISO qualification'),
         'coherent':a.coherent,
         'probe_source_commit':probe_revision,
@@ -406,6 +424,8 @@ def main():
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
     inputs += list(paired.values())+list(wine_modules.values())+list(wow_modules.values())+list(wine_data.values())
+    inputs += list(wine_fonts.values())+list(wine_font_sources.values())+([font_header] if font_header else [])
+    if wine_fonts:result['wine_fonts']={name:{'path':str(path),'sha256':sha(path),'registry_name':wine_font_names[name],'source_sha256':sha(path.with_suffix('.sfd'))} for name,path in wine_fonts.items()}
     if not a.remote_retire_proof: inputs += [source/'payload.S']
     if a.wine_bootstrap_dll: inputs += [wine_dll,ROOT/'src/pe/image.c',ROOT/'src/pe/image.h']
     if a.wine_wow64_ntdll:
@@ -713,6 +733,7 @@ def main():
             if a.wine_exceptions and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
             if (a.wine_exceptions or a.wine_console_text is not None) and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
             if a.wine_console_threads is not None and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_THREADS='+str(console_threads)]
+            if font_header and name=='WineBootstrap':sources += ['-DWCON_SYSTEM_FONT_FILE="'+str(font_header)+'"']
             if a.wine_env and name=='WineBootstrap':sources += ['-DWCON_ENVIRONMENT='+json.dumps('|'.join(a.wine_env))]
             if a.venus_sdk and name=='WineRun':sources += ['-DWCON_VENUS']
             if a.venus_sdk and name=='WineBootstrap':
@@ -803,7 +824,7 @@ def main():
         result['retirement_proof']=a.retirement_proof or a.owner_proof
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
         run_image = res/'System.img'
-        if wine_modules or wow_modules or wine_data:
+        if wine_modules or wow_modules or wine_data or wine_fonts:
             # This is workload preparation, never a mutation of the qualified OS image.
             # The pinned qemu-product-check disk contract places WORK at 64 MiB.
             work_offset = 64 * 1024 * 1024
@@ -817,7 +838,7 @@ def main():
                        'commands':[], 'scope':'workload directories only; OS components unchanged'}
             result['workload_image'] = fixture
             env = {**os.environ, 'TZ':'UTC', 'LC_ALL':'en_US.UTF-8'}
-            for directory in ('windows', 'windows/system32', *(['windows/syswow64'] if wow_modules else [])):
+            for directory in ('windows', 'windows/system32', *(['windows/syswow64'] if wow_modules else []), *(['windows/fonts','windows/fonts/source'] if wine_fonts else [])):
                 command = ['mmd','-i',str(staged_image)+'@@'+str(work_offset),'::/'+directory]
                 check = subprocess.run(['mdir',*command[1:]],env=env,capture_output=True,text=True,timeout=30)
                 if check.returncode:
@@ -858,6 +879,8 @@ def main():
             *(['--expect',r'\[WGUICLIPNATIVE\] PASS unit=0 text_bytes=13 unicode=1 legacy=1 producer_exited=1 ports=0 requests=0 devices=0'] if a.wine_clipboard_native_proof else []),
             *[arg for name,path in {**wine_modules,**wine_data}.items() for arg in ['--file','windows/system32/'+name+'='+str(path)]],
             *[arg for name,path in wow_modules.items() for arg in ['--file','windows/syswow64/'+name+'='+str(path)]],
+            *[arg for name,path in wine_fonts.items() for arg in ['--file','windows/fonts/'+name+'='+str(path)]],
+            *[arg for name,path in wine_font_sources.items() for arg in ['--file',name+'='+str(path)]],
             *[arg for name,path in network_files.items() for arg in ['--file',name+'='+str(path)]],
             *(['--run','Run VMWORK0:System/C/WNet-Start','--expect',r'\[WNETNATIVE\] observer rc=0','--expect',r'\[VM\] AROSTCP DHCP DNS lookup PASS','--expect',r'\[WCONNET\] sockets=0 provider_closed=1 PASS'] if a.wine_network_bsp else []),
             *(['--linger',os.environ.get('AROS_VM_LINGER') or ('390' if a.wine_wow64_ntdll else None) or ('1400' if a.venus_sdk else None) or ('200' if a.wine_pair else ('120' if os.environ.get('AROS_NATIVE_ALLOC_TRACE')=='1' else ('130' if (os.environ.get('AROS_NATIVE_RESIZE_PROOF')=='1' or os.environ.get('AROS_NATIVE_CLIPBOARD_PROOF')=='1') else ('90' if os.environ.get('AROS_NATIVE_CLOSE')=='1' else '45'))))] if smp else []),

@@ -1,0 +1,25 @@
+{
+  "result": "EXPLORATORY_REPEATED_CONTINUATIONS_REQUIRE_CONTEXT_INSPECTION",
+  "scope": "Bounded actual installer execution under AROS/QEMU; no application acceptance",
+  "profile": "artifacts/w-bnet-installer-after-ansi",
+  "receipt_sha256": "902720e3d54a9dad9f2f6b72af1a96a3c4a775971a475a3ec8db06f34c79f6f1",
+  "observer_seconds": 390,
+  "captured_unknown_nt_calls": 0,
+  "continue_calls_in_serial": 12241,
+  "most_common_continue_arguments": [
+    [
+      "1000411d0,0,1000411d0,100040fe8,22,100040bbe",
+      12064
+    ],
+    [
+      "1000421c0,0,100042070,1000421c8,1,0",
+      35
+    ],
+    [
+      "10003f710,0,10003f710,10003f528,22,10003f0fe",
+      12
+    ]
+  ],
+  "qmp_observation": "Both sampled CPUs were in kernel contexts; low CPUArea read failed. This is a debugger address-space limitation, not proof of invalid guest pages.",
+  "next": "Capture Native NtRaiseException/NtContinue contexts after first installer WM_TIMER preparation; do not infer a missing NT operation from the loop."
+}

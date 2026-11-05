@@ -14,6 +14,9 @@
 #include <dos/dos.h>
 #include <dos/dosextens.h>
 #include <aros/debug.h>
+#ifdef WCON_SYSTEM_FONT_FILE
+#include WCON_SYSTEM_FONT_FILE
+#endif
 #ifdef WCON_DOMAIN_HEADER
 #include WCON_DOMAIN_HEADER
 #ifndef WCON_RESTRICTED_API
@@ -1784,6 +1787,12 @@ int main(int argc,char **argv)
     CHECK(wine_aros_registry_key(&registry,session_key));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeProcessSearchMode",1));
     CHECK(wine_aros_registry_dword(&registry,session_key,"SafeDllSearchMode",1));
+#ifdef WCON_SYSTEM_FONT_FILE
+    const char *font_key="\\Registry\\Machine\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts";
+    CHECK(wine_aros_registry_key(&registry,font_key));
+    for(unsigned i=0;i<WCON_SYSTEM_FONT_COUNT;++i)
+        CHECK(wine_aros_registry_string(&registry,font_key,wcon_system_fonts[i][0],wcon_system_fonts[i][1]));
+#endif
 #if WCON_RESTRICTED_API>=33
     /* Windows ARM64 describes each processor with its identification registers
      * as "CP xxxx" REG_QWORD values (the system-register encoding). Translators

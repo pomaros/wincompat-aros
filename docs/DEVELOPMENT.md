@@ -1412,6 +1412,24 @@ Battle.net UI and native hardware require separate gates. See the
 
 ## ntdll debug-output diagnostic
 
+`build-debug-write-probe.py --gdi-fonts --machine x86|arm64` builds a public
+hidden-window/DC/font-metrics/Unicode-extent workload. It uses installed fonts,
+not an embedded fixture. `restricted-vm-diagnostic.py --wine-font system.ttf
+--wine-font tahoma.ttf` stages the selected clean Wine tree's fonts, corresponding
+SFD sources and COPYING.LIB, and seeds their real absolute paths in the standard
+Fonts registry key. The profile requires GUI classes/NLS. Directory discovery
+requires real NtQueryDirectoryFile support; missing support is a failure.
+
+`inspect-bnet-exception-loop.py` observes the main thread's Native exception
+raises/continuations after the first timer and retains worker samples separately.
+AROS_BNET_NATIVE_FAULT=1 selects the actual ELF-bound hardware exception entry,
+with raw context, ESR/FAR, frames and pointed data. Native callback returns are
+ordinary NtContinue calls; inspect status/context before calling them a fault.
+Set AROS_WIN32U_DLL to the exact candidate DLL so the reused GUI observer resolves
+its real export RVAs. `inspect-font-directory.py` captures the first Native
+FileBothDirectoryInformation request and its actual stack parameters/NLS state.
+All these debugger sessions are exploratory, never application acceptance.
+
 `tools/build-wcon-probe.py --machine x86 --dynamic-critical` builds the public
 module lookup and critical-section gate. It compares the actual kernel32
 TryEnterCriticalSection forwarder to ntdll's resolved target, then calls it

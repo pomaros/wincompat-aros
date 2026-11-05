@@ -1,0 +1,20 @@
+{
+  "result": "INDEPENDENT_NATIVE_FONT_CASEMAP_NULL_TABLE_OBSERVED",
+  "scope": "Real installer under AROS/QEMU; exploratory diagnosis, not application acceptance",
+  "capture": "artifacts/w-bnet-installer-native-gdi-fault/exception-loop.json",
+  "capture_sha256": "dae5d458a69ffb077b609f3f724260e3a16f608bb86aa44d862f8bc99e07aedd",
+  "fault_count": 3,
+  "native_pc": "0x20004abac",
+  "function": "ntdll!RtlUpcaseUnicodeChar+0x10",
+  "instruction": "ldrh w9, [x8, w9, uxtw #1]",
+  "table_register_x8": "0x0",
+  "far": "0x0",
+  "esr": "0x92000006",
+  "native_lr": "0x2406a044c",
+  "caller": "win32u!find_cached_gdi_font",
+  "exact_dll_symbol_map": "artifacts/w-bnet-win32u-symbol-map/result.json",
+  "diagnosis": "Native WoW64 startup bypasses native locale_init; custom PE Win32u calls native RTL case conversion, whose table is uninitialized. The32-bit locale initializer publishes actual NLS mappings to native PEB; the guest adapter must initialize native RTL translations before GUI init.",
+  "negative_control": "artifacts/w-bnet-gdi-fonts-negative/result.json",
+  "negative_exit": 224,
+  "negative_meaning": "Real public Windows probe fails at CreateCompatibleDC with baseline DLL; candidate same-PE comparison is separate."
+}
