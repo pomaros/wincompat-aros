@@ -145,8 +145,15 @@ process trees, browser/HTTPS or native hardware.
 `artifacts/w-bnet-arm64-wow-thread-regression/result.json`:105 independently
 reread stdout bytes, exit0, zero retained pages/pending services. Full162-patch
 replay matches tree dab9de667e51e1a2c0847ae0c3f81f875ca95e4c.
-Source254bfde1 contains queues161/162. No publication. Next integrate this
-verified batch locally, then rerun the actual installer with this backend.
+Source254bfde1 contains queues161/162. No publication. Locally integrated: wincompat mainf8eec49, Wine owner maind34def1; task
+branches removed. The first installer rerun
+artifacts/w-bnet-installer-threads terminated as exploratory FAIL: the110s
+observer deadline expired during actual loading/NLS before thread creation,
+with zero unknown-call hits. Do not claim this run passed creation.
+A longer fresh locked rerun is live: artifacts/w-bnet-installer-threads-long,
+session14452, source254bfde1, observer390s / VM480s. Command/log:
+../Build/w-bnet-night/installer-threads-long-{command.json,log}.
+Runtime inputs frozen until terminal. No publication.
 
 W-OBJ is added to the roadmap: a common typed namespace/broker must qualify
 cross-process identity, event/mutant cross-type name collisions, inheritance
