@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 """Independently capture actual Native NtCreateFile directory arguments and names."""
-import hashlib,json,re,subprocess,sys,time
+import hashlib,json,os,re,subprocess,sys,time
 from pathlib import Path
 helper=Path(__file__).with_name('inspect-bnet-gui-flow.py')
 source=helper.read_text();marker='\ntry:\n gate='
@@ -16,7 +16,8 @@ state={'scope':__doc__,'ntdll_sha256':hashlib.sha256(native.read_bytes()).hexdig
 def save():(out/'directory-create.json').write_text(json.dumps(state,indent=2)+'\n')
 try:
     arm(target);deadline=time.monotonic()+180
-    while len(state['calls'])<4 and time.monotonic()<deadline:
+    limit=int(os.environ.get('AROS_DIRECTORY_CREATE_LIMIT','4'));assert 1<=limit<=16
+    while len(state['calls'])<limit and time.monotonic()<deadline:
         pc=resume()
         if pc!=target:continue
         stack=memory(reg('sp'),24);options=int.from_bytes(stack[:4],'little')
@@ -29,6 +30,17 @@ try:
             length=int.from_bytes(desc[:2],'little');pointer=int.from_bytes(desc[8:16],'little')
             if length>1024 or length&1:raise ValueError('invalid bounded name')
             item.update(path=memory(pointer,length).decode('utf-16-le'),attributes=obj.hex(),unicode_string=desc.hex())
+            sd=int.from_bytes(obj[32:40],'little')
+            if sd:
+                header=memory(sd,20);control=int.from_bytes(header[2:4],'little');relative=bool(control&0x8000)
+                raw=header if relative else memory(sd,40)
+                acl=(sd+int.from_bytes(header[16:20],'little')) if relative and int.from_bytes(header[16:20],'little') else (0 if relative else int.from_bytes(raw[32:40],'little'))
+                item['security']={'header':raw.hex(),'revision':raw[0],'control':hex(control),'self_relative':relative,'dacl_present':bool(control&4),'null_dacl':bool(control&4) and not acl}
+                if acl:
+                    acl_header=memory(acl,8);size=int.from_bytes(acl_header[2:4],'little')
+                    if not 8<=size<=4096:raise ValueError('invalid bounded DACL')
+                    item['security']['dacl']=memory(acl,size).hex()
+            else:item['security']=None
         except Exception as error:item['name_error']=repr(error)
         state['calls'].append(item);save();step(pc)
     state['frame']=frame('directory-create-end')

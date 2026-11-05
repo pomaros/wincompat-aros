@@ -32,6 +32,7 @@ def main():
     p.add_argument('--wine-native-events',action='store_true',help='experimental owned native IDCMP source/driver wake proof; no hardware translation qualification')
     p.add_argument('--wine-nls-dir',type=Path,help='inject pinned Wine locale/case/1252/437 data for the initial en-US profile')
     p.add_argument('--wine-nls-codepage',type=int,action='append',default=[],help='stage an additional pinned c_NNN.nls codepage; repeat for the application profile')
+    p.add_argument('--wine-prefix-profile',type=Path,help='explicit isolated Windows environment/directories and owned Software registry keys')
     p.add_argument('--wine-font',action='append',default=[],metavar='NAME.ttf',help='install/register an unmodified font and corresponding source/license from the selected Wine tree')
     p.add_argument('--wine-server-refusals',action='store_true',help='bounded diagnostic of copied server NOT_SUPPORTED/NOT_IMPLEMENTED/INVALID_PARAMETER replies')
     p.add_argument('--wine-named-events',action='store_true',help='experimental controller-local named events and owned counted names')
@@ -76,7 +77,7 @@ def main():
     p.add_argument('--wine-env',action='append',default=[],metavar='KEY=VALUE',help='environment variable of the Windows process (exploration)')
     p.add_argument('--wine-window-reference',action='store_true',help='with --venus-sdk: the AROS window must match the exact image of tests/w-gfx/d3d12tri_reference.h, pixel by pixel, after each of three frames the Wine driver presents')
     p.add_argument('--wine-window-reference-diagonal',type=int,choices=[62,63],default=63,help='native expected triangle diagonal;62 is an explicit negative control, leaving the Windows executable unchanged')
-    p.add_argument('--wine-console-class-cache',choices=['present','absent'],default='present',help='require presence or absence of user32 class cache for this console workload')
+    p.add_argument('--wine-console-class-cache',choices=['present','absent','observe'],default='present',help='require full/absent fixture cache, or record custom workload cache before strict zero-resource teardown')
     p.add_argument('--wine-console-threads',type=int,help='worker threads the Windows process joins, in place of the W-CON count')
     p.add_argument('--shared-view-proof', action='store_true', help='require API35 native views of shared objects: both directions, one view, refusals, orphan reaping')
     p.add_argument('--shared-memory-proof', action='store_true', help='require API v15 shared backing, views and orphan reclamation')
@@ -130,6 +131,35 @@ def main():
     p.add_argument('--wine-server-classes',action='store_true',help='native session classes; requires atoms and shared session')
     p.add_argument('--wine-tls-proof',action='store_true',help='require real process-wide TLS clear and complete transaction drain')
     a = p.parse_args()
+    if a.wine_console_class_cache=='observe' and not (a.wine_process and a.wine_console_text is not None):p.error('observed cache mode requires a custom console process and exact stdout contract')
+    if a.wine_console_class_cache=='observe' and (a.wine_exceptions or a.wine_arm64ec or a.venus_sdk):p.error('selected exception/translator/graphics fixture has its own cache contract')
+    prefix_profile={};prefix_directories=[];prefix_keys=[];prefix_path=None
+    if a.wine_prefix_profile:
+        if not a.wine_process:p.error('--wine-prefix-profile requires a Windows process')
+        prefix_path=a.wine_prefix_profile.resolve(strict=True)
+        prefix_profile=json.loads(prefix_path.read_text())
+        if not isinstance(prefix_profile,dict) or set(prefix_profile)!={'schema_version','name','environment','directories','registry_owned_keys'} or prefix_profile['schema_version']!=1:
+            p.error('invalid prefix profile schema')
+        if not isinstance(prefix_profile['name'],str) or not re.fullmatch('[a-z][a-z0-9-]{0,31}',prefix_profile['name']):p.error('invalid prefix profile name')
+        environment=prefix_profile['environment']
+        if not isinstance(environment,dict) or len(environment)>64:p.error('invalid prefix environment')
+        merged={}
+        for key,value in [*environment.items(),*(tuple(x.partition('=')[::2]) for x in a.wine_env)]:
+            if not isinstance(key,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_()]*',key) or not isinstance(value,str) or any(ord(c)<32 or ord(c)>126 or c=='|' for c in value):p.error('invalid prefix environment pair')
+            merged[key.casefold()]=(key,value)
+        a.wine_env=[key+'='+value for key,value in merged.values()]
+        if sum(len(x)+1 for x in a.wine_env)+1>1024:p.error('prefix environment exceeds native buffer')
+        directories=prefix_profile['directories'];prefix_keys=prefix_profile['registry_owned_keys']
+        if not isinstance(directories,list) or len(directories)>128:p.error('invalid prefix directory list')
+        for directory in directories:
+            if not isinstance(directory,str) or len(directory)>240 or any(ord(c)<32 or ord(c)>126 or c in ':\\|' for c in directory) or any(part in ('','.','..') for part in directory.split('/')):p.error('invalid relative prefix directory')
+            parts=directory.split('/')
+            for count in range(1,len(parts)+1):
+                item='/'.join(parts[:count])
+                if item not in prefix_directories:prefix_directories.append(item)
+        if not isinstance(prefix_keys,list) or not 1<=len(prefix_keys)<=64:p.error('invalid prefix owned-key list')
+        for key in prefix_keys:
+            if not isinstance(key,str) or not key.startswith('\\Registry\\Machine\\Software\\') or len(key)>1024 or key.endswith('\\') or '\\\\' in key or any(ord(c)<32 or ord(c)>126 or c=='/' for c in key):p.error('prefix ownership is limited to explicit Software keys')
     if a.wine_wow64_ntdll and (not a.wine_process or a.wine_arm64ec or a.wine_pair or a.wine_gui_lifecycle):p.error('WoW64 exploration requires one x86 process and excludes ARM64EC/GUI fixture modes')
     if a.wine_window_reference_diagonal!=63 and not a.wine_window_reference:p.error('negative diagonal requires --wine-window-reference')
     gui_output=json.loads((ROOT/'tests/w-gui/lifecycle-output.h').read_text().split('#define WGUI_LIFECYCLE_OUTPUT ',1)[1].splitlines()[0])
@@ -435,11 +465,18 @@ def main():
         if a.wine_ca_bundle:result['wine_ca_bundle']={'path':str(a.wine_ca_bundle.resolve()),'sha256':sha(a.wine_ca_bundle),'scope':'public-root snapshots only; not X.509 or HTTPS acceptance'}
         result['wine_wow64_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wow_modules.items()}
         result['wine_system_dlls']={name:{'path':str(path),'sha256':sha(path)} for name,path in wine_modules.items()}
+    prefix_header=None
+    if prefix_path:
+        prefix_header=out/'windows-prefix-profile.h'
+        prefix_header.write_text('#define WCON_PREFIX_PROFILE_COUNT '+str(len(prefix_keys))+'\nstatic const char *const wcon_prefix_profile_keys[]={'+','.join(json.dumps(x) for x in prefix_keys)+'};\n')
+        (out/'windows-prefix-profile.json').write_bytes(prefix_path.read_bytes())
+        result['wine_prefix_profile']={'name':prefix_profile['name'],'path':str(prefix_path),'sha256':sha(prefix_path),'directories':prefix_directories,'registry_owned_keys':prefix_keys,'scope':'Owned isolated Windows profile configuration; no installation/login or persistent hive qualification'}
     libraries = ['pthread','posixc','stdcio','stdc','dos','dos64','exec','aros','autoinit','libinit','utility','amiga','arossupport']
     inputs = [kernel,stage2,source/(probe+'.c'),source/(runner+'.c'),
         sdk/'lib/startup.o',cross/'bin/clang',cross/'lib/generic/libclang_rt.builtins-aarch64.a',host/'collect-aros',
         build/'vm-build-environment.json',res/'provenance.json',res/'System.img',res/'edk2-aarch64-code.fd',harness,qmp_tool,Path(__file__).resolve()]
     inputs += list(paired.values())+list(wine_modules.values())+list(wow_modules.values())+list(wine_data.values())
+    if prefix_path:inputs += [prefix_path,prefix_header,out/'windows-prefix-profile.json']
     inputs += list(wine_fonts.values())+list(wine_font_sources.values())+([font_header] if font_header else [])
     if wine_fonts:result['wine_fonts']={name:{'path':str(path),'sha256':sha(path),'registry_name':wine_font_names[name],'source_sha256':sha(path.with_suffix('.sfd'))} for name,path in wine_fonts.items()}
     if not a.remote_retire_proof: inputs += [source/'payload.S']
@@ -748,8 +785,10 @@ def main():
             if a.wine_wow64_ntdll and name=='WineBootstrap':sources += [str(wine_virtual.parent/'wow64_teb.c'),'-DWCON_WOW64=1','-DWCON_WOW64_NTDLL_FILE="'+str(wow64_ntdll)+'"']
             if a.wine_process and name=='WineBootstrap' and not a.wine_gui_lifecycle:sources += ['-DWCON_CONSOLE_BYTES='+str(console_bytes)]
             if (a.wine_exceptions or a.wine_console_class_cache=='absent') and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=0','-DWCON_CONSOLE_THREADS='+str(console_threads)]
+            if a.wine_console_class_cache=='observe' and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_CLASSES=-1']
             if (a.wine_exceptions or a.wine_console_text is not None) and name=='WineRun':sources += ['-DWCON_CONSOLE_OUTPUT='+json.dumps(console_output)]
             if a.wine_console_threads is not None and name=='WineBootstrap':sources += ['-DWCON_CONSOLE_THREADS='+str(console_threads)]
+            if prefix_header and name=='WineBootstrap':sources += ['-DWCON_PREFIX_PROFILE_FILE=\"'+str(prefix_header)+'\"']
             if font_header and name=='WineBootstrap':sources += ['-DWCON_SYSTEM_FONT_FILE="'+str(font_header)+'"']
             if a.wine_env and name=='WineBootstrap':sources += ['-DWCON_ENVIRONMENT='+json.dumps('|'.join(a.wine_env))]
             if a.venus_sdk and name=='WineRun':sources += ['-DWCON_VENUS']
@@ -841,7 +880,7 @@ def main():
         result['retirement_proof']=a.retirement_proof or a.owner_proof
         result['lifetime_proof']=a.lifetime_proof or a.retirement_proof or a.owner_proof
         run_image = res/'System.img'
-        if wine_modules or wow_modules or wine_data or wine_fonts:
+        if wine_modules or wow_modules or wine_data or wine_fonts or prefix_directories:
             # This is workload preparation, never a mutation of the qualified OS image.
             # The pinned qemu-product-check disk contract places WORK at 64 MiB.
             work_offset = 64 * 1024 * 1024
@@ -855,7 +894,7 @@ def main():
                        'commands':[], 'scope':'workload directories only; OS components unchanged'}
             result['workload_image'] = fixture
             env = {**os.environ, 'TZ':'UTC', 'LC_ALL':'en_US.UTF-8'}
-            for directory in ('windows', 'windows/system32', *(['windows/syswow64'] if wow_modules else []), *(['windows/fonts','windows/fonts/source'] if wine_fonts else [])):
+            for directory in ('windows', 'windows/system32', *(['windows/syswow64'] if wow_modules else []), *(['windows/fonts','windows/fonts/source'] if wine_fonts else []), *prefix_directories):
                 command = ['mmd','-i',str(staged_image)+'@@'+str(work_offset),'::/'+directory]
                 check = subprocess.run(['mdir',*command[1:]],env=env,capture_output=True,text=True,timeout=30)
                 if check.returncode:

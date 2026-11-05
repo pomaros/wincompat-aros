@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-05 — Windows folder profile and empty registry classes
+
+Queue171 normalizes zero-length NtCreateKey class descriptors before copied
+name fragmentation. Genuine Windows ARM64/x86 RegCreateKeyExW(NULL) and A(empty)
+create/reopen, refuse nonempty classes without key creation and close all public
+handles:62 exact stdout bytes, exit0, no pending/pages. HOST registry/metadata
+regressions and full171-patch isolated-index replay pass. Evidence:
+wincompat-aros/docs/desktop/empty-registry-class-evidence.json.
+
+The genuine x86 folder probe passes with53 exact bytes, exit0 and complete
+cleanup. Same-PE controls isolate empty environment, class marshalling, owned
+ProfileList metadata and WINEUSERNAME. Wine GetUserNameW uses WINEUSERNAME;
+Shell32 user-profile expansion does not check a failed getter before using its
+buffer. The explicit local profile stages Windows base directories and owns
+Software ProfileList only; no Battle.net directory or API result is synthesized.
+The partial2-class cache is observed then destroyed; standard W-CON's full-cache
+assertion is preserved. Evidence:
+wincompat-aros/docs/desktop/windows-folder-profile-evidence.json.
+
+NtDeleteKey is separately unsupported; the class gate closes handles and retains
+ordinary volatile metadata until profile destruction. The actual installer
+valid-path/security rerun, persistent/shared registry, HTTPS/browser/login and
+native M1 execution remain separate. All integration is local; no publication.
+
 ## 2026-11-05 — Real fonts and DOS64 directory metadata
 
 Queue167..170 and native WineProcess enumerate the real font directory, transport

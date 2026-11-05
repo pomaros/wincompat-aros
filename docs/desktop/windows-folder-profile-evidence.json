@@ -1,0 +1,81 @@
+{
+  "result": "DIAGNOSTIC_QEMU_X86_WINDOWS_FOLDERS_PASS",
+  "scope": "Genuine Windows x86 public APIs through unmodified FEX/Wine on AROS/QEMU; explicit owned profile, not persistent prefix, browser/login or M1 qualification",
+  "runtime_receipt": "artifacts/w-bnet-folders-profile-cleanup/result.json",
+  "runtime_receipt_sha256": "15c91fdef7668c4c4145b30317ff33684f3d234546e9acaad471a2d0943c43c6",
+  "guest_result": "[WCONPROCESS] PASS windows_x86=1 threads_joined=0 exit=0 stdout_bytes=53 pending=0 retained_pages=0",
+  "runtime_verdict": "PASS",
+  "stdout": "[W-FOLDER] environment=1 common=1 user=1 temp=1 PASS\n",
+  "profile": {
+    "name": "aros-local",
+    "path": "/Users/jkn/Source/aros-project/wincompat-aros/profiles/windows-local.json",
+    "sha256": "cda95839e8aeb5f92723776be461808da082654fc02d2a4506c5c6e53464c0ab",
+    "directories": [
+      "ProgramData",
+      "users",
+      "users/Public",
+      "users/aros",
+      "users/aros/AppData",
+      "users/aros/AppData/Roaming",
+      "users/aros/AppData/Local",
+      "users/aros/AppData/Local/Temp",
+      "windows",
+      "windows/temp",
+      "Program Files",
+      "Program Files (x86)"
+    ],
+    "registry_owned_keys": [
+      "\\Registry\\Machine\\Software\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList"
+    ],
+    "scope": "Owned isolated Windows profile configuration; no installation/login or persistent hive qualification"
+  },
+  "class_cache_before_cleanup": {
+    "classes": 2,
+    "slots": 2,
+    "next": 3
+  },
+  "class_cache_after_cleanup": 0,
+  "probe_pe_sha256": "ce5036cdfa87681eff986a826e33bbf2e9680381bb824f88b9169943c9f11dbf",
+  "maintained_rebuild": "artifacts/w-bnet-folders-current-x86-pe/result.json",
+  "maintained_rebuild_is_byte_identical": true,
+  "wine_source_commit": "a770d81d62019497ad3556ff641daf879595edcc",
+  "controls": [
+    {
+      "run": "artifacts/w-bnet-folders-empty-environment",
+      "exit": 251,
+      "meaning": "ProgramData environment missing"
+    },
+    {
+      "run": "artifacts/w-bnet-folders-profile-environment",
+      "exit": 252,
+      "meaning": "Explicit environment alone insufficient; independent capture sees HRESULT0x80070032 and empty buffer"
+    },
+    {
+      "run": "artifacts/w-bnet-folders-empty-class-candidate",
+      "exit": 252,
+      "meaning": "Empty class accepted; private machine ProfileList access denied"
+    },
+    {
+      "run": "artifacts/w-bnet-folders-owned-prefix-clock",
+      "exit": 253,
+      "meaning": "Common folder resolved; USERPROFILE path fails without WINEUSERNAME"
+    },
+    {
+      "run": "artifacts/w-bnet-folders-wine-username",
+      "exit": 0,
+      "meaning": "All API assertions pass; historical absent-cache fixture refused valid partial cache"
+    },
+    {
+      "run": "artifacts/w-bnet-folders-profile-runtime",
+      "exit": 0,
+      "meaning": "Full-cache fixture threshold also unsuitable; final custom-cache mode observes2classes then requires normal destruction and zero resources"
+    }
+  ],
+  "root_cause": "Wine GetUserNameW reads WINEUSERNAME. Shell32 USERPROFILE expansion does not check a failed GetUserNameW call before using its stack buffer. Native prefix must honor Wine environment and owned profile metadata initialization.",
+  "limits": [
+    "No application-specific directories precreated",
+    "Directory creation/security descriptors and NtDeleteKey remain separate capabilities",
+    "No persistent shared registry or child-process tree qualification",
+    "Standard W-CON full-cache fixture remains strict; custom folder gate asserts API outputs, exact stdout, exit and final zero-resource cleanup"
+  ]
+}

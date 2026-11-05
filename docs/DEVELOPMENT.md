@@ -1474,3 +1474,30 @@ capacity checks. Keep unnamed event, wait and thread regressions and a real
 ARM64 multiworker regression when changing shared event representation. A
 thread test's extra validated marker must be reflected in its tool's strict
 count; source-bound evidence distinguishes tool mismatch from workload failure.
+
+## Isolated Windows prefix profile
+
+`restricted-vm-diagnostic.py --wine-prefix-profile profiles/windows-local.json`
+loads a versioned environment, standard relative directories and explicitly
+owned Software registry keys. The driver validates the manifest, prepares a
+private image copy and freezes both the manifest and generated controller
+header. Explicit --wine-env pairs override profile variables. The total
+ASCII environment is bounded by the controller's1024-unit buffer.
+
+The profile supplies WINEUSERNAME as required by Wine GetUserNameW; USERNAME
+alone does not satisfy that internal contract.
+
+Owned registry keys receive full rights inside this private Wine registry;
+Wine populates their actual values through ordinary registry calls. Other
+machine branches retain their provisioned rights. The profile supplies Windows
+base folders, never application-specific Battle.net folders or canned API
+responses. Process-local volatile registry state does not qualify a persistent
+shared prefix or a mixed-bitness child process tree. Folder resolution, creation
+security, real installation and login have independent runtime gates.
+
+Custom console programs may use --wine-console-class-cache observe when their
+APIs initialize only part of user32. This requires an explicit stdout contract;
+the controller records actual classes/slots and then requires normal class
+teardown and zero shared objects. Standard W-CON retains its complete-cache
+assertion. Neither absence nor a full-cache threshold is inferred for arbitrary
+programs from their use of a console subsystem.

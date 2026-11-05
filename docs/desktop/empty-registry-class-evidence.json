@@ -1,0 +1,33 @@
+{
+  "result": "DIAGNOSTIC_QEMU_ARM64_X86_EMPTY_CLASS_PASS",
+  "scope": "Genuine Windows public registry APIs under Wine on AROS/QEMU; component delta, not complete registry, coherent or M1 qualification",
+  "source_commit": "a770d81d62019497ad3556ff641daf879595edcc",
+  "runtime_receipt": "artifacts/w-bnet-registry-class-arm64-handles/result.json",
+  "runtime_receipt_sha256": "05a645b833b25c8ae3971c11878cecd562660fcaae6d89807189fc21004e6866",
+  "guest_result": "[WCONPROCESS] PASS windows_arm64=1 threads_joined=0 exit=0 stdout_bytes=62 pending=0 retained_pages=0",
+  "stdout": "[W-REGCLASS] null=1 empty=1 nonempty_refused=1 cleanup=1 PASS\n",
+  "runtime_verdict": "PASS",
+  "source": "tests/w-con/registry-class.c",
+  "behavior": [
+    "RegCreateKeyExW NULL creates key",
+    "RegCreateKeyExA empty class reopens same key",
+    "Nonempty class is refused; no such key created",
+    "All public handles closed; ordinary metadata remains until volatile profile destruction"
+  ],
+  "limits": [
+    "No nonempty class transport",
+    "NtDeleteKey0x8e is a separate unsupported capability; not part of this handle-cleanup gate",
+    "No Battle.net login or native M1 qualification"
+  ],
+  "earlier_test_limits": [
+    "Initial probe incorrectly expected failed Win32 create/open to preserve handle; Wine correctly sets it NULL",
+    "The deletion variant reached actual unsupported NtDeleteKey; retained as a separate capability observation"
+  ],
+  "x86": {
+    "runtime_receipt": "artifacts/w-bnet-registry-class-x86-handles/result.json",
+    "runtime_receipt_sha256": "18916903ba06e395da4ffae15487caf9e99d25f3753546514e2d6b1f54fb7a2a",
+    "guest_result": "[WCONPROCESS] PASS windows_x86=1 threads_joined=0 exit=0 stdout_bytes=62 pending=0 retained_pages=0",
+    "runtime_verdict": "PASS"
+  },
+  "full_queue_replay": "../Build/w-bnet-night/empty-class-queue-replay/result.json"
+}

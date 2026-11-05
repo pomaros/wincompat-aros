@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "name": "aros-local",
+  "environment": {
+    "SystemDrive": "C:",
+    "SystemRoot": "C:\\windows",
+    "WINDIR": "C:\\windows",
+    "ProgramData": "C:\\ProgramData",
+    "ALLUSERSPROFILE": "C:\\ProgramData",
+    "PUBLIC": "C:\\users\\Public",
+    "USERPROFILE": "C:\\users\\aros",
+    "APPDATA": "C:\\users\\aros\\AppData\\Roaming",
+    "LOCALAPPDATA": "C:\\users\\aros\\AppData\\Local",
+    "TEMP": "C:\\users\\aros\\AppData\\Local\\Temp",
+    "TMP": "C:\\users\\aros\\AppData\\Local\\Temp",
+    "USERNAME": "aros",
+    "COMPUTERNAME": "PomAROS",
+    "WINEUSERNAME": "aros"
+  },
+  "directories": [
+    "ProgramData",
+    "users",
+    "users/Public",
+    "users/aros",
+    "users/aros/AppData",
+    "users/aros/AppData/Roaming",
+    "users/aros/AppData/Local",
+    "users/aros/AppData/Local/Temp",
+    "windows/temp",
+    "Program Files",
+    "Program Files (x86)"
+  ],
+  "registry_owned_keys": [
+    "\\Registry\\Machine\\Software\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList"
+  ]
+}

@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 John Knipper */
+#ifdef WCON_PREFIX_PROFILE_FILE
+#include WCON_PREFIX_PROFILE_FILE
+#endif
 #include <proto/kernel.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -1826,6 +1829,15 @@ int main(int argc,char **argv)
     views.lcid=0x0409; /* deterministic initial en-US application profile */
     CHECK(wine_aros_registry_init(&registry,&handles));
     CHECK(wine_aros_registry_clock(&registry,NULL,registry_timestamp));
+#ifdef WCON_PREFIX_PROFILE_FILE
+    /* This prefix owns these Software metadata keys. Native hardware and
+     * unrelated machine branches retain their provisioned rights. Wine writes
+     * its actual profile values through normal registry operations. */
+    for(unsigned i=0;i<WCON_PREFIX_PROFILE_COUNT;++i) {
+        CHECK(wine_aros_registry_key(&registry,wcon_prefix_profile_keys[i]));
+        CHECK(wine_aros_registry_key_access(&registry,wcon_prefix_profile_keys[i],0xf003f));
+    }
+#endif
     /* Explicit volatile profile configuration, not per-call canned answers. */
     const char *session_key="\\Registry\\Machine\\System\\CurrentControlSet\\Control\\Session Manager";
     CHECK(wine_aros_registry_key(&registry,session_key));
@@ -2454,10 +2466,16 @@ int main(int argc,char **argv)
      * class cache is created by this console; require its exact absence. A
      * Venus x64 program loads user32 through dxgi, like the ARM64 one. */
     CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
-#elif WCON_CONSOLE_CLASSES
+#elif WCON_CONSOLE_CLASSES==1
     CHECK(shared_objects.next_id>=6);
-#else
+#elif WCON_CONSOLE_CLASSES==0
     CHECK(!server_classes.live && !server_classes.classes && !shared_objects.live);
+#else
+    /* Custom console APIs may initialize only part of user32. Their own
+     * assertions qualify behavior; normal teardown must still drain all
+     * classes and shared objects below. No full GUI-cache claim is made. */
+    bug("[WCONCLASS] custom-cache classes=%u slots=%u next=%lu observed\n",
+        server_classes.live,shared_objects.live,(unsigned long)shared_objects.next_id);
 #endif
     /* Builtin user32 classes are process-owned caches. Window users have
      * drained; destroy their owner before requiring the zero-resource state. */
