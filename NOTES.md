@@ -3,6 +3,31 @@
 
 # Journal
 
+## 2026-11-07 — Explicit environments load; startup selection still incomplete
+
+Ready15 confirms the experimental YAML is read and reports three environments
+loaded. The initial login parameters still have an empty address (:1119).
+Chromium GPU, storage and network children all exec. No terminal GPU error was
+captured before stopping approximately nine minutes after boot; the application
+was still advancing (SingleInstance observer at23:02:05). This run does not
+establish a hang or software-rendering failure. Evidence in Build/w-linux-launch:
+ready15-application.log, ready15-current-host.log, ready15-result.txt and shots.
+
+Ready16 repeats the same configuration with a fresh consumed entropy seed and
+a longer observation window. Its Agent becomes ready in24.550seconds. A bounded
+fs_write observer now captures real application log writes live, so diagnosis
+can proceed without stopping QEMU to read exclusively opened files. It removes
+its breakpoint and resumes the VM in finally; artifact capture-ready16-log.py,
+output ready16-live-application.log. Debugger pauses affect performance timings.
+
+Read-only analysis of the installed client identifies Services keys
+LastLoginAddress, LastLoginTassadar, LastLoginPort and LastLoginRegion. The saved
+configuration has LastLoginRegion=US but no address/Tassadar value. SetInitialized
+copies these persisted values before its initial parameter notification; thus
+that early empty-address message alone does not prove YAML parsing failed.
+Whether later selection repairs them remains to be observed. No new configuration
+change, endpoint override or executable patch in this batch; login is unproven.
+
 ## 2026-11-06 — Software composition and explicit environment experiment
 
 Ready14 successfully forks/execs Chromium GPU, storage and network children;
