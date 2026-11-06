@@ -5,6 +5,28 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+The retained client cache hit index-sequence collisions on the renamewrite
+retry (existing0000000002.idx/0000000003.idx), ending in UI25. Its failed CASC
+directory was preserved as .battle.net-before-renamewrite while stopped.
+The bnet-cleanwrite run uses the same controller/kernel with fresh client CASC
+metadata. Agent's older cache still logs sequence collisions, but client
+download proceeds. No client KMT write errors recur during the observed
+download. At20:08UTC it reports36% internal progress and298 MB remaining.
+Blizzard transfers report cURL18/28/52 (partial file, timeout, empty response)
+and select alternate CDN nodes. John reports current Internet problems.
+The simultaneous local1 MiB pattern/EOF test passes in0.278220s, exit0, using
+the unchanged stack. cleanwrite-local-tcp-host.log is the local evidence;
+Internet failures are not attributed to the guest from that result.
+
+A22-second temporary profiling window was enabled through the debugger and
+restored. The first interval straddles activation and is invalid. The complete
+interval shows31,197 read retries versus the prior1.5–1.9 million per10seconds;
+this verifies the retry suppression, not an isolated throughput speedup.
+cleanwrite-download.pcap captures7.86 MB over19.91s with no reset/zero window
+on the main stream. A delayed-ACK candidate was built but neither deployed nor
+qualified; its patch/build receipt lives in tcp-ack and the core source was
+restored. A controlled local packet comparison is required before adopting it.
+
 The normal alias3/profile2 run completed the agent CASC update, installed the
 helper and reached95%, downloading the client. Its CASC log then repeated
 `Failed to synchronize KMT data. Error (21)`. Independent hardware breakpoints
