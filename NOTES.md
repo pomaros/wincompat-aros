@@ -6,6 +6,26 @@
 ## 2026-11-06 — Continue through Battle.net agent launch
 
 
+The bnet-client2 retry loads libcef.dll and battle.net.dll successfully, then
+Chromium initialization faults reading reserved BSS pages. Controller memory
+state says lazy/protection3; no demand-repair request reaches it. The smaller
+pe-adjacent probe writes the first low page, then faults on its neighbour.
+Independent hardware breakpoints at r_deliver_exception and after
+AArch64MappingPhysical capture ESR9200004f, a KMAP_RESERVED record with no
+physical backing, and an inherited privileged identity leaf whose PA equals VA.
+The first commit split the privileged block, making the neighbour's leaf
+visible to FaultIdentity's previously unconditional PTE rejection.
+Core3eae22a554 recognizes only privileged UXN identity leaves in this reserved
+case, leaving owned backing, generation, publication and EL0 rejection checks
+intact. The production adapter HOST ASan/UBSan suite and its57 semantic negative
+controls pass diagnostically; added cases accept the inherited leaf and refuse
+an EL0 identity leaf. Evidence: adjacent-{fault,identity}-debugger.txt,
+pe-adjacent-host.log, reserved-fault-host-test2/result.json. Kernel api36n is
+being qualified in the same isolated VM. The maintained lazy-file-read now
+also touches adjacent low pages before file copies. Client acceptance pending.
+
+
+
 The cleanwrite installer completed: Agent reports installed/playable version
 2.53.8.17986, download_complete and patch_application_complete true. It launched
 Battle.net.exe automatically. The client then failed loading libcef.dll with

@@ -1983,7 +1983,7 @@ long sys_dispatch(struct call *c)
         if (p->exceptions++ < 64) {
             char why[160] = "";
             uint64_t far = a[1];
-            if (((a[0] >> 26) & 0x3c) == 0x20 && p->mm) mm_describe(p->mm, far, why, sizeof(why));
+            if (((a[0] >> 26) & 0x38) == 0x20 && p->mm) mm_describe(p->mm, far, why, sizeof(why));
             LOG("[LX] pid %d tid %d exception esr %llx far %llx pc %llx %s\n", p->pid, c->t->tid,
                 (unsigned long long)a[0], (unsigned long long)far, (unsigned long long)a[2], why);
         }

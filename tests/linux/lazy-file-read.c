@@ -27,6 +27,8 @@ int main(int argc, char **argv)
     CHECK(p == (void *)0x6cb80000);
     CHECK(mprotect(p, size, PROT_READ | PROT_WRITE) == 0);
     /* CPU demand fault on a low-address block before any controller copy. */
+    p[0] = 1;
+    p[4096] = 2;
     p[size - 1] = 1;
     CHECK(pread(fd, p, size, 0) == (ssize_t)size);
     memcpy(&got, p + size - sizeof(got), sizeof(got));
