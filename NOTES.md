@@ -5,6 +5,27 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+Ready10 keeps the prestarted Agent alive with --autoclosedelay=600000. The
+real client connects to50278 and receives HTTP200 for /agent, /game/battle.net
+and /gamesession. The login-window frame appears, with Select your region,
+but its central content is empty. A child fork fails committing a copied page;
+the kernel independently reports arena used=capacity=1044341 pages. This is
+pool exhaustion, not proof of a Chromium-specific crash. Full eager copies
+remain a performance and memory problem. Agent CASC index collisions also recur.
+
+Diagnostic core514b612763 raises allocator metadata capacity to8 GiB; the
+ASan/UBSan host test passes high-page and out-of-range checks. Matching stage2
+and EFI loader candidates were built. A12 GiB boot reservation cannot fit the
+largest firmware region with14 GiB RAM. At18 GiB RAM it boots and passes SMP
+checks, but domain creation fails: debugger observes AArch64MapPage returning0
+for the fixed code address0x400000000, overlapped by the native identity map.
+The diagnostic uses15 GiB RAM and10 GiB boot reservation, below that
+code address. Boot SMP checks and lazy-file-read2 pass, including full80 MiB
+pread, adjacent lazy-page fault, zero fill and access protection (exit0).
+Ready11 relaunches the same installed client and kept-alive Agent. Evidence lives in Build/w-linux-launch/api36o-code-map.txt,
+arena8-host-test/result.json and the matching build receipts. Client acceptance
+and actual use beyond the old arena limit are pending.
+
 Ready7 rebuilt the Agent cache successfully (CASC Update Complete, archive merge
 complete); missing host CDN archives were fetched and cached, and AgentHelper
 installation exited0. The helper's180s deadline expired during this first fill.
