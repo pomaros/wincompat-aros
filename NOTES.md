@@ -5,6 +5,32 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+The epoll run passed Agent startup in 31 seconds (17:52:24 to 17:52:55), then
+completed the helper/update at 17:57:03. At 17:59:19 client TACT initialization
+failed with 5011; bc logs report invalid KMT hashes in agent/ecache and client
+cache. The UI's later BLZBNTBTS00000025 secondary-logon message is downstream:
+client update failed and Battle.net.exe could not be validated/launched. It
+is not evidence that implementing a secondary-logon service is the next fix.
+
+LinuxHost's fsync/fdatasync were unconditional success. Wine FlushFileBuffers
+calls fsync, so mapped writes could remain only in controller memory. The
+candidate flushes all shared views of the file's inode and invokes native
+fsync, reporting failure. Mapping writes now check partial writes and errors;
+msync propagates writeback failure. A paired shared-fsync test under the same
+idle api36l VM kept both mappings alive after fsync; the VM was stopped during
+the 30-second window, with no normal unmap/exit. Reading the stopped disk finds
+4096 bytes in both files: old LinuxHost-epoll leaves offsets31/4095 at0/0;
+LinuxHost-fsync retains167/90. Native fsync succeeds in this SDK. Controller
+SHA256 4a0fa8a4ac49a813c02c1938782a7525d1d9108727919c2dd7aae12f34cf5f05;
+artifacts fsync-{before,after}-native.bin, fsync-after.log in w-linux-launch.
+The native control agent cannot reopen the live test files, hence the stopped
+disk durability test, not a claimed native concurrent read.
+
+With the VM stopped, renamed Agent/data to data-before-fsync and the client's
+.battle.net cache to .battle.net-before-fsync. These preserve the damaged
+caches for diagnosis while the next installer run creates fresh ones. This
+run's actual client-launch result is pending.
+
 The bnet-batch installer remains at 5%, with a Wine critical-section timeout
 and repeated wineserver epoll returns. Debugger inspection shows pipe watches
 returning readable repeatedly. A focused Linux regression then reproduces two
@@ -23,7 +49,7 @@ Agent replies HTTP 200, its helper installs, and the UI reaches 95%
 yet established. Screenshots epoll-agent.png and epoll-install.png, plus
 bnet-epoll-host.log and agent-live-response.json, are in the same profile.
 The debugger captures only a status response; all diagnostic breakpoints are
-removed and execution resumed. No permanent trace flags remain enabled.
+removed and execution resumed. The temporary syscall trace flags are restored; --trace-http remains enabled.
 
 Core 37c3e61870 batches native arena protection into at most 64 pages per
 rendezvous and coalesces adjacent physical backing pages on restricted

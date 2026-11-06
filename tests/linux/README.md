@@ -7,7 +7,7 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench epoll-lifetime; do
+for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench epoll-lifetime shared-fsync; do
     ../Build/w-unix-musl/bin/musl-clang -O2 -static -pthread \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
@@ -62,3 +62,11 @@ the same controller across kernels to measure SMP page-release overhead.
 `epoll-lifetime` keeps a watched pipe alive through a duplicate descriptor,
 then closes its last reference and reuses descriptor/object storage. It checks
 that the duplicate retains notifications and closed files leave no stale events.
+
+`shared-fsync PATH` changes two mapped bytes, calls fsync, then keeps its mapping
+open for a 30-second observation window. Native AROS refuses a second open of
+that live file; stop the isolated VM during the window and read the stopped
+disk with mtools. Require 4096 bytes, byte 31 = 0xa7 and byte 4095 = 0x5a.
+A read through the same LinuxHost only exercises the mapping overlay and cannot
+prove persistence. The abrupt-stop test needs a disposable profile without an
+installer running; it deliberately omits normal unmap/process cleanup.

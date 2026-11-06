@@ -472,14 +472,25 @@ static unsigned char *scratch(int slot, size_t n);
 struct shmap { struct shmap *next; struct mm *mm; uint64_t addr, len, off; struct file *f; };
 static struct shmap *shmaps;
 
-static void shmap_flush(struct shmap *s)
+static int shmap_write(struct shmap *s, const unsigned char *b, size_t n, uint64_t at)
+{
+    if (lseek(s->f->native, (off_t)at, SEEK_SET) < 0) return 0;
+    while (n) {
+        ssize_t done = write(s->f->native, b, n);
+        if (done <= 0) return 0;
+        b += done; n -= (size_t)done;
+    }
+    return 1;
+}
+static int shmap_flush(struct shmap *s)
 {
     struct stat st;
-    if (s->f->native < 0 || fstat(s->f->native, &st)) return;
+    if (s->f->native < 0 || fstat(s->f->native, &st)) return 0;
     uint64_t size = (uint64_t)st.st_size;
-    if (s->off >= size) return;
+    if (s->off >= size) return 1;
     uint64_t len = s->len < size - s->off ? s->len : size - s->off;
     unsigned char *b = scratch(SCR_FLUSH, 1 << 20);
+    if (!b) return 0;
     for (uint64_t o = 0; o < len; o += 1 << 20) {
         size_t k = len - o < (1u << 20) ? (size_t)(len - o) : (1u << 20);
         if (!mm_read(s->mm, s->addr + o, b, k)) {
@@ -488,24 +499,35 @@ static void shmap_flush(struct shmap *s)
                 size_t kk = k - q < PAGE ? k - q : PAGE;
                 if (!mm_read(s->mm, s->addr + o + q, b, kk)) continue;
                 uint64_t pos = s->off + o + q;
-                if (lseek(s->f->native, (off_t)pos, SEEK_SET) >= 0) write(s->f->native, b, kk);
+                if (!shmap_write(s, b, kk, pos)) return 0;
             }
             continue;
         }
-        if (lseek(s->f->native, (off_t)(s->off + o), SEEK_SET) >= 0) write(s->f->native, b, k);
+        if (!shmap_write(s, b, k, s->off + o)) return 0;
     }
+    return 1;
 }
 /* Write back the shared views of mm overlapping [lo, hi); drop the ones
  * the range covers entirely when drop is set. */
-static void shmap_sync(struct mm *mm, uint64_t lo, uint64_t hi, int drop)
+static int shmap_sync(struct mm *mm, uint64_t lo, uint64_t hi, int drop)
 {
+    int ok = 1;
     for (struct shmap **l = &shmaps; *l;) {
         struct shmap *s = *l;
         if (s->mm != mm || s->addr >= hi || s->addr + s->len <= lo) { l = &s->next; continue; }
-        shmap_flush(s);
+        if (!shmap_flush(s)) ok = 0;
         if (drop && lo <= s->addr && s->addr + s->len <= hi) { *l = s->next; file_put(s->f); free(s); }
         else l = &s->next;
     }
+    return ok;
+}
+/* FlushFileBuffers reaches fsync through Wine. Commit every view of the
+ * underlying file, including views held by another process or descriptor. */
+static long shmap_sync_file(struct file *f)
+{
+    for (struct shmap *s = shmaps; s; s = s->next)
+        if (s->f->ino == f->ino && !shmap_flush(s)) return -5;
+    return f->native >= 0 && fsync(f->native) == 0 ? 0 : -5;
 }
 /* Debugger anchor (tools/lxsym.py shmap_add): x5 = prot, x6 = path. */
 __attribute__((noinline, used)) static void shmap_add(struct mm *mm, uint64_t base, uint64_t len, uint64_t off,
@@ -1462,7 +1484,19 @@ long sys_dispatch(struct call *c)
         if ((rc = fs_fstat(f, st))) return rc;
         return mm_write(mm, a[1], st, 128) ? 0 : -14;
     }
-    case 81: case 82: case 83: return 0; /* sync, fsync, fdatasync */
+    case 81: /* sync has no error return */
+        for (struct shmap *s = shmaps; s; s = s->next) {
+            shmap_flush(s);
+            if (s->f->native >= 0) fsync(s->f->native);
+        }
+        return 0;
+    case 82: case 83: { /* fsync, fdatasync */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (!f) return -9;
+        if (f->type == F_MEM) return 0;
+        if (f->type != F_DISK && f->type != F_DIR) return -22;
+        return shmap_sync_file(f);
+    }
     case 93: { /* exit */
         struct thread *t = c->t;
         if (t->clear_tid) {
@@ -1783,7 +1817,7 @@ long sys_dispatch(struct call *c)
         return (long)base;
     }
     case 226: return mm_mprotect(mm, a[0], a[1], (int)a[2]);
-    case 227: shmap_sync(mm, a[0], a[0] + a[1], 0); return 0; /* msync */
+    case 227: return shmap_sync(mm, a[0], a[0] + a[1], 0) ? 0 : -5; /* msync */
     case 232: case 233: return 0; /* mincore, madvise */
     case 260: return sys_wait4(c);
     case 278: { /* getrandom */
