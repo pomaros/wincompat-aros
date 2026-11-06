@@ -966,7 +966,7 @@ static void disk_reacquire_handles(const char *from, const char *to)
 {
     size_t n = strlen(from);
     for (struct file *f = disk_files; f; f = f->disk_next) {
-        if (f->native >= 0 || !under(f->path, from)) continue;
+        if (f->native != -1 || !under(f->path, from)) continue; /* -2: detached */
         if (to) {
             char moved[MAX_PATH];
             snprintf(moved, sizeof(moved), "%s%s", to, f->path + n);
@@ -1026,9 +1026,14 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
     int ok = rename(na, nb) == 0;
     kcache_clear(); /* the lookups above cached the target as absent */
     if (!ok) LOG("[LX] rename %s -> %s failed: %s\n", na, nb, strerror(errno));
-    /* handles on a replaced target keep reading the replaced file on Linux;
-     * here they follow the name (the old data is gone from FAT) */
-    disk_reacquire_handles(b, NULL);
+    /* Handles on a replaced target keep the replaced file on Linux. Its data
+     * is gone from FAT, so they stay detached (native -1): they must not
+     * follow the name, or a stale shared view of the old file would be
+     * written back over the new one (CASC replaces mapped index files). */
+    if (!ok || bk != S_REG) disk_reacquire_handles(b, NULL);
+    else
+        for (struct file *f = disk_files; f; f = f->disk_next)
+            if (f->native == -1 && under(f->path, b)) f->native = -2; /* detached for good */
     disk_reacquire_handles(a, ok ? b : NULL);
     if (ok) ino_move(a, b);
     return ok ? 0 : -LX_EACCES;
