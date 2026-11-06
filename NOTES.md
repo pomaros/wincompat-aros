@@ -5,6 +5,19 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+Ready7 rebuilt the Agent cache successfully (CASC Update Complete, archive merge
+complete); missing host CDN archives were fetched and cached, and AgentHelper
+installation exited0. The helper's180s deadline expired during this first fill.
+Ready8's normal Agent opened50278 and exited cleanly with no client; therefore
+58358 from the earlier installer is not a valid readiness assumption here.
+The previous administrative-only classification of50278 was not established.
+Ready9 waits on the observed50278 endpoint and launches the client after21.647s.
+A minimal loopback connect trace now records requested ports/results alongside
+bind/listen, so the real client's discovery can be checked. No main-window/login
+acceptance yet. Agent and AgentHelper direct imports were checked too: all are
+present; libcef's optional delayed NDFAPI.DLL remains absent. These checks do not
+establish full transitive/export/API compatibility.
+
 The normal prestart comparison also exposes a separate Agent cache failure:
 ready6-bc.log reports CASC rename collisions against0000000002.idx through
 0000000004.idx, then failure to make initialization artifacts resident. Port50278

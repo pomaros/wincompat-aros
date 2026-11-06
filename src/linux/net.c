@@ -259,8 +259,12 @@ long net_connect(struct file *f, const unsigned char *sa, size_t len)
     if (rc) return rc;
     if (http_forward.sin_port && f->inet_type == 1 && b.sin_port == htons(80) &&
         (ntohl(b.sin_addr.s_addr) >> 24) != 127) b = http_forward;
-    if (connect(f->native, (struct sockaddr *)&b, sizeof(b)) == 0) { f->inet_state = N_CONNECTED; return 0; }
-    rc = lerr();
+    int connected = connect(f->native, (struct sockaddr *)&b, sizeof(b)) == 0;
+    rc = connected ? 0 : lerr();
+    if (net_trace_http && (ntohl(b.sin_addr.s_addr) >> 24) == 127)
+        LOG("[LXNET] connect fd=%d port=%u result=%ld\n", f->native,
+            (unsigned)ntohs(b.sin_port), rc);
+    if (connected) { f->inet_state = N_CONNECTED; return 0; }
     if (rc == -115) {
         f->inet_state = N_CONNECTING;
         await_native(f->native, P_OUT);
