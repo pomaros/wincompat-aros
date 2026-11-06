@@ -102,7 +102,9 @@ int main(void)
    /* get: names bytes of path; reply header (status, size, crc, 0), then the bytes */
    char path[256];
    if(length||!names||names>=sizeof(path)||!read_all(s,path,names))break;
-   path[names]=0;if(strlen(path)!=names||!owned_path(path))break;
+   path[names]=0;
+   /* a path outside the agent's area is refused, not a protocol error */
+   if(strlen(path)!=names||!owned_path(path)){if(!reply(s,1,0,0,0))break;continue;}
    BPTR file=Open((CONST_STRPTR)path,MODE_OLDFILE);
    if(!file){if(!reply(s,1,0,0,0))break;continue;}
    struct FileInfoBlock *fib=AllocDosObject(DOS_FIB,NULL);

@@ -70,7 +70,7 @@ long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off);
 long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off);
 
 /* ---- files ------------------------------------------------------------ */
-enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY };
+enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET };
 struct pipebuf {
     int refs;
     unsigned char *data;
@@ -93,6 +93,7 @@ struct file {
     struct epoll *ep;           /* F_EPOLL */
     uint64_t counter;           /* F_EVENTFD */
     void *disp;                 /* F_DISPLAY */
+    int inet_type, inet_state;  /* F_INET: SOCK_STREAM/SOCK_DGRAM, connect state; native = bsdsocket descriptor */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
     uint64_t ino;
@@ -102,6 +103,24 @@ struct file *file_new(enum ftype t);
 struct file *file_get(struct file *f);
 void file_put(struct file *f);
 int file_readable(struct file *f);   /* poll readiness bits, Linux POLL* */
+
+/* ---- AF_INET sockets (net.c, bsdsocket.library) -------------------------- */
+int net_init(void);
+void net_tick(void);
+long net_socket(int domain, int type, int proto, struct file **out);
+void net_close(struct file *f);
+long net_bind(struct file *f, const unsigned char *sa, size_t len);
+long net_listen(struct file *f, int backlog);
+long net_connect(struct file *f, const unsigned char *sa, size_t len);
+long net_accept(struct file *f, struct file **out, unsigned char *peer, uint32_t *peerlen);
+long net_send(struct file *f, const void *data, size_t n, int lflags, const unsigned char *sa, size_t salen);
+long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *from, uint32_t *fromlen);
+long net_shutdown(struct file *f, int how);
+long net_name(struct file *f, int peer, unsigned char *out, uint32_t *len);
+long net_setsockopt(struct file *f, int level, int opt, const void *val, uint32_t len);
+long net_getsockopt(struct file *f, int level, int opt, void *val, uint32_t *len);
+long net_fionread(struct file *f);
+unsigned net_poll(struct file *f);
 
 /* ---- processes and threads --------------------------------------------- */
 struct proc;

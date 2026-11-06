@@ -293,6 +293,7 @@ unsigned file_poll(struct file *f)
     }
     case F_CONSOLE: return P_OUT;
     case F_DISPLAY: return display_poll(f->disp);
+    case F_INET: return net_poll(f);
     default: return P_IN | P_OUT;
     }
 }

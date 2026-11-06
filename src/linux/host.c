@@ -212,6 +212,7 @@ void file_put(struct file *f)
     case F_SOCK: sock_release(f->sock); break;
     case F_EPOLL: epoll_release(f->ep); break;
     case F_DISPLAY: display_release(f->disp); break;
+    case F_INET: net_close(f); break;
     default: break;
     }
     for (size_t i = 0; i < f->nnames; ++i) free(f->names[i]);
@@ -669,6 +670,8 @@ static long rw_file(struct call *c, struct file *f, int write, unsigned char *bu
     case F_PIPE:
         if (write != f->pipe_write) return -9;
         return write ? pipe_write(f, buf, n) : pipe_read(f, buf, n);
+    case F_INET:
+        return write ? net_send(f, buf, n, 0, NULL, 0) : net_recv(f, buf, n, 0, NULL, NULL);
     case F_SOCK: {
         if (write) return sock_sendmsg(c->p, f, buf, n, NULL, 0);
         struct file **fds; int nfds;
@@ -752,10 +755,12 @@ static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, 
     return r;
 }
 
+static long inet_msg(struct call *c, struct file *f, uint64_t msgaddr, int flags, int send);
 static long sys_sendmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
 {
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
+    if (f->type == F_INET) return inet_msg(c, f, msgaddr, flags, 1);
     if (f->type != F_SOCK) return -88;
     unsigned char h[56];
     if (!mm_read(c->p->mm, msgaddr, h, 56)) return -14;
@@ -800,10 +805,56 @@ static long sys_sendmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
     
     return r;
 }
+/* sendmsg/recvmsg on an AF_INET socket: gather or scatter the iovec, with
+ * msg_name as the datagram address; no control messages. */
+static long inet_msg(struct call *c, struct file *f, uint64_t msgaddr, int flags, int send)
+{
+    unsigned char h[56];
+    if (!mm_read(c->p->mm, msgaddr, h, 56)) return -14;
+    uint64_t name, namelen, iov, iovlen;
+    memcpy(&name, h, 8); memcpy(&namelen, h + 8, 8); memcpy(&iov, h + 16, 8); memcpy(&iovlen, h + 24, 8);
+    if (iovlen > 1024) return -22;
+    uint64_t v[2 * 1024];
+    if (iovlen && !mm_read(c->p->mm, iov, v, iovlen * 16)) return -14;
+    size_t total = 0;
+    for (uint64_t i = 0; i < iovlen; ++i) total += v[2 * i + 1];
+    if (total > (4u << 20)) total = 4u << 20;
+    unsigned char *buf = scratch(SCR_IO, total), sa[16] = {0};
+    if (send) {
+        size_t o = 0;
+        for (uint64_t i = 0; i < iovlen && o < total; ++i) {
+            size_t k = v[2 * i + 1] < total - o ? v[2 * i + 1] : total - o;
+            if (k && !mm_read(c->p->mm, v[2 * i], buf + o, k)) return -14;
+            o += k;
+        }
+        if (name && namelen >= 8 && !mm_read(c->p->mm, name, sa, namelen < 16 ? namelen : 16)) return -14;
+        return net_send(f, buf, total, flags, name && namelen >= 8 ? sa : NULL, name ? 16 : 0);
+    }
+    uint32_t sl = 0;
+    long r = net_recv(f, buf, total, flags, name ? sa : NULL, &sl);
+    if (r < 0 || r == BLOCK) return r;
+    size_t o = 0;
+    for (uint64_t i = 0; i < iovlen && o < (size_t)r; ++i) {
+        size_t k = v[2 * i + 1] < (size_t)r - o ? v[2 * i + 1] : (size_t)r - o;
+        if (k && !mm_write(c->p->mm, v[2 * i], buf + o, k)) return -14;
+        o += k;
+    }
+    if (name) {
+        uint32_t nl = sl < namelen ? sl : (uint32_t)namelen;
+        mm_write(c->p->mm, name, sa, nl);
+        uint32_t full = sl;
+        mm_write(c->p->mm, msgaddr + 8, &full, 4);
+    }
+    uint64_t zero = 0; uint32_t mflags = 0;
+    mm_write(c->p->mm, msgaddr + 40, &zero, 8);
+    mm_write(c->p->mm, msgaddr + 48, &mflags, 4);
+    return r;
+}
 static long sys_recvmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
 {
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
+    if (f->type == F_INET) return inet_msg(c, f, msgaddr, flags, 0);
     if (f->type != F_SOCK) return -88;
     unsigned char h[56];
     if (!mm_read(c->p->mm, msgaddr, h, 56)) return -14;
@@ -914,6 +965,38 @@ static long sys_poll(struct call *c, uint64_t fdsaddr, uint64_t nfds, uint64_t t
     }
     mm_write(c->p->mm, fdsaddr, pf, nfds * 8);
     
+    return ready;
+}
+
+/* pselect6: readiness over three fd_sets (1024 bits each), as poll does. */
+static long sys_pselect(struct call *c, uint64_t nfds, uint64_t ra, uint64_t wa, uint64_t ea, uint64_t tsaddr)
+{
+    if (nfds > 1024) return -22;
+    uint64_t in[3][16] = {{0}}, out[3][16] = {{0}};
+    uint64_t addr[3] = {ra, wa, ea};
+    size_t bytes = ((nfds + 63) / 64) * 8;
+    for (int k = 0; k < 3; ++k) if (addr[k] && bytes && !mm_read(c->p->mm, addr[k], in[k], bytes)) return -14;
+    long ready = 0;
+    for (uint64_t fd = 0; fd < nfds; ++fd) {
+        int want = 0;
+        for (int k = 0; k < 3; ++k) if (in[k][fd / 64] & (1ULL << (fd % 64))) want |= 1 << k;
+        if (!want) continue;
+        struct file *f = fd_get(c->p, (long)fd);
+        if (!f) return -9;
+        unsigned r = file_poll(f);
+        if ((want & 1) && (r & (1 | 16 | 8))) { out[0][fd / 64] |= 1ULL << (fd % 64); ++ready; }
+        if ((want & 2) && (r & (4 | 8))) { out[1][fd / 64] |= 1ULL << (fd % 64); ++ready; }
+        if ((want & 4) && (r & 2)) { out[2][fd / 64] |= 1ULL << (fd % 64); ++ready; }
+    }
+    if (!ready) {
+        uint64_t tmo = UINT64_MAX;
+        if (tsaddr && !get_timeout(c->p->mm, tsaddr, &tmo)) return -14;
+        if (!(tmo == 0 || (c->deadline && now_us() >= c->deadline))) {
+            if (!c->deadline && tmo != UINT64_MAX) c->deadline = now_us() + tmo;
+            return BLOCK;
+        }
+    }
+    for (int k = 0; k < 3; ++k) if (addr[k] && bytes) mm_write(c->p->mm, addr[k], out[k], bytes);
     return ready;
 }
 
@@ -1123,6 +1206,7 @@ long sys_dispatch(struct call *c)
         case 0x541b: {
             int n = 0;
             if (f->type == F_PIPE) n = (int)f->pipe->count;
+            if (f->type == F_INET) { long r = net_fionread(f); if (r < 0) return r; n = (int)r; }
             return mm_write(mm, a[2], &n, 4) ? 0 : -14;
         }
         case 0x5451: p->fds[a[0]].cloexec = 1; return 0;
@@ -1210,6 +1294,7 @@ long sys_dispatch(struct call *c)
         return r;
     }
     case 73: return sys_poll(c, a[0], a[1], a[2], 0, 0); /* ppoll */
+    case 72: return sys_pselect(c, a[0], a[1], a[2], a[3], a[4]); /* pselect6 */
     case 78: { /* readlinkat */
         if ((rc = read_path(c, a[1], path))) return rc;
         char out[MAX_PATH];
@@ -1321,7 +1406,7 @@ long sys_dispatch(struct call *c)
     }
     case 198: { /* socket */
         struct file *f;
-        if ((rc = sock_socket((int)a[0], (int)a[1], &f))) return rc;
+        if ((rc = a[0] == 2 ? net_socket(2, (int)a[1], (int)a[2], &f) : sock_socket((int)a[0], (int)a[1], &f))) return rc;
         int fd = fd_alloc(p, 0, f, (a[1] & 02000000) != 0);
         if (fd < 0) file_put(f);
         return fd;
@@ -1339,16 +1424,30 @@ long sys_dispatch(struct call *c)
     case 200: case 203: { /* bind, connect */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_INET) {
+            unsigned char sa[16] = {0};
+            if (a[2] < 8 || !mm_read(mm, a[1], sa, a[2] < 16 ? a[2] : 16)) return -14;
+            return nr == 200 ? net_bind(f, sa, 16) : net_connect(f, sa, 16);
+        }
         if (f->type != F_SOCK) return -88;
         if ((rc = read_sockaddr(c, a[1], a[2], path))) return rc;
         return nr == 200 ? sock_bind(p, f, path) : sock_connect(p, f, path);
     }
-    case 201: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type != F_SOCK) return -88; return sock_listen(f); }
+    case 201: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type == F_INET) return net_listen(f, (int)a[1]); if (f->type != F_SOCK) return -88; return sock_listen(f); }
     case 202: case 242: { /* accept, accept4 */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
-        if (f->type != F_SOCK) return -88;
         struct file *nf;
+        if (f->type == F_INET) {
+            unsigned char peer[16]; uint32_t pl = 0, cap;
+            if ((rc = net_accept(f, &nf, peer, &pl))) return rc;
+            if (nr == 242 && (a[3] & 04000)) nf->flags |= 04000;
+            int fd = fd_alloc(p, 0, nf, nr == 242 && (a[3] & 02000000));
+            if (fd < 0) { file_put(nf); return fd; }
+            if (a[1] && a[2] && mm_read(mm, a[2], &cap, 4)) { mm_write(mm, a[1], peer, cap < pl ? cap : pl); mm_write(mm, a[2], &pl, 4); }
+            return fd;
+        }
+        if (f->type != F_SOCK) return -88;
         if ((rc = sock_accept(f, &nf))) return rc;
         if (nr == 242 && (a[3] & 04000)) nf->flags |= 04000;
         int fd = fd_alloc(p, 0, nf, nr == 242 && (a[3] & 02000000));
@@ -1359,12 +1458,26 @@ long sys_dispatch(struct call *c)
     case 204: case 205: {
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_INET) {
+            unsigned char sa[16]; uint32_t l = 0, cap;
+            if ((rc = net_name(f, nr == 205, sa, &l))) return rc;
+            if (!mm_read(mm, a[2], &cap, 4)) return -14;
+            mm_write(mm, a[1], sa, cap < l ? cap : l);
+            return mm_write(mm, a[2], &l, 4) ? 0 : -14;
+        }
         if (f->type != F_SOCK) return -88;
         return write_sockaddr(c, a[1], a[2], sock_name(f->sock, nr == 205));
     }
     case 206: { /* sendto */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_INET) {
+            size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
+            unsigned char *b = scratch(SCR_IO, n), sa[16] = {0};
+            if (n && !mm_read(mm, a[1], b, n)) return -14;
+            if (a[4] && (a[5] < 8 || !mm_read(mm, a[4], sa, a[5] < 16 ? a[5] : 16))) return -14;
+            return net_send(f, b, n, (int)a[3], a[4] ? sa : NULL, a[4] ? 16 : 0);
+        }
         if (f->type != F_SOCK) return -88;
         size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
         unsigned char *b = scratch(SCR_IO, n);
@@ -1377,6 +1490,14 @@ long sys_dispatch(struct call *c)
     case 207: { /* recvfrom */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_INET) {
+            size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
+            unsigned char *b = scratch(SCR_IO, n), sa[16]; uint32_t sl = 0, cap;
+            rc = net_recv(f, b, n, (int)a[3], a[4] ? sa : NULL, &sl);
+            if (rc > 0 && !mm_write(mm, a[1], b, (size_t)rc)) return -14;
+            if (rc >= 0 && a[4] && a[5] && mm_read(mm, a[5], &cap, 4)) { mm_write(mm, a[4], sa, cap < sl ? cap : sl); mm_write(mm, a[5], &sl, 4); }
+            return rc;
+        }
         if (f->type != F_SOCK) return -88;
         size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
         unsigned char *b = scratch(SCR_IO, n);
@@ -1391,11 +1512,29 @@ long sys_dispatch(struct call *c)
         
         return rc;
     }
-    case 208: return 0; /* setsockopt */
+    case 208: { /* setsockopt */
+        struct file *f = fd_get(p, (long)a[0]);
+        if (f && f->type == F_INET) {
+            unsigned char v[16] = {0};
+            uint32_t l = a[4] < 16 ? (uint32_t)a[4] : 16;
+            if (l && !mm_read(mm, a[3], v, l)) return -14;
+            return net_setsockopt(f, (int)a[1], (int)a[2], v, l);
+        }
+        return 0;
+    }
     case 209: { /* getsockopt */
         int level = (int)a[1], opt = (int)a[2];
         uint32_t len;
         if (!mm_read(mm, a[4], &len, 4)) return -14;
+        {
+            struct file *f = fd_get(p, (long)a[0]);
+            if (f && f->type == F_INET) {
+                unsigned char v[16]; uint32_t l = 0;
+                if ((rc = net_getsockopt(f, level, opt, v, &l))) return rc;
+                mm_write(mm, a[3], v, len < l ? len : l);
+                return mm_write(mm, a[4], &l, 4) ? 0 : -14;
+            }
+        }
         if (level == 1 && opt == 17) { /* SO_PEERCRED */
             int cred[3] = {p->pid, 1000, 1000};
             mm_write(mm, a[3], cred, len < 12 ? len : 12);
@@ -1410,7 +1549,7 @@ long sys_dispatch(struct call *c)
         mm_write(mm, a[4], &len, 4);
         return 0;
     }
-    case 210: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type != F_SOCK) return -88; return sock_shutdown(f, (int)a[1]); }
+    case 210: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type == F_INET) return net_shutdown(f, (int)a[1]); if (f->type != F_SOCK) return -88; return sock_shutdown(f, (int)a[1]); }
     case 211: return sys_sendmsg(c, (long)a[0], a[1], (int)a[2]);
     case 212: return sys_recvmsg(c, (long)a[0], a[1], (int)a[2]);
     case 214: return mm_brk(mm, a[0]);
@@ -1694,6 +1833,7 @@ static void serve(void)
             while (api->take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
         t1 = now_us(); prof_phase_us[PH_TAKE] += t1 - t0; t0 = t1;
         if (display_pump()) did = 1;
+        net_tick();
         t1 = now_us(); prof_phase_us[PH_DISPLAY] += t1 - t0; t0 = t1;
         log_flush(0);
         t1 = now_us(); prof_phase_us[PH_LOG] += t1 - t0; t0 = t1;
@@ -1802,6 +1942,7 @@ int main(int argc, char **argv)
     p->mm_owner = 1;
     probe_reserved(p->mm->domain);
     read_cpu_identity();
+    net_init();
     LOG("[LX] kernel-reserved range: %s\n", host_reserve_env[0] ? host_reserve_env : "none");
     snprintf(p->cwd, sizeof(p->cwd), "%s", cwd);
     for (int fd = 0; fd < 3; ++fd) {
