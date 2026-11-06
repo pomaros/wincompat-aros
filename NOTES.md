@@ -5,6 +5,17 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+Client6 without verbose Wine traces still retries Agent startup at roughly20s
+intervals. A small coordinator is being tested to start Agent before the client
+and wait for its HTTP listener; this is not accepted yet. Use an absolute Wine
+argv[0], since the relative spelling failed to locate ntdll.so in this setup.
+The Agent's --port option addresses a parent/admin relationship, not the public
+listener: a diagnostic run with it served HTTP401 on50278 while58358 refused.
+--trace-http now also records bind/listen outcomes and actual local endpoints,
+without logging authorization headers. Runtime evidence: bnet-ready5-host.log
+and agent-http-host.log. A normal Agent launch with only locale and extended
+autoclose delay is the next comparison. No client main-window/login acceptance.
+
 The client4 run initializes Chromium and launches Agent.9852, but the Agent
 faults writing a retained RW page during a partial unmap. Independent debugger
 inspection shows the page writable after reconstruction; CPU sampling finds

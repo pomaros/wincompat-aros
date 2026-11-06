@@ -206,12 +206,26 @@ long net_bind(struct file *f, const unsigned char *sa, size_t len)
     struct sockaddr_in b;
     long rc = to_bsd(sa, len, &b);
     if (rc) return rc;
-    return bind(f->native, (struct sockaddr *)&b, sizeof(b)) < 0 ? lerr() : 0;
+    rc = bind(f->native, (struct sockaddr *)&b, sizeof(b)) < 0 ? lerr() : 0;
+    if (net_trace_http) LOG("[LXNET] bind fd=%d address=%08x port=%u result=%ld\n",
+        f->native, (unsigned)ntohl(b.sin_addr.s_addr), (unsigned)ntohs(b.sin_port), rc);
+    return rc;
 }
 
 long net_listen(struct file *f, int backlog)
 {
-    if (listen(f->native, backlog) < 0) return lerr();
+    if (listen(f->native, backlog) < 0) {
+        long rc = lerr();
+        if (net_trace_http) LOG("[LXNET] listen fd=%d result=%ld\n", f->native, rc);
+        return rc;
+    }
+    if (net_trace_http) {
+        struct sockaddr_in local;
+        socklen_t len = sizeof(local);
+        if (!getsockname(f->native, (struct sockaddr *)&local, &len))
+            LOG("[LXNET] listen fd=%d address=%08x port=%u\n", f->native,
+                (unsigned)ntohl(local.sin_addr.s_addr), (unsigned)ntohs(local.sin_port));
+    }
     f->inet_state = N_LISTENING; /* readable when a connection waits */
     return 0;
 }
