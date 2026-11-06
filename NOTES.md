@@ -3,6 +3,35 @@
 
 # Journal
 
+## 2026-11-06 — Ready13 and region configuration diagnostic
+
+Ready13 reaches an empty login frame and repeats missing Tassadar URL. Its
+first client fork takes9278ms; the second fails reserve_memory at
+0x3fffe0bc1000, before any Chromium child exec. The first child exits1.
+Disabling Client.HardwareAcceleration therefore has not yet demonstrated a
+successful software-rendered browser. Clicks on the region label and gear are
+received by the display bridge, but show no menu.
+
+Independent post-failure debugger measurement finds621032/1304405 arena pages
+in use (2.369/4.976GiB). This is after failed-child cleanup, not peak usage;
+it cannot exclude exhaustion during the fork. Kernel BSS is relocated
+independently of text: decode the relocated MOVZ/MOVK reference in page_allocate
+at runtime, not symbol+textbase (that initial attempt read zeros and was
+replaced). Evidence: ready13-arena.json, measure-ready13-arena.py,
+ready13-application.log, ready13-serial.log, ready13-current-host.log, screenshots.
+
+Original MPQ catalog hash7e9739c5dcc01f4c7d5199fe1e6b0162 contains real US/EU/KR
+connection, login and OAuth addresses. Missing installed catalog data is not
+the explanation yet. Read-only DLL analysis confirms Client.HardwareAcceleration
+is an actual option and identifies the existing Environments.yaml loader;
+no DLL or catalog modifications, and no environment override supplied.
+Ready14 removes only the existing empty AllowedRegions/AllowedLocales fields
+from the saved configuration, preserving the previous files. Same kernel,
+controller, loader and launcher. A bounded independent observer watches the
+actual mm_fork reserve-failure branch, records arena usage before cleanup and
+both mapping lists if hit, then removes its breakpoint and resumes the VM.
+The login objective is still unproven.
+
 ## 2026-11-06 — Fork protection and fault callbacks
 
 Ready12 on api36r reaches the login frame, whose center stays empty. Its log
