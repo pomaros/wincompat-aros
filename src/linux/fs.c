@@ -275,6 +275,7 @@ static int proc_link(struct proc *self, const char *p, char *out, size_t cap)
 }
 static char *proc_text(struct proc *self, const char *p, size_t *len)
 {
+    if (!strncmp(p, "/proc/net/", 10)) return net_proc_text(p, len);
     char *buf = malloc(8192);
     if (!buf) return NULL;
     buf[0] = 0;

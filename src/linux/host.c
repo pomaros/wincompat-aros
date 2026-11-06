@@ -107,7 +107,7 @@ static void probe_reserved(uint64_t domain)
 static int next_pid = 100;
 static uint64_t next_seed = 1;
 static uint64_t epoch_us;
-static int trace_syscalls, trace_from_pid, trace_pid;
+static int trace_syscalls, trace_from_pid, trace_pid, trace_net;
 static uint64_t probe_addr;
 
 /* ---- utilities -------------------------------------------------------------------- */
@@ -213,6 +213,7 @@ void file_put(struct file *f)
     case F_EPOLL: epoll_release(f->ep); break;
     case F_DISPLAY: display_release(f->disp); break;
     case F_INET: net_close(f); break;
+    case F_NETLINK: net_netlink_close(f); break;
     default: break;
     }
     for (size_t i = 0; i < f->nnames; ++i) free(f->names[i]);
@@ -672,6 +673,8 @@ static long rw_file(struct call *c, struct file *f, int write, unsigned char *bu
         return write ? pipe_write(f, buf, n) : pipe_read(f, buf, n);
     case F_INET:
         return write ? net_send(f, buf, n, 0, NULL, 0) : net_recv(f, buf, n, 0, NULL, NULL);
+    case F_NETLINK:
+        return write ? net_netlink_send(f, buf, n, (uint32_t)c->p->pid) : net_netlink_recv(f, buf, n, 0);
     case F_SOCK: {
         if (write) return sock_sendmsg(c->p, f, buf, n, NULL, 0);
         struct file **fds; int nfds;
@@ -760,7 +763,7 @@ static long sys_sendmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
 {
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
-    if (f->type == F_INET) return inet_msg(c, f, msgaddr, flags, 1);
+    if (f->type == F_INET || f->type == F_NETLINK) return inet_msg(c, f, msgaddr, flags, 1);
     if (f->type != F_SOCK) return -88;
     unsigned char h[56];
     if (!mm_read(c->p->mm, msgaddr, h, 56)) return -14;
@@ -827,11 +830,20 @@ static long inet_msg(struct call *c, struct file *f, uint64_t msgaddr, int flags
             if (k && !mm_read(c->p->mm, v[2 * i], buf + o, k)) return -14;
             o += k;
         }
+        if (f->type == F_NETLINK) return net_netlink_send(f, buf, total, (uint32_t)c->p->pid);
         if (name && namelen >= 8 && !mm_read(c->p->mm, name, sa, namelen < 16 ? namelen : 16)) return -14;
         return net_send(f, buf, total, flags, name && namelen >= 8 ? sa : NULL, name ? 16 : 0);
     }
     uint32_t sl = 0;
-    long r = net_recv(f, buf, total, flags, name ? sa : NULL, &sl);
+    long r;
+    if (f->type == F_NETLINK) {
+        int save = f->flags;
+        if (flags & 0x40) f->flags |= 04000;
+        r = net_netlink_recv(f, buf, total, flags & 2);
+        f->flags = save;
+        uint32_t nlsa[4] = {16, 0, 0, 0};
+        memcpy(sa, nlsa, 12); sl = 12;
+    } else r = net_recv(f, buf, total, flags, name ? sa : NULL, &sl);
     if (r < 0 || r == BLOCK) return r;
     size_t o = 0;
     for (uint64_t i = 0; i < iovlen && o < (size_t)r; ++i) {
@@ -854,7 +866,7 @@ static long sys_recvmsg(struct call *c, long fd, uint64_t msgaddr, int flags)
 {
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
-    if (f->type == F_INET) return inet_msg(c, f, msgaddr, flags, 0);
+    if (f->type == F_INET || f->type == F_NETLINK) return inet_msg(c, f, msgaddr, flags, 0);
     if (f->type != F_SOCK) return -88;
     unsigned char h[56];
     if (!mm_read(c->p->mm, msgaddr, h, 56)) return -14;
@@ -1209,6 +1221,14 @@ long sys_dispatch(struct call *c)
             if (f->type == F_INET) { long r = net_fionread(f); if (r < 0) return r; n = (int)r; }
             return mm_write(mm, a[2], &n, 4) ? 0 : -14;
         }
+        case 0x8910: case 0x8913: case 0x8915: case 0x8919: case 0x891b: case 0x8921: case 0x8927: case 0x8933: {
+            if (f->type != F_INET && f->type != F_NETLINK && f->type != F_SOCK) return -25;
+            unsigned char ifr[40];
+            if (!mm_read(mm, a[2], ifr, 40)) return -14;
+            rc = net_if_ioctl(a[1], ifr);
+            if (!rc && !mm_write(mm, a[2], ifr, 40)) return -14;
+            return rc;
+        }
         case 0x5451: p->fds[a[0]].cloexec = 1; return 0;
         case 0x5450: p->fds[a[0]].cloexec = 0; return 0;
         default: return -25;
@@ -1406,7 +1426,8 @@ long sys_dispatch(struct call *c)
     }
     case 198: { /* socket */
         struct file *f;
-        if ((rc = a[0] == 2 ? net_socket(2, (int)a[1], (int)a[2], &f) : sock_socket((int)a[0], (int)a[1], &f))) return rc;
+        if ((rc = a[0] == 2 ? net_socket(2, (int)a[1], (int)a[2], &f) :
+                  a[0] == 16 ? net_netlink_socket((int)a[1], (int)a[2], &f) : sock_socket((int)a[0], (int)a[1], &f))) return rc;
         int fd = fd_alloc(p, 0, f, (a[1] & 02000000) != 0);
         if (fd < 0) file_put(f);
         return fd;
@@ -1424,6 +1445,7 @@ long sys_dispatch(struct call *c)
     case 200: case 203: { /* bind, connect */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_NETLINK) return 0;
         if (f->type == F_INET) {
             unsigned char sa[16] = {0};
             if (a[2] < 8 || !mm_read(mm, a[1], sa, a[2] < 16 ? a[2] : 16)) return -14;
@@ -1458,6 +1480,12 @@ long sys_dispatch(struct call *c)
     case 204: case 205: {
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_NETLINK) {
+            uint32_t sa[3] = {16, (uint32_t)p->pid, 0}, l = 12, cap;
+            if (!mm_read(mm, a[2], &cap, 4)) return -14;
+            mm_write(mm, a[1], sa, cap < l ? cap : l);
+            return mm_write(mm, a[2], &l, 4) ? 0 : -14;
+        }
         if (f->type == F_INET) {
             unsigned char sa[16]; uint32_t l = 0, cap;
             if ((rc = net_name(f, nr == 205, sa, &l))) return rc;
@@ -1471,6 +1499,12 @@ long sys_dispatch(struct call *c)
     case 206: { /* sendto */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_NETLINK) {
+            size_t n = a[2] > 65536 ? 65536 : a[2];
+            unsigned char *b = scratch(SCR_IO, n);
+            if (n && !mm_read(mm, a[1], b, n)) return -14;
+            return net_netlink_send(f, b, n, (uint32_t)p->pid);
+        }
         if (f->type == F_INET) {
             size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
             unsigned char *b = scratch(SCR_IO, n), sa[16] = {0};
@@ -1490,6 +1524,17 @@ long sys_dispatch(struct call *c)
     case 207: { /* recvfrom */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_NETLINK) {
+            size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
+            unsigned char *b = scratch(SCR_IO, n);
+            int save = f->flags;
+            if (a[3] & 0x40) f->flags |= 04000;
+            rc = net_netlink_recv(f, b, n, a[3] & 2);
+            f->flags = save;
+            if (rc > 0 && !mm_write(mm, a[1], b, (size_t)rc)) return -14;
+            if (rc >= 0 && a[4] && a[5]) { uint32_t sa[3] = {16, 0, 0}, l = 12, cap; if (mm_read(mm, a[5], &cap, 4)) { mm_write(mm, a[4], sa, cap < l ? cap : l); mm_write(mm, a[5], &l, 4); } }
+            return rc;
+        }
         if (f->type == F_INET) {
             size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
             unsigned char *b = scratch(SCR_IO, n), sa[16]; uint32_t sl = 0, cap;
@@ -1742,7 +1787,8 @@ static void handle(struct AROSRestrictedWork *work)
             snprintf(last, sizeof(last), "%s", now);
         }
     }
-    if (((trace_from_pid && c->p->pid >= trace_from_pid) || c->p->pid == trace_pid) && r != BLOCK) {
+    int net_nr = (w[1] >= 198 && w[1] <= 212) || w[1] == 242 || w[1] == 72 || w[1] == 73 || w[1] == 22 || w[1] == 20 || w[1] == 21;
+    if (((trace_from_pid && c->p->pid >= trace_from_pid) || c->p->pid == trace_pid) && r != BLOCK && (!trace_net || net_nr)) {
         char name[96] = "";
         if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78) mm_string(c->p->mm, w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 ? w[3] : 0, name, sizeof(name));
         name[sizeof(name) - 1] = 0;
@@ -1918,6 +1964,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
         else if (!strcmp(argv[i], "--probe") && i + 1 < argc) probe_addr = strtoull(argv[++i], NULL, 16);
         else if (!strcmp(argv[i], "--env") && i + 1 < argc && envc < 120) envv[envc++] = argv[++i];
         else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];

@@ -70,7 +70,7 @@ long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off);
 long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off);
 
 /* ---- files ------------------------------------------------------------ */
-enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET };
+enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET, F_NETLINK };
 struct pipebuf {
     int refs;
     unsigned char *data;
@@ -93,6 +93,7 @@ struct file {
     struct epoll *ep;           /* F_EPOLL */
     uint64_t counter;           /* F_EVENTFD */
     void *disp;                 /* F_DISPLAY */
+    void *nl;                   /* F_NETLINK: queued route replies */
     int inet_type, inet_state;  /* F_INET: SOCK_STREAM/SOCK_DGRAM, connect state; native = bsdsocket descriptor */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
@@ -121,6 +122,13 @@ long net_setsockopt(struct file *f, int level, int opt, const void *val, uint32_
 long net_getsockopt(struct file *f, int level, int opt, void *val, uint32_t *len);
 long net_fionread(struct file *f);
 unsigned net_poll(struct file *f);
+long net_netlink_socket(int type, int proto, struct file **out);
+void net_netlink_close(struct file *f);
+long net_netlink_send(struct file *f, const unsigned char *data, size_t n, uint32_t pid);
+long net_netlink_recv(struct file *f, unsigned char *out, size_t n, int peek);
+unsigned net_netlink_poll(struct file *f);
+long net_if_ioctl(unsigned long req, unsigned char ifr[40]);
+char *net_proc_text(const char *p, size_t *len);
 
 /* ---- processes and threads --------------------------------------------- */
 struct proc;

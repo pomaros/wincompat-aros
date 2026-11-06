@@ -15,6 +15,7 @@
 #include <sys/ioctl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
@@ -363,4 +364,238 @@ void net_tick(void)
         if (now != inet_ready[i]) { inet_ready[i] = now; change = 1; }
     }
     if (change) changed();
+}
+
+/* ---- interfaces: netlink route dumps, SIOCGIF* and /proc/net ---------------
+ * Linux programs list interfaces through NETLINK_ROUTE (musl's getifaddrs and
+ * if_nameindex) and the SIOCGIF* ioctls; Wine's nsiproxy dereferences a NULL
+ * if_nameindex() when netlink is missing. The table is lo plus the AROSTCP
+ * IPv4 interface, read once from SIOCGIFCONF. */
+#include <net/if.h>
+
+struct lx_if { char name[16]; int index; uint32_t addr, mask; uint8_t mac[6]; int loopback; };
+static struct lx_if ifs[2];
+static int nifs;
+
+static void load_interfaces(void)
+{
+    if (nifs) return;
+    memset(ifs, 0, sizeof(ifs));
+    strcpy(ifs[0].name, "lo"); ifs[0].index = 1; ifs[0].loopback = 1;
+    ifs[0].addr = htonl(0x7f000001); ifs[0].mask = htonl(0xff000000);
+    strcpy(ifs[1].name, "eth0"); ifs[1].index = 2;
+    ifs[1].addr = htonl(0x0a00020f); ifs[1].mask = htonl(0xffffff00); /* QEMU user network default */
+    static const uint8_t mac[6] = {0x52, 0x54, 0x00, 0x12, 0x34, 0x56};
+    memcpy(ifs[1].mac, mac, 6);
+    nifs = 2;
+    if (!SocketBase) return;
+    LONG s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) return;
+    char buf[1024];
+    struct ifconf ic;
+    ic.ifc_len = sizeof(buf); ic.ifc_buf = buf;
+    if (IoctlSocket(s, SIOCGIFCONF, (char *)&ic) == 0) {
+        for (char *p = buf; p < buf + ic.ifc_len;) {
+            struct ifreq *r = (struct ifreq *)p;
+            size_t salen = r->ifr_addr.sa_len > sizeof(struct sockaddr) ? r->ifr_addr.sa_len : sizeof(struct sockaddr);
+            if (r->ifr_addr.sa_family == AF_INET) {
+                uint32_t a = ((struct sockaddr_in *)&r->ifr_addr)->sin_addr.s_addr;
+                if ((ntohl(a) >> 24) != 127 && a) {
+                    struct ifreq m = *r;
+                    ifs[1].addr = a;
+                    if (IoctlSocket(s, SIOCGIFNETMASK, (char *)&m) == 0)
+                        ifs[1].mask = ((struct sockaddr_in *)&m.ifr_addr)->sin_addr.s_addr;
+                    break;
+                }
+            }
+            p += IFNAMSIZ + salen;
+        }
+    }
+    CloseSocket(s);
+    LOG("[LX] interfaces: lo, eth0 %u.%u.%u.%u/%u.%u.%u.%u\n", ntohl(ifs[1].addr) >> 24, (ntohl(ifs[1].addr) >> 16) & 255,
+        (ntohl(ifs[1].addr) >> 8) & 255, ntohl(ifs[1].addr) & 255, ntohl(ifs[1].mask) >> 24, (ntohl(ifs[1].mask) >> 16) & 255,
+        (ntohl(ifs[1].mask) >> 8) & 255, ntohl(ifs[1].mask) & 255);
+}
+static int prefix_len(uint32_t mask) { return __builtin_popcount(ntohl(mask)); }
+static unsigned lx_flags(const struct lx_if *i)
+{
+    return i->loopback ? (1 | 8 | 0x40 | 0x10000) : (1 | 2 | 0x40 | 0x1000 | 0x10000);
+}
+
+/* netlink buffers */
+struct nlq { unsigned char *data; size_t len, cap, off; };
+static void nl_put(struct nlq *q, const void *p, size_t n)
+{
+    size_t need = q->len + ((n + 3) & ~3UL);
+    if (need > q->cap) { q->cap = need * 2 + 512; q->data = realloc(q->data, q->cap); }
+    memcpy(q->data + q->len, p, n);
+    memset(q->data + q->len + n, 0, ((n + 3) & ~3UL) - n);
+    q->len = need;
+}
+static void nl_attr(unsigned char *msg, size_t *len, uint16_t type, const void *p, uint16_t n)
+{
+    uint16_t al = (uint16_t)(4 + n);
+    memcpy(msg + *len, &al, 2); memcpy(msg + *len + 2, &type, 2);
+    memcpy(msg + *len + 4, p, n);
+    memset(msg + *len + al, 0, ((al + 3) & ~3U) - al);
+    *len += (al + 3) & ~3U;
+}
+static void nl_msg(struct nlq *q, uint16_t type, uint32_t seq, uint32_t pid, unsigned char *msg, size_t len)
+{
+    uint32_t l = (uint32_t)len; uint16_t flags = 2; /* NLM_F_MULTI */
+    memcpy(msg, &l, 4); memcpy(msg + 4, &type, 2); memcpy(msg + 6, &flags, 2);
+    memcpy(msg + 8, &seq, 4); memcpy(msg + 12, &pid, 4);
+    nl_put(q, msg, len);
+}
+
+long net_netlink_socket(int type, int proto, struct file **out)
+{
+    if (proto != 0) return -93; /* only NETLINK_ROUTE */
+    struct file *f = file_new(F_NETLINK);
+    if (!f) return -12;
+    f->nl = calloc(1, sizeof(struct nlq));
+    f->flags |= 2;
+    if (type & 04000) f->flags |= 04000;
+    load_interfaces();
+    *out = f;
+    return 0;
+}
+void net_netlink_close(struct file *f)
+{
+    struct nlq *q = f->nl;
+    if (q) { free(q->data); free(q); }
+    f->nl = NULL;
+}
+long net_netlink_send(struct file *f, const unsigned char *data, size_t n, uint32_t pid)
+{
+    struct nlq *q = f->nl;
+    size_t off = 0;
+    while (off + 16 <= n) {
+        uint32_t len, seq; uint16_t type, flags;
+        memcpy(&len, data + off, 4); memcpy(&type, data + off + 4, 2); memcpy(&flags, data + off + 6, 2); memcpy(&seq, data + off + 8, 4);
+        if (len < 16 || off + len > n) break;
+        unsigned char family = len > 16 ? data[off + 16] : 0;
+        unsigned char msg[256];
+        if (type == 18) { /* RTM_GETLINK */
+            for (int i = 0; i < nifs; ++i) {
+                size_t l = 16;
+                memset(msg, 0, sizeof(msg));
+                uint16_t arp = ifs[i].loopback ? 772 : 1;
+                int32_t idx = ifs[i].index; uint32_t fl = lx_flags(&ifs[i]), change = 0xffffffff;
+                msg[l] = 0; memcpy(msg + l + 2, &arp, 2); memcpy(msg + l + 4, &idx, 4); memcpy(msg + l + 8, &fl, 4); memcpy(msg + l + 12, &change, 4);
+                l += 16;
+                nl_attr(msg, &l, 3, ifs[i].name, (uint16_t)(strlen(ifs[i].name) + 1));
+                nl_attr(msg, &l, 1, ifs[i].mac, 6);
+                static const uint8_t bcast[6] = {255, 255, 255, 255, 255, 255};
+                nl_attr(msg, &l, 2, ifs[i].loopback ? ifs[i].mac : bcast, 6);
+                uint32_t mtu = ifs[i].loopback ? 65536 : 1500; nl_attr(msg, &l, 4, &mtu, 4);
+                uint8_t oper = 6; nl_attr(msg, &l, 16, &oper, 1);
+                nl_msg(q, 16, seq, pid, msg, l);
+            }
+        } else if (type == 22) { /* RTM_GETADDR */
+            if (family == 0 || family == 2)
+                for (int i = 0; i < nifs; ++i) {
+                    size_t l = 16;
+                    memset(msg, 0, sizeof(msg));
+                    msg[l] = 2; msg[l + 1] = (unsigned char)prefix_len(ifs[i].mask); msg[l + 2] = 0x80; msg[l + 3] = ifs[i].loopback ? 254 : 0;
+                    uint32_t idx = (uint32_t)ifs[i].index; memcpy(msg + l + 4, &idx, 4);
+                    l += 8;
+                    nl_attr(msg, &l, 1, &ifs[i].addr, 4);
+                    nl_attr(msg, &l, 2, &ifs[i].addr, 4);
+                    if (!ifs[i].loopback) { uint32_t b = ifs[i].addr | ~ifs[i].mask; nl_attr(msg, &l, 4, &b, 4); }
+                    nl_attr(msg, &l, 3, ifs[i].name, (uint16_t)(strlen(ifs[i].name) + 1));
+                    nl_msg(q, 20, seq, pid, msg, l);
+                }
+        } else if (!(flags & 0x300)) { /* not a dump: acknowledge */
+            memset(msg, 0, 36);
+            int32_t err = 0; memcpy(msg + 16, &err, 4); memcpy(msg + 20, data + off, 16);
+            uint32_t l = 36; uint16_t t = 2, fl = 0;
+            memcpy(msg, &l, 4); memcpy(msg + 4, &t, 2); memcpy(msg + 6, &fl, 2); memcpy(msg + 8, &seq, 4); memcpy(msg + 12, &pid, 4);
+            nl_put(q, msg, 36);
+            off += (len + 3) & ~3U;
+            continue;
+        }
+        { /* NLMSG_DONE */
+            memset(msg, 0, 20);
+            nl_msg(q, 3, seq, pid, msg, 20);
+        }
+        off += (len + 3) & ~3U;
+    }
+    changed();
+    return (long)n;
+}
+long net_netlink_recv(struct file *f, unsigned char *out, size_t n, int peek)
+{
+    struct nlq *q = f->nl;
+    if (q->off >= q->len) return (f->flags & 04000) ? -11 : BLOCK;
+    size_t take = 0;
+    while (q->off + take + 16 <= q->len) {
+        uint32_t l; memcpy(&l, q->data + q->off + take, 4);
+        size_t al = (l + 3) & ~3U;
+        if (take + al > n) break;
+        take += al;
+    }
+    if (!take) { uint32_t l; memcpy(&l, q->data + q->off, 4); take = n < l ? n : l; }
+    memcpy(out, q->data + q->off, take);
+    if (!peek) {
+        q->off += take;
+        if (q->off >= q->len) q->off = q->len = 0;
+    }
+    return (long)take;
+}
+unsigned net_netlink_poll(struct file *f)
+{
+    struct nlq *q = f->nl;
+    return (q && q->off < q->len ? P_IN : 0) | P_OUT;
+}
+
+/* SIOCGIF* on a socket, Linux struct ifreq (40 bytes) in and out */
+long net_if_ioctl(unsigned long req, unsigned char ifr[40])
+{
+    load_interfaces();
+    const struct lx_if *i = NULL;
+    if (req == 0x8910) { /* SIOCGIFNAME: by index */
+        int32_t idx; memcpy(&idx, ifr + 16, 4);
+        for (int k = 0; k < nifs; ++k) if (ifs[k].index == idx) i = &ifs[k];
+        if (!i) return -19;
+        memset(ifr, 0, 16); strcpy((char *)ifr, i->name);
+        return 0;
+    }
+    for (int k = 0; k < nifs; ++k) if (!strncmp((char *)ifr, ifs[k].name, 16)) i = &ifs[k];
+    if (!i) return -19; /* ENODEV */
+    memset(ifr + 16, 0, 24);
+    uint16_t two = 2;
+    switch (req) {
+    case 0x8913: { uint16_t fl = (uint16_t)lx_flags(i); memcpy(ifr + 16, &fl, 2); return 0; } /* SIOCGIFFLAGS */
+    case 0x8921: { int32_t mtu = i->loopback ? 65536 : 1500; memcpy(ifr + 16, &mtu, 4); return 0; } /* SIOCGIFMTU */
+    case 0x8933: { int32_t idx = i->index; memcpy(ifr + 16, &idx, 4); return 0; } /* SIOCGIFINDEX */
+    case 0x8927: { uint16_t arp = i->loopback ? 772 : 1; memcpy(ifr + 16, &arp, 2); memcpy(ifr + 18, i->mac, 6); return 0; } /* SIOCGIFHWADDR */
+    case 0x8915: memcpy(ifr + 16, &two, 2); memcpy(ifr + 20, &i->addr, 4); return 0; /* SIOCGIFADDR */
+    case 0x891b: memcpy(ifr + 16, &two, 2); memcpy(ifr + 20, &i->mask, 4); return 0; /* SIOCGIFNETMASK */
+    case 0x8919: { uint32_t b = i->addr | ~i->mask; memcpy(ifr + 16, &two, 2); memcpy(ifr + 20, &b, 4); return 0; } /* SIOCGIFBRDADDR */
+    default: return -25;
+    }
+}
+
+/* /proc/net text */
+char *net_proc_text(const char *p, size_t *len)
+{
+    load_interfaces();
+    char *b = malloc(2048);
+    if (!b) return NULL;
+    if (!strcmp(p, "/proc/net/dev")) {
+        int o = snprintf(b, 2048, "Inter-|   Receive                                                |  Transmit\n"
+            " face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n");
+        for (int i = 0; i < nifs; ++i)
+            o += snprintf(b + o, 2048 - o, "%6s:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n", ifs[i].name);
+    } else if (!strcmp(p, "/proc/net/route")) {
+        uint32_t gw = (ifs[1].addr & ifs[1].mask) | htonl(2);
+        snprintf(b, 2048, "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n"
+            "eth0\t00000000\t%08X\t0003\t0\t0\t0\t00000000\t0\t0\t0\n"
+            "eth0\t%08X\t00000000\t0001\t0\t0\t0\t%08X\t0\t0\t0\n", gw, ifs[1].addr & ifs[1].mask, ifs[1].mask);
+    } else if (!strcmp(p, "/proc/net/arp")) {
+        snprintf(b, 2048, "IP address       HW type     Flags       HW address            Mask     Device\n");
+    } else { free(b); return NULL; }
+    *len = strlen(b);
+    return b;
 }
