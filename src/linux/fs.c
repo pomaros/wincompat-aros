@@ -1125,6 +1125,18 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
     case F_DISK: {
         uint64_t at = pos ? *pos : f->pos;
         if (!pos && (f->flags & LO_APPEND)) at = (uint64_t)lseek(f->native, 0, SEEK_END);
+        /* AmigaDOS cannot seek past the end of a file: a write there (Wine's
+         * grow_file extends files this way) first extends the file */
+        struct stat est;
+        if (!fstat(f->native, &est) && at > (uint64_t)est.st_size && ftruncate(f->native, (off_t)at)) {
+            static const char zeros[4096];
+            if (lseek(f->native, 0, SEEK_END) < 0) return -LX_EIO;
+            for (uint64_t have = (uint64_t)est.st_size; have < at;) {
+                size_t k = at - have < sizeof(zeros) ? (size_t)(at - have) : sizeof(zeros);
+                if (write(f->native, zeros, k) != (ssize_t)k) return -LX_ENOSPC;
+                have += k;
+            }
+        }
         if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return -LX_EIO;
         r = write(f->native, buf, n);
         if (r < 0) return -LX_ENOSPC;

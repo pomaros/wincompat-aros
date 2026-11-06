@@ -9,6 +9,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
 static int fails;
 static void expect(const char *what, int ok) { printf("SHMAPTEST %s: %s\n", what, ok ? "ok" : "FAILED"); if (!ok) ++fails; }
@@ -36,6 +37,15 @@ int main(void)
     expect("file has the mapped write after munmap", !memcmp(b, "HEADER", 6));
     memset(b, 0, sizeof(b)); pread(fd, b, 6, 5000);
     expect("file has the msync'd write", !memcmp(b, "SYNCED", 6));
+    close(fd);
+    unlink(path);
+    /* Wine's grow_file: one byte past the end, then ftruncate */
+    fd = open(path, O_CREAT | O_TRUNC | O_RDWR, 0644);
+    expect("pwrite past the end", pwrite(fd, "", 1, 65536) == 1);
+    ftruncate(fd, 65536);
+    struct stat st;
+    fstat(fd, &st);
+    expect("file grown to 65536", st.st_size == 65536);
     close(fd);
     unlink(path);
     puts(fails ? "SHMAPTEST FAIL" : "SHMAPTEST PASS");
