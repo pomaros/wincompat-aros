@@ -5,6 +5,34 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+
+The cleanwrite installer completed: Agent reports installed/playable version
+2.53.8.17986, download_complete and patch_application_complete true. It launched
+Battle.net.exe automatically. The client then failed loading libcef.dll with
+c0000005; the visible missing-DLL dialog did not identify the actual defect.
+The installed libcef.dll is165,258,368 bytes. Imports from libcef and battle.net
+were checked against the deployed application/system directory inventories:
+all immediate dependencies exist; only delayed NDFAPI.DLL is absent. This is
+presence verification, not full export or dynamically requested API coverage.
+Evidence: cleanwrite-agent.log, bnet-client1.log, client-dependencies.json.
+
+The trace catches memset at the tail of Chromium's139,419,136-byte code section.
+A standalone low-address mapping probe reproduces pread EFAULT and SIGSEGV;
+the same high-address mapping repairs its CPU fault. Core85ad390e81 admits
+owned data permission faults at all page-table levels (the low mapping faults
+at level2); ownership, page identity and continuation checks remain enforced.
+Kernel api36m-built boots with both concurrent W^X/reclamation and two-core
+Exec checks passing. LinuxHost materializes accessible lazy pages for controller
+copies, and completes large regular-file reads/writes in bounded scratch chunks
+with advancing positioned offsets. The80 MiB lazy-file-read test checks the
+last marker, zeros, EFAULT on inaccessible/read-only destinations, actual CPU
+SIGSEGV on a read-only page and restoration. Old kernel fails with SIGSEGV;
+corrected kernel/controller passes exit0 (lazy-qualified-host.log).
+LinuxHost-lazycopy3 SHA2564337bc16f85a430114ecf6a78001736c19af134c710457f2184f7afe1af5d99a
+is used for the direct bnet-client2 launch with HTTP cache routing enabled.
+Client outcome remains under observation; installation is not client acceptance.
+
+
 John requested host prefetch and a local cache to accelerate repeated tests.
 tools/bnet-http-cache.py stores complete immutable CDN objects with URL/size/
 SHA256 receipts, atomic publication, transfer retries, per-object process locks

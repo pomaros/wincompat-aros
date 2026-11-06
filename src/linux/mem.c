@@ -137,12 +137,27 @@ void mm_destroy(struct mm *mm)
     }
 }
 
+/* A controller copy does not take the guest's demand-page fault. Materialize
+ * accessible lazy pages on a failed copy, then let the kernel recheck access. */
+static void copy_fault_pages(struct mm *mm, uint64_t addr, size_t n, int write)
+{
+    if (!n || n > UINT64_MAX - addr) return;
+    uint64_t last = (addr + n - 1) & ~(PAGE - 1);
+    for (uint64_t a = addr & ~(PAGE - 1);; a += PAGE) {
+        mm_fault(mm, a, write);
+        if (a == last) break;
+    }
+}
+
 int mm_read(struct mm *mm, uint64_t addr, void *buf, size_t n)
 {
     unsigned char *p = buf;
     while (n) {
         size_t k = n > 65536 ? 65536 : n;
-        if (!api->read_domain(mm->domain, addr, p, k)) return 0;
+        if (!api->read_domain(mm->domain, addr, p, k)) {
+            copy_fault_pages(mm, addr, k, 0);
+            if (!api->read_domain(mm->domain, addr, p, k)) return 0;
+        }
         addr += k; p += k; n -= k;
     }
     return 1;
@@ -152,7 +167,10 @@ int mm_write(struct mm *mm, uint64_t addr, const void *buf, size_t n)
     const unsigned char *p = buf;
     while (n) {
         size_t k = n > 65536 ? 65536 : n;
-        if (!api->write_domain(mm->domain, addr, p, k)) return 0;
+        if (!api->write_domain(mm->domain, addr, p, k)) {
+            copy_fault_pages(mm, addr, k, 1);
+            if (!api->write_domain(mm->domain, addr, p, k)) return 0;
+        }
         addr += k; p += k; n -= k;
     }
     return 1;

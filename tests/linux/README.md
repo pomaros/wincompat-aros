@@ -86,3 +86,8 @@ installer running; it deliberately omits normal unmap/process cleanup.
 alias, inherited mappings across fork, descriptor writes, partial replacement
 with anonymous memory, disk writeback and truncate/regrow through both ftruncate
 and a second O_TRUNC open. It uses and removes /home/aros/shared-alias.bin.
+
+`lazy-file-read PATH` reserves a low-address lazy region, takes a CPU demand
+fault, reads an 80 MiB file in one pread and verifies its final marker and zero
+bytes. It requires EFAULT for copies into inaccessible/read-only pages and a
+SIGSEGV for a CPU write to a read-only page, then restores write access.

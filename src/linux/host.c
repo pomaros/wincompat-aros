@@ -983,6 +983,22 @@ static long sys_rw(struct call *c, long fd, uint64_t addr, size_t n, int write, 
 {
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
+    /* Regular files can satisfy a large request in bounded scratch chunks.
+     * Returning our buffer size as a short read truncates PE section loads. */
+    if ((f->type == F_DISK || f->type == F_MEM) && n > (8u << 20)) {
+        size_t total = 0;
+        if (n > 0x7ffff000u) n = 0x7ffff000u;
+        while (total < n) {
+            size_t k = n - total;
+            if (k > (8u << 20)) k = 8u << 20;
+            uint64_t at = pos ? *pos + total : 0;
+            long got = sys_rw(c, fd, addr + total, k, write, pos ? &at : NULL);
+            if (got <= 0) return total ? (long)total : got;
+            total += (size_t)got;
+            if ((size_t)got < k) break;
+        }
+        return (long)total;
+    }
     if (n > (8u << 20)) n = 8u << 20;
     unsigned char *buf = scratch(SCR_IO, n);
     if (!buf) return -12;
