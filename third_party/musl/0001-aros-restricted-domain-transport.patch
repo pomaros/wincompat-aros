@@ -624,7 +624,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --excl
 +#endif
 diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/internal/pthread_impl.h musl-1.2.5/src/internal/pthread_impl.h
 --- pristine/musl-1.2.5/src/internal/pthread_impl.h	2024-03-01 03:07:33
-+++ musl-1.2.5/src/internal/pthread_impl.h	2026-11-06 03:20:52
++++ musl-1.2.5/src/internal/pthread_impl.h	2026-11-06 11:04:28
 @@ -15,6 +15,18 @@
  
  #define pthread __pthread
@@ -644,7 +644,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --excl
  struct pthread {
  	/* Part 1 -- these fields may be external or
  	 * internal (accessed via asm) ABI. Do not change. */
-@@ -58,6 +70,10 @@
+@@ -58,6 +70,15 @@
  	volatile int killlock[1];
  	char *dlerror_buf;
  	void *stdio_locks;
@@ -652,9 +652,25 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --excl
 +	unsigned char aros_mailbox[256] __attribute__((aligned(256)));
 +	unsigned char aros_fault_mailbox[256] __attribute__((aligned(256)));
 +	struct aros_thread_state aros;
++	/* The 256-byte alignment above makes the structure size a multiple of
++	 * 256; without this pad that tail padding would follow dtv, and the
++	 * thread pointer (end of the structure) would no longer sit right after
++	 * dtv, which __tlsdesc_dynamic reads at tp-8. */
++	unsigned char aros_tail_pad[256 - (768 + sizeof(struct aros_thread_state) + 2 * sizeof(uintptr_t)) % 256];
  
  	/* Part 3 -- the positions of these fields relative to
  	 * the end of the structure is external and internal ABI. */
+@@ -66,6 +87,10 @@
+ 	uintptr_t *dtv;
+ #endif
+ };
++#ifdef TLS_ABOVE_TP
++_Static_assert(__builtin_offsetof(struct pthread, dtv) + sizeof(uintptr_t) == sizeof(struct pthread),
++	"dtv must end struct pthread: __tlsdesc_dynamic reads it at tp-8");
++#endif
+ 
+ enum {
+ 	DT_EXITED = 0,
 diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/process/_Fork.c musl-1.2.5/src/process/_Fork.c
 --- pristine/musl-1.2.5/src/process/_Fork.c	2024-03-01 03:07:33
 +++ musl-1.2.5/src/process/_Fork.c	2026-11-05 20:20:14
