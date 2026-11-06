@@ -5,6 +5,15 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+The normal prestart comparison also exposes a separate Agent cache failure:
+ready6-bc.log reports CASC rename collisions against0000000002.idx through
+0000000004.idx, then failure to make initialization artifacts resident. Port50278
+answers HTTP401 (administrative service), while the client port58358 refuses.
+With the VM stopped, preserved Agent/data as data-before-client-startup and
+started ready7 with a fresh Agent cache; installed client files remain intact.
+The helper waits up to180s for58358 before launching Battle.net. Acceptance
+is pending; earlier command-line hypotheses were not fixes for this cache.
+
 Client6 without verbose Wine traces still retries Agent startup at roughly20s
 intervals. A small coordinator is being tested to start Agent before the client
 and wait for its HTTP listener; this is not accepted yet. Use an absolute Wine
