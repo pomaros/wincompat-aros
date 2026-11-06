@@ -7,8 +7,8 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench unlink-open; do
-    ../Build/w-unix-musl/bin/musl-clang -O2 -static \
+for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench; do
+    ../Build/w-unix-musl/bin/musl-clang -O2 -static -pthread \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
 ```
@@ -28,3 +28,10 @@ The benchmark verifies file contents and measures clock calls before and after
 `unlink-open` takes a new disposable directory path. It removes an open,
 mapped file and its parent directory, recreates both, then checks the old
 handles and mapping remain valid without modifying the replacement file.
+
+`pending-io-bench` leaves 48 threads blocked on distinct pipes while the main
+thread exchanges 20,000 bytes through another pipe. It verifies every byte and
+joins every reader. Compare the same controller with and without `--no-profile`
+to measure diagnostic clock overhead; application throughput is a separate
+measurement. `--host-log VMWORK0:unique-host.log` isolates controller diagnostics
+when a probe runs alongside an application. Use a distinct `--log` as well.

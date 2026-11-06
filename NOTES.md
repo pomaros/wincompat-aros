@@ -42,6 +42,23 @@ Per-operation fs_fail logs and optional --trace-http (loopback HTTP start lines
 only, no headers/body) support the next real installer run. These changes are
 being exercised in the full setup; installer completion remains pending.
 
+The same run reaches the client installation-folder page. Autostart is disabled
+and Continue starts Battle.net 2.53.8.17986 installation, with 803,042,868 total
+update bytes. Progress passes 15%; completion and client opening are still
+pending. Early writes run near 400 kB/s, later around 73 kB/s. Controller timing
+reports approximately 3 seconds per 10 seconds in retry_pending, including its
+own per-attempt clock instrumentation. Independent QEMU samples show CPU 0
+primarily executing the guest and CPU 1 idle (LinuxHost remains CPU-0 pinned).
+This does not establish a single cause for the throughput drop.
+
+LinuxHost now accepts --no-profile to omit diagnostic clock measurements while
+preserving deadlines and ordinary operation, and --host-log to isolate concurrent
+probe diagnostics. The pending-io-bench passes with 48 blocked readers and
+20,000 byte exchanges in both modes: 31.793926 s with profiling and 26.635667 s
+without it, alongside the ongoing installer. This is one diagnostic pair under
+application load, not a controlled whole-application speedup. The installer is
+left running with its existing controller while installation advances.
+
 ## 2026-11-06 — Linux shared-file initialization and controller teardown
 
 A disposable clone of `Build/w-linux-profile` at

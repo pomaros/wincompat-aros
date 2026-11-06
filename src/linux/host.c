@@ -1824,6 +1824,8 @@ long sys_dispatch(struct call *c)
 
 /* ---- the service loop ------------------------------------------------------------------ */
 /* Where the controller's time goes, per report interval. */
+static int profile_enabled = 1;
+static uint64_t profile_now(void) { return profile_enabled ? now_us() : 0; }
 static uint64_t prof_nr_us[512], prof_nr_n[512];
 static uint64_t prof_retry_us[512], prof_retry_n[512];
 enum { PH_TAKE, PH_DISPLAY, PH_LOG, PH_RETRY, PH_REAP, PH_SWITCH, PH_COUNT };
@@ -1908,9 +1910,9 @@ static void handle(struct AROSRestrictedWork *work)
     if (c->p->exiting) { reply_exit_thread(c); free(c); return; }
     DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
     ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
-    uint64_t t_call = now_us();
+    uint64_t t_call = profile_now();
     long r = sys_dispatch(c);
-    if (w[1] < 512) { prof_nr_us[w[1]] += now_us() - t_call; ++prof_nr_n[w[1]]; }
+    if (profile_enabled && w[1] < 512) { prof_nr_us[w[1]] += now_us() - t_call; ++prof_nr_n[w[1]]; }
     if (probe_addr && c->p->pid == trace_pid && c->p->mm && r != BLOCK) {
         static char last[200];
         char why[160], now[200]; unsigned char data[4] = {0};
@@ -1958,9 +1960,9 @@ static void retry_pending(int force)
         struct call *c = pp->c;
         c->retried = 1;
         DOING("retry", c->w[1] | ((uint64_t)c->p->pid << 32));
-        uint64_t t_call = now_us(), nr = c->w[1];
+        uint64_t t_call = profile_now(), nr = c->w[1];
         long r = sys_dispatch(c);
-        if (nr < 512) { prof_retry_us[nr] += now_us() - t_call; ++prof_retry_n[nr]; }
+        if (profile_enabled && nr < 512) { prof_retry_us[nr] += now_us() - t_call; ++prof_retry_n[nr]; }
         if (r == BLOCK) { l = &pp->next; continue; }
         *l = pp->next;
         if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
@@ -2007,7 +2009,7 @@ static void serve(void)
         int did = 0;
         ++loop_count;
         DOING("loop", 0);
-        uint64_t t0 = now_us(), t1;
+        uint64_t t0 = profile_now(), t1;
         for (struct proc *p = procs; p; p = p->next) {
             if (p->zombie || !p->mm || !p->mm_owner) continue;
             for (int k = 0; k < 64 && api->take_domain(p->mm->domain, &work); ++k) { handle(&work); did = 1; }
@@ -2015,19 +2017,19 @@ static void serve(void)
         /* domains whose owner exec'd away still finish their requests */
         for (struct dying_mm *d = dying_mms; d; d = d->next)
             while (api->take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
-        t1 = now_us(); prof_phase_us[PH_TAKE] += t1 - t0; t0 = t1;
+        t1 = profile_now(); prof_phase_us[PH_TAKE] += t1 - t0; t0 = t1;
         if (display_pump()) did = 1;
         net_tick();
-        t1 = now_us(); prof_phase_us[PH_DISPLAY] += t1 - t0; t0 = t1;
+        t1 = profile_now(); prof_phase_us[PH_DISPLAY] += t1 - t0; t0 = t1;
         log_flush(0);
-        t1 = now_us(); prof_phase_us[PH_LOG] += t1 - t0; t0 = t1;
+        t1 = profile_now(); prof_phase_us[PH_LOG] += t1 - t0; t0 = t1;
         retry_pending(0);
-        t1 = now_us(); prof_phase_us[PH_RETRY] += t1 - t0; t0 = t1;
+        t1 = profile_now(); prof_phase_us[PH_RETRY] += t1 - t0; t0 = t1;
         DOING("reap_threads", 0);
         reap_threads();
         DOING("reap_mms", 0);
         reap_mms();
-        t1 = now_us(); prof_phase_us[PH_REAP] += t1 - t0; t0 = t1;
+        t1 = profile_now(); prof_phase_us[PH_REAP] += t1 - t0; t0 = t1;
         DOING("loop", 1);
         if (!live_processes() && !dying_mms && !pending_list) break;
         if (now_us() - last_report > 10000000) {
@@ -2041,7 +2043,7 @@ static void serve(void)
                 if (prev_t && t > prev_t)
                     LOG("[LX] rate: %llu calls/s, %llu loops/s\n", (unsigned long long)((calls - prev_calls) * 1000000 / (t - prev_t)),
                         (unsigned long long)((loop_count - prev_loops) * 1000000 / (t - prev_t)));
-                if (prev_t && t > prev_t) profile_report(t - prev_t);
+                if (profile_enabled && prev_t && t > prev_t) profile_report(t - prev_t);
                 prev_calls = calls; prev_loops = loop_count; prev_t = t;
             }
             LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
@@ -2062,7 +2064,7 @@ static void serve(void)
                     LOG("[LX]   process %d: %llu calls, last %llu(%llx, %llx) %s\n", q->pid, (unsigned long long)q->ncalls,
                         (unsigned long long)q->last_nr, (unsigned long long)q->last_a0, (unsigned long long)q->last_a1, q->cmd);
         }
-        if (!did) { t0 = now_us(); KrnSwitch(); prof_phase_us[PH_SWITCH] += now_us() - t0; }
+        if (!did) { t0 = profile_now(); KrnSwitch(); prof_phase_us[PH_SWITCH] += profile_now() - t0; }
     }
 }
 
@@ -2099,6 +2101,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--")) { ++i; break; }
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
+        else if (!strcmp(argv[i], "--no-profile")) profile_enabled = 0;
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
@@ -2108,6 +2111,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--env") && i + 1 < argc && envc < 120) envv[envc++] = argv[++i];
         else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];
         else if (!strcmp(argv[i], "--log") && i + 1 < argc) logname = argv[++i];
+        else if (!strcmp(argv[i], "--host-log") && i + 1 < argc) host_log.path = argv[++i];
         else break;
     }
     if (i >= argc) { bug("[LX] usage: LinuxHost [options] -- /path/to/exe args\n"); return 10; }
