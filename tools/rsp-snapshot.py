@@ -52,7 +52,7 @@ try:
             if r[0]=='l': break
         names+=re.findall(r'<reg name="([^"]+)"[^>]*regnum="(\d+)"',body)
 except Exception as e: print('xml',e)
-want={n:int(i) for n,i in names if n.upper() in ('ESR_EL1','FAR_EL1','ELR_EL1','SPSR_EL1','VBAR_EL1','TTBR0_EL1','TCR_EL1')}
+want={n:int(i) for n,i in names if n.upper() in ('ESR_EL1','FAR_EL1','ELR_EL1','SPSR_EL1','VBAR_EL1','TTBR0_EL1','TCR_EL1','CNTV_CTL_EL0','CNTV_CVAL_EL0','CNTVCT_EL0','CNTP_CTL_EL0','CNTP_CVAL_EL0','CNTPCT_EL0','DAIF')}
 for t in threads:
     cmd('Hg' + t)
     raw = cmd('g')

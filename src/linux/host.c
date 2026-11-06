@@ -164,7 +164,13 @@ void logf_(const char *fmt, ...)
     va_end(ap);
     if (n > (int)sizeof(buf) - 1) n = sizeof(buf) - 1;
     log_append(&host_log, buf, (size_t)n);
-    if (log_serial) bug("%s", buf);
+    /* The serial console is the observation channel that needs neither the
+     * filesystem nor the guest agent: mirror the lines a host monitor acts on. */
+    static const char *const mirrored[] = {"[LX] rate", "[LX] done", "[LX] run ", "[LX] cpu", "[LXOUT]", "[LX] pid ",
+                                           "[LX] exec", "[LXWD]", NULL};
+    int mirror = log_serial || (strstr(buf, " exits status") != NULL);
+    for (int i = 0; !mirror && mirrored[i]; ++i) mirror = !strncmp(buf, mirrored[i], strlen(mirrored[i]));
+    if (mirror) bug("%s", buf);
 }
 static char console_line[512];
 static size_t console_len;
