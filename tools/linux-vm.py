@@ -11,6 +11,8 @@
   start                   boot the profile (HVF, 4096 MiB) in the background
   stop                    quit QEMU through QMP
   shot NAME               screenshot through QMP into the profile directory
+  frame NAME              screenshot of the QEMU window itself, frame and title bar
+                          included (needs the Cocoa display: LINUX_VM_DISPLAY=cocoa, the default)
   click X Y               left click at screen pixel X,Y (1024x768) through the USB tablet
 """
 import json, os, runpy, shutil, socket, subprocess, sys, time
@@ -124,6 +126,8 @@ def start():
     cmd[cmd.index('-m') + 1] = os.environ.get('LINUX_VM_RAM', '4096')
     # SMP races in the AROS kernel (interrupt Signal, task contexts) stall I/O; one CPU until fixed
     cmd[cmd.index('-smp') + 1] = os.environ.get('LINUX_VM_CPUS', '2')
+    # a visible QEMU window, so screenshots show the guest inside QEMU
+    cmd[cmd.index('-display') + 1] = os.environ.get('LINUX_VM_DISPLAY', 'cocoa,show-cursor=on')
     (PROFILE / 'command.json').write_text(json.dumps(cmd, indent=1) + '\n')
     q = subprocess.Popen(cmd, stdout=open(PROFILE / 'qemu.log', 'wb'), stderr=subprocess.STDOUT, start_new_session=True)
     (PROFILE / 'qemu.pid').write_text(str(q.pid))
@@ -163,6 +167,13 @@ def main():
         print(qmp([{'execute': 'screendump', 'arguments': {'filename': str(ppm)}}]))
         subprocess.run(['sips', '-s', 'format', 'png', str(ppm), '--out', str(ppm.with_suffix('.png'))], capture_output=True)
         print(ppm.with_suffix('.png'))
+    elif op == 'frame':
+        wid = subprocess.run(['swift', str(Path(__file__).with_name('qemu-window-id.swift'))],
+                             capture_output=True, text=True).stdout.strip()
+        if not wid: sys.exit('no QEMU window on screen (LINUX_VM_DISPLAY=none, or the M5 session is locked)')
+        out = PROFILE / (sys.argv[2] + '.png')
+        subprocess.run(['screencapture', '-x', '-l' + wid, str(out)], check=True)
+        print(out)
     elif op == 'click':
         x, y = int(sys.argv[2]), int(sys.argv[3])
         pos = [{'type': 'abs', 'data': {'axis': 'x', 'value': x * 32767 // 1023}},
