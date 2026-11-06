@@ -30,7 +30,7 @@
 
 struct Library *SocketBase;
 
-enum { N_NEW, N_CONNECTING, N_CONNECTED };
+enum { N_NEW, N_CONNECTING, N_CONNECTED, N_LISTENING };
 #define MAX_INET 256
 static struct file *inet_files[MAX_INET];
 static unsigned inet_ready[MAX_INET];
@@ -185,7 +185,9 @@ long net_bind(struct file *f, const unsigned char *sa, size_t len)
 
 long net_listen(struct file *f, int backlog)
 {
-    return listen(f->native, backlog) < 0 ? lerr() : 0;
+    if (listen(f->native, backlog) < 0) return lerr();
+    f->inet_state = N_LISTENING; /* readable when a connection waits */
+    return 0;
 }
 
 /* A non-blocking connect completes when the socket turns writable; Linux
