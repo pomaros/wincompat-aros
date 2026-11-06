@@ -1,0 +1,217 @@
+--- a/dlls/win32u/driver.c	2026-10-30 20:51:09
++++ b/dlls/win32u/driver.c	2026-11-06 11:39:21
+@@ -1003,10 +1003,214 @@
+  *
+  * Initial driver used before another driver is loaded.
+  * Each entry point simply loads the real driver and chains to it.
++ */
++
++
++/**********************************************************************
++ *           PomAROS display driver
++ *
++ * Windows are borderless AROS Intuition windows drawn by the native
++ * LinuxHost controller through /dev/aros-display. Commands are 32 bytes,
++ * FLUSH is followed by the dirty pixels (BGRA rows); input events are
++ * 24 bytes. The wineserver polls the descriptor to wake message queues.
+  */
++#include <fcntl.h>
++#include <unistd.h>
++#include <sys/uio.h>
++
++struct aros_cmd { UINT op, hwnd; INT x, y, w, h; UINT stride, flags; };
++struct aros_ev { UINT type, hwnd; INT x, y; UINT code, flags; };
++enum { AROS_POS = 2, AROS_SHOW = 3, AROS_DESTROY = 4, AROS_FLUSH = 5 };
++enum { AROS_EV_KEY = 1, AROS_EV_MOVE = 2, AROS_EV_BUTTON = 3, AROS_EV_ACTIVE = 4 };
++
++static int aros_fd = -1;
++static pthread_mutex_t aros_mutex = PTHREAD_MUTEX_INITIALIZER;
++static __thread int aros_queue_fd_set;
++
++static void aros_send( const struct aros_cmd *cmd, const void *data, size_t size )
++{
++    struct iovec iov[2] = {{(void *)cmd, sizeof(*cmd)}, {(void *)data, size}};
++    pthread_mutex_lock( &aros_mutex );
++    writev( aros_fd, iov, size ? 2 : 1 );
++    pthread_mutex_unlock( &aros_mutex );
++}
++
++static void aros_set_queue_fd(void)
++{
++    HANDLE handle;
++    if (aros_queue_fd_set) return;
++    aros_queue_fd_set = 1;
++    if (wine_server_fd_to_handle( aros_fd, GENERIC_READ | SYNCHRONIZE, 0, &handle )) return;
++    SERVER_START_REQ( set_queue_fd )
++    {
++        req->handle = wine_server_obj_handle( handle );
++        wine_server_call( req );
++    }
++    SERVER_END_REQ;
++    NtClose( handle );
++}
++
++struct aros_surface
++{
++    struct window_surface header;
++};
++
++static void aros_surface_set_clip( struct window_surface *surface, const RECT *rects, UINT count )
++{
++}
++
++static BOOL aros_surface_flush( struct window_surface *surface, const RECT *rect, const RECT *dirty,
++                                const BITMAPINFO *color_info, const void *color_bits, BOOL shape_changed,
++                                const BITMAPINFO *shape_info, const void *shape_bits )
++{
++    int width = color_info->bmiHeader.biWidth, height = abs( color_info->bmiHeader.biHeight );
++    int stride = width * 4, w = dirty->right - dirty->left, h = dirty->bottom - dirty->top;
++    struct aros_cmd cmd = {AROS_FLUSH, HandleToUlong( surface->hwnd ), dirty->left, dirty->top, w, h, w * 4, 0};
++    unsigned char *rows;
++
++    if (w <= 0 || h <= 0 || dirty->left < 0 || dirty->top < 0 || dirty->right > width || dirty->bottom > height) return TRUE;
++    if (!(rows = malloc( (size_t)w * 4 * h ))) return FALSE;
++    for (int y = 0; y < h; ++y)
++    {
++        int src = color_info->bmiHeader.biHeight < 0 ? dirty->top + y : height - 1 - (dirty->top + y);
++        const unsigned char *line = (const unsigned char *)color_bits + (size_t)src * stride + dirty->left * 4;
++        unsigned char *out = rows + (size_t)y * w * 4;
++        memcpy( out, line, (size_t)w * 4 );
++        for (int x = 0; x < w; ++x) out[x * 4 + 3] = 0xff;
++    }
++    aros_send( &cmd, rows, (size_t)w * 4 * h );
++    free( rows );
++    return TRUE;
++}
++
++static void aros_surface_destroy( struct window_surface *surface )
++{
++}
++
++static const struct window_surface_funcs aros_surface_funcs =
++{
++    aros_surface_set_clip,
++    aros_surface_flush,
++    aros_surface_destroy,
++};
++
++static BOOL aros_CreateWindowSurface( HWND hwnd, BOOL layered, const RECT *surface_rect, struct window_surface **surface )
++{
++    char buffer[FIELD_OFFSET( BITMAPINFO, bmiColors[256] )];
++    BITMAPINFO *info = (BITMAPINFO *)buffer;
++    struct window_surface *previous = *surface;
++
++    if (previous && previous->funcs == &aros_surface_funcs && EqualRect( &previous->rect, surface_rect )) return TRUE;
++    memset( info, 0, sizeof(info->bmiHeader) );
++    info->bmiHeader.biSize = sizeof(info->bmiHeader);
++    info->bmiHeader.biWidth = surface_rect->right - surface_rect->left;
++    info->bmiHeader.biHeight = -(surface_rect->bottom - surface_rect->top);
++    info->bmiHeader.biPlanes = 1;
++    info->bmiHeader.biBitCount = 32;
++    info->bmiHeader.biCompression = BI_RGB;
++    if (previous) window_surface_release( previous );
++    *surface = window_surface_create( sizeof(struct aros_surface), &aros_surface_funcs, hwnd, surface_rect, info, 0 );
++    return TRUE;
++}
+ 
++static BOOL aros_CreateWindow( HWND hwnd )
++{
++    aros_set_queue_fd();
++    return TRUE;
++}
++
++static void aros_WindowPosChanged( HWND hwnd, HWND insert_after, HWND owner_hint, UINT swp_flags,
++                                   const struct window_rects *rects, struct window_surface *surface )
++{
++    DWORD style = NtUserGetWindowLongW( hwnd, GWL_STYLE );
++    struct aros_cmd pos = {AROS_POS, HandleToUlong( hwnd ), rects->visible.left, rects->visible.top,
++                           rects->visible.right - rects->visible.left, rects->visible.bottom - rects->visible.top, 0, 0};
++    struct aros_cmd show = {AROS_SHOW, HandleToUlong( hwnd ), 0, 0, 0, 0, 0, (style & WS_VISIBLE) && !(style & WS_CHILD) ? 1 : 0};
++    if (style & WS_CHILD) return;
++    aros_set_queue_fd();
++    aros_send( &pos, NULL, 0 );
++    aros_send( &show, NULL, 0 );
++    if (show.flags && surface) window_surface_flush( surface );
++}
++
++static void aros_DestroyWindow( HWND hwnd )
++{
++    struct aros_cmd cmd = {AROS_DESTROY, HandleToUlong( hwnd ), 0, 0, 0, 0, 0, 0};
++    aros_send( &cmd, NULL, 0 );
++}
++
++static BOOL aros_ProcessEvents( DWORD mask )
++{
++    struct aros_ev ev[64];
++    static UINT buttons;
++    BOOL any = FALSE;
++    ssize_t n;
++
++    while ((n = read( aros_fd, ev, sizeof(ev) )) > 0)
++    {
++        for (int i = 0; i < n / (ssize_t)sizeof(*ev); ++i)
++        {
++            INPUT input = {0};
++            HWND hwnd = UlongToHandle( ev[i].hwnd );
++            switch (ev[i].type)
++            {
++            case AROS_EV_KEY:
++                input.type = INPUT_KEYBOARD;
++                input.ki.wVk = ev[i].code & 0xffff;
++                input.ki.wScan = (ev[i].code >> 16) & 0xff;
++                input.ki.dwFlags = (ev[i].flags ? 0 : KEYEVENTF_KEYUP) | (((ev[i].code >> 16) & 0x100) ? KEYEVENTF_EXTENDEDKEY : 0);
++                break;
++            case AROS_EV_MOVE:
++            case AROS_EV_BUTTON:
++                /* driver input: wineserver takes absolute positions in
++                 * screen pixels (only SendInput normalises to 0..65535) */
++                input.type = INPUT_MOUSE;
++                input.mi.dx = ev[i].x;
++                input.mi.dy = ev[i].y;
++                input.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE;
++                if (ev[i].type == AROS_EV_BUTTON)
++                {
++                    static const UINT down[4] = {0, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_MIDDLEDOWN};
++                    static const UINT up[4] = {0, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_MIDDLEUP};
++                    if (ev[i].code > 3) continue;
++                    input.mi.dwFlags |= ev[i].flags ? down[ev[i].code] : up[ev[i].code];
++                    if (ev[i].flags) buttons |= 1u << ev[i].code; else buttons &= ~(1u << ev[i].code);
++                }
++                break;
++            case AROS_EV_ACTIVE:
++                NtUserSetForegroundWindow( hwnd );
++                continue;
++            default:
++                continue;
++            }
++            NtUserSendHardwareInput( hwnd, 0, &input, 0 );
++            any = TRUE;
++        }
++    }
++    return any;
++}
++
++static const struct user_driver_funcs aros_user_driver =
++{
++    .pCreateWindow = aros_CreateWindow,
++    .pCreateWindowSurface = aros_CreateWindowSurface,
++    .pWindowPosChanged = aros_WindowPosChanged,
++    .pDestroyWindow = aros_DestroyWindow,
++    .pProcessEvents = aros_ProcessEvents,
++};
++
++static BOOL aros_display_init(void)
++{
++    if (aros_fd == -1) aros_fd = open( "/dev/aros-display", O_RDWR | O_NONBLOCK | O_CLOEXEC );
++    if (aros_fd < 0) { aros_fd = -2; return FALSE; }
++    __wine_set_user_driver( &aros_user_driver, WINE_GDI_DRIVER_VERSION );
++    return TRUE;
++}
++
+ static void load_display_driver(void)
+ {
++    if (!is_service_process() && aros_fd != -2 && aros_display_init()) return;
++
+     USEROBJECTFLAGS flags;
+     HWINSTA winstation;
+ 

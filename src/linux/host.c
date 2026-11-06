@@ -214,7 +214,7 @@ void logf_(const char *fmt, ...)
     /* The serial console is the observation channel that needs neither the
      * filesystem nor the guest agent: mirror the lines a host monitor acts on. */
     static const char *const mirrored[] = {"[LX] rate", "[LX] done", "[LX] run ", "[LX] cpu", "[LXOUT]", "[LX] pid ",
-                                           "[LX] exec", "[LXWD]", NULL};
+                                           "[LX] exec", "[LXWD]", "[LX] display", NULL};
     int mirror = log_serial || (strstr(buf, " exits status") != NULL);
     for (int i = 0; !mirror && mirrored[i]; ++i) mirror = !strncmp(buf, mirrored[i], strlen(mirrored[i]));
     if (mirror) bug("%s", buf);

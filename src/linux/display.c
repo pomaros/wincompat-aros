@@ -19,6 +19,7 @@
 struct IntuitionBase *IntuitionBase;
 struct GfxBase *GfxBase;
 struct Library *CyberGfxBase;
+int display_trace = 1;
 
 enum { DCMD_POS = 2, DCMD_SHOW = 3, DCMD_DESTROY = 4, DCMD_FLUSH = 5, DCMD_SCREEN = 7 };
 enum { DEV_KEY = 1, DEV_MOVE = 2, DEV_BUTTON = 3, DEV_ACTIVE = 4, DEV_CLOSE = 5 };
@@ -171,6 +172,8 @@ long display_read(void *opaque, unsigned char *buf, size_t n)
     size_t got = 0;
     while (d->qcount && n - got >= sizeof(struct ev)) {
         memcpy(buf + got, &d->q[d->qhead], sizeof(struct ev));
+        if (display_trace && d->q[d->qhead].type == DEV_BUTTON)
+            logf_("[LX] display read button %u flags %u\n", d->q[d->qhead].code, d->q[d->qhead].flags);
         d->qhead = (d->qhead + 1) % d->qcap;
         --d->qcount;
         got += sizeof(struct ev);
@@ -246,6 +249,8 @@ int display_pump(void)
                 default: send = 0;
                 }
                 ReplyMsg(&m->ExecMessage);
+                if (send && (e.type == DEV_BUTTON || e.type == DEV_ACTIVE) && display_trace)
+                    logf_("[LX] display hwnd %x event %u code %u flags %u at %d,%d\n", e.hwnd, e.type, e.code, e.flags, e.x, e.y);
                 if (send) { push(d, &e); any = 1; }
             }
         }

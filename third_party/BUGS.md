@@ -24,9 +24,11 @@ accepts LLM-written code ([SOURCES](../docs/SOURCES.md#our-patch-queues-and-upst
 
 ## Wine unix side (Linux personality)
 
-`wine/` holds the queue for the unmodified-by-default Wine 11.0 that runs as a
-Linux program under LinuxHost (`references/wine-wincompat`, built into
-`Build/w-unix-wine`).
+`wine/` holds the queue for the Wine 11.0 that runs as a Linux program under
+LinuxHost (`references/wine-wincompat`, built into `Build/w-unix-wine`; with
+`0002-win32u-aros-user-driver.patch`, our AROS user driver over
+`/dev/aros-display`, into `Build/w-unix-wine-aros`). 0002 is our own design,
+not an upstream defect.
 
 | Project | Last seen | Defect | Our fix |
 |---|---|---|---|
