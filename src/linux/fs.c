@@ -78,6 +78,53 @@ static uint64_t hash_path(const char *s)
     return h | 1;
 }
 
+/* Inode numbers. Wine identifies files by (device, inode): its sharing
+ * checks, file mappings and rename logic all key on it. A number derived
+ * from the path gave a file created under a renamed file's old name that
+ * file's identity (CASC's new temp index "had a user-mapped section"). A
+ * path gets a fresh number when first seen, keeps it across renames and
+ * loses it when unlinked. */
+#define INOTAB 4096
+static struct inoent { struct inoent *next; uint64_t ino; char path[]; } *inotab[INOTAB];
+static uint64_t next_ino = 0x10000;
+static struct inoent **ino_slot(const char *lp) { return &inotab[hash_path(lp) % INOTAB]; }
+static uint64_t ino_of(const char *lp)
+{
+    struct inoent **head = ino_slot(lp);
+    for (struct inoent *e = *head; e; e = e->next) if (!strcmp(e->path, lp)) return e->ino;
+    struct inoent *e = malloc(sizeof(*e) + strlen(lp) + 1);
+    if (!e) return hash_path(lp);
+    strcpy(e->path, lp); e->ino = next_ino++; e->next = *head; *head = e;
+    return e->ino;
+}
+static int ino_under(const char *path, const char *top)
+{
+    size_t n = strlen(top);
+    return !strncmp(path, top, n) && (path[n] == 0 || path[n] == '/');
+}
+/* Remove lp and everything below it; with to, re-add them under to. */
+static void ino_move(const char *lp, const char *to)
+{
+    struct inoent *moved = NULL;
+    size_t n = strlen(lp);
+    for (int i = 0; i < INOTAB; ++i)
+        for (struct inoent **l = &inotab[i]; *l;) {
+            struct inoent *e = *l;
+            if (ino_under(e->path, lp) || (to && ino_under(e->path, to))) {
+                *l = e->next;
+                if (to && ino_under(e->path, lp)) { e->next = moved; moved = e; } else free(e);
+            } else l = &e->next;
+        }
+    while (moved) {
+        struct inoent *e = moved; moved = e->next;
+        char np[MAX_PATH];
+        snprintf(np, sizeof(np), "%s%s", to, e->path + n);
+        struct inoent *f = malloc(sizeof(*f) + strlen(np) + 1);
+        if (f) { strcpy(f->path, np); f->ino = e->ino; struct inoent **head = ino_slot(np); f->next = *head; *head = f; }
+        free(e);
+    }
+}
+
 /* ---- in-memory tree (/tmp, /dev/shm) ------------------------------------- */
 struct mnode {
     struct mnode *next;
@@ -475,20 +522,20 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     long rc = path_resolve(p, dirfd, path, lp, follow);
     if (rc) return rc;
     int dk = dev_kind(lp);
-    if (dk == 4) { fill_stat(st, hash_path(lp), S_DIR | 0555, 0, 0, 0); return 0; }
-    if (dk) { fill_stat(st, hash_path(lp), S_CHR | 0666, 0, 0, dk == 1 ? 0x103 : dk == 2 ? 0x105 : 0x109); return 0; }
+    if (dk == 4) { fill_stat(st, ino_of(lp), S_DIR | 0555, 0, 0, 0); return 0; }
+    if (dk) { fill_stat(st, ino_of(lp), S_CHR | 0666, 0, 0, dk == 1 ? 0x103 : dk == 2 ? 0x105 : 0x109); return 0; }
     char target[MAX_PATH];
     if (proc_link(p, lp, target, sizeof(target))) {
-        fill_stat(st, hash_path(lp), S_LNK | 0777, strlen(target), 0, 0);
+        fill_stat(st, ino_of(lp), S_LNK | 0777, strlen(target), 0, 0);
         return 0;
     }
     if (!strncmp(lp, "/proc/", 6)) {
         size_t len;
         char *t = proc_text(p, lp, &len);
-        if (t) { free(t); fill_stat(st, hash_path(lp), S_REG | 0444, 0, 0, 0); return 0; }
+        if (t) { free(t); fill_stat(st, ino_of(lp), S_REG | 0444, 0, 0, 0); return 0; }
         const char *rest;
         struct proc *q = proc_of(p, lp + 6, &rest);
-        if (q && (!*rest || !strcmp(rest, "/fd"))) { fill_stat(st, hash_path(lp), S_DIR | 0555, 0, 0, 0); return 0; }
+        if (q && (!*rest || !strcmp(rest, "/fd"))) { fill_stat(st, ino_of(lp), S_DIR | 0555, 0, 0, 0); return 0; }
         return -LX_ENOENT;
     }
     if (!strncmp(lp, "/sys/", 5) || !strncmp(lp, "/dev/", 5)) {
@@ -498,19 +545,19 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
         struct mnode *n = mfind(lp);
         if (!n) return -LX_ENOENT;
         uint64_t size = n->mf ? n->mf->size : n->link ? strlen(n->link) : 0;
-        fill_stat(st, hash_path(lp), n->type | n->mode, size, n->mtime / 1000000, 0);
+        fill_stat(st, ino_of(lp), n->type | n->mode, size, n->mtime / 1000000, 0);
         return 0;
     }
     int kind = disk_kind(lp, target, sizeof(target));
     if (!kind) return -LX_ENOENT;
-    if (kind == S_LNK) { fill_stat(st, hash_path(lp), S_LNK | 0777, strlen(target), 0, 0); return 0; }
-    if (kind == S_DIR) { fill_stat(st, hash_path(lp), S_DIR | 0755, 4096, 0, 0); return 0; }
+    if (kind == S_LNK) { fill_stat(st, ino_of(lp), S_LNK | 0777, strlen(target), 0, 0); return 0; }
+    if (kind == S_DIR) { fill_stat(st, ino_of(lp), S_DIR | 0755, 4096, 0, 0); return 0; }
     char np[MAX_PATH * 2];
     native_path(lp, np, sizeof(np));
     struct stat ns;
     struct file *held = NULL;
     if (stat(np, &ns) && (!(held = disk_open_at(lp)) || fstat(held->native, &ns))) return -LX_ENOENT;
-    fill_stat(st, hash_path(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
+    fill_stat(st, ino_of(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
     return 0;
 }
 
@@ -667,7 +714,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         if (!f) return -12;
         snprintf(f->path, sizeof(f->path), "%s", lp);
         f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
-        f->ino = hash_path(lp);
+        f->ino = ino_of(lp);
         if (dk == 4) dir_snapshot(p, f, lp);
         *out = f;
         return 0;
@@ -692,7 +739,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
             memfile_pwrite(f->mf, t, len, 0);
             free(t);
             snprintf(f->path, sizeof(f->path), "%s", lp);
-            f->ino = hash_path(lp);
+            f->ino = ino_of(lp);
             *out = f;
             return 0;
         }
@@ -701,7 +748,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         if (q && (!*rest || !strcmp(rest, "/fd"))) {
             struct file *f = file_new(F_PROCDIR);
             snprintf(f->path, sizeof(f->path), "%s", lp);
-            f->ino = hash_path(lp);
+            f->ino = ino_of(lp);
             dir_snapshot(q, f, lp);
             *out = f;
             return 0;
@@ -717,7 +764,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         memfile_pwrite(f->mf, t, len, 0);
         free(t);
         snprintf(f->path, sizeof(f->path), "%s", lp);
-        f->ino = hash_path(lp);
+        f->ino = ino_of(lp);
         *out = f;
         return 0;
     }
@@ -737,7 +784,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
             if ((flags & O_ACC) != 0) return -LX_EISDIR;
             struct file *f = file_new(F_DIR);
             snprintf(f->path, sizeof(f->path), "%s", lp);
-            f->ino = hash_path(lp);
+            f->ino = ino_of(lp);
             dir_snapshot(p, f, lp);
             *out = f;
             return 0;
@@ -750,7 +797,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         if ((flags & LO_TRUNC) && (flags & O_ACC)) memfile_resize(f->mf, 0);
         f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
         snprintf(f->path, sizeof(f->path), "%s", lp);
-        f->ino = hash_path(lp);
+        f->ino = ino_of(lp);
         *out = f;
         return 0;
     }
@@ -772,7 +819,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         if ((flags & O_ACC) != 0) return -LX_EISDIR;
         struct file *f = file_new(F_DIR);
         snprintf(f->path, sizeof(f->path), "%s", lp);
-        f->ino = hash_path(lp);
+        f->ino = ino_of(lp);
         dir_snapshot(p, f, lp);
         *out = f;
         return 0;
@@ -782,7 +829,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     if (flags & LO_PATH) {
         struct file *f = file_new(F_NULL);
         snprintf(f->path, sizeof(f->path), "%s", lp);
-        f->ino = hash_path(lp);
+        f->ino = ino_of(lp);
         *out = f;
         return 0;
     }
@@ -805,7 +852,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     f->disk_next = disk_files; disk_files = f;
     f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
     snprintf(f->path, sizeof(f->path), "%s", lp);
-    f->ino = hash_path(lp);
+    f->ino = ino_of(lp);
     *out = f;
     return 0;
 }
@@ -870,6 +917,7 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
                 if (!strncmp(m->path, lp, len) && m->path[len] == '/') return -LX_ENOTEMPTY;
         }
         mremove(n);
+        ino_move(lp, NULL);
         return 0;
     }
     char np[MAX_PATH * 2], target[MAX_PATH];
@@ -879,14 +927,20 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
     if (kind == S_LNK) {
         char lnk[MAX_PATH * 2 + 8];
         snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
-        return unlink(lnk) ? -LX_EACCES : 0;
+        if (unlink(lnk)) return -LX_EACCES;
+        ino_move(lp, NULL);
+        return 0;
     }
     if (isdir) {
         if (kind != S_DIR) return -LX_ENOTDIR;
-        return rmdir(np) ? (errno == ENOTEMPTY ? -LX_ENOTEMPTY : -LX_EACCES) : 0;
+        if (rmdir(np)) return errno == ENOTEMPTY ? -LX_ENOTEMPTY : -LX_EACCES;
+        ino_move(lp, NULL);
+        return 0;
     }
     if (kind == S_DIR) return -LX_EISDIR;
-    return unlink(np) ? -LX_EACCES : 0;
+    if (unlink(np)) return -LX_EACCES;
+    ino_move(lp, NULL);
+    return 0;
 }
 
 /* AROS file systems refuse to examine, rename or move a file another handle
@@ -954,6 +1008,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
                 snprintf(m->path, sizeof(m->path), "%s", np2);
             }
         snprintf(n->path, sizeof(n->path), "%s", b);
+        ino_move(a, b);
         return 0;
     }
     char na[MAX_PATH * 2], nb[MAX_PATH * 2], target[MAX_PATH];
@@ -975,6 +1030,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
      * here they follow the name (the old data is gone from FAT) */
     disk_reacquire_handles(b, NULL);
     disk_reacquire_handles(a, ok ? b : NULL);
+    if (ok) ino_move(a, b);
     return ok ? 0 : -LX_EACCES;
 }
 
