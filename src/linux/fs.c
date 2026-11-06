@@ -28,6 +28,20 @@ static struct file *disk_open_at(const char *lp)
         if (f->native >= 0 && !strcmp(f->path, lp)) return f;
     return NULL;
 }
+/* The same lock also refuses a second open of that file. Every access seeks
+ * to its own file position, so a second Linux open can share the native
+ * handle: dup the one already open, a writable one when writes are wanted. */
+static int disk_share(const char *lp, int want_write)
+{
+    struct file *best = NULL;
+    for (struct file *f = disk_files; f; f = f->disk_next) {
+        if (f->native < 0 || strcmp(f->path, lp)) continue;
+        int w = (f->native_mode & O_ACCMODE) != O_RDONLY;
+        if (!best || (want_write && w)) best = f;
+    }
+    if (!best || (want_write && (best->native_mode & O_ACCMODE) == O_RDONLY)) return -1;
+    return dup(best->native);
+}
 
 #define LX_ENOENT 2
 #define LX_EIO 5
@@ -779,6 +793,10 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     disk_mkdirs_parent(np);
     DOING(np, nf);
     int fd = open(np, nf, 0644), reopen_mode = nf & ~(O_CREAT | O_TRUNC);
+    if (fd < 0 && !(nf & O_TRUNC)) {
+        int shared = disk_share(lp, (nf & O_ACCMODE) != O_RDONLY);
+        if (shared >= 0) fd = shared;
+    }
     if (fd < 0 && (flags & O_ACC) == 2 && !(flags & LO_CREAT)) { fd = open(np, O_RDONLY); reopen_mode = O_RDONLY; }
     if (fd < 0) return errno == ENOENT ? -LX_ENOENT : errno == EEXIST ? -LX_EEXIST : -LX_EACCES;
     struct file *f = file_new(F_DISK);
@@ -903,6 +921,13 @@ static void disk_reacquire_handles(const char *from, const char *to)
         char np[MAX_PATH * 2];
         native_path(f->path, np, sizeof(np));
         f->native = open(np, f->native_mode);
+        if (f->native < 0) {
+            /* a second handle on the file: share the one reopened first */
+            struct file *g = disk_files;
+            for (; g; g = g->disk_next)
+                if (g != f && g->native >= 0 && !strcmp(g->path, f->path)) break;
+            if (g) f->native = dup(g->native);
+        }
         if (f->native < 0) LOG("[LX] rename: reopening %s failed\n", f->path);
     }
 }

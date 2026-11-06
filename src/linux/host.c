@@ -1295,7 +1295,9 @@ long sys_dispatch(struct call *c)
     case 38: case 276: /* renameat, renameat2 */
         if ((rc = read_path(c, a[1], path)) || (rc = read_path(c, a[3], path2))) return rc;
         if (nr == 276 && (a[4] & 1)) { unsigned char st[128]; if (!fs_stat_path(p, (int)a[2], path2, 0x100, st)) return -17; }
-        return fs_renameat(p, (int)a[0], path, (int)a[2], path2);
+        rc = fs_renameat(p, (int)a[0], path, (int)a[2], path2);
+        if (rc) LOG("[LX] rename pid %d nr %d flags %llx %s -> %s = %ld\n", p->pid, nr, (unsigned long long)(nr == 276 ? a[4] : 0), path, path2, rc);
+        return rc;
     case 43: case 44: { /* statfs, fstatfs */
         uint64_t s[15] = {0x01021994, 4096, 1 << 24, 1 << 23, 1 << 23, 1 << 20, 1 << 19, 0, 255, 4096, 0};
         return mm_write(mm, a[1], s, 120) ? 0 : -14;

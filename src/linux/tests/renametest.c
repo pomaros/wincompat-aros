@@ -37,7 +37,13 @@ int main(void)
     make("a", "a");
     check("closed file", rename("a", "b"));
     int fd = open("b", O_RDWR);
+    int fd2 = open("b", O_RDONLY);
+    printf("RENAMETEST second open of a file open for writing: %s\n", fd2 < 0 ? strerror(errno) : "ok");
+    if (fd2 < 0) ++fails;
     check("open file", rename("b", "c"));
+    char ch = 0;
+    printf("RENAMETEST read through the second handle after rename: %s\n", pread(fd2, &ch, 1, 0) == 1 && ch == 'a' ? "ok" : "FAILED");
+    if (ch != 'a') ++fails;
     char *m = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     make("d", "d");
     check("open+mapped file over existing target", rename("c", "d"));
