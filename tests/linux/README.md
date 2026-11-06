@@ -7,7 +7,7 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench epoll-lifetime shared-fsync shared-alias; do
+for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench epoll-lifetime shared-fsync shared-alias waiting-domain rename-shared-write; do
     ../Build/w-unix-musl/bin/musl-clang -O2 -static -pthread \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
@@ -41,6 +41,17 @@ It checks timeout expiration, wakes half directly, requeues the other half to
 one address and wakes them there, then joins all workers. This exercises the
 retry filter that ignores unrelated I/O while a futex has not been woken and
 its deadline has not expired.
+
+The pipe mode wakes half its readers with data and the other half by closing
+their last writer, verifying EOF propagation through the pending-read filter.
+
+`waiting-domain` checks spawn/exec through a borrowed address space, fork/wait,
+timer expiry, delivery of a signal to a blocked pipe reader and thread join.
+It exercises polling suppression while every thread in a domain awaits a reply.
+
+`rename-shared-write` maps a 128 KiB file, opens a read-only alias, renames it,
+then checks mapped synchronization, descriptor writes and persisted bytes.
+Reopening the read-only alias first must not remove the writer's native lock.
 
 `tcp-readiness-server.py` serves a bounded local one-MiB stream in small bursts.
 Start it on the host, then run `tcp-readiness 10.0.2.2 18862` in the QEMU guest.

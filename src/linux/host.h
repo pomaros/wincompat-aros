@@ -149,6 +149,7 @@ struct thread {
     uint64_t start[6];          /* pc, sp, x0, x1, x2, tpidr */
     uint64_t clear_tid;
     volatile int finished, ran, started;
+    int waiting;               /* service loop owns an unanswered syscall */
     uint64_t pending_signals;
     void *native;               /* pthread_t */
     struct AROSRestrictedResult result;

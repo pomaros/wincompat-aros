@@ -5,6 +5,46 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+The normal alias3/profile2 run completed the agent CASC update, installed the
+helper and reached95%, downloading the client. Its CASC log then repeated
+`Failed to synchronize KMT data. Error (21)`. Independent hardware breakpoints
+captured shmap_flush returning0 on a128 KiB index write; the native write path
+reported DOS error202 (object in use). FAT requires an exclusive write lock.
+After rename, disk_reacquire_handles reopened the newest read-only alias first,
+then duped its shared native handle into the writer. The maintained
+rename-shared-write probe reproduces this (alias3 exit3), and passes after
+reopening writers before readers. Shared-alias and unlink-open also pass.
+Evidence: profile2-{bc,agent}.log, sync-failure.txt, sync-mode.txt,
+rename-shared-{old,new}-host.log, renamewrite-{alias,unlink2}-host.log.
+
+The waiting optimization passes pending pipe data/EOF, futex timeout/wake/requeue,
+and spawn/fork/wait/timer/signal/join tests. It skips kernel polling only when
+all threads using an address space have unanswered calls, including vfork
+borrowers. It also skips redispatch of empty blocking pipe reads. Pipe timing
+under the active installer is5.90s candidate versus5.85s baseline: this is not
+a speedup result. The separate raw-vfork experiment fails identically on both
+controllers (child exit0, parent exit2); posix_spawn through the patched clone
+path passes. This raw-vfork defect is unresolved and is not blamed on polling.
+
+Setup was canceled through its UI after preserving the failed write evidence;
+its Wine processes exited. The next run uses LinuxHost-renamewrite, SHA256
+66313f68ced2f5a82a0bfa704bd3fbbc238b547d9ac93631d3bf4dad92273d70,
+with profiling disabled and the existing download/cache retained. Its result
+is pending in install-observation.json; no client-launch acceptance yet.
+
+The alias3 ready-agent experiment ends with BLZBNTBTS0000005C. Its agent
+listened, then logged its ten-second no-client shutdown before Setup reached
+it; a listening port alone was not a sufficient preload strategy. Evidence:
+alias-setup.log, alias-agent-logs and alias-current.png in the isolated profile.
+A normal Setup launch with the same controller reaches45%, responds HTTP200
+and starts a fresh CASC build update; its outcome is pending in
+install-observation.json. Profiling shows roughly1.5–1.9 million retries of
+read(2) per ten-second interval, mostly empty Wine pipes. A candidate skips
+redispatch while a blocking read pipe is empty and has writers; data, EOF,
+descriptor replacement and nonblocking mode still reach the syscall handler.
+The pending-I/O test also checks reader wakeup on the last writer closing.
+Candidate qualification and actual installation remain separate.
+
 The fsync-only fresh-cache run hit the agent startup deadline (5C). A diagnostic
 launcher then started Agent.9852 before Setup in the same controller. Its first
 version passed argv[0]="wine" and failed to load ntdll; the corrected absolute

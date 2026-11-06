@@ -991,8 +991,13 @@ static void disk_release_handles(const char *lp)
 static void disk_reacquire_handles(const char *from, const char *to)
 {
     size_t n = strlen(from);
+    /* FAT write handles require an exclusive lock. Reopen writable handles
+     * before read-only aliases, otherwise the latter's shared lock prevents
+     * the writable open and dup silently inherits a non-writable backing. */
+    for (int writable = 1; writable >= 0; --writable)
     for (struct file *f = disk_files; f; f = f->disk_next) {
         if (f->orphan || f->native != -1 || !under(f->path, from)) continue; /* -2: detached */
+        if (((f->native_mode & O_ACCMODE) != O_RDONLY) != writable) continue;
         if (to) {
             char moved[MAX_PATH];
             snprintf(moved, sizeof(moved), "%s%s", to, f->path + n);
@@ -1006,7 +1011,8 @@ static void disk_reacquire_handles(const char *from, const char *to)
             struct file *g = disk_files;
             for (; g; g = g->disk_next)
                 if (g != f && !g->orphan && g->native >= 0 && !strcmp(g->path, f->path)) break;
-            if (g) f->native = dup(g->native);
+            if (g && (!writable || (g->native_mode & O_ACCMODE) != O_RDONLY))
+                f->native = dup(g->native);
         }
         if (f->native < 0) LOG("[LX] rename: reopening %s failed\n", f->path);
     }

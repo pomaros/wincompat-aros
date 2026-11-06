@@ -30,7 +30,8 @@ static void *reader(void *arg)
                 return (void *)1;
         return NULL;
     }
-    return (void *)(intptr_t)(read(pipes[i][0], &b, 1) != 1 || b != 0xa7);
+    ssize_t n = read(pipes[i][0], &b, 1);
+    return (void *)(intptr_t)(i < WAITERS / 2 ? (n != 1 || b != 0xa7) : n != 0);
 }
 int main(int argc, char **argv)
 {
@@ -65,14 +66,19 @@ int main(int argc, char **argv)
             }
             continue;
         }
-        unsigned char b = 0xa7;
-        if (write(pipes[i][1], &b, 1) != 1) return 5;
+        if (i < WAITERS / 2) {
+            unsigned char b = 0xa7;
+            if (write(pipes[i][1], &b, 1) != 1) return 5;
+        } else {
+            if (close(pipes[i][1])) return 11;
+            pipes[i][1] = -1;
+        }
     }
     if (use_futex && syscall(SYS_futex, &requeued, 129, WAITERS, NULL, NULL, 0) != WAITERS / 2) return 10;
     for (int i = 0; i < WAITERS; ++i) {
         void *result;
         if (pthread_join(threads[i], &result) || result) return 6;
-        close(pipes[i][0]); close(pipes[i][1]);
+        close(pipes[i][0]); if (pipes[i][1] >= 0) close(pipes[i][1]);
     }
     close(active[0]); close(active[1]);
     puts("BENCH pending-io PASS");

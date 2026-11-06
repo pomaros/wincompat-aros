@@ -403,6 +403,7 @@ static struct fwait *futex_waiters;
 static void reply(struct call *c, long value)
 {
     struct thread *t = c->t;
+    if (t) t->waiting = 0;
     c->w[0] = (uint64_t)value;
     if (t && t->pending_signals) {
         int sig = __builtin_ctzll(t->pending_signals) + 1;
@@ -416,6 +417,7 @@ static void reply(struct call *c, long value)
 }
 static void reply_exit_thread(struct call *c)
 {
+    if (c->t) c->t->waiting = 0;
     c->w[1] = EXIT_THREAD;
     c->t = NULL;
     reply(c, 0);
@@ -2095,6 +2097,7 @@ static void handle(struct AROSRestrictedWork *work)
     }
     if (r == BLOCK) {
         struct pending *pp = calloc(1, sizeof(*pp));
+        c->t->waiting = 1;
         pp->c = c;
         pp->next = pending_list;
         pending_list = pp;
@@ -2124,6 +2127,17 @@ static void retry_pending(int force)
         if (c->futex && !c->futex->woken && (!c->deadline || t < c->deadline)) {
             l = &pp->next;
             continue;
+        }
+        /* Unrelated Wine traffic cannot satisfy an empty blocking pipe read.
+         * Check the live descriptor each time: close/replacement, O_NONBLOCK,
+         * incoming bytes and the last writer closing must still be retried. */
+        if (c->w[1] == 63) {
+            struct file *f = fd_get(c->p, (long)c->w[2]);
+            if (f && f->type == F_PIPE && !f->pipe_write && !(f->flags & 0x800) &&
+                !f->pipe->count && f->pipe->writers) {
+                l = &pp->next;
+                continue;
+            }
         }
         c->retried = 1;
         DOING("retry", c->w[1] | ((uint64_t)c->p->pid << 32));
@@ -2168,6 +2182,16 @@ static int live_processes(void)
     return n;
 }
 
+static int mm_can_request(struct mm *mm)
+{
+    /* A thread with an unanswered request cannot submit another. Include
+     * vfork children borrowing this domain; they are not in its owner's list.
+     * Dying domains are drained separately without this optimization. */
+    for (struct thread *t = all_threads; t; t = t->all_next)
+        if (t->p && t->p->mm == mm && !t->waiting) return 1;
+    return 0;
+}
+
 static void serve(void)
 {
     struct AROSRestrictedWork work;
@@ -2178,7 +2202,7 @@ static void serve(void)
         DOING("loop", 0);
         uint64_t t0 = profile_now(), t1;
         for (struct proc *p = procs; p; p = p->next) {
-            if (p->zombie || !p->mm || !p->mm_owner) continue;
+            if (p->zombie || !p->mm || !p->mm_owner || !mm_can_request(p->mm)) continue;
             for (int k = 0; k < 64 && api->take_domain(p->mm->domain, &work); ++k) { handle(&work); did = 1; }
         }
         /* domains whose owner exec'd away still finish their requests */
