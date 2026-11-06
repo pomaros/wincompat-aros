@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "host.h"
 
 #define LOW_BASE 0x10000ULL
@@ -369,7 +370,10 @@ static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t
             if (count == cap) {
                 cap = cap ? cap * 2 : 64;
                 struct saved_page *n = realloc(saved, cap * sizeof(*n));
-                if (!n) { free(saved); return -ENOMEM_; }
+                if (!n) {
+                    for (size_t j = 0; j < count; ++j) free(saved[j].data);
+                    free(saved); return -ENOMEM_;
+                }
                 saved = n;
             }
             saved[count].addr = a; saved[count].state = st; saved[count].data = NULL;
@@ -425,7 +429,7 @@ static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t
     return 0;
 }
 
-long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
+static long munmap_held(struct mm *mm, uint64_t addr, uint64_t len)
 {
     if (addr & (PAGE - 1)) return -EINVAL_;
     len = (len + PAGE - 1) & ~(PAGE - 1);
@@ -460,6 +464,57 @@ long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
         if (rc) return rc;
     }
     return 0;
+}
+
+/* A partial unmap currently rebuilds the enclosing kernel reservation. Hold
+ * its address-space peers before saving any pages: retained pages must neither
+ * disappear under a running thread nor lose writes made during the copy.
+ * The service loop owns the thread list; new payloads cannot pass their initial
+ * service handshake while this call is executing. Preserve prior suspend counts.
+ */
+long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
+{
+    if ((addr & (PAGE - 1)) || len > UINT64_MAX - (PAGE - 1)) return -EINVAL_;
+    len = (len + PAGE - 1) & ~(PAGE - 1);
+    if (addr > UINT64_MAX - len) return -EINVAL_;
+    uint64_t end = addr + len;
+    int partial = 0;
+    for (struct region *r = mm->regions; r; r = r->next)
+        if (addr < r->start + r->len && r->start < end &&
+            (addr > r->start || end < r->start + r->len)) { partial = 1; break; }
+    if (!partial) return munmap_held(mm, addr, len);
+
+    size_t capacity = 0, count = 0;
+    for (struct thread *t = all_threads; t; t = t->all_next)
+        if (t->p->mm == mm && t->channel && !t->finished) ++capacity;
+    uint64_t *held = calloc(capacity ? capacity : 1, sizeof(*held));
+    if (!held) return -ENOMEM_;
+    long rc = 0;
+    for (struct thread *t = all_threads; t; t = t->all_next) {
+        if (t->p->mm != mm || !t->channel || t->finished) continue;
+        if (api->suspend_thread(mm->domain, t->channel) < 0) {
+            /* A thread may finish between the list inspection and the API. */
+            if (!(api->thread_state(mm->domain, t->channel) & AROS_RESTRICTED_THREAD_ACTIVE)) continue;
+            rc = -11; /* EAGAIN: no mapping has been changed. */
+            break;
+        }
+        held[count++] = t->channel;
+    }
+    /* Suspend requests a remote scheduling IPI; PARKED is its acknowledgement. */
+    uint64_t deadline = now_us() + 1000000;
+    for (size_t i = 0; !rc && i < count; ++i) {
+        for (;;) {
+            unsigned state = api->thread_state(mm->domain, held[i]);
+            if (!(state & AROS_RESTRICTED_THREAD_ACTIVE) ||
+                (state & AROS_RESTRICTED_THREAD_PARKED)) break;
+            if (now_us() >= deadline) { rc = -11; break; }
+            usleep(1000);
+        }
+    }
+    if (!rc) rc = munmap_held(mm, addr, len);
+    while (count) api->resume_thread(mm->domain, held[--count]);
+    free(held);
+    return rc;
 }
 
 long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)

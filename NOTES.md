@@ -5,6 +5,18 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+The client4 run initializes Chromium and launches Agent.9852, but the Agent
+faults writing a retained RW page during a partial unmap. Independent debugger
+inspection shows the page writable after reconstruction; CPU sampling finds
+Wine exception unwinding. The mmap-live-split pthread reproducer isolates the
+same failure: releasing interior pages kills a worker touching the retained
+ends. Partial unmap now suspends all address-space peers, waits for the kernel's
+PARKED acknowledgement, and restores their previous suspend counts after the
+save/re-reserve/restore operation. This also covers partial shared reattachment.
+The same guest probe changes from a fault/hung join to PASS/exit0. Evidence:
+live-split-before-host.log, live-split-parked-host.log, client4-page-table.txt,
+client4-slow-stacks.jsonl. Actual client retry remains pending; no UI acceptance.
+
 
 The bnet-client2 retry loads libcef.dll and battle.net.dll successfully, then
 Chromium initialization faults reading reserved BSS pages. Controller memory

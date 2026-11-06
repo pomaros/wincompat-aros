@@ -91,3 +91,8 @@ and a second O_TRUNC open. It uses and removes /home/aros/shared-alias.bin.
 fault, reads an 80 MiB file in one pread and verifies its final marker and zero
 bytes. It requires EFAULT for copies into inaccessible/read-only pages and a
 SIGSEGV for a CPU write to a read-only page, then restores write access.
+
+`mmap-live-split` keeps a worker writing both ends of an anonymous mapping while
+another thread unmaps four interior pages. It checks worker join, retained
+values and process exit. This detects transient removal of retained pages
+while the controller rebuilds a partially released kernel reservation.
