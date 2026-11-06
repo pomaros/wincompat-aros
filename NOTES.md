@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-07 — Persisted URL reaches UAuth; scheme must be omitted
+
+Ready17 accepts LastLoginAddress and logs us.actual.battle.net:1119. UAuth first
+reports an empty URL at23:31:32, then resets to a nonempty URL at23:31:51:
+https://https://account.battle.net/login/en/login.app?app=app. Thus the initial
+empty-URL diagnostic is not terminal; observe subsequent reset before drawing
+conclusions. LastLoginTassadar does reach the frontend. Adding a scheme was an
+incorrect diagnostic input: the client prepends https itself. The MPQ catalog
+supplies bare hostnames, and those are the correct format to test next.
+
+Ready18 retains the same kernel/controller/launcher but supplies bare
+account.battle.net and oauth.battle.net in the persisted Tassadar field and
+experimental YAML defaults/region values. Previous config and complete ready17
+application/serial logs are saved; staged files were reread and compared.
+Fresh one-use host entropy is required again at launch. No authentication or
+login-rendering acceptance yet; ready17-final.png still shows the tray window.
+
+Observer TCP_NODELAY experiment measured approximately0.061ms versus0.048ms per
+qC command, so packet coalescing does not explain the large startup delays.
+No runtime performance improvement is claimed. Log-watch processes were ended
+with their breakpoint-removal/resume finally block before stopping ready17.
+Read-only DLL analysis confirms HardwareAcceleration=false adds disable-gpu to
+CEF; forwarding of the additional compositing flag remains unverified.
+
 ## 2026-11-07 — Ready16 reaches authentication but still has no login URL
 
 Longer observation confirms the missing Tassadar URL after the real UI/backend
