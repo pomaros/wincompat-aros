@@ -9,6 +9,7 @@
 #include <proto/kernel.h>
 #include <proto/task.h>
 #include <aros/debug.h>
+#include <aros/apple/startup.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -58,6 +59,31 @@ static void *watchdog(void *unused)
 }
 
 char host_reserve_env[64];
+uint64_t host_hwcap = 0x1ff, host_hwcap2, host_idregs[40];
+unsigned host_ncpu = 1;
+
+/* What the kernel recorded at EL1 stands for every CPU. */
+static void read_cpu_identity(void)
+{
+    host_ncpu = KrnGetCPUCount();
+    if (!host_ncpu) host_ncpu = 1;
+    intptr_t v = KrnGetSystemAttr(KATTR_HWCap);
+    if (v && v != -1) host_hwcap = (uint64_t)v;
+    v = KrnGetSystemAttr(KATTR_HWCap2);
+    if (v != -1) host_hwcap2 = (uint64_t)v;
+    const struct AROSAppleCPUIDRegisters *r = (const void *)KrnGetSystemAttr(AROS_APPLE_KATTR_CPU_ID_REGISTERS);
+    if (!r || (intptr_t)r == -1 || !r->midr) { LOG("[LX] no CPU identification registers\n"); return; }
+    const uint64_t t[][2] = {
+        {0x4000, r->midr}, {0x4020, r->pfr0}, {0x4021, r->pfr1}, {0x4024, r->zfr0},
+        {0x4030, r->isar0}, {0x4031, r->isar1}, {0x4032, r->isar2},
+        {0x4038, r->mmfr0}, {0x4039, r->mmfr1}, {0x403a, r->mmfr2}, {0x5801, r->ctr}};
+    size_t n = 0;
+    for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) { host_idregs[n++] = t[i][0]; host_idregs[n++] = t[i][1]; }
+    host_idregs[n] = 0;
+    host_hwcap |= 1UL << 11; /* HWCAP_CPUID: the kernel emulates EL0 reads of the ID registers */
+    LOG("[LX] cpu midr %llx isar0 %llx hwcap %llx hwcap2 %llx, %u CPUs\n", (unsigned long long)r->midr,
+        (unsigned long long)r->isar0, (unsigned long long)host_hwcap, (unsigned long long)host_hwcap2, host_ncpu);
+}
 
 /* The kernel refuses domain memory over its own boot allocation, which can
  * sit just above 4 GiB where Wine allocates bottom-up. Find that range. */
@@ -81,7 +107,8 @@ static void probe_reserved(uint64_t domain)
 static int next_pid = 100;
 static uint64_t next_seed = 1;
 static uint64_t epoch_us;
-static int trace_syscalls, trace_from_pid;
+static int trace_syscalls, trace_from_pid, trace_pid;
+static uint64_t probe_addr;
 
 /* ---- utilities -------------------------------------------------------------------- */
 uint64_t now_us(void)
@@ -1460,6 +1487,16 @@ long sys_dispatch(struct call *c)
     }
     case 283: return 0; /* membarrier */
     case 291: case 293: case 435: return -38; /* statx, rseq, clone3 */
+    case 0x10001: { /* a synchronous exception this thread took (esr, far, pc) */
+        if (p->exceptions++ < 64) {
+            char why[160] = "";
+            uint64_t far = a[1];
+            if (((a[0] >> 26) & 0x3c) == 0x20 && p->mm) mm_describe(p->mm, far, why, sizeof(why));
+            LOG("[LX] pid %d tid %d exception esr %llx far %llx pc %llx %s\n", p->pid, c->t->tid,
+                (unsigned long long)a[0], (unsigned long long)far, (unsigned long long)a[2], why);
+        }
+        return 0;
+    }
     case 0x10000:
         LOG("[LX] pid %d tid %d fatal signal %llu pc %llx far %llx\n", p->pid, c->t->tid,
             (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2]);
@@ -1518,8 +1555,12 @@ static void handle(struct AROSRestrictedWork *work)
     if (w[0] == 3) { /* demand commit: far, esr, elr */
         struct thread *t = thread_by_channel(work->channel);
         int ok = t && t->p && mm_fault(t->p->mm, w[1], (w[2] >> 6) & 1);
-        if (!ok && t) LOG("[LX] pid %d tid %d fault at %llx pc %llx refused\n", t->p ? t->p->pid : 0, t->tid,
-            (unsigned long long)w[1], (unsigned long long)w[3]);
+        if (!ok && t) {
+            char why[160] = "no process";
+            if (t->p && t->p->mm) mm_describe(t->p->mm, w[1], why, sizeof(why));
+            LOG("[LX] pid %d tid %d %s fault at %llx pc %llx refused: %s\n", t->p ? t->p->pid : 0, t->tid,
+                (w[2] >> 6) & 1 ? "write" : "read", (unsigned long long)w[1], (unsigned long long)w[3], why);
+        }
         uint64_t r[32] = {ok ? 0u : 1u};
         memcpy(work->bytes, r, 256);
         work->length = 256;
@@ -1544,11 +1585,24 @@ static void handle(struct AROSRestrictedWork *work)
     uint64_t t_call = now_us();
     long r = sys_dispatch(c);
     if (w[1] < 512) { prof_nr_us[w[1]] += now_us() - t_call; ++prof_nr_n[w[1]]; }
-    if (trace_from_pid && c->p->pid >= trace_from_pid && r != BLOCK) {
+    if (probe_addr && c->p->pid == trace_pid && c->p->mm && r != BLOCK) {
+        static char last[200];
+        char why[160], now[200]; unsigned char data[4] = {0};
+        mm_describe(c->p->mm, probe_addr, why, sizeof(why));
+        int ok = api->read_domain(c->p->mm->domain, probe_addr, data, sizeof(data));
+        snprintf(now, sizeof(now), "%s; kernel read %s", why, ok ? "ok" : "refused");
+        if (strcmp(now, last)) {
+            LOG("[LX] probe %d after nr %llu (%llx, %llx): %s\n", c->p->pid, (unsigned long long)w[1],
+                (unsigned long long)w[2], (unsigned long long)w[3], now);
+            snprintf(last, sizeof(last), "%s", now);
+        }
+    }
+    if (((trace_from_pid && c->p->pid >= trace_from_pid) || c->p->pid == trace_pid) && r != BLOCK) {
         char name[96] = "";
         if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78) mm_string(c->p->mm, w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 ? w[3] : 0, name, sizeof(name));
         name[sizeof(name) - 1] = 0;
-        LOG("[LXRET] %d nr %llu = %ld %s\n", c->p->pid, (unsigned long long)w[1], r, name);
+        LOG("[LXRET] %d nr %llu (%llx, %llx, %llx, %llx) = %lx %s\n", c->p->pid, (unsigned long long)w[1],
+            (unsigned long long)w[2], (unsigned long long)w[3], (unsigned long long)w[4], (unsigned long long)w[5], r, name);
     }
     if (r == BLOCK) {
         struct pending *pp = calloc(1, sizeof(*pp));
@@ -1661,6 +1715,14 @@ static void serve(void)
                 prev_calls = calls; prev_loops = loop_count; prev_t = t;
             }
             LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
+            for (struct proc *q = procs; probe_addr && q; q = q->next)
+                if (!q->zombie && q->pid == trace_pid && q->mm) {
+                    char why[160]; unsigned char data[16];
+                    mm_describe(q->mm, probe_addr, why, sizeof(why));
+                    int ok = api->read_domain(q->mm->domain, probe_addr, data, sizeof(data));
+                    LOG("[LX] probe %d %llx: %s; kernel read %s %02x%02x%02x%02x\n", q->pid, (unsigned long long)probe_addr, why,
+                        ok ? "ok" : "refused", data[0], data[1], data[2], data[3]);
+                }
             for (struct pending *pp = pending_list; pp; pp = pp->next)
                 LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,
                     pp->c->t ? pp->c->t->tid : 0, (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2],
@@ -1709,6 +1771,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--probe") && i + 1 < argc) probe_addr = strtoull(argv[++i], NULL, 16);
         else if (!strcmp(argv[i], "--env") && i + 1 < argc && envc < 120) envv[envc++] = argv[++i];
         else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];
         else if (!strcmp(argv[i], "--log") && i + 1 < argc) logname = argv[++i];
@@ -1731,6 +1795,7 @@ int main(int argc, char **argv)
     if (!p->mm) return 20;
     p->mm_owner = 1;
     probe_reserved(p->mm->domain);
+    read_cpu_identity();
     LOG("[LX] kernel-reserved range: %s\n", host_reserve_env[0] ? host_reserve_env : "none");
     snprintf(p->cwd, sizeof(p->cwd), "%s", cwd);
     for (int fd = 0; fd < 3; ++fd) {

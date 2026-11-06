@@ -5,6 +5,7 @@
  * A private mapping is one kernel reservation; a shared mapping of a memory
  * file is one reservation per 64 KiB chunk, each attached to that chunk's
  * shared object, so the same bytes appear in every process that maps it. */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
@@ -652,6 +653,25 @@ void mm_forget(struct mm *mm)
 }
 
 /* Demand commit from the guest's repair handler: 1 committed, 0 refuse. */
+/* One line on what the controller knows of an address, for refused faults. */
+void mm_describe(struct mm *mm, uint64_t addr, char *out, size_t cap)
+{
+    uint64_t a = addr & ~(PAGE - 1);
+    struct region *r = find(mm, a);
+    if (!r) {
+        uint64_t below = 0, above = UINT64_MAX;
+        for (struct region *q = mm->regions; q; q = q->next) {
+            if (q->start + q->len <= a && q->start + q->len > below) below = q->start + q->len;
+            if (q->start > a && q->start < above) above = q->start;
+        }
+        snprintf(out, cap, "unmapped (free %llx-%llx)", (unsigned long long)below, (unsigned long long)above);
+        return;
+    }
+    snprintf(out, cap, "region %llx+%llx %s%s page state %x lazy prot %d", (unsigned long long)r->start,
+        (unsigned long long)r->len, r->mf ? "shared " : "", r->lazy ? "lazy" : "eager",
+        page_state(r, (a - r->start) / PAGE), r->lazy_prot);
+}
+
 int mm_fault(struct mm *mm, uint64_t addr, int write)
 {
     uint64_t a = addr & ~(PAGE - 1);

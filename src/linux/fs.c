@@ -301,6 +301,34 @@ static char *proc_text(struct proc *self, const char *p, size_t *len)
     return buf;
 }
 
+/* /sys/devices/system/cpu as Wine reads it: CPU list, topology (one
+ * package, one thread per core) and MIDR. */
+static char *sys_text(const char *p, size_t *len)
+{
+    static const char base[] = "/sys/devices/system/cpu/";
+    if (strncmp(p, base, sizeof(base) - 1)) return NULL;
+    const char *r = p + sizeof(base) - 1;
+    char *buf = malloc(256);
+    if (!buf) return NULL;
+    unsigned cpu;
+    int used = 0;
+    if (!strcmp(r, "online") || !strcmp(r, "present") || !strcmp(r, "possible"))
+        snprintf(buf, 256, host_ncpu > 1 ? "0-%u\n" : "0\n", host_ncpu - 1);
+    else if (sscanf(r, "cpu%u/%n", &cpu, &used) == 1 && used && cpu < host_ncpu) {
+        const char *f = r + used;
+        if (!strcmp(f, "topology/physical_package_id")) snprintf(buf, 256, "0\n");
+        else if (!strcmp(f, "topology/core_id") || !strcmp(f, "topology/thread_siblings_list") ||
+                 !strcmp(f, "topology/core_cpus_list")) snprintf(buf, 256, "%u\n", cpu);
+        else if (!strcmp(f, "topology/thread_siblings") || !strcmp(f, "topology/core_cpus"))
+            snprintf(buf, 256, "%llx\n", 1ULL << cpu);
+        else if (!strcmp(f, "regs/identification/midr_el1") && host_idregs[0] == 0x4000)
+            snprintf(buf, 256, "0x%016llx\n", (unsigned long long)host_idregs[1]);
+        else { free(buf); return NULL; }
+    } else { free(buf); return NULL; }
+    *len = strlen(buf);
+    return buf;
+}
+
 /* ---- resolution ----------------------------------------------------------------- */
 static void push(char *out, const char *comp)
 {
@@ -645,7 +673,20 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         }
         return -LX_ENOENT;
     }
-    if (!strncmp(lp, "/sys/", 5) || (!strncmp(lp, "/dev/", 5) && !is_mem_path(lp))) return -LX_ENOENT;
+    if (!strncmp(lp, "/sys/", 5)) {
+        size_t len;
+        char *t = sys_text(lp, &len);
+        if (!t) return -LX_ENOENT;
+        struct file *f = file_new(F_MEM);
+        f->mf = memfile_new();
+        memfile_pwrite(f->mf, t, len, 0);
+        free(t);
+        snprintf(f->path, sizeof(f->path), "%s", lp);
+        f->ino = hash_path(lp);
+        *out = f;
+        return 0;
+    }
+    if (!strncmp(lp, "/dev/", 5) && !is_mem_path(lp)) return -LX_ENOENT;
     if (is_mem_path(lp)) {
         struct mnode *n = mfind(lp);
         if (n && (flags & LO_CREAT) && (flags & LO_EXCL)) return -LX_EEXIST;

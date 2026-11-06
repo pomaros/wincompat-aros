@@ -132,7 +132,8 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
     uint64_t aux[][2] = {
         {3, exe.phdr}, {4, 56}, {5, exe.phnum}, {6, PAGE}, {7, interp.base}, {8, 0},
         {9, exe.entry}, {11, 1000}, {12, 1000}, {13, 1000}, {14, 1000}, {15, platform},
-        {16, 0x1ff}, {17, 100}, {23, 0}, {25, random}, {26, 0}, {31, execfn}, {51, 4096}, {0, 0}};
+        {16, host_hwcap}, {17, 100}, {23, 0}, {25, random}, {26, host_hwcap2}, {31, execfn}, {51, 4096},
+        {0, 0}};
     size_t naux = sizeof(aux) / sizeof(aux[0]);
     size_t words = 1 + argc + 1 + envc + 1 + naux * 2;
     uint64_t sp = (strbase - words * 8) & ~15ULL;

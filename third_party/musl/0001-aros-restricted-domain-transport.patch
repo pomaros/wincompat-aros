@@ -1,6 +1,6 @@
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/arch/aarch64/syscall_arch.h ../musl-1.2.5/arch/aarch64/syscall_arch.h
---- musl-1.2.5/arch/aarch64/syscall_arch.h	2024-03-01 03:07:33
-+++ ../musl-1.2.5/arch/aarch64/syscall_arch.h	2026-11-05 19:58:55
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/arch/aarch64/syscall_arch.h musl-1.2.5/arch/aarch64/syscall_arch.h
+--- pristine/musl-1.2.5/arch/aarch64/syscall_arch.h	2024-03-01 03:07:33
++++ musl-1.2.5/arch/aarch64/syscall_arch.h	2026-11-05 19:58:55
 @@ -1,78 +1,17 @@
  #define __SYSCALL_LL_E(x) (x)
  #define __SYSCALL_LL_O(x) (x)
@@ -91,10 +91,10 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/arch/aarch
 +static inline long __syscall6(long n, long a, long b, long c, long d, long e, long f) { return __aros_syscall6(n,a,b,c,d,e,f); }
  
  #define IPC_64 0
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/aarch64/entry.s ../musl-1.2.5/src/aros/aarch64/entry.s
---- musl-1.2.5/src/aros/aarch64/entry.s	1970-01-01 01:00:00
-+++ ../musl-1.2.5/src/aros/aarch64/entry.s	2026-11-05 19:58:34
-@@ -0,0 +1,8 @@
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/aros/aarch64/entry.s musl-1.2.5/src/aros/aarch64/entry.s
+--- pristine/musl-1.2.5/src/aros/aarch64/entry.s	1970-01-01 01:00:00
++++ musl-1.2.5/src/aros/aarch64/entry.s	2026-11-05 20:44:40
+@@ -0,0 +1,17 @@
 +// Kernel exception entry: x0 = record on the fault stack, sp below it.
 +.global __aros_exception_entry
 +.hidden __aros_exception_entry
@@ -103,9 +103,18 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/a
 +	.hidden __aros_exception
 +	bl __aros_exception
 +1:	b 1b
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/aarch64/fork.s ../musl-1.2.5/src/aros/aarch64/fork.s
---- musl-1.2.5/src/aros/aarch64/fork.s	1970-01-01 01:00:00
-+++ ../musl-1.2.5/src/aros/aarch64/fork.s	2026-11-05 20:20:04
++
++// Kernel repair entry: x0 = far, x1 = esr, x2 = elr, x3 = generation.
++.global __aros_fault_entry
++.hidden __aros_fault_entry
++.type __aros_fault_entry,%function
++__aros_fault_entry:
++	.hidden __aros_fault
++	bl __aros_fault
++1:	b 1b
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/aros/aarch64/fork.s musl-1.2.5/src/aros/aarch64/fork.s
+--- pristine/musl-1.2.5/src/aros/aarch64/fork.s	1970-01-01 01:00:00
++++ musl-1.2.5/src/aros/aarch64/fork.s	2026-11-05 20:20:04
 @@ -0,0 +1,43 @@
 +// long __aros_fork(void): parent gets the child pid, the child gets 0.
 +// The block of callee-saved registers is copied with the address space;
@@ -150,10 +159,10 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/a
 +	add sp, sp, #176
 +	mov x0, #0
 +	ret
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/signal.c ../musl-1.2.5/src/aros/signal.c
---- musl-1.2.5/src/aros/signal.c	1970-01-01 01:00:00
-+++ ../musl-1.2.5/src/aros/signal.c	2026-11-05 20:20:04
-@@ -0,0 +1,217 @@
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/aros/signal.c musl-1.2.5/src/aros/signal.c
+--- pristine/musl-1.2.5/src/aros/signal.c	1970-01-01 01:00:00
++++ musl-1.2.5/src/aros/signal.c	2026-11-06 03:23:39
+@@ -0,0 +1,219 @@
 +/* PomAROS: signals inside the restricted domain. Hardware exceptions arrive
 + * through the kernel's exception handler on the fault stack; this code turns
 + * them into Linux signal frames and resumes the thread in its handler.
@@ -268,6 +277,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/s
 +		*sig = SIGSEGV;
 +		*code = (dfsc & 0x3c) == 0x0c ? SEGV_ACCERR : SEGV_MAPERR;
 +		if ((dfsc & 0x3c) == 0x10 || (dfsc & 0x3c) == 0x14) { *sig = SIGBUS; *code = BUS_ADRERR; }
++		if (dfsc == 0x21) { *sig = SIGBUS; *code = BUS_ADRALN; } /* alignment fault, as Linux */
 +		break;
 +	case 0x22: case 0x26: *sig = SIGBUS; *code = BUS_ADRALN; break; /* PC/SP alignment */
 +	case 0x2c: *sig = SIGFPE; *code = FPE_FLTINV; *addr = e->context.pc; break;
@@ -282,6 +292,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/s
 +{
 +	struct aros_thread_state *t = __aros_thread();
 +	int sig, code; uint64_t addr;
++	t->exc_esr = e->esr; t->exc_far = e->far; t->exc_pc = e->context.pc; t->exc_pending = 1;
 +	classify(e, &sig, &code, &addr);
 +	struct k_sigaction act = actions[sig];
 +	uint64_t sp;
@@ -371,10 +382,10 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/s
 +	((void (*)(int, siginfo_t *, void *))act.handler)(sig, &f.info, &f.uc);
 +	t->mask = saved;
 +}
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/transport.c ../musl-1.2.5/src/aros/transport.c
---- musl-1.2.5/src/aros/transport.c	1970-01-01 01:00:00
-+++ ../musl-1.2.5/src/aros/transport.c	2026-11-05 20:20:04
-@@ -0,0 +1,132 @@
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/aros/transport.c musl-1.2.5/src/aros/transport.c
+--- pristine/musl-1.2.5/src/aros/transport.c	1970-01-01 01:00:00
++++ musl-1.2.5/src/aros/transport.c	2026-11-06 03:20:52
+@@ -0,0 +1,185 @@
 +/* PomAROS: Linux syscalls over the restricted domain's service mailbox.
 + * Copyright (c) 2026 John Knipper. MIT, like the rest of musl. */
 +#include <errno.h>
@@ -385,6 +396,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/t
 +/* Before the thread pointer exists (dynamic linker start-up, static init),
 + * the single thread uses this mailbox in the image's own data. */
 +static uint64_t early_mailbox[32] __attribute__((aligned(256)));
++static uint64_t early_fault_mailbox[32] __attribute__((aligned(256)));
 +static struct aros_thread_state early_state;
 +
 +struct aros_thread_state *__aros_thread(void)
@@ -427,17 +439,60 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/t
 +	if (t->registered) return;
 +	register uint64_t x0 __asm__("x0") = (uint64_t)(uintptr_t)__aros_exception_entry;
 +	__asm__ __volatile__("svc #0xa551" : "+r"(x0) : : "memory", "cc");
++	register uint64_t y0 __asm__("x0") = (uint64_t)(uintptr_t)__aros_fault_entry;
++	__asm__ __volatile__("svc #0xa545" : "+r"(y0) : : "memory", "cc");
 +	t->registered = 1;
++}
++
++/* Demand commit: the kernel enters here on the fault stack for a data abort
++ * on an owned reserved page. The controller commits it if the mapping allows
++ * the access; otherwise the fault becomes an exception (a signal). */
++_Noreturn void __aros_fault(uint64_t far, uint64_t esr, uint64_t elr, uint64_t gen)
++{
++	uint64_t *mb = __get_tp() ? (uint64_t *)__pthread_self()->aros_fault_mailbox : early_fault_mailbox;
++	mb[0] = AROS_REQUEST_FAULT; mb[1] = far; mb[2] = esr; mb[3] = elr;
++	uint64_t token = svc_submit(mb);
++	if (token) while (!svc_collect(token)) ;
++	register uint64_t x0 __asm__("x0") = elr;
++	register uint64_t x1 __asm__("x1") = gen;
++	if (token && mb[0] == 0) __asm__ __volatile__("svc #0xa547" : "+r"(x0) : "r"(x1) : "memory", "cc");
++	x0 = elr; x1 = gen;
++	__asm__ __volatile__("svc #0xa552" : "+r"(x0) : "r"(x1) : "memory", "cc");
++	svc_exit();
 +}
 +
 +/* One request/reply round trip on this thread's mailbox. The kernel copies
 + * the request out at submit and the reply in before collect reports it. */
++static inline uint64_t svc_generation(void)
++{
++	register uint64_t x0 __asm__("x0");
++	register uint64_t x1 __asm__("x1");
++	register uint64_t x2 __asm__("x2");
++	__asm__ __volatile__("svc #0xa54b" : "=r"(x0), "=r"(x1), "=r"(x2) : : "memory", "cc");
++	return x1;
++}
++
++static inline void svc_wait_for(uint64_t generation, uint64_t micros)
++{
++	register uint64_t x0 __asm__("x0") = generation;
++	register uint64_t x1 __asm__("x1") = micros;
++	__asm__ __volatile__("svc #0xa54e" : "+r"(x0), "+r"(x1) : : "memory", "cc");
++}
++
++/* One request/reply round trip on this thread's mailbox. The kernel copies
++ * the request out at submit and the reply in before collect reports it.
++ * The thread sleeps between checks: the controller wakes it after replying,
++ * and a short timeout covers a wake that raced with the check. */
 +long __aros_transact(uint64_t *mb)
 +{
 +	__aros_register_exceptions();
++	uint64_t generation = svc_generation();
 +	uint64_t token = svc_submit(mb);
 +	if (!token) return -ENOSYS;
-+	while (!svc_collect(token)) ;
++	while (!svc_collect(token)) {
++		svc_wait_for(generation, 20000);
++		generation = svc_generation();
++	}
 +	return (long)mb[0];
 +}
 +
@@ -452,6 +507,15 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/t
 +		__aros_sigreturn(__builtin_frame_address(0));
 +	}
 +	uint64_t *mb = __aros_mailbox();
++	struct aros_thread_state *t = __aros_thread();
++	if (t->exc_pending) {
++		/* AROS: report the last synchronous exception (esr, far, pc) */
++		t->exc_pending = 0;
++		mb[0] = AROS_REQUEST_LINUX; mb[1] = 0x10001;
++		mb[2] = t->exc_esr; mb[3] = t->exc_far; mb[4] = t->exc_pc;
++		mb[5] = mb[6] = mb[7] = mb[8] = mb[9] = mb[10] = 0;
++		__aros_transact(mb);
++	}
 +	mb[0] = AROS_REQUEST_LINUX; mb[1] = n;
 +	mb[2] = a; mb[3] = b; mb[4] = c; mb[5] = d; mb[6] = e; mb[7] = f;
 +	mb[8] = 0; mb[9] = 0; mb[10] = 0;
@@ -507,10 +571,10 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/t
 +	__aros_transact(mb);
 +	svc_exit();
 +}
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/transport.h ../musl-1.2.5/src/aros/transport.h
---- musl-1.2.5/src/aros/transport.h	1970-01-01 01:00:00
-+++ ../musl-1.2.5/src/aros/transport.h	2026-11-05 20:20:04
-@@ -0,0 +1,44 @@
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/aros/transport.h musl-1.2.5/src/aros/transport.h
+--- pristine/musl-1.2.5/src/aros/transport.h	1970-01-01 01:00:00
++++ musl-1.2.5/src/aros/transport.h	2026-11-05 20:44:40
+@@ -0,0 +1,47 @@
 +#ifndef AROS_TRANSPORT_H
 +#define AROS_TRANSPORT_H
 +#include <stdint.h>
@@ -526,6 +590,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/t
 +
 +/* Request word 0 marks a Linux syscall; the reply's word 0 is the result. */
 +#define AROS_REQUEST_LINUX 1
++#define AROS_REQUEST_FAULT 3
 +/* Reply word 1: the controller ends this thread (exec, exit, process death). */
 +#define AROS_EXIT_THREAD 0x7e7e
 +/* Word 8 of a clone request: the child entry; words 9/10: func and arg. */
@@ -549,16 +614,18 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/aros/t
 +hidden _Noreturn void __aros_unmapself(void *base, size_t size);
 +hidden _Noreturn void __aros_sigreturn(void *sp);
 +hidden void __aros_exception_entry(void);
++hidden void __aros_fault_entry(void);
++hidden _Noreturn void __aros_fault(uint64_t far, uint64_t esr, uint64_t elr, uint64_t gen);
 +hidden long __aros_signal_syscall(long n, long a, long b, long c, long d);
 +hidden void __aros_register_exceptions(void);
 +hidden void __aros_async_signal(int sig);
 +hidden long __aros_fork_request(void *saved);
 +hidden long __aros_fork(void);
 +#endif
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/internal/pthread_impl.h ../musl-1.2.5/src/internal/pthread_impl.h
---- musl-1.2.5/src/internal/pthread_impl.h	2024-03-01 03:07:33
-+++ ../musl-1.2.5/src/internal/pthread_impl.h	2026-11-05 19:58:23
-@@ -15,6 +15,15 @@
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/internal/pthread_impl.h musl-1.2.5/src/internal/pthread_impl.h
+--- pristine/musl-1.2.5/src/internal/pthread_impl.h	2024-03-01 03:07:33
++++ musl-1.2.5/src/internal/pthread_impl.h	2026-11-06 03:20:52
+@@ -15,6 +15,18 @@
  
  #define pthread __pthread
  
@@ -569,24 +636,28 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/intern
 +	size_t alt_size;
 +	int alt_flags;
 +	unsigned long mask;
++	/* last synchronous exception, reported to the controller at the next syscall */
++	uint64_t exc_esr, exc_far, exc_pc;
++	int exc_pending;
 +};
 +
  struct pthread {
  	/* Part 1 -- these fields may be external or
  	 * internal (accessed via asm) ABI. Do not change. */
-@@ -58,6 +67,9 @@
+@@ -58,6 +70,10 @@
  	volatile int killlock[1];
  	char *dlerror_buf;
  	void *stdio_locks;
 +	/* PomAROS transport: this thread's service mailbox and signal state. */
 +	unsigned char aros_mailbox[256] __attribute__((aligned(256)));
++	unsigned char aros_fault_mailbox[256] __attribute__((aligned(256)));
 +	struct aros_thread_state aros;
  
  	/* Part 3 -- the positions of these fields relative to
  	 * the end of the structure is external and internal ABI. */
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/process/_Fork.c ../musl-1.2.5/src/process/_Fork.c
---- musl-1.2.5/src/process/_Fork.c	2024-03-01 03:07:33
-+++ ../musl-1.2.5/src/process/_Fork.c	2026-11-05 20:20:14
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/process/_Fork.c musl-1.2.5/src/process/_Fork.c
+--- pristine/musl-1.2.5/src/process/_Fork.c	2024-03-01 03:07:33
++++ musl-1.2.5/src/process/_Fork.c	2026-11-05 20:20:14
 @@ -7,6 +7,8 @@
  #include "aio_impl.h"
  #include "fork_impl.h"
@@ -609,9 +680,9 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/proces
  	__post_Fork(ret);
  	__restore_sigs(&set);
  	return __syscall_ret(ret);
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/process/aarch64/vfork.s ../musl-1.2.5/src/process/aarch64/vfork.s
---- musl-1.2.5/src/process/aarch64/vfork.s	2024-03-01 03:07:33
-+++ ../musl-1.2.5/src/process/aarch64/vfork.s	2026-11-05 19:56:16
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/process/aarch64/vfork.s musl-1.2.5/src/process/aarch64/vfork.s
+--- pristine/musl-1.2.5/src/process/aarch64/vfork.s	2024-03-01 03:07:33
++++ musl-1.2.5/src/process/aarch64/vfork.s	2026-11-05 19:56:16
 @@ -1,9 +1,16 @@
  .global vfork
  .type vfork,%function
@@ -633,9 +704,9 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/proces
 +	ldp x29,x30,[sp],#16
  	.hidden __syscall_ret
  	b __syscall_ret
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/signal/aarch64/restore.s ../musl-1.2.5/src/signal/aarch64/restore.s
---- musl-1.2.5/src/signal/aarch64/restore.s	2024-03-01 03:07:33
-+++ ../musl-1.2.5/src/signal/aarch64/restore.s	2026-11-05 19:56:16
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/signal/aarch64/restore.s musl-1.2.5/src/signal/aarch64/restore.s
+--- pristine/musl-1.2.5/src/signal/aarch64/restore.s	2024-03-01 03:07:33
++++ musl-1.2.5/src/signal/aarch64/restore.s	2026-11-05 19:56:16
 @@ -6,5 +6,6 @@
  .hidden __restore_rt
  .type __restore_rt,%function
@@ -645,9 +716,9 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/signal
 +	mov x0,sp
 +	.hidden __aros_sigreturn
 +	b __aros_sigreturn
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread/aarch64/__unmapself.s ../musl-1.2.5/src/thread/aarch64/__unmapself.s
---- musl-1.2.5/src/thread/aarch64/__unmapself.s	2024-03-01 03:07:33
-+++ ../musl-1.2.5/src/thread/aarch64/__unmapself.s	2026-11-05 19:56:16
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/thread/aarch64/__unmapself.s musl-1.2.5/src/thread/aarch64/__unmapself.s
+--- pristine/musl-1.2.5/src/thread/aarch64/__unmapself.s	2024-03-01 03:07:33
++++ musl-1.2.5/src/thread/aarch64/__unmapself.s	2026-11-05 19:56:16
 @@ -1,7 +1,5 @@
  .global __unmapself
  .type   __unmapself,%function
@@ -658,9 +729,9 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread
 -	svc 0
 +	.hidden __aros_unmapself
 +	b __aros_unmapself
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread/aarch64/clone.s ../musl-1.2.5/src/thread/aarch64/clone.s
---- musl-1.2.5/src/thread/aarch64/clone.s	2024-03-01 03:07:33
-+++ ../musl-1.2.5/src/thread/aarch64/clone.s	2026-11-05 19:56:16
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/thread/aarch64/clone.s musl-1.2.5/src/thread/aarch64/clone.s
+--- pristine/musl-1.2.5/src/thread/aarch64/clone.s	2024-03-01 03:07:33
++++ musl-1.2.5/src/thread/aarch64/clone.s	2026-11-05 19:56:16
 @@ -1,30 +1,21 @@
 -// __clone(func, stack, flags, arg, ptid, tls, ctid)
 -//         x0,   x1,    w2,    x3,  x4,   x5,  x6
@@ -708,9 +779,9 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread
 +	mov x0,#93 // SYS_exit
 +	.hidden __aros_syscall1_noreturn
 +	b __aros_syscall1_noreturn
-diff -ruN --exclude=obj --exclude=lib --exclude=config.mak musl-1.2.5/src/thread/aarch64/syscall_cp.s ../musl-1.2.5/src/thread/aarch64/syscall_cp.s
---- musl-1.2.5/src/thread/aarch64/syscall_cp.s	2024-03-01 03:07:33
-+++ ../musl-1.2.5/src/thread/aarch64/syscall_cp.s	2026-11-05 19:56:16
+diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/thread/aarch64/syscall_cp.s musl-1.2.5/src/thread/aarch64/syscall_cp.s
+--- pristine/musl-1.2.5/src/thread/aarch64/syscall_cp.s	2024-03-01 03:07:33
++++ musl-1.2.5/src/thread/aarch64/syscall_cp.s	2026-11-05 19:56:16
 @@ -1,9 +1,5 @@
  // __syscall_cp_asm(&self->cancel, nr, u, v, w, x, y, z)
  //                  x0             x1  x2 x3 x4 x5 x6 x7

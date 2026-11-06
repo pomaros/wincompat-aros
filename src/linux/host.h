@@ -54,6 +54,7 @@ long mm_brk(struct mm *mm, uint64_t addr);
 int mm_fork(struct mm *parent, struct mm *child);
 int mm_is_mapped(struct mm *mm, uint64_t addr, uint64_t len);
 int mm_fault(struct mm *mm, uint64_t addr, int write);
+void mm_describe(struct mm *mm, uint64_t addr, char *out, size_t cap);
 
 /* ---- memory files (tmpfs, memfd): shared backing in 64 KiB objects ---- */
 struct memfile {
@@ -137,6 +138,7 @@ struct proc {
     unsigned umask;
     uint64_t sig_ignored;       /* signals the process ignores (for kill) */
     uint64_t ncalls, last_nr, last_a0, last_a1; /* for the periodic report */
+    uint64_t exceptions; /* synchronous exceptions reported by musl */
 };
 extern struct proc *procs;
 extern struct thread *all_threads;
@@ -213,6 +215,11 @@ int display_pump(void);
 
 /* elf.c */
 extern char host_reserve_env[64];
+/* The CPU as Linux describes it: hwcaps, CPU count, and the identification
+ * registers (pairs of Windows "CP" key, value; the kernel emulates their
+ * EL0 reads in restricted domains, as Linux does). */
+extern uint64_t host_hwcap, host_hwcap2, host_idregs[40];
+extern unsigned host_ncpu;
 /* Range the kernel keeps for itself inside the low window; never asked for. */
 extern uint64_t host_refused_lo, host_refused_hi;
 /* Reservations the kernel refused: each one costs a CPU rendezvous. */

@@ -8,7 +8,7 @@ B=$BASE/Build/w-gfx-main-sdk
 SDK=$B/bin/apple-aarch64/AROS/Developer
 HOST=$B/bin/darwin-aarch64/tools
 CROSS=$BASE/aros-crosstools
-API=${API_INCLUDE:-$BASE/Build/w-linux-kernel-api36f/api-include}
+API=${API_INCLUDE:-$BASE/Build/w-linux-kernel-api36g/api-include}
 SRC=$BASE/wincompat-aros/src/linux
 OUT=${1:-$BASE/Build/w-linux-host}
 mkdir -p "$OUT"
