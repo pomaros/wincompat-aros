@@ -100,7 +100,10 @@ struct file {
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
     uint64_t ino;
+    struct file *disk_next;     /* F_DISK: every open disk file, for renames */
+    int native_mode;            /* F_DISK: open(2) flags to reopen it (no create/truncate) */
 };
+void disk_untrack(struct file *f);
 struct fdslot { struct file *f; int cloexec; };
 struct file *file_new(enum ftype t);
 struct file *file_get(struct file *f);

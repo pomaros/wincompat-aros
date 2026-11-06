@@ -214,7 +214,7 @@ void logf_(const char *fmt, ...)
     /* The serial console is the observation channel that needs neither the
      * filesystem nor the guest agent: mirror the lines a host monitor acts on. */
     static const char *const mirrored[] = {"[LX] rate", "[LX] done", "[LX] run ", "[LX] cpu", "[LXOUT]", "[LX] pid ",
-                                           "[LX] exec", "[LXWD]", "[LX] display", NULL};
+                                           "[LX] exec", "[LXWD]", "[LX] display", "[LX] rename", NULL};
     int mirror = log_serial || (strstr(buf, " exits status") != NULL);
     for (int i = 0; !mirror && mirrored[i]; ++i) mirror = !strncmp(buf, mirrored[i], strlen(mirrored[i]));
     if (mirror) bug("%s", buf);
@@ -250,7 +250,7 @@ void file_put(struct file *f)
 {
     if (!f || --f->refs > 0) return;
     switch (f->type) {
-    case F_DISK: if (f->native >= 0) close(f->native); break;
+    case F_DISK: disk_untrack(f); if (f->native >= 0) close(f->native); break;
     case F_MEM: memfile_put(f->mf); break;
     case F_PIPE:
         if (f->pipe_write) --f->pipe->writers; else --f->pipe->readers;

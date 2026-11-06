@@ -18,6 +18,16 @@
 #include <sys/stat.h>
 #include <proto/dos.h>
 #include "host.h"
+static struct file *disk_files; /* every open F_DISK file (fs_renameat) */
+/* A file open for writing is locked by its handle: the AROS handler refuses
+ * Lock/Examine on it and posixc's readdir leaves it out. Linux still lists
+ * and stats it, so these answers come from the open handle. */
+static struct file *disk_open_at(const char *lp)
+{
+    for (struct file *f = disk_files; f; f = f->disk_next)
+        if (f->native >= 0 && !strcmp(f->path, lp)) return f;
+    return NULL;
+}
 
 #define LX_ENOENT 2
 #define LX_EIO 5
@@ -230,6 +240,7 @@ static int disk_kind_uncached(const char *lp, char *target, size_t tcap)
         if (!strcmp(lp, "/")) return S_DIR;
         return S_ISDIR(st.st_mode) ? S_DIR : S_REG;
     }
+    if (disk_open_at(lp)) return S_REG;
     char lnk[MAX_PATH * 2 + 8];
     snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
     int fd = open(lnk, O_RDONLY);
@@ -483,7 +494,8 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     char np[MAX_PATH * 2];
     native_path(lp, np, sizeof(np));
     struct stat ns;
-    if (stat(np, &ns)) return -LX_ENOENT;
+    struct file *held = NULL;
+    if (stat(np, &ns) && (!(held = disk_open_at(lp)) || fstat(held->native, &ns))) return -LX_ENOENT;
     fill_stat(st, hash_path(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
     return 0;
 }
@@ -563,6 +575,13 @@ static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
         dir_add(f, name, type);
     }
     closedir(d);
+    size_t ll = strlen(lp);
+    for (struct file *o = disk_files; o; o = o->disk_next) {
+        if (o->native < 0 || strncmp(o->path, lp, ll) || o->path[ll] != '/' || strchr(o->path + ll + 1, '/')) continue;
+        int listed = 0;
+        for (size_t k = 0; k < f->nnames && !listed; ++k) listed = !strcmp(f->names[k], o->path + ll + 1);
+        if (!listed) dir_add(f, o->path + ll + 1, 8);
+    }
     return 0;
 }
 
@@ -759,11 +778,13 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     if (flags & LO_TRUNC) nf |= O_TRUNC;
     disk_mkdirs_parent(np);
     DOING(np, nf);
-    int fd = open(np, nf, 0644);
-    if (fd < 0 && (flags & O_ACC) == 2 && !(flags & LO_CREAT)) fd = open(np, O_RDONLY);
+    int fd = open(np, nf, 0644), reopen_mode = nf & ~(O_CREAT | O_TRUNC);
+    if (fd < 0 && (flags & O_ACC) == 2 && !(flags & LO_CREAT)) { fd = open(np, O_RDONLY); reopen_mode = O_RDONLY; }
     if (fd < 0) return errno == ENOENT ? -LX_ENOENT : errno == EEXIST ? -LX_EEXIST : -LX_EACCES;
     struct file *f = file_new(F_DISK);
     f->native = fd;
+    f->native_mode = reopen_mode;
+    f->disk_next = disk_files; disk_files = f;
     f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
     snprintf(f->path, sizeof(f->path), "%s", lp);
     f->ino = hash_path(lp);
@@ -850,6 +871,42 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
     return unlink(np) ? -LX_EACCES : 0;
 }
 
+/* AROS file systems refuse to examine, rename or move a file another handle
+ * holds open; Linux allows it. A rename closes the native handles on the
+ * moved path (reads and writes seek to f->pos each time, so nothing is
+ * lost), renames, and reopens them under the new name. */
+void disk_untrack(struct file *f)
+{
+    for (struct file **l = &disk_files; *l; l = &(*l)->disk_next)
+        if (*l == f) { *l = f->disk_next; return; }
+}
+static int under(const char *path, const char *top)
+{
+    size_t n = strlen(top);
+    return !strncmp(path, top, n) && (path[n] == 0 || path[n] == '/');
+}
+static void disk_release_handles(const char *lp)
+{
+    for (struct file *f = disk_files; f; f = f->disk_next)
+        if (f->native >= 0 && under(f->path, lp)) { close(f->native); f->native = -1; }
+}
+static void disk_reacquire_handles(const char *from, const char *to)
+{
+    size_t n = strlen(from);
+    for (struct file *f = disk_files; f; f = f->disk_next) {
+        if (f->native >= 0 || !under(f->path, from)) continue;
+        if (to) {
+            char moved[MAX_PATH];
+            snprintf(moved, sizeof(moved), "%s%s", to, f->path + n);
+            snprintf(f->path, sizeof(f->path), "%s", moved);
+        }
+        char np[MAX_PATH * 2];
+        native_path(f->path, np, sizeof(np));
+        f->native = open(np, f->native_mode);
+        if (f->native < 0) LOG("[LX] rename: reopening %s failed\n", f->path);
+    }
+}
+
 long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npth)
 {
     kcache_clear();
@@ -877,14 +934,23 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
     char na[MAX_PATH * 2], nb[MAX_PATH * 2], target[MAX_PATH];
     native_path(a, na, sizeof(na));
     native_path(b, nb, sizeof(nb));
+    disk_release_handles(a);
+    disk_release_handles(b);
     int kind = disk_kind(a, target, sizeof(target));
-    if (!kind) return -LX_ENOENT;
+    if (!kind) { disk_reacquire_handles(a, NULL); disk_reacquire_handles(b, NULL); return -LX_ENOENT; }
     if (kind == S_LNK) { strcat(na, SYMSUFFIX); strcat(nb, SYMSUFFIX); }
     int bk = disk_kind(b, NULL, 0);
     if (bk == S_REG) unlink(nb);
     else if (bk == S_LNK) { char lnk[MAX_PATH * 2 + 8]; snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, nb); unlink(lnk); }
     else if (bk == S_DIR) rmdir(nb);
-    return rename(na, nb) ? -LX_EACCES : 0;
+    int ok = rename(na, nb) == 0;
+    kcache_clear(); /* the lookups above cached the target as absent */
+    if (!ok) LOG("[LX] rename %s -> %s failed: %s\n", na, nb, strerror(errno));
+    /* handles on a replaced target keep reading the replaced file on Linux;
+     * here they follow the name (the old data is gone from FAT) */
+    disk_reacquire_handles(b, NULL);
+    disk_reacquire_handles(a, ok ? b : NULL);
+    return ok ? 0 : -LX_EACCES;
 }
 
 long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_t cap)
