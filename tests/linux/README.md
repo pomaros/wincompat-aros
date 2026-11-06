@@ -1,0 +1,26 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# LinuxHost regression probes
+
+Build using the project's musl compiler (which carries AROS mailbox syscalls):
+
+```sh
+mkdir -p ../Build/w-linux-regressions
+for test in shared-file mmap-layout io-memory-bench; do
+    ../Build/w-unix-musl/bin/musl-clang -O2 -static \
+        tests/linux/$test.c -o ../Build/w-linux-regressions/$test
+done
+```
+
+Use an isolated, locked QEMU profile and transfer the executables through its
+control agent. Run with LinuxHost; these are Linux programs, not native AROS
+executables. `shared-file` and `io-memory-bench` require a disposable disk file
+path as their sole argument, for example `/home/aros/regression.tmp`.
+`mmap-layout` takes no arguments. Exit zero plus the final PASS line is success.
+
+The shared-file probe checks nonzero file contents at first mapping, then
+persistence after sync/unmap/reopen, for read-only and writable shared views.
+The layout probe checks the allocator's top-down placement across holes.
+The benchmark verifies file contents and measures clock calls before and after
+2048 small mappings; it does not measure whole-application performance.

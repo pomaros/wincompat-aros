@@ -47,6 +47,7 @@ extern const unsigned char LinuxStub[], LinuxStubEnd[];
 const char *volatile host_doing = "start";
 volatile uint64_t host_doing_arg;
 static volatile uint64_t loop_count;
+static int watchdog_stop;
 /* The main Process, for the watchdog's stack dumps. */
 static struct Task *main_task;
 #include <aros/aarch64/cpucontext.h>
@@ -98,8 +99,9 @@ static void *watchdog(void *unused)
 {
     (void)unused;
     uint64_t last = 0; int still = 0;
-    for (;;) {
+    while (!__atomic_load_n(&watchdog_stop, __ATOMIC_ACQUIRE)) {
         usleep(1000000);
+        if (__atomic_load_n(&watchdog_stop, __ATOMIC_ACQUIRE)) break;
         if (loop_count == last) { if (++still == 5) { bug("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); dump_main_stack(); } if (still > 5 && !(still % 30)) bug("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); }
         else { still = 0; last = loop_count; }
     }
@@ -502,6 +504,15 @@ static void shmap_sync(struct mm *mm, uint64_t lo, uint64_t hi, int drop)
         if (drop && lo <= s->addr && s->addr + s->len <= hi) { *l = s->next; file_put(s->f); free(s); }
         else l = &s->next;
     }
+}
+/* Debugger anchor (tools/lxsym.py shmap_add): x5 = prot, x6 = path. */
+__attribute__((noinline, used)) static void shmap_add(struct mm *mm, uint64_t base, uint64_t len, uint64_t off,
+                                                       struct file *f, int prot, const char *path)
+{
+    (void)path;
+    if (!(prot & 2) && (f->flags & 3) == 0) return; /* read-only view of a read-only file */
+    struct shmap *sm = calloc(1, sizeof(*sm));
+    if (sm) { sm->mm = mm; sm->addr = base; sm->len = len; sm->off = off; sm->f = file_get(f); sm->next = shmaps; shmaps = sm; }
 }
 void shmap_overlay(struct file *f, void *buf, uint64_t at, size_t n, int write)
 {
@@ -1746,10 +1757,6 @@ long sys_dispatch(struct call *c)
         rc = mm_mmap(mm, addr, len, 3, flags & ~1, NULL, 0);
         if (rc < 0) return rc;
         uint64_t base = (uint64_t)rc;
-        if ((flags & 1) && (prot & 2) && f->type == F_DISK) {
-            struct shmap *sm = calloc(1, sizeof(*sm));
-            if (sm) { sm->mm = mm; sm->addr = base; sm->len = len; sm->off = off; sm->f = file_get(f); sm->next = shmaps; shmaps = sm; }
-        }
         if (f->type != F_ZERO) {
             unsigned char *b = scratch(SCR_MAP, 1 << 20);
             for (uint64_t o = 0; o < len; o += 1 << 20) {
@@ -1766,6 +1773,9 @@ long sys_dispatch(struct call *c)
             long r2 = mm_mprotect(mm, base, len, prot);
             if (r2 < 0) { mm_munmap(mm, base, len); return r2; }
         }
+        /* Publish only initialized views. fs_read overlays registered views;
+         * registering earlier makes this view's zero pages hide the disk data. */
+        if ((flags & 1) && f->type == F_DISK) shmap_add(mm, base, len, off, f, prot, f->path);
         return (long)base;
     }
     case 226: return mm_mprotect(mm, a[0], a[1], (int)a[2]);
@@ -1815,6 +1825,7 @@ long sys_dispatch(struct call *c)
 /* ---- the service loop ------------------------------------------------------------------ */
 /* Where the controller's time goes, per report interval. */
 static uint64_t prof_nr_us[512], prof_nr_n[512];
+static uint64_t prof_retry_us[512], prof_retry_n[512];
 enum { PH_TAKE, PH_DISPLAY, PH_LOG, PH_RETRY, PH_REAP, PH_SWITCH, PH_COUNT };
 static uint64_t prof_phase_us[PH_COUNT];
 static const char *const phase_name[PH_COUNT] = {"take+handle", "display", "log", "retry", "reap", "switch"};
@@ -1836,6 +1847,17 @@ static void profile_report(uint64_t interval_us)
     }
     LOG("%s\n", line);
     memset(prof_nr_us, 0, sizeof(prof_nr_us)); memset(prof_nr_n, 0, sizeof(prof_nr_n));
+    n = snprintf(line, sizeof(line), "[LX] retry ms(count):");
+    for (int k = 0; k < 8; ++k) {
+        int best = -1;
+        for (int i = 0; i < 512; ++i) if (prof_retry_us[i] && (best < 0 || prof_retry_us[i] > prof_retry_us[best])) best = i;
+        if (best < 0) break;
+        n += snprintf(line + n, sizeof(line) - n, " %d:%llu(%llu)", best, (unsigned long long)(prof_retry_us[best] / 1000),
+                      (unsigned long long)prof_retry_n[best]);
+        prof_retry_us[best] = 0;
+    }
+    LOG("%s\n", line);
+    memset(prof_retry_us, 0, sizeof(prof_retry_us)); memset(prof_retry_n, 0, sizeof(prof_retry_n));
     memset(prof_phase_us, 0, sizeof(prof_phase_us));
 }
 
@@ -1936,7 +1958,9 @@ static void retry_pending(int force)
         struct call *c = pp->c;
         c->retried = 1;
         DOING("retry", c->w[1] | ((uint64_t)c->p->pid << 32));
+        uint64_t t_call = now_us(), nr = c->w[1];
         long r = sys_dispatch(c);
+        if (nr < 512) { prof_retry_us[nr] += now_us() - t_call; ++prof_retry_n[nr]; }
         if (r == BLOCK) { l = &pp->next; continue; }
         *l = pp->next;
         if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
@@ -2121,9 +2145,12 @@ int main(int argc, char **argv)
     thread_new(p, p->pid, start);
     pthread_t wd;
     main_task = FindTask(NULL);
-    pthread_create(&wd, NULL, watchdog, NULL);
+    int wd_started = pthread_create(&wd, NULL, watchdog, NULL) == 0;
     bug("[LX] ready api=%u pid=%d\n", api->version, p->pid);
     serve();
+    /* The controller's text must remain loaded until its observer exits. */
+    __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);
+    if (wd_started) pthread_join(wd, NULL);
     int status = p->exit_status;
     bug("[LX] done status=%x\n", status);
     log_flush(1);

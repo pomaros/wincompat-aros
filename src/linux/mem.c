@@ -213,24 +213,29 @@ static uint64_t pick(struct mm *mm, uint64_t len, uint64_t align)
     static const uint64_t w[3][2] = {{WIDE_BASE, WIDE_END - 0x100000000ULL}, {HIGH_BASE, HIGH_END}, {DYN_BASE, DYN_END}};
     for (int i = 0; i < 3; ++i) {
         if (window_refused[i]) continue;
-        uint64_t top = w[i][1];
-        for (;;) {
-            if (top < w[i][0] + len) break;
-            uint64_t cand = (top - len) & ~(align - 1);
-            if (cand < w[i][0]) break;
-            struct region *hit = NULL;
-            for (struct region *r = mm->regions; r; r = r->next)
-                if (cand < r->start + r->len && r->start < cand + len) { if (!hit || r->start < hit->start) hit = r; }
-            if (!hit) {
-                /* probe each window once: the kernel admits it for every domain */
-                if (window_ok[i]) return cand;
-                if (api->reserve_memory(mm->domain, cand, len)) { api->release_memory(mm->domain, cand); window_ok[i] = 1; return cand; }
-                LOG("[LX] window %d refused at %llx\n", i, (unsigned long long)cand);
-                window_refused[i] = 1;
-                break;
+        /* The list is sorted: visit each gap once and retain the highest
+         * suitable address. Restarting a full scan at every occupied range
+         * made a sequence of small mmap calls cubic in the region count. */
+        uint64_t bottom = w[i][0], candidate = 0;
+        if (len > w[i][1] - bottom) continue;
+        for (struct region *r = mm->regions; ; r = r->next) {
+            uint64_t top = r && r->start < w[i][1] ? r->start : w[i][1];
+            if (top >= bottom && top - bottom >= len) {
+                uint64_t at = (top - len) & ~(align - 1);
+                if (at >= bottom) candidate = at;
             }
-            top = hit->start;
+            if (!r || r->start >= w[i][1]) break;
+            if (r->start + r->len > bottom) bottom = r->start + r->len;
+            if (bottom >= w[i][1]) break;
         }
+        if (!candidate) continue;
+        /* Probe each window once: the kernel admits it for every domain. */
+        if (window_ok[i]) return candidate;
+        if (api->reserve_memory(mm->domain, candidate, len)) {
+            api->release_memory(mm->domain, candidate); window_ok[i] = 1; return candidate;
+        }
+        LOG("[LX] window %d refused at %llx\n", i, (unsigned long long)candidate);
+        window_refused[i] = 1;
     }
     return 0;
 }

@@ -3,6 +3,68 @@
 
 # Journal
 
+## 2026-11-06 — Linux shared-file initialization and controller teardown
+
+A disposable clone of `Build/w-linux-profile` at
+`Build/w-linux-casc-diag` reproduces lost mapped contents with the actual
+LinuxHost controller. `tests/linux/shared-file.c` writes a nonzero pattern,
+maps the disk file with MAP_SHARED, checks initial bytes in read-only and
+read-write views, modifies the writable view, syncs/unmaps and independently
+reopens the file. The inherited controller returns zero instead of the first
+byte 19 and exits 5. Registering the mapping only after initialization and
+protection succeeds makes both cases pass with exit 0. Previously fs_read's
+shared-view overlay copied the new view's zero pages over its own disk input.
+The inherited tracking of read-only views on writable descriptors is retained.
+
+The same probe exposed a separate controller teardown fault: the watchdog
+continued executing after the controller's text was unloaded. The trap PC maps
+to watchdog; an atomic stop flag and pthread_join before main returns remove
+the observed post-exit trap. These are focused AROS/HVF diagnostic results,
+not coherent product qualification.
+
+The official Battle.net setup is being retested in the isolated profile with
+api36h, 4096 MiB and two virtual CPUs. At 25%, independent single-breakpoint
+captures show Agent.9852/Agent.exe writes advancing from offset 0x398ac8 to
+0x3e7f70. This is real installation activity beyond the initial CASC failure,
+and setup subsequently reaches 45% (screen and UI automation journal agree).
+This does not yet prove completion. Exact controller/probe hashes and logs live
+in `Build/w-linux-casc-diag/diagnosis.json` and its sibling artifacts. The
+reference disk and other pending source/document changes are untouched.
+
+
+Performance follow-up uses api36i, built from aros-core `a71725bdbc`:
+recent mapping lookup caching with retirement invalidation, and direct lookup
+of the restricted region owning an arena mapping. The mapping and virtual
+host suites pass; restricted-space mutation fixtures were updated for the
+existing 8 GiB low window and all controls pass. LinuxHost's sorted region
+list now finds the highest suitable mmap gap in one pass instead of rescanning
+it for each occupied range. The guest mmap-layout probe passes before and
+after, checking descending placement, holes, oversized gaps and neighbor data.
+
+The same io-memory-bench executable on the isolated AROS/HVF guest reports
+5000 clock calls with 2048 mappings in 5.222601 s before versus 0.095460 s
+with the kernel and allocator changes. With no extra mappings: 0.283418 s
+versus 0.087518 s. Verified 8 MiB file write/read: 0.521894/0.233995 s versus
+0.183943/0.065643 s. These single-run mechanism timings are not whole-installer
+speedups. Shared-file persistence also passes on api36i. Per-syscall retry
+timing was added to distinguish pending-call polling from fresh dispatch.
+Wine still spends time waiting for services (including RpcSs); observed fork
+copies in the optimized setup launch take tens to hundreds of milliseconds.
+
+Setup now stops at 45% with BLZBNTBTS00000011 (digital signature). The extracted
+Agent.exe matches the prior reference byte for byte. The embedded Blizzard
+certificate validates against the guest root bundle. The ARM64 Wine
+probe successfully queries the signature and builds its chain on both
+Agent.exe and Agent.9852/Agent.exe; the x86 probe fails CryptQueryObject with
+0x80092009. WinVerifyTrust returns success in both architectures. A trace of the actual installer also
+returns success from WinVerifyTrust. Disassembly localizes setup error 5 to
+its subsequent signer-extraction helper, before the organization-name
+comparison. The actual crypt32 trace fails loading the GetSignedDataMsg SIP provider for
+GUID c689aab8-8e78-11d0-8c47-00c04fc295ee. The prefix registry has this provider
+in the native view but lacks it in Wow6432Node. Repair using the stock 32-bit
+regsvr32 wintrust.dll registration is being tested; no signature bypass is applied.
+
+
 ## 2026-11-05 — Wine's unmodified Linux side under a Linux personality
 
 Direction change approved by John: instead of reimplementing NT services one
