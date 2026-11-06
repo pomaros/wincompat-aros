@@ -20,9 +20,10 @@ case, leaving owned backing, generation, publication and EL0 rejection checks
 intact. The production adapter HOST ASan/UBSan suite and its57 semantic negative
 controls pass diagnostically; added cases accept the inherited leaf and refuse
 an EL0 identity leaf. Evidence: adjacent-{fault,identity}-debugger.txt,
-pe-adjacent-host.log, reserved-fault-host-test2/result.json. Kernel api36n is
-being qualified in the same isolated VM. The maintained lazy-file-read now
-also touches adjacent low pages before file copies. Client acceptance pending.
+pe-adjacent-host.log, reserved-fault-host-test2/result.json. Kernel api36n passes both boot SMP checks and the strengthened lazy-file-read
+probe, including adjacent low pages before file copies (exit0). Evidence:
+lazy-adjacent-qualified-host.log and kernel-api36n-qualification.json. Direct
+client run bnet-client4 uses this kernel; client acceptance remains pending.
 
 
 
