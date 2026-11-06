@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-06 — Software composition and explicit environment experiment
+
+Ready14 successfully forks/execs Chromium GPU, storage and network children;
+no reserve failure was observed. The bounded reserve-failure watcher was
+interrupted after the GPU child exited, ran its breakpoint-removal/resume
+finally block, and then the VM was stopped normally. No debugger remains armed.
+
+Removing empty AllowedRegions/AllowedLocales did not fix the missing Tassadar
+URL. The frame center remains empty. CEF now reports SwANGLE initialization
+failure because VK_KHR_surface and VK_KHR_win32_surface are unavailable, then
+exits its GPU process. Thus Client.HardwareAcceleration=false alone is
+insufficient. Evidence: ready14-{application,libcef,serial}.log and screenshots.
+
+Ready15 is prepared with the maintained entropy-seed controller, fresh host
+entropy to be consumed after boot, and a rebuilt static launcher adding
+--disable-gpu --disable-gpu-compositing. An experimental Environments.yaml in
+the application directory supplies US/EU/KR connection, login and OAuth
+endpoints taken from the original MPQ catalog, through the app's existing YAML
+loader. No executable/catalog patch or invented authentication response.
+The YAML schema is inferred from the installed client's loader and must be
+validated by actual load logs; it is not yet a confirmed fix. Its exact input,
+launcher source/binary and prior configs are in Build/w-linux-launch.
+No login acceptance or credentials entered.
+
 ## 2026-11-06 — Native entropy for authentication workloads
 
 LinuxHost's provisional random-device implementation was a timer-mixed xorshift.
