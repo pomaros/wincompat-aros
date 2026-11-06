@@ -181,9 +181,46 @@ int native_path(const char *lp, char *out, size_t cap)
     return 1;
 }
 
+/* Directories and symbolic links already seen on disk. Each lookup costs
+ * DOS packets to the filesystem handler, and every path component is looked
+ * up. Only this process changes the tree: any removal, rename or new link
+ * empties the cache; new files and directories do not invalidate it. */
+#define KCACHE 4096
+static struct kentry { char *path; int kind; char *target; } kcache[KCACHE];
+static unsigned khash(const char *s) { unsigned h = 2166136261u; while (*s) h = (h ^ (unsigned char)*s++) * 16777619u; return h; }
+static void kcache_clear(void)
+{
+    for (int i = 0; i < KCACHE; ++i) { free(kcache[i].path); free(kcache[i].target); kcache[i].path = kcache[i].target = NULL; }
+}
+static int kcache_get(const char *lp, char *target, size_t tcap)
+{
+    struct kentry *e = &kcache[khash(lp) % KCACHE];
+    if (!e->path || strcmp(e->path, lp)) return 0;
+    if (target && e->target) snprintf(target, tcap, "%s", e->target);
+    return e->kind;
+}
+static void kcache_put(const char *lp, int kind, const char *target)
+{
+    struct kentry *e = &kcache[khash(lp) % KCACHE];
+    free(e->path); free(e->target);
+    e->path = strdup(lp); e->kind = kind; e->target = target ? strdup(target) : NULL;
+}
+
 /* Native existence: 0 none, S_DIR, S_REG, S_LNK (via the link file). */
 static char kind_path[MAX_PATH * 2];
+static int disk_kind_uncached(const char *lp, char *target, size_t tcap);
 static int disk_kind(const char *lp, char *target, size_t tcap)
+{
+    int kind = kcache_get(lp, target, tcap);
+    if (kind) return kind;
+    char t[MAX_PATH];
+    kind = disk_kind_uncached(lp, t, sizeof(t));
+    if (kind == S_DIR) kcache_put(lp, kind, NULL);
+    else if (kind == S_LNK) kcache_put(lp, kind, t);
+    if (target && kind == S_LNK) snprintf(target, tcap, "%s", t);
+    return kind;
+}
+static int disk_kind_uncached(const char *lp, char *target, size_t tcap)
 {
     char *np = kind_path;
     if (!native_path(lp, np, sizeof(kind_path))) return 0;
@@ -484,7 +521,9 @@ static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
         char raw[512];
         snprintf(raw, sizeof(raw), "%s", e->d_name);
         if (n > sl && !strcmp(raw + n - sl, SYMSUFFIX)) { raw[n - sl] = 0; type = 10; }
-        else {
+        else if (e->d_type == DT_DIR) type = 4;
+        else if (e->d_type == DT_UNKNOWN) {
+            /* AROS readdir reports the type from ExNext; stat only if it did not */
             char full[MAX_PATH * 2 + 512];
             struct stat st;
             snprintf(full, sizeof(full), "%s/%s", np, e->d_name);
@@ -733,6 +772,7 @@ long fs_mkdirat(struct proc *p, int dirfd, const char *path, int mode)
 
 long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
 {
+    kcache_clear();
     char lp[MAX_PATH];
     long rc = path_resolve(p, dirfd, path, lp, 0);
     if (rc) return rc;
@@ -769,6 +809,7 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
 
 long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npth)
 {
+    kcache_clear();
     char a[MAX_PATH], b[MAX_PATH];
     long rc = path_resolve(p, od, op, a, 0);
     if (rc) return rc;
@@ -824,6 +865,7 @@ long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_
 
 long fs_symlinkat(struct proc *p, const char *target, int dirfd, const char *path)
 {
+    kcache_clear();
     char lp[MAX_PATH];
     long rc = path_resolve(p, dirfd, path, lp, 0);
     if (rc) return rc;

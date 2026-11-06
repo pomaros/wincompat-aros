@@ -1472,6 +1472,32 @@ long sys_dispatch(struct call *c)
 }
 
 /* ---- the service loop ------------------------------------------------------------------ */
+/* Where the controller's time goes, per report interval. */
+static uint64_t prof_nr_us[512], prof_nr_n[512];
+enum { PH_TAKE, PH_DISPLAY, PH_LOG, PH_RETRY, PH_REAP, PH_SWITCH, PH_COUNT };
+static uint64_t prof_phase_us[PH_COUNT];
+static const char *const phase_name[PH_COUNT] = {"take+handle", "display", "log", "retry", "reap", "switch"};
+static void profile_report(uint64_t interval_us)
+{
+    char line[400];
+    int n = snprintf(line, sizeof(line), "[LX] time/%llums:", (unsigned long long)(interval_us / 1000));
+    for (int i = 0; i < PH_COUNT; ++i)
+        n += snprintf(line + n, sizeof(line) - n, " %s %llu", phase_name[i], (unsigned long long)(prof_phase_us[i] / 1000));
+    LOG("%s\n", line);
+    n = snprintf(line, sizeof(line), "[LX] syscalls ms(count):");
+    for (int k = 0; k < 8; ++k) {
+        int best = -1;
+        for (int i = 0; i < 512; ++i) if (prof_nr_us[i] && (best < 0 || prof_nr_us[i] > prof_nr_us[best])) best = i;
+        if (best < 0) break;
+        n += snprintf(line + n, sizeof(line) - n, " %d:%llu(%llu)", best, (unsigned long long)(prof_nr_us[best] / 1000),
+            (unsigned long long)prof_nr_n[best]);
+        prof_nr_us[best] = 0;
+    }
+    LOG("%s\n", line);
+    memset(prof_nr_us, 0, sizeof(prof_nr_us)); memset(prof_nr_n, 0, sizeof(prof_nr_n));
+    memset(prof_phase_us, 0, sizeof(prof_phase_us));
+}
+
 static void handle(struct AROSRestrictedWork *work)
 {
     uint64_t w[32];
@@ -1515,7 +1541,9 @@ static void handle(struct AROSRestrictedWork *work)
     if (c->p->exiting) { reply_exit_thread(c); free(c); return; }
     DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
     ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
+    uint64_t t_call = now_us();
     long r = sys_dispatch(c);
+    if (w[1] < 512) { prof_nr_us[w[1]] += now_us() - t_call; ++prof_nr_n[w[1]]; }
     if (trace_from_pid && c->p->pid >= trace_from_pid && r != BLOCK) {
         char name[96] = "";
         if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78) mm_string(c->p->mm, w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 ? w[3] : 0, name, sizeof(name));
@@ -1596,6 +1624,7 @@ static void serve(void)
         int did = 0;
         ++loop_count;
         DOING("loop", 0);
+        uint64_t t0 = now_us(), t1;
         for (struct proc *p = procs; p; p = p->next) {
             if (p->zombie || !p->mm || !p->mm_owner) continue;
             for (int k = 0; k < 64 && api->take_domain(p->mm->domain, &work); ++k) { handle(&work); did = 1; }
@@ -1603,13 +1632,18 @@ static void serve(void)
         /* domains whose owner exec'd away still finish their requests */
         for (struct dying_mm *d = dying_mms; d; d = d->next)
             while (api->take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
+        t1 = now_us(); prof_phase_us[PH_TAKE] += t1 - t0; t0 = t1;
         if (display_pump()) did = 1;
+        t1 = now_us(); prof_phase_us[PH_DISPLAY] += t1 - t0; t0 = t1;
         log_flush(0);
+        t1 = now_us(); prof_phase_us[PH_LOG] += t1 - t0; t0 = t1;
         retry_pending(0);
+        t1 = now_us(); prof_phase_us[PH_RETRY] += t1 - t0; t0 = t1;
         DOING("reap_threads", 0);
         reap_threads();
         DOING("reap_mms", 0);
         reap_mms();
+        t1 = now_us(); prof_phase_us[PH_REAP] += t1 - t0; t0 = t1;
         DOING("loop", 1);
         if (!live_processes() && !dying_mms && !pending_list) break;
         if (now_us() - last_report > 10000000) {
@@ -1623,6 +1657,7 @@ static void serve(void)
                 if (prev_t && t > prev_t)
                     LOG("[LX] rate: %llu calls/s, %llu loops/s\n", (unsigned long long)((calls - prev_calls) * 1000000 / (t - prev_t)),
                         (unsigned long long)((loop_count - prev_loops) * 1000000 / (t - prev_t)));
+                if (prev_t && t > prev_t) profile_report(t - prev_t);
                 prev_calls = calls; prev_loops = loop_count; prev_t = t;
             }
             LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
@@ -1635,7 +1670,7 @@ static void serve(void)
                     LOG("[LX]   process %d: %llu calls, last %llu(%llx, %llx) %s\n", q->pid, (unsigned long long)q->ncalls,
                         (unsigned long long)q->last_nr, (unsigned long long)q->last_a0, (unsigned long long)q->last_a1, q->cmd);
         }
-        if (!did) KrnSwitch();
+        if (!did) { t0 = now_us(); KrnSwitch(); prof_phase_us[PH_SWITCH] += now_us() - t0; }
     }
 }
 

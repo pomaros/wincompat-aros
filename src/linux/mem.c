@@ -276,7 +276,9 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
     if (flags & (FIXED | NOREPLACE)) {
         a = addr;
         if (a & (align - 1)) return -EINVAL_;
-        if (!window_of(a, len, NULL, NULL)) return -ENOMEM_; /* beyond the address space, as Linux */
+        /* the kernel's own range is taken, as if mapped; beyond the windows is beyond the address space */
+        if (a < host_refused_hi && host_refused_lo < a + len) return (flags & NOREPLACE) ? -EEXIST_ : -ENOMEM_;
+        if (!window_of(a, len, NULL, NULL)) return -ENOMEM_;
         if (overlaps(mm, a, len)) {
             if (flags & NOREPLACE) return -EEXIST_;
             mm_munmap(mm, a, len);
