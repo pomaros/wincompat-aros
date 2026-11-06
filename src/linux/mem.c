@@ -553,10 +553,13 @@ int mm_fork(struct mm *parent, struct mm *child)
                 if (!(s & ST_COMMITTED)) { set_state(n, (a - n->start) / PAGE, s); continue; }
                 int prot = s & 7;
                 if (prot & 1) {
-                    if (!api->read_domain(parent->domain, a, buf, PAGE) ||
-                        !api->commit_memory(child->domain, a, 3) ||
-                        !api->write_domain(child->domain, a, buf, PAGE)) {
-                        LOG("[LX] fork copy failed %llx\n", (unsigned long long)a);
+                    int read_ok = api->read_domain(parent->domain, a, buf, PAGE);
+                    int commit_ok = read_ok && api->commit_memory(child->domain, a, 3);
+                    int write_ok = commit_ok && api->write_domain(child->domain, a, buf, PAGE);
+                    if (!write_ok) {
+                        LOG("[LX] fork copy failed %llx read=%d commit=%d write=%d region=%llx+%llx state=%x\n",
+                            (unsigned long long)a, read_ok, commit_ok, write_ok,
+                            (unsigned long long)r->start, (unsigned long long)r->len, s);
                         free(buf);
                         return 0;
                     }

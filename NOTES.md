@@ -65,11 +65,37 @@ in the native view but lacks it in Wow6432Node. The stock command `C:\windows\sy
 C:\windows\syswow64\wintrust.dll` succeeds. Afterwards the exact x86 probe
 queries both Agent files, reads organization `Blizzard Entertainment, Inc.`,
 builds chains with trust-error zero and gets WinVerifyTrust zero. This repairs
-registration; no signature bypass is applied. Installer retest is in progress.
+registration; no signature bypass is applied. The installer journal subsequently reaches STATE_START_AGENT, with the agent
+reported up to date and no signature error.
 The probe's chain-error output is stale GetLastError after successful chain
 creation, not the chain trust status. `tools/build-signature-check.py --out
 <fresh-directory>` builds both architectures; diagnostic exit zero alone is
 not a verification result.
+
+
+The next blocker is now reproduced on a fresh api36i boot: the agent-launch
+fork fails committing a child page. Separate operation results show
+`read=1 commit=0 write=0` at 0x3ffe70b86000 in region
+0x3ffe70801000+0x3ff000 (state 0x83). The independent kernel serial log reports
+`code page arena allocation unavailable: requested=1 used=259469
+capacity=259469 largest_free_run=0 pages`. This is exhaustion, not
+fragmentation or a bad parent read. Native Avail in the preceding run still
+reported about 1.85 GB free in Exec's separate pool. Adding guest RAM alone
+cannot lift the compiled 1 GiB page-arena cap in
+aros-core/arch/aarch64-apple/include/aros/apple/page_arena.h; stage two currently
+assigns half of its reserved memory to that arena. Raising it requires matching
+loader reservation, stage-two and kernel allocator builds, or implementing
+copy-on-write so fork does not duplicate all private committed pages.
+
+The first repaired setup remains visually at 5% because it skips the cached
+update and stalls in STATE_START_AGENT. Its cancellation also waits. This is
+not a recurrence of the CASC or signature errors. The diagnostic VM was stopped
+after saving controller, console and serial evidence. The repaired x86 registry
+was extracted and its SIP registration confirmed on disk. Original profile and
+reference disk remain unchanged. Latest artifacts: `setup-after-repair.log`,
+`system-after-repair.reg`, `fork-host-final.log`, `bnet-fork-final.log`, and
+`diagnosis.json` in Build/w-linux-casc-diag. The fork diagnostic controller SHA256
+is 9765b78d587e011f967fc9b53fb3252b64bc79cdf7ed3955c4bdad19c685d456.
 
 
 ## 2026-11-05 — Wine's unmodified Linux side under a Linux personality
