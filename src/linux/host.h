@@ -242,7 +242,7 @@ struct epoll *epoll_new(void);
 long epoll_ctl_(struct epoll *ep, int op, int fd, struct file *f, uint32_t events, uint64_t data);
 long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t *datas, int max);
 void epoll_release(struct epoll *ep);
-void epoll_forget_fd(struct proc *p, int fd, struct file *f);
+void epoll_forget_file(struct file *f);
 
 /* display.c */
 void *display_new(int pid);

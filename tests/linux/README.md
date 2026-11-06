@@ -7,7 +7,7 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench; do
+for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench epoll-lifetime; do
     ../Build/w-unix-musl/bin/musl-clang -O2 -static -pthread \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
@@ -58,3 +58,7 @@ uses the restricted domain's emulated ID register read.
 `release-bench` verifies a 16 MiB anonymous allocation, times its release,
 then checks zero-filled reuse and a read/write protection roundtrip. Compare
 the same controller across kernels to measure SMP page-release overhead.
+
+`epoll-lifetime` keeps a watched pipe alive through a duplicate descriptor,
+then closes its last reference and reuses descriptor/object storage. It checks
+that the duplicate retains notifications and closed files leave no stale events.

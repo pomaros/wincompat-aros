@@ -5,6 +5,19 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+The bnet-batch installer remains at 5%, with a Wine critical-section timeout
+and repeated wineserver epoll returns. Debugger inspection shows pipe watches
+returning readable repeatedly. A focused Linux regression then reproduces two
+independent epoll lifetime bugs in LinuxHost-interest: closing the registered
+FD while a duplicate remains incorrectly suppresses its event; after the last
+close, allocator/FD reuse resurrects a stale event. LinuxHost-epoll removes
+watches only when the open file description loses its last reference, across
+all epoll sets, and permits polling after the original FD closes. Both failures
+are eliminated in epoll-lifetime (100 reuse cycles, exit zero). Evidence:
+Build/w-linux-launch/epoll-{before2,after}.log; controller SHA256
+07ca0829a76a8e82fbc3a149a57ad2799e96314438e76af5c6f19d2fdf7d839c.
+The actual installer outcome with this controller is not yet established.
+
 Core 37c3e61870 batches native arena protection into at most 64 pages per
 rendezvous and coalesces adjacent physical backing pages on restricted
 allocation release. CPU samples of the failed api36k run repeatedly showed

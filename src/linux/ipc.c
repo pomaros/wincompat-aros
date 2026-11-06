@@ -309,12 +309,21 @@ struct watch {
     int disabled;
     unsigned last;
 };
-struct epoll { struct watch *list; };
+struct epoll { struct watch *list; struct epoll *next; };
+static struct epoll *epolls;
 
-struct epoll *epoll_new(void) { return calloc(1, sizeof(struct epoll)); }
+struct epoll *epoll_new(void)
+{
+    struct epoll *ep = calloc(1, sizeof(*ep));
+    if (ep) { ep->next = epolls; epolls = ep; }
+    return ep;
+}
 void epoll_release(struct epoll *ep)
 {
     if (!ep) return;
+    struct epoll **link = &epolls;
+    while (*link && *link != ep) link = &(*link)->next;
+    if (*link) *link = ep->next;
     while (ep->list) { struct watch *w = ep->list; ep->list = w->next; free(w); }
     free(ep);
 }
@@ -343,7 +352,6 @@ long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t 
     int n = 0;
     for (struct watch *w = ep->list; w && n < max; w = w->next) {
         if (w->disabled) continue;
-        if (p && (w->fd < 0 || w->fd >= MAX_FDS || p->fds[w->fd].f != w->f)) continue;
         unsigned r = file_poll(w->f) & (w->events | P_ERR | P_HUP);
         if (!r) { w->last = 0; continue; }
         if (p) {
@@ -356,9 +364,17 @@ long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t 
     }
     return n;
 }
-void epoll_forget_fd(struct proc *p, int fd, struct file *f)
+/* Watches belong to the open file description, surviving dup/fork and the
+ * original descriptor's close. Drop them before its final reference is freed;
+ * otherwise allocator/descriptor reuse can resurrect an old watch. */
+void epoll_forget_file(struct file *f)
 {
-    (void)p;
-    (void)fd;
-    (void)f;
+    for (struct epoll *ep = epolls; ep; ep = ep->next) {
+        struct watch **link = &ep->list;
+        while (*link) {
+            struct watch *w = *link;
+            if (w->f == f) { *link = w->next; free(w); }
+            else link = &w->next;
+        }
+    }
 }

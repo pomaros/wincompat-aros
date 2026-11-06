@@ -252,6 +252,7 @@ struct file *file_get(struct file *f) { if (f) ++f->refs; return f; }
 void file_put(struct file *f)
 {
     if (!f || --f->refs > 0) return;
+    epoll_forget_file(f);
     switch (f->type) {
     case F_DISK: disk_untrack(f); break;
     case F_MEM: memfile_put(f->mf); break;
