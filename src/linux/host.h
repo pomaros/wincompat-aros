@@ -115,6 +115,7 @@ int file_readable(struct file *f);   /* poll readiness bits, Linux POLL* */
 /* ---- AF_INET sockets (net.c, bsdsocket.library) -------------------------- */
 extern int net_trace_http;
 int net_init(void);
+int net_http_forward(const char *endpoint);
 void net_tick(void);
 long net_socket(int domain, int type, int proto, struct file **out);
 void net_close(struct file *f);

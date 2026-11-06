@@ -2298,6 +2298,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
         else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
+        else if (!strcmp(argv[i], "--http-forward") && i + 1 < argc) {
+            if (!net_http_forward(argv[++i])) { bug("[LX] invalid HTTP forward endpoint\n"); return 10; }
+        }
         else if (!strcmp(argv[i], "--probe") && i + 1 < argc) probe_addr = strtoull(argv[++i], NULL, 16);
         else if (!strcmp(argv[i], "--env") && i + 1 < argc && envc < 120) envv[envc++] = argv[++i];
         else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];

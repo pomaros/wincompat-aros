@@ -39,6 +39,10 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Local Blizzard download cache](docs/HTTP-CACHE.md): host prefetch, verified
+  immutable objects and the explicit LinuxHost HTTP forwarding route for
+  repeated installer diagnostics.
+
 - [Actual installed Battle.net diagnosis](docs/desktop/bnet-installed-client-diagnosis.json): genuine Windows launcher error dialog under AROS/QEMU; versioned DLL opens successfully, subsequent validation/loading remains under investigation.
 
 - [Public Windows FindFirstFile](docs/desktop/find-first-evidence.json): actual x86 all-files enumeration, metadata, restart, EOF, close and strict resource cleanup under Wine/FEX/QEMU.

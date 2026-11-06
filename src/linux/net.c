@@ -37,6 +37,22 @@ static struct file *inet_files[MAX_INET];
 static unsigned inet_ready[MAX_INET];
 static unsigned inet_waiting[MAX_INET];
 static uint64_t last_tick;
+static struct sockaddr_in http_forward;
+
+/* Explicit development proxy for repeatable HTTP CDN downloads. TLS and
+ * loopback traffic (including Wine/Agent IPC) retain their original route. */
+int net_http_forward(const char *endpoint)
+{
+    unsigned a, b, c, d, port;
+    char extra;
+    if (sscanf(endpoint, "%u.%u.%u.%u:%u%c", &a, &b, &c, &d, &port, &extra) != 5 ||
+        a > 255 || b > 255 || c > 255 || d > 255 || !port || port > 65535) return 0;
+    http_forward.sin_family = AF_INET;
+    http_forward.sin_len = sizeof(http_forward);
+    http_forward.sin_addr.s_addr = htonl((a << 24) | (b << 16) | (c << 8) | d);
+    http_forward.sin_port = htons(port);
+    return 1;
+}
 
 int net_init(void)
 {
@@ -227,6 +243,8 @@ long net_connect(struct file *f, const unsigned char *sa, size_t len)
     struct sockaddr_in b;
     long rc = to_bsd(sa, len, &b);
     if (rc) return rc;
+    if (http_forward.sin_port && f->inet_type == 1 && b.sin_port == htons(80) &&
+        (ntohl(b.sin_addr.s_addr) >> 24) != 127) b = http_forward;
     if (connect(f->native, (struct sockaddr *)&b, sizeof(b)) == 0) { f->inet_state = N_CONNECTED; return 0; }
     rc = lerr();
     if (rc == -115) {

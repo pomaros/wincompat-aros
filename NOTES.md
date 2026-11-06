@@ -5,6 +5,26 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+John requested host prefetch and a local cache to accelerate repeated tests.
+tools/bnet-http-cache.py stores complete immutable CDN objects with URL/size/
+SHA256 receipts, atomic publication, transfer retries, per-object process locks
+and single-range/HEAD responses. Discovery/version GETs bypass storage. The
+LinuxHost --http-forward option routes non-loopback TCP port80 to an explicit
+IPv4 endpoint; TLS and Agent IPC retain their routes. Host tests cover interrupted
+fetch/resume, failure without publication, independent concurrent cache clients,
+byte ranges/HEAD/If-Range and invalid hosts. All four pass. The cache initially
+prefetched15 complete objects /742,270,199 bytes, all reread/verified.
+
+LinuxHost-cache SHA256eb7381c4528a12df8bcf51185bf903765ed18abf8f57891e9ea818b223f8ef8a
+served the actual one-MiB CDN range to AROS in0.058392 seconds, HTTP206,
+FNV5a46158b7df281c9 (same as the direct reference), guest exit0 and cache HIT.
+Artifacts: cache-http-host.log, cache-prefetch.log, cache-server.log and the
+shared Build/bnet-cdn-cache receipts/events. The server listens on host127.0.0.1:
+18864, reachable from QEMU as10.0.2.2. The ongoing cleanwrite installer keeps its
+direct connections and had reached91% UI /74 MB remaining; the cache is not
+being represented as active in that installer. Relaunch is required to use it.
+See docs/HTTP-CACHE.md for the reusable procedure.
+
 The retained client cache hit index-sequence collisions on the renamewrite
 retry (existing0000000002.idx/0000000003.idx), ending in UI25. Its failed CASC
 directory was preserved as .battle.net-before-renamewrite while stopped.
