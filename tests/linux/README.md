@@ -3,6 +3,18 @@
 
 # LinuxHost regression probes
 
+`random-provider` checks getrandom and both random devices, invalid flags,
+read-only-buffer refusal and distinct parent/child results. Require PASS and
+exit0; these checks do not establish entropy quality by statistical testing.
+LinuxHost now uses AROS entropy.resource instead of its provisional xorshift.
+For VM authentication runs, prepare a fresh seed with
+`python3 tools/prepare-linux-entropy.py --control CONTROL_SOCKET` and pass the
+printed native path as `LinuxHost --entropy-seed PATH ...`. The tool obtains64
+bytes from the host OS CSPRNG and removes its temporary host file. LinuxHost
+requires exactly64 bytes, deletes the guest file, then mixes it into the native
+resource before starting any guest code. Never retain a seed in a VM reference
+or reuse it after restoring a snapshot. Missing/invalid seeds abort startup.
+
 `fork-protection` checks inherited private bytes, independent child writes,
 read-only pages across state-block boundaries and a writable hole, and execution
 of an inherited RX page. Parent and child must both catch forbidden writes.

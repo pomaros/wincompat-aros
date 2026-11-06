@@ -222,6 +222,7 @@ long fs_truncate(struct file *f, uint64_t size);
 long fs_lseek(struct file *f, int64_t off, int whence);
 int fs_load_file(const char *linux_path, unsigned char **data, size_t *size);
 void fs_init(const char *root);
+int fs_seed_random(const char *native_path);
 void console_write(const void *buf, size_t n);
 
 /* ipc.c */

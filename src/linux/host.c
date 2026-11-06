@@ -1961,11 +1961,13 @@ long sys_dispatch(struct call *c)
     case 232: case 233: return 0; /* mincore, madvise */
     case 260: return sys_wait4(c);
     case 278: { /* getrandom */
+        if (a[2] & ~3ULL) return -22; /* GRND_NONBLOCK | GRND_RANDOM */
         size_t n = a[1] > 65536 ? 65536 : a[1];
         unsigned char b[65536];
         struct file r = {.type = F_RANDOM};
-        fs_read(&r, b, n, NULL);
-        return mm_write(mm, a[0], b, n) ? (long)n : -14;
+        long got = fs_read(&r, b, n, NULL);
+        if (got <= 0) return got;
+        return mm_write(mm, a[0], b, (size_t)got) ? got : -14;
     }
     case 279: { /* memfd_create */
         struct file *f = file_new(F_MEM);
@@ -2302,7 +2304,7 @@ int main(int argc, char **argv)
     epoch_us -= now_us();
     char *envv[128];
     int envc = 0;
-    const char *cwd = "/", *logname = NULL;
+    const char *cwd = "/", *logname = NULL, *entropy_seed = NULL;
     int i = 1;
     for (; i < argc; ++i) {
         if (!strcmp(argv[i], "--")) { ++i; break; }
@@ -2322,6 +2324,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];
         else if (!strcmp(argv[i], "--log") && i + 1 < argc) logname = argv[++i];
         else if (!strcmp(argv[i], "--host-log") && i + 1 < argc) host_log.path = argv[++i];
+        else if (!strcmp(argv[i], "--entropy-seed") && i + 1 < argc) entropy_seed = argv[++i];
         else break;
     }
     if (i >= argc) { bug("[LX] usage: LinuxHost [options] -- /path/to/exe args\n"); return 10; }
@@ -2335,6 +2338,11 @@ int main(int argc, char **argv)
     envv[envc] = NULL;
     if (logname) { DeleteFile((CONST_STRPTR)logname); console_file.path = logname; }
     DeleteFile((CONST_STRPTR)host_log.path);
+    if (entropy_seed && !fs_seed_random(entropy_seed)) {
+        LOG("[LX] cannot consume entropy seed\n");
+        log_flush(1);
+        return 20;
+    }
     for (int e = 0; e < envc; ++e) if (!strncmp(envv[e], "LXRUN=", 6)) LOG("[LX] run %s\n", envv[e] + 6);
     /* the debugger's anchor: every LinuxHost symbol is main + (symbol - main) */
     LOG("[LX] run text main %p\n", (void *)main);

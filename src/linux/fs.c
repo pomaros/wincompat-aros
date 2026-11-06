@@ -17,7 +17,30 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include <proto/dos.h>
+#include <proto/exec.h>
+#include <proto/entropy.h>
 #include "host.h"
+struct Library *EntropyBase;
+/* Optional one-use seed from the launcher's OS CSPRNG. The VM's firmware
+ * does not currently deliver a hardware seed to entropy.resource. */
+int fs_seed_random(const char *path)
+{
+    unsigned char seed[65];
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    size_t n = fread(seed, 1, sizeof(seed), f);
+    int ok = n == 64 && !ferror(f);
+    fclose(f);
+    if (ok && !EntropyBase) EntropyBase = OpenResource((CONST_STRPTR)"entropy.resource");
+    ok = ok && EntropyBase && DeleteFile((CONST_STRPTR)path);
+    if (ok) {
+        AddEntropy(seed, 64, 256);
+        LOG("[LX] random provider entropy.resource seeded from one-use launch file; sources=%lu\n",
+            (unsigned long)GetEntropyInfo());
+    }
+    for (size_t i = 0; i < sizeof(seed); ++i) ((volatile unsigned char *)seed)[i] = 0;
+    return ok;
+}
 struct disk_orphan { int refs, fd; char path[MAX_PATH * 2]; };
 static long disk_unlink_open(const char *lp, const char *np);
 static struct file *disk_files; /* every open F_DISK file (fs_renameat) */
@@ -1168,11 +1191,17 @@ long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
     case F_NULL: return 0;
     case F_ZERO: memset(buf, 0, n); return (long)n;
     case F_RANDOM: {
-        static uint64_t s = 0x9e3779b97f4a7c15ULL;
-        unsigned char *b = buf;
-        s ^= now_us();
-        for (size_t i = 0; i < n; ++i) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; b[i] = (unsigned char)s; }
-        return (long)n;
+        if (!n) return 0;
+        if (!EntropyBase) {
+            EntropyBase = OpenResource((CONST_STRPTR)"entropy.resource");
+            if (!EntropyBase) return -LX_EIO;
+            LOG("[LX] random provider entropy.resource sources=%lu\n", (unsigned long)GetEntropyInfo());
+        }
+        /* The native resource owns the CSPRNG and its seed lifecycle. Never
+         * substitute timer-derived bytes if that provider is unavailable. */
+        size_t count = n > 65536 ? 65536 : n;
+        LONG got = GetEntropy(buf, (ULONG)count);
+        return got == (LONG)count ? got : -LX_EIO;
     }
     case F_DIR: case F_PROCDIR: return -LX_EISDIR;
     default: return -LX_EINVAL;

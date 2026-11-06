@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-06 — Native entropy for authentication workloads
+
+LinuxHost's provisional random-device implementation was a timer-mixed xorshift.
+/dev/random, /dev/urandom and getrandom now call the existing native
+entropy.resource and propagate its errors. getrandom rejects unsupported flags
+and does not copy a buffer when the provider fails. No timer fallback remains.
+
+Actual AROS random-provider probe passes both random devices, syscall reads,
+invalid flags, readonly-buffer refusal and distinct fork parent/child results,
+with both processes exiting0. These are interface tests, not statistical proof
+of entropy quality. The VM resource reports sources=1 (software only).
+For authentication launches, --entropy-seed consumes exactly64 fresh host-OS
+CSPRNG bytes, removes the guest seed file and mixes them into the native CSPRNG
+before guest execution. tools/prepare-linux-entropy.py delivers that one-use seed
+and removes its temporary host file; no seed bytes/hashes are logged by it.
+Actual seeded probe and tool-driven probe pass. Reusing the consumed guest path
+aborts startup with 'cannot consume entropy seed', before any guest execution.
+The resource's source flags remain1; injected host entropy does not pretend to
+be an attached hardware provider. Snapshots/seeds must not be reused for login.
+Evidence: Build/w-linux-launch/entropy-{test,seeded-test,tool-test,reuse}-host.log,
+random-provider, entropy-seed-controller/LinuxHost. Ready14 still uses the prior
+controller while its browser initialization is observed; next login experiment
+must use the seeded entropy controller. No account credentials entered.
+
 ## 2026-11-06 — Ready13 and region configuration diagnostic
 
 Ready13 reaches an empty login frame and repeats missing Tassadar URL. Its
