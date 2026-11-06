@@ -44,6 +44,7 @@ struct mm {
 int mm_init(struct mm *mm, uint64_t domain);
 void mm_destroy(struct mm *mm);
 void mm_forget(struct mm *mm);
+char *mm_maps_text(struct mm *mm, size_t *len);
 int mm_read(struct mm *mm, uint64_t addr, void *buf, size_t n);
 int mm_write(struct mm *mm, uint64_t addr, const void *buf, size_t n);
 int mm_string(struct mm *mm, uint64_t addr, char *buf, size_t cap);

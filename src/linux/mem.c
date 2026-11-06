@@ -654,6 +654,44 @@ void mm_forget(struct mm *mm)
 
 /* Demand commit from the guest's repair handler: 1 committed, 0 refuse. */
 /* One line on what the controller knows of an address, for refused faults. */
+/* /proc/self/maps: the regions, adjacent ones merged, and the range the
+ * kernel keeps. Address-space scanners (Wine's map_free_area) use it to step
+ * over mappings they did not make instead of probing every granule. */
+char *mm_maps_text(struct mm *mm, size_t *len)
+{
+    size_t cap = 4096, o = 0;
+    char *buf = malloc(cap);
+    if (!buf) return NULL;
+    uint64_t lo = 0, hi = 0;
+    int kernel_done = !host_refused_hi;
+    for (struct region *r = mm->regions;; r = r->next) {
+        uint64_t s = r ? r->start : ~0ULL, e = r ? r->start + r->len : ~0ULL;
+        if (!kernel_done && host_refused_lo <= s) {
+            /* the kernel range sorts like a region */
+            if (hi && host_refused_lo <= hi) { if (host_refused_hi > hi) hi = host_refused_hi; }
+            else {
+                if (hi) { if (cap - o < 96) { cap *= 2; char *n = realloc(buf, cap); if (!n) { free(buf); return NULL; } buf = n; }
+                          o += (size_t)snprintf(buf + o, cap - o, "%llx-%llx rw-p 00000000 00:00 0\n", (unsigned long long)lo, (unsigned long long)hi); }
+                lo = host_refused_lo; hi = host_refused_hi;
+            }
+            kernel_done = 1;
+        }
+        if (!r) break;
+        if (hi && s <= hi) { if (e > hi) hi = e; continue; }
+        if (hi) {
+            if (cap - o < 96) { cap *= 2; char *n = realloc(buf, cap); if (!n) { free(buf); return NULL; } buf = n; }
+            o += (size_t)snprintf(buf + o, cap - o, "%llx-%llx rw-p 00000000 00:00 0\n", (unsigned long long)lo, (unsigned long long)hi);
+        }
+        lo = s; hi = e;
+    }
+    if (hi) {
+        if (cap - o < 96) { cap *= 2; char *n = realloc(buf, cap); if (!n) { free(buf); return NULL; } buf = n; }
+        o += (size_t)snprintf(buf + o, cap - o, "%llx-%llx rw-p 00000000 00:00 0\n", (unsigned long long)lo, (unsigned long long)hi);
+    }
+    *len = o;
+    return buf;
+}
+
 void mm_describe(struct mm *mm, uint64_t addr, char *out, size_t cap)
 {
     uint64_t a = addr & ~(PAGE - 1);

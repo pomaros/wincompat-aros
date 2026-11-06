@@ -1,0 +1,75 @@
+diff --git a/dlls/ntdll/unix/virtual.c b/dlls/ntdll/unix/virtual.c
+index 111849dc..2f619a24 100644
+--- a/dlls/ntdll/unix/virtual.c
++++ b/dlls/ntdll/unix/virtual.c
+@@ -1532,11 +1532,57 @@ static struct wine_rb_entry *find_view_inside_range( void **base_ptr, void **end
+  * Try mmaping some expected free memory region, eventually stepping and
+  * retrying inside it, and return where it actually succeeded, or NULL.
+  */
++/***********************************************************************
++ *           skip_host_mappings
++ *
++ * A failed fixed mapping means memory Wine has no view for (host libraries,
++ * the host's own reservations). Probing it one step at a time costs one
++ * failed mmap per step; /proc/self/maps tells how far to jump instead.
++ * Returns the next candidate, or NULL to fall back to a single step.
++ */
++static void *skip_host_mappings( void *start, size_t size, ptrdiff_t step )
++{
++    static char buffer[65536];
++    UINT_PTR lo = (UINT_PTR)start, hi = lo + size, best = 0, align = step > 0 ? step : -step;
++    int fd, found = 0;
++    ssize_t len, total = 0;
++    char *p;
++
++    if (!step) return NULL;
++    if ((fd = open( "/proc/self/maps", O_RDONLY | O_CLOEXEC )) == -1) return NULL;
++    while (total < (ssize_t)sizeof(buffer) - 1 &&
++           (len = read( fd, buffer + total, sizeof(buffer) - 1 - total )) > 0) total += len;
++    close( fd );
++    if (total <= 0 || total >= (ssize_t)sizeof(buffer) - 1) return NULL;  /* none, or too many to trust */
++    buffer[total] = 0;
++    for (p = buffer; *p; )
++    {
++        char *next;
++        unsigned long mstart = strtoul( p, &next, 16 ), mend;
++        if (*next != '-') break;
++        mend = strtoul( next + 1, &next, 16 );
++        if (mstart < hi && mend > lo)
++        {
++            if (step > 0 && (!found || mend > best)) best = mend;
++            if (step < 0 && (!found || mstart < best)) best = mstart;
++            found = 1;
++        }
++        if (!(p = strchr( next, '\n' ))) break;
++        p++;
++    }
++    if (!found) return NULL;
++    if (step > 0) return (void *)((best + align - 1) & ~(align - 1));
++    if (best < size) return NULL;
++    return (void *)((best - size) & ~(align - 1));
++}
++
+ static void* try_map_free_area( void *base, void *end, ptrdiff_t step,
+                                 void *start, size_t size, int unix_prot )
+ {
+     while (start && base <= start && (char*)start + size <= (char*)end)
+     {
++        void *skip;
++
+         if (anon_mmap_tryfixed( start, size, unix_prot, 0 ) != MAP_FAILED) return start;
+         TRACE( "Found free area is already mapped, start %p.\n", start );
+         if (errno != EEXIST)
+@@ -1549,6 +1595,12 @@ static void* try_map_free_area( void *base, void *end, ptrdiff_t step,
+             (step < 0 && (char *)start - (char *)base < -step) ||
+             step == 0)
+             break;
++        if ((skip = skip_host_mappings( start, size, step )) &&
++            (step > 0 ? (char *)skip > (char *)start : (char *)skip < (char *)start))
++        {
++            start = skip;
++            continue;
++        }
+         start = (char *)start + step;
+     }
+ 

@@ -4,7 +4,7 @@
  * Linux file namespace for guest processes.
  *   /tmp, /dev/shm  in-memory tree; files are shared memory files
  *   /dev/...        null, zero, random, urandom, tty (absent)
- *   /proc/...       self/exe, self/fd/N, cpuinfo, meminfo, self/maps (empty)
+ *   /proc/...       self/exe, self/fd/N, cpuinfo, meminfo, self/maps
  *   everything else the disk tree under ROOT (VMWORK0:linux by default)
  * The disk is FAT: characters FAT or AROS cannot store are escaped as %XX,
  * and a symbolic link is a small file named <name>.@sl holding its target. */
@@ -291,7 +291,8 @@ static char *proc_text(struct proc *self, const char *p, size_t *len)
         const char *rest;
         struct proc *q = proc_of(self, p + 6, &rest);
         if (!q) { free(buf); return NULL; }
-        if (!strcmp(rest, "/maps") || !strcmp(rest, "/environ") || !strcmp(rest, "/cmdline") || !strcmp(rest, "/mountinfo") || !strcmp(rest, "/mounts")) ;
+        if (!strcmp(rest, "/maps")) { free(buf); return mm_maps_text(q->mm, len); }
+        if ( !strcmp(rest, "/environ") || !strcmp(rest, "/cmdline") || !strcmp(rest, "/mountinfo") || !strcmp(rest, "/mounts")) ;
         else if (!strcmp(rest, "/stat")) snprintf(buf, 8192, "%d (wine) R %d %d %d 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 0 0 0\n", q->pid, q->ppid, q->pgid, q->pgid);
         else if (!strcmp(rest, "/status")) snprintf(buf, 8192, "Name:\twine\nState:\tR (running)\nTgid:\t%d\nPid:\t%d\nPPid:\t%d\nTracerPid:\t0\nUid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\n", q->pid, q->pid, q->ppid);
         else { free(buf); return NULL; }
