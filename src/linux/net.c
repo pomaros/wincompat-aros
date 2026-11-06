@@ -188,17 +188,27 @@ long net_listen(struct file *f, int backlog)
     return listen(f->native, backlog) < 0 ? lerr() : 0;
 }
 
+/* A non-blocking connect completes when the socket turns writable; Linux
+ * programs see that through poll and read SO_ERROR, without a second
+ * connect(). The outcome is taken here, once: AROSTCP clears SO_ERROR when
+ * it is read, so a failure is kept for the program's SO_ERROR or connect. */
+static void connect_finish(struct file *f)
+{
+    LONG err = 0; socklen_t el = sizeof(err);
+    getsockopt(f->native, SOL_SOCKET, SO_ERROR, &err, &el);
+    f->inet_state = err ? N_NEW : N_CONNECTED;
+    f->inet_err = err ? (int)soerr_to_linux((int)err) : 0;
+    changed();
+}
+
 long net_connect(struct file *f, const unsigned char *sa, size_t len)
 {
     if (f->inet_state == N_CONNECTING) {
         unsigned r = native_ready(f->native, P_OUT);
         if (!(r & (P_OUT | P_ERR))) return (f->flags & 04000) ? -114 : BLOCK;
-        LONG err = 0; socklen_t el = sizeof(err);
-        getsockopt(f->native, SOL_SOCKET, SO_ERROR, &err, &el);
-        f->inet_state = err ? N_NEW : N_CONNECTED;
-        changed();
-        return soerr_to_linux((int)err);
+        connect_finish(f);
     }
+    if (f->inet_err) { long e = f->inet_err; f->inet_err = 0; return e; }
     if (f->inet_state == N_CONNECTED && f->inet_type == 1) return -106;
     struct sockaddr_in b;
     long rc = to_bsd(sa, len, &b);
@@ -314,6 +324,13 @@ long net_getsockopt(struct file *f, int level, int opt, void *val, uint32_t *len
     LONG bl, bo, v = 0; socklen_t vl = sizeof(v);
     if (level == 1 && opt == 3) { v = f->inet_type; memcpy(val, &v, 4); *len = 4; return 0; }
     if (!map_opt(level, opt, &bl, &bo)) { memset(val, 0, 4); *len = 4; return 0; }
+    if (bo == SO_ERROR && f->inet_state == N_CONNECTING && (native_ready(f->native, P_OUT) & (P_OUT | P_ERR)))
+        connect_finish(f);
+    if (bo == SO_ERROR && f->inet_err) {
+        v = -f->inet_err; f->inet_err = 0;
+        memcpy(val, &v, 4); *len = 4;
+        return 0;
+    }
     if (getsockopt(f->native, bl, bo, &v, &vl) < 0) return lerr();
     if (bo == SO_ERROR) v = (LONG)-soerr_to_linux((int)v);
     memcpy(val, &v, 4);
@@ -333,7 +350,11 @@ unsigned net_poll(struct file *f)
     if (f->native < 0) return P_ERR;
     if (f->inet_type == 1 && f->inet_state == N_NEW) return P_OUT;
     unsigned r = native_ready(f->native, P_IN | P_OUT);
-    if (f->inet_type == 1 && f->inet_state == N_CONNECTING) r &= ~P_IN;
+    if (f->inet_type == 1 && f->inet_state == N_CONNECTING) {
+        if (r & (P_OUT | P_ERR)) connect_finish(f);
+        else r &= ~P_IN;
+    }
+    if (f->inet_err) r |= P_ERR;
     if ((r & P_IN) && f->inet_type == 1 && f->inet_state == N_CONNECTED) {
         /* readable with nothing to read: the peer closed */
         LONG n = 0;

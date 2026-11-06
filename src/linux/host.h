@@ -95,6 +95,7 @@ struct file {
     void *disp;                 /* F_DISPLAY */
     void *nl;                   /* F_NETLINK: queued route replies */
     int inet_type, inet_state;  /* F_INET: SOCK_STREAM/SOCK_DGRAM, connect state; native = bsdsocket descriptor */
+    int inet_err;               /* F_INET: failed connect (negative errno), reported once by SO_ERROR or connect */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
     uint64_t ino;
