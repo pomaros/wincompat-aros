@@ -16,7 +16,14 @@ all epoll sets, and permits polling after the original FD closes. Both failures
 are eliminated in epoll-lifetime (100 reuse cycles, exit zero). Evidence:
 Build/w-linux-launch/epoll-{before2,after}.log; controller SHA256
 07ca0829a76a8e82fbc3a149a57ad2799e96314438e76af5c6f19d2fdf7d839c.
-The actual installer outcome with this controller is not yet established.
+With this controller, the real installer passes the previous 5% stall:
+Agent replies HTTP 200, its helper installs, and the UI reaches 95%
+("Mise à jour de Battle.net"). Client state polling finds the retained
+87.442% progress and advances from state 1000 to 1003. Client launch is not
+yet established. Screenshots epoll-agent.png and epoll-install.png, plus
+bnet-epoll-host.log and agent-live-response.json, are in the same profile.
+The debugger captures only a status response; all diagnostic breakpoints are
+removed and execution resumed. No permanent trace flags remain enabled.
 
 Core 37c3e61870 batches native arena protection into at most 64 pages per
 rendezvous and coalesces adjacent physical backing pages on restricted
