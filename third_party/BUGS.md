@@ -21,3 +21,13 @@ accepts LLM-written code ([SOURCES](../docs/SOURCES.md#our-patch-queues-and-upst
 | DXVK | 2.7.1 | `DxvkPipelineManager::createNullFsPipelineLibrary` emplaces with an empty key tuple; libc++'s key extraction instantiates `tuple_element<0, tuple<>>` and fails to compile. | Pass the (default) key in the key tuple. |
 | Mesa | 26.0.0 | Venus's async present thread submits `vkQueueSubmit(0, NULL, fence)` on the application's queue while the application may be inside `vkQueueSubmit2` on the same queue (`vn_wsi_flush` only waits for the queue mutex to be free, it does not hold it), and both share `queue->storage`; the second submission encodes a `VkSubmitInfo` as a `VkSubmitInfo2` and the renderer's decoder turns fatal. | A per-queue `submit_mutex` around `vn_queue_submit`. |
 | Mesa | 26.0.0 | With clang targeting ARM64EC (LLVM-MinGW), the generated entrypoint tables reference each driver function by its plain name as a weak symbol with a 0 default; the implementation is named `#name` and the plain name is only an anti-dependency alias, so every table entry resolves to NULL and the linker drops the driver (66 KiB of code instead of 791 KiB). The MSVC path uses `/alternatename`, which the MinGW linker driver ignores. | In `vk_entrypoints_gen.py`, the table file references the mangled name through an asm label (`VK_ENTRY_ASM`), which resolves to the implementation or to NULL. |
+
+## Wine unix side (Linux personality)
+
+`wine/` holds the queue for the unmodified-by-default Wine 11.0 that runs as a
+Linux program under LinuxHost (`references/wine-wincompat`, built into
+`Build/w-unix-wine`).
+
+| Project | Last seen | Defect | Our fix |
+|---|---|---|---|
+| Wine | 11.0 | `map_free_area` (used for every allocation with a low or high limit, such as WoW64's allocations above 4 GiB) probes the address space one alignment step at a time and does not skip the `WINEPRELOADRESERVE` range, which only `find_reserved_free_area` honours. Under LinuxHost that range is the 1 GiB the AROS kernel keeps, so each such allocation costs about 15 000 refused mmaps (minutes of wall time). | `0001-ntdll-skip-the-preload-reserve-in-map_free_area.patch`: `try_map_free_area` jumps over the preload reserve in either direction. |
