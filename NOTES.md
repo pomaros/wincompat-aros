@@ -5,6 +5,41 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+The fsync-only fresh-cache run hit the agent startup deadline (5C). A diagnostic
+launcher then started Agent.9852 before Setup in the same controller. Its first
+version passed argv[0]="wine" and failed to load ntdll; the corrected absolute
+argv[0] works. The standalone agent exits normally before the 90-second wait
+ends; the subsequent Setup starts a fresh agent in30 seconds, but remains at
+45%. The agent log stops after checking HTTPS connectivity; state1007 is an
+observation, not a proven shutdown state. Setup was canceled through its UI;
+Agent acknowledges DELETE and later logs shutdown. The direct diagnostic run
+also reaches5C before useful agent network calls. The GnuTLS probe independently
+negotiates TLS1.2 with eu.version.battle.net and exits0; the host gets HTTP404 in
+0.114558 seconds. These do not establish working Agent HTTPS. Logs are
+warm-{agent,setup,preload-bc}.log, bnet-netdiag-host-final.log and tls-eu*.log in
+the diagnostic profile.
+
+A separate two-view MAP_SHARED regression proves another storage defect:
+LinuxHost-fsync returns0/0 through aliases after writing167/90. Non-executable
+disk mappings now use the existing kernel shared-object backing, cached by
+inode with lazy file-range loading. Overlapping views and forked mappings use
+the same pages; descriptor I/O observes this cache and fsync writes it back.
+The executable mapping publication path is unchanged. Truncation clears cached
+bytes so later growth cannot resurrect them, and O_TRUNC can share an existing
+native writable handle. Tests cover overlaps, a readonly alias, child writes,
+descriptor writes, MAP_FIXED anonymous replacement, persistence and both forms
+of truncate/regrow. All pass with LinuxHost-alias3, as do the existing shared-file
+and unlink-open regressions. The same abrupt-stop fsync gate preserves167/90 on
+the stopped disk. SHA2566e5a3f2eac01fbbe13539c99f3340a2b581f8923b0325482a55a819d9cda4bd6;
+artifacts alias3-after.log, alias3-unlink.log, alias3-sync-native.bin. These are
+mechanism tests, not a Battle.net installation pass.
+
+Stopped-disk preparation preserves old data under Agent/data/{data,indices,
+ecache}-before-alias, Agent/product-before-alias.db and Program Files (x86)/
+Battle.net-before-alias. The new run starts without the damaged partial client
+installation database. Agent network cache/config are retained. The earlier
+original profile and checkpoint images remain intact.
+
 The epoll run passed Agent startup in 31 seconds (17:52:24 to 17:52:55), then
 completed the helper/update at 17:57:03. At 17:59:19 client TACT initialization
 failed with 5011; bc logs report invalid KMT hashes in agent/ecache and client

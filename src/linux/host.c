@@ -461,16 +461,73 @@ struct dying_mm { struct dying_mm *next; struct mm *mm; };
 static struct dying_mm *dying_mms;
 
 /* ---- shared file mappings ------------------------------------------------
- * A MAP_SHARED view of a disk file is private memory filled from the file
- * (restricted domains share pages only through memory files). To keep
- * Linux semantics where programs rely on them (CASC writes its archive
- * headers through a mapping), the view is written back to the file on
- * msync, munmap and when the address space goes away, and descriptor
- * reads and writes of the same file see and update the mapped bytes. */
+ * Writable/readable disk views share kernel-backed memory files by inode.
+ * Writeback commits these pages; descriptor I/O observes the same backing. */
 enum { SCR_IO, SCR_CTL, SCR_POLL, SCR_MAP, SCR_FLUSH, SCR_COUNT };
 static unsigned char *scratch(int slot, size_t n);
-struct shmap { struct shmap *next; struct mm *mm; uint64_t addr, len, off; struct file *f; };
+struct diskcache {
+    struct diskcache *next;
+    uint64_t ino;
+    struct memfile *mf;
+    unsigned char *loaded;
+    size_t pages;
+    unsigned refs;
+};
+static struct diskcache *diskcaches;
+struct shmap { struct shmap *next; struct mm *mm; uint64_t addr, len, off; struct file *f; struct diskcache *cache; };
 static struct shmap *shmaps;
+
+static void diskcache_put(struct diskcache *cache)
+{
+    if (!cache || --cache->refs) return;
+    struct diskcache **p = &diskcaches;
+    while (*p && *p != cache) p = &(*p)->next;
+    if (*p) *p = cache->next;
+    memfile_put(cache->mf);
+    free(cache->loaded);
+    free(cache);
+}
+static struct diskcache *diskcache_get(struct file *f, uint64_t off, uint64_t len)
+{
+    struct diskcache *cache;
+    if (off > UINT64_MAX - len || off + len > UINT64_MAX - (PAGE - 1)) return NULL;
+    uint64_t end = (off + len + PAGE - 1) & ~(PAGE - 1);
+    for (cache = diskcaches; cache && cache->ino != f->ino; cache = cache->next) ;
+    if (!cache) {
+        cache = calloc(1, sizeof(*cache));
+        if (!cache) return NULL;
+        cache->mf = memfile_new();
+        if (!cache->mf) { free(cache); return NULL; }
+        cache->ino = f->ino; cache->next = diskcaches; diskcaches = cache;
+    }
+    ++cache->refs;
+    size_t pages = end / PAGE;
+    if (pages > cache->pages) {
+        unsigned char *loaded = realloc(cache->loaded, pages);
+        if (!loaded) goto fail;
+        memset(loaded + cache->pages, 0, pages - cache->pages);
+        cache->loaded = loaded; cache->pages = pages;
+    }
+    if (end > cache->mf->size && !memfile_resize(cache->mf, end)) goto fail;
+    unsigned char *buf = scratch(SCR_MAP, 1 << 20);
+    if (!buf) goto fail;
+    for (uint64_t at = off; at < end;) {
+        if (cache->loaded[at / PAGE]) { at += PAGE; continue; }
+        uint64_t hi = at + PAGE;
+        while (hi < end && hi - at < (1u << 20) && !cache->loaded[hi / PAGE]) hi += PAGE;
+        size_t bytes = hi - at;
+        memset(buf, 0, bytes);
+        uint64_t pos = at;
+        long got = fs_read(f, buf, bytes, &pos);
+        if (got < 0 || memfile_pwrite(cache->mf, buf, bytes, at) != (long)bytes) goto fail;
+        memset(cache->loaded + at / PAGE, 1, bytes / PAGE);
+        at = hi;
+    }
+    return cache;
+fail:
+    diskcache_put(cache);
+    return NULL;
+}
 
 static int shmap_write(struct shmap *s, const unsigned char *b, size_t n, uint64_t at)
 {
@@ -485,6 +542,7 @@ static int shmap_write(struct shmap *s, const unsigned char *b, size_t n, uint64
 static int shmap_flush(struct shmap *s)
 {
     struct stat st;
+    if (s->cache && (s->f->flags & 3) == 0) return 1;
     if (s->f->native < 0 || fstat(s->f->native, &st)) return 0;
     uint64_t size = (uint64_t)st.st_size;
     if (s->off >= size) return 1;
@@ -493,6 +551,11 @@ static int shmap_flush(struct shmap *s)
     if (!b) return 0;
     for (uint64_t o = 0; o < len; o += 1 << 20) {
         size_t k = len - o < (1u << 20) ? (size_t)(len - o) : (1u << 20);
+        if (s->cache) {
+            if (memfile_pread(s->cache->mf, b, k, s->off + o) != (long)k ||
+                !shmap_write(s, b, k, s->off + o)) return 0;
+            continue;
+        }
         if (!mm_read(s->mm, s->addr + o, b, k)) {
             /* a page gone: write back what is still mapped, page by page */
             for (size_t q = 0; q < k; q += PAGE) {
@@ -516,7 +579,7 @@ static int shmap_sync(struct mm *mm, uint64_t lo, uint64_t hi, int drop)
         struct shmap *s = *l;
         if (s->mm != mm || s->addr >= hi || s->addr + s->len <= lo) { l = &s->next; continue; }
         if (!shmap_flush(s)) ok = 0;
-        if (drop && lo <= s->addr && s->addr + s->len <= hi) { *l = s->next; file_put(s->f); free(s); }
+        if (drop && lo <= s->addr && s->addr + s->len <= hi) { *l = s->next; file_put(s->f); diskcache_put(s->cache); free(s); }
         else l = &s->next;
     }
     return ok;
@@ -538,10 +601,67 @@ __attribute__((noinline, used)) static void shmap_add(struct mm *mm, uint64_t ba
     struct shmap *sm = calloc(1, sizeof(*sm));
     if (sm) { sm->mm = mm; sm->addr = base; sm->len = len; sm->off = off; sm->f = file_get(f); sm->next = shmaps; shmaps = sm; }
 }
-void shmap_overlay(struct file *f, void *buf, uint64_t at, size_t n, int write)
+static long shmap_map(struct mm *mm, uint64_t addr, uint64_t len, int prot,
+                      int flags, struct file *f, uint64_t off)
+{
+    if ((off & (PAGE - 1)) || !len || len > UINT64_MAX - (PAGE - 1)) return -22;
+    if ((f->flags & 3) == 1 || ((prot & 2) && (f->flags & 3) == 0)) return -13;
+    len = (len + PAGE - 1) & ~(PAGE - 1);
+    struct shmap *sm = calloc(1, sizeof(*sm));
+    if (!sm) return -12;
+    struct diskcache *cache = diskcache_get(f, off, len);
+    if (!cache) { free(sm); return -12; }
+    /* Hold the cache before replacing a view that might be its last owner. */
+    if (flags & 0x10) shmap_sync(mm, addr, addr + len, 1);
+    long base = mm_mmap(mm, addr, len, prot, flags, cache->mf, off);
+    if (base < 0) { diskcache_put(cache); free(sm); return base; }
+    sm->mm = mm; sm->addr = base; sm->len = len; sm->off = off;
+    sm->f = file_get(f); sm->cache = cache; sm->next = shmaps; shmaps = sm;
+    return base;
+}
+static int shmap_fork(struct mm *parent, struct mm *child)
 {
     for (struct shmap *s = shmaps; s; s = s->next) {
-        if (s->f->ino != f->ino) continue;
+        if (s->mm != parent) continue;
+        struct shmap *copy = malloc(sizeof(*copy));
+        if (!copy) return 0;
+        *copy = *s; copy->mm = child; copy->f = file_get(s->f);
+        if (copy->cache) ++copy->cache->refs;
+        copy->next = shmaps; shmaps = copy;
+    }
+    return 1;
+}
+void shmap_truncate(struct file *f, uint64_t size)
+{
+    for (struct diskcache *c = diskcaches; c; c = c->next) {
+        if (c->ino != f->ino || size >= c->mf->size) continue;
+        /* Keep the mapping extent, but do not resurrect truncated bytes on
+         * later growth or when an overlapping view is opened. */
+        uint64_t extent = c->mf->size;
+        memfile_resize(c->mf, size);
+        c->mf->size = extent;
+    }
+}
+void shmap_overlay(struct file *f, void *buf, uint64_t at, size_t n, int write)
+{
+    for (struct diskcache *c = diskcaches; c; c = c->next) {
+        if (c->ino != f->ino) continue;
+        uint64_t end = at + n;
+        if (end > c->mf->size) end = c->mf->size;
+        for (uint64_t pos = at; pos < end;) {
+            size_t k = PAGE - pos % PAGE;
+            if (k > end - pos) k = end - pos;
+            if (c->loaded[pos / PAGE]) {
+                unsigned char *p = (unsigned char *)buf + pos - at;
+                if (write) memfile_pwrite(c->mf, p, k, pos);
+                else memfile_pread(c->mf, p, k, pos);
+            }
+            pos += k;
+        }
+    }
+    /* Executable views retain the private publication path. */
+    for (struct shmap *s = shmaps; s; s = s->next) {
+        if (s->cache || s->f->ino != f->ino) continue;
         uint64_t lo = at > s->off ? at : s->off, hi = at + n < s->off + s->len ? at + n : s->off + s->len;
         if (lo >= hi) continue;
         unsigned char *p = (unsigned char *)buf + (lo - at);
@@ -755,7 +875,7 @@ static long do_clone(struct call *c)
     struct mm *mm = mm_create();
     if (!mm) return -12;
     uint64_t t0 = now_us();
-    if (!mm_fork(p->mm, mm)) {
+    if (!mm_fork(p->mm, mm) || !shmap_fork(p->mm, mm)) {
         LOG("[LX] fork copy failed\n");
         api->close_domain(mm->domain);
         mm_release_domain(mm);
@@ -1791,6 +1911,8 @@ long sys_dispatch(struct call *c)
         if (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1)))
             return mm_mmap(mm, addr, len, prot, flags, f->mf, off);
         if (f->type != F_MEM && f->type != F_DISK && f->type != F_ZERO) return -19;
+        if (f->type == F_DISK && (flags & 1) && !(prot & 4))
+            return shmap_map(mm, addr, len, prot, flags, f, off);
         if (flags & 0x10) shmap_sync(mm, addr, addr + len, 1); /* MAP_FIXED replaces older views */
         rc = mm_mmap(mm, addr, len, 3, flags & ~1, NULL, 0);
         if (rc < 0) return rc;

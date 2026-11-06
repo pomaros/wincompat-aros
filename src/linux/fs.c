@@ -852,9 +852,13 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     disk_mkdirs_parent(np);
     DOING(np, nf);
     int fd = open(np, nf, 0644), reopen_mode = nf & ~(O_CREAT | O_TRUNC);
-    if (fd < 0 && !(nf & O_TRUNC)) {
+    if (fd < 0) {
         int shared = disk_share(lp, (nf & O_ACCMODE) != O_RDONLY);
-        if (shared >= 0) fd = shared;
+        if (shared >= 0) {
+            if ((nf & O_TRUNC) && ftruncate(shared, 0)) {
+                int error = errno; close(shared); errno = error;
+            } else fd = shared;
+        }
     }
     if (fd < 0 && (flags & O_ACC) == 2 && !(flags & LO_CREAT)) { fd = open(np, O_RDONLY); reopen_mode = O_RDONLY; }
     if (fd < 0) return errno == ENOENT ? -LX_ENOENT : errno == EEXIST ? -LX_EEXIST : fs_fail(-LX_EACCES, "open", lp);
@@ -865,6 +869,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
     snprintf(f->path, sizeof(f->path), "%s", lp);
     f->ino = ino_of(lp);
+    if (flags & LO_TRUNC) shmap_truncate(f, 0);
     *out = f;
     return 0;
 }
@@ -1212,7 +1217,11 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
 long fs_truncate(struct file *f, uint64_t size)
 {
     if (f->type == F_MEM) return memfile_resize(f->mf, size) ? 0 : -LX_ENOSPC;
-    if (f->type == F_DISK) return ftruncate(f->native, (off_t)size) ? fs_fail(-LX_EIO, "ftruncate", f->path) : 0;
+    if (f->type == F_DISK) {
+        if (ftruncate(f->native, (off_t)size)) return fs_fail(-LX_EIO, "ftruncate", f->path);
+        shmap_truncate(f, size);
+        return 0;
+    }
     return -LX_EINVAL;
 }
 

@@ -7,7 +7,7 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench epoll-lifetime shared-fsync; do
+for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire release-bench epoll-lifetime shared-fsync shared-alias; do
     ../Build/w-unix-musl/bin/musl-clang -O2 -static -pthread \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
@@ -70,3 +70,8 @@ disk with mtools. Require 4096 bytes, byte 31 = 0xa7 and byte 4095 = 0x5a.
 A read through the same LinuxHost only exercises the mapping overlay and cannot
 prove persistence. The abrupt-stop test needs a disposable profile without an
 installer running; it deliberately omits normal unmap/process cleanup.
+
+`shared-alias` exercises overlapping non-executable disk mappings, a read-only
+alias, inherited mappings across fork, descriptor writes, partial replacement
+with anonymous memory, disk writeback and truncate/regrow through both ftruncate
+and a second O_TRUNC open. It uses and removes /home/aros/shared-alias.bin.
