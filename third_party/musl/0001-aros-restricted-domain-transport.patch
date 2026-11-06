@@ -115,7 +115,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --excl
 diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/aros/aarch64/fork.s musl-1.2.5/src/aros/aarch64/fork.s
 --- pristine/musl-1.2.5/src/aros/aarch64/fork.s	1970-01-01 01:00:00
 +++ musl-1.2.5/src/aros/aarch64/fork.s	2026-11-05 20:20:04
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,45 @@
 +// long __aros_fork(void): parent gets the child pid, the child gets 0.
 +// The block of callee-saved registers is copied with the address space;
 +// the child starts in __aros_fork_child with x0 = sp = that block.
@@ -146,6 +146,8 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --excl
 +.type __aros_fork_child,%function
 +__aros_fork_child:
 +	mov sp, x0
++	.hidden __aros_after_fork
++	bl __aros_after_fork
 +	ldp x19, x20, [sp, #0]
 +	ldp x21, x22, [sp, #16]
 +	ldp x23, x24, [sp, #32]
@@ -385,7 +387,7 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --excl
 diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --exclude=*.o pristine/musl-1.2.5/src/aros/transport.c musl-1.2.5/src/aros/transport.c
 --- pristine/musl-1.2.5/src/aros/transport.c	1970-01-01 01:00:00
 +++ musl-1.2.5/src/aros/transport.c	2026-11-06 03:20:52
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,193 @@
 +/* PomAROS: Linux syscalls over the restricted domain's service mailbox.
 + * Copyright (c) 2026 John Knipper. MIT, like the rest of musl. */
 +#include <errno.h>
@@ -442,6 +444,14 @@ diff -ruN --exclude=obj --exclude=lib --exclude=config.mak --exclude=*.lo --excl
 +	register uint64_t y0 __asm__("x0") = (uint64_t)(uintptr_t)__aros_fault_entry;
 +	__asm__ __volatile__("svc #0xa545" : "+r"(y0) : : "memory", "cc");
 +	t->registered = 1;
++}
++
++/* The copied TLS flag describes the parent's kernel thread. The child's
++ * fresh thread needs both callbacks before it resumes user code. */
++hidden void __aros_after_fork(void)
++{
++	__aros_thread()->registered = 0;
++	__aros_register_exceptions();
 +}
 +
 +/* Demand commit: the kernel enters here on the fault stack for a data abort

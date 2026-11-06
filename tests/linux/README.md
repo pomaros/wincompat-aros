@@ -3,6 +3,14 @@
 
 # LinuxHost regression probes
 
+`fork-protection` checks inherited private bytes, independent child writes,
+read-only pages across state-block boundaries and a writable hole, and execution
+of an inherited RX page. Parent and child must both catch forbidden writes.
+The original musl fork trampoline fails in the child because its copied TLS
+registration flag suppresses callback installation in the new kernel thread.
+Build after applying the musl transport patch; require the final PASS and exit0.
+Its printed fork/wait time is a small probe, not a Battle.net startup benchmark.
+
 `winhttp-https.c` is a Windows x86 diagnostic for the Wine side of this bridge.
 Build it with the pinned LLVM-MinGW `i686-w64-mingw32-clang`, using
 `-O2 -ffreestanding -fno-builtin -nostdlib -Wl,-e,_mainCRTStartup

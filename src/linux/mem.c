@@ -636,15 +636,28 @@ int mm_fork(struct mm *parent, struct mm *child)
                         free(buf);
                         return 0;
                     }
-                    unsigned k = kprot(prot);
-                    if (k != 3 && !api->protect_memory(child->domain, a, k)) {
-                        free(buf);
-                        return 0;
-                    }
                     set_state(n, (a - n->start) / PAGE, s);
                 } else {
                     commit_page(child, n, a, prot);
                 }
+            }
+            /* No child thread exists until mm_fork returns. Finish copying
+             * before protecting contiguous runs, so one SMP rendezvous covers
+             * the run instead of one rendezvous per read-only/code page. */
+            for (uint64_t i = 0; i < STATE_CHUNK;) {
+                unsigned char s = b->block[bi][i];
+                unsigned k = kprot(s & 7);
+                if (!(s & ST_COMMITTED) || !(s & 1) || k == 3) { ++i; continue; }
+                uint64_t count = 1;
+                while (i + count < STATE_CHUNK && b->block[bi][i + count] == s) ++count;
+                uint64_t a = r->start + (bi * STATE_CHUNK + i) * PAGE;
+                if (api->protect_range(child->domain, a, count, k) != count) {
+                    LOG("[LX] fork protect failed %llx pages=%llu prot=%u\n",
+                        (unsigned long long)a, (unsigned long long)count, k);
+                    free(buf);
+                    return 0;
+                }
+                i += count;
             }
         }
     }

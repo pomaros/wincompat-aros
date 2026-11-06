@@ -3,6 +3,33 @@
 
 # Journal
 
+## 2026-11-06 — Fork protection and fault callbacks
+
+Ready12 on api36r reaches the login frame, whose center stays empty. Its log
+still reports missing Tassadar login URL; CEF exits the GPU process after both
+D3D11 and D3D9 EGL initialization fail. The extracted original MPQ catalog does
+contain US/EU/KR login and OAuth servers, so missing installed catalog data is
+not established. No login acceptance.
+
+The new fork-protection probe fails identically on the original and batched
+controllers: the child's first deliberately forbidden write terminates its
+kernel thread. Our musl fork trampoline copied TLS registered=1 but created a
+fresh kernel thread without its exception/demand-fault callbacks. It now resets
+that flag and installs both callbacks before returning to user code. Rebuilt
+probe passes under both controllers (private data, inherited read-only runs
+across512-page boundaries, writable hole, RX execution and forbidden writes).
+Patch replays with -p1 on pristine musl1.2.5 to source-identical changed files.
+This is a downstream transport bug, not a musl upstream defect.
+
+mm_fork now finishes copied-page protection in contiguous runs before the child
+thread exists. Actual AROS probe fork/wait: original35ms, batched22ms; these small
+samples do not establish Battle.net startup speed. Full copying remains.
+Evidence in Build/w-linux-launch: fork-{baseline-test,fixed-test,
+fixed-baseline}[-host].log; fork-batch-controller; musl-fork-patch-check2.
+Ready13 uses api36r, batched controller, rebuilt shared musl loader, unchanged
+launcher and Client.HardwareAcceleration=false. The prior loader/config are
+preserved. Browser and environment initialization remain under investigation.
+
 ## 2026-11-06 — Continue through Battle.net agent launch
 
 Ready11 progresses through Chromium GPU, storage and network child startup with
@@ -24,7 +51,7 @@ Evidence: api36q-rendezvous-{snapshot.txt,state.json,recovery.txt}, winhttps-q.l
 
 Two measured kernel costs were addressed in core: bd692f131d skips the occupied
 allocator prefix while preserving first-fit placement; ce47b3bb12 distributes
-mapping lookups across page-address sets. In ready11,14/25 CPU samples were in
+mapping lookups across page-address sets. In ready11,13/25 CPU samples were in
 KrnMappingLookup, mostly during stack validation. HOST sanitizer and semantic
 negative-control suites pass, including the restricted-space adapter. Isolated
 microbenchmarks improve2GiB page allocation from~1.2s to~0.009s and100000 lookups
