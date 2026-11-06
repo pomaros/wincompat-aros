@@ -7,7 +7,7 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench; do
+for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness; do
     ../Build/w-unix-musl/bin/musl-clang -O2 -static -pthread \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
@@ -41,3 +41,11 @@ It checks timeout expiration, wakes half directly, requeues the other half to
 one address and wakes them there, then joins all workers. This exercises the
 retry filter that ignores unrelated I/O while a futex has not been woken and
 its deadline has not expired.
+
+`tcp-readiness-server.py` serves a bounded local one-MiB stream in small bursts.
+Start it on the host, then run `tcp-readiness 10.0.2.2 18862` in the QEMU guest.
+The probe verifies every byte, EOF and completion within ten seconds. This
+exercises poll registration between native readiness samples: a missed wake
+otherwise leaves buffered input waiting for a poll deadline. Run a fresh server
+for each controller comparison; the timing limit is a local regression gate,
+not an Internet throughput requirement.

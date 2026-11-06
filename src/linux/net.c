@@ -35,6 +35,7 @@ enum { N_NEW, N_CONNECTING, N_CONNECTED, N_LISTENING };
 #define MAX_INET 256
 static struct file *inet_files[MAX_INET];
 static unsigned inet_ready[MAX_INET];
+static unsigned inet_waiting[MAX_INET];
 static uint64_t last_tick;
 
 int net_init(void)
@@ -93,7 +94,12 @@ static long soerr_to_linux(int e)
 
 static void track(struct file *f)
 {
-    for (int i = 0; i < MAX_INET; ++i) if (!inet_files[i]) { inet_files[i] = f; inet_ready[i] = 0; return; }
+    for (int i = 0; i < MAX_INET; ++i) if (!inet_files[i]) { inet_files[i] = f; inet_ready[i] = inet_waiting[i] = 0; return; }
+}
+static void await_native(int fd, unsigned events)
+{
+    for (int i = 0; i < MAX_INET; ++i)
+        if (inet_files[i] && inet_files[i]->native == fd) { inet_waiting[i] |= events; return; }
 }
 static void untrack(struct file *f)
 {
@@ -172,8 +178,11 @@ static unsigned native_ready(int s, unsigned want)
     if (want & P_OUT) bit_set(set_w, s);
     bit_set(set_e, s);
     struct timeval tv = {0, 0};
-    if (WaitSelect(s + 1, (fd_set *)set_r, (fd_set *)set_w, (fd_set *)set_e, &tv, NULL) <= 0) return 0;
-    return (bit_isset(set_r, s) ? P_IN : 0) | (bit_isset(set_w, s) ? P_OUT : 0) | (bit_isset(set_e, s) ? P_ERR : 0);
+    LONG selected = WaitSelect(s + 1, (fd_set *)set_r, (fd_set *)set_w, (fd_set *)set_e, &tv, NULL);
+    unsigned ready = selected > 0 ? (bit_isset(set_r, s) ? P_IN : 0) |
+        (bit_isset(set_w, s) ? P_OUT : 0) | (bit_isset(set_e, s) ? P_ERR : 0) : 0;
+    await_native(s, want & ~ready);
+    return ready;
 }
 
 long net_bind(struct file *f, const unsigned char *sa, size_t len)
@@ -222,6 +231,7 @@ long net_connect(struct file *f, const unsigned char *sa, size_t len)
     rc = lerr();
     if (rc == -115) {
         f->inet_state = N_CONNECTING;
+        await_native(f->native, P_OUT);
         return (f->flags & 04000) ? -115 : BLOCK;
     }
     return rc;
@@ -234,6 +244,7 @@ long net_accept(struct file *f, struct file **out, unsigned char *peer, uint32_t
     LONG s = accept(f->native, (struct sockaddr *)&b, &bl);
     if (s < 0) {
         long rc = lerr();
+        if (rc == -11) await_native(f->native, P_IN);
         return rc == -11 && !(f->flags & 04000) ? BLOCK : rc;
     }
     LONG one = 1;
@@ -279,6 +290,7 @@ long net_send(struct file *f, const void *data, size_t n, int lflags, const unsi
     } else r = send(f->native, (APTR)data, (LONG)n, flags);
     if (r >= 0) { trace_http(f, data, n, r); changed(); return r; }
     long rc = lerr();
+    if (rc == -11) await_native(f->native, P_OUT);
     if (rc == -11 && !(f->flags & 04000) && !(lflags & 0x40)) return BLOCK;
     return rc;
 }
@@ -295,6 +307,7 @@ long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *f
         return r;
     }
     long rc = lerr();
+    if (rc == -11) await_native(f->native, P_IN);
     if (rc == -11 && !(f->flags & 04000) && !(lflags & 0x40)) return BLOCK;
     return rc;
 }
@@ -420,6 +433,9 @@ void net_tick(void)
         struct file *f = inet_files[i];
         if (!f || f->native < 0 || f->native >= NET_FD_LIMIT) continue;
         unsigned now = (bit_isset(set_r, f->native) ? P_IN : 0) | (bit_isset(set_w, f->native) ? P_OUT : 0);
+        /* A caller can observe not-ready between two equal tick samples.
+         * Its next readiness must wake pending calls even without an edge. */
+        if (now & inet_waiting[i]) { inet_waiting[i] &= ~now; change = 1; }
         if (now != inet_ready[i]) { inet_ready[i] = now; change = 1; }
     }
     if (change) changed();

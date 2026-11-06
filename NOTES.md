@@ -76,6 +76,58 @@ Battle.net throughput gain is inferred from this pair. The new controller is
 available as LinuxHost-futex in the diagnostic image; the installer still uses
 its original LinuxHost-unlink instance.
 
+The long install run stops advancing at agent progress 87.4421756274162%
+(UI 78%), with 41,423,050 download bytes remaining. The bc journal reports
+cURL 52/408 failures against archive 605fbbb3d7a768acc56fa91d845181b0;
+loopback status requests still return HTTP 200. The host downloads that
+73,418,901-byte archive in 16.236025 s. A direct ARM64 LinuxHost HTTP probe
+verifies the first MiB against FNV 5a46158b7df281c9 but takes 15.183365 s.
+Invalidating cached native socket readiness after transfers does not improve
+this probe and is reverted. Raw guest TCP throughput needs investigation;
+these results do not isolate the responsible layer.
+
+System-at-client87.img retains a volume-flushed, paused-VM snapshot (not a
+clean application checkpoint). Cancel is acknowledged and the agent logs
+shutdown, but does not exit. System-after-cancel87.img retains the stopped
+image. After reboot and removal of only the agent CASC cache, LinuxHost-futex
+with --no-profile reaches BLZBNTBTS0000005C: Agent.9852 logs its arguments but
+never opens its HTTP listener. Independent captures repeatedly find its main
+thread in ntdll's exception unwinder, looking up FEX JIT address 3fffdf9b0130.
+The preceding native fault is a store in FEX's DelayedDisownBuffer at
+3fffffada9e0, FAR 3fff10070370. The addressed pool record is readable in a
+later CPU-0 debugger capture; this alone does not prove a FEX allocator bug.
+Runtime DLLs are copied and hashed in w-linux-launch. A comparison reboot
+uses the original LinuxHost-unlink controller on the same current disk to
+check the recent controller optimizations before choosing a fix. Client
+installation and opening remain unverified.
+
+The original controller comparison also displays BLZBNTBTS0000005C, but
+its agent subsequently finishes initialization and shuts down without clients;
+this is not the same exception-unwind hang. The only early agent warning is
+an absent product.db.new. No kernel fault-resume denial is caught during the
+four-minute hardware-breakpoint observation. The FEX fault remains unresolved.
+
+A QEMU packet capture identifies a separate native TCP defect: when the peer
+does not negotiate scaling, the first post-SYN receive window is 328 bytes
+instead of 65,535, then closes. tcp_input incorrectly records the entire
+131,400-byte receive buffer as already advertised in its SYN. Bound that
+initial advertised amount to TCP_MAXWIN; the following ACK can expand it using
+the negotiated scale. An isolated tcp_input rebuild matches the SDK object
+byte-for-byte before editing; the baseline linked ELF is semantically equal
+to the installed AROSTCP. The candidate advertises 65,535 in the guest capture.
+
+The TCP fix alone exposes LinuxHost's missed readiness notifications in an
+otherwise idle controller: a socket can drain and refill between two identical
+net_tick samples, leaving ppoll asleep until its deadline. Record interests
+whenever a readiness query or socket operation sees not-ready; a subsequent
+tick satisfies the interest even if its cached sample has not changed. Include
+connect, accept, send and receive. LinuxHost-interest with --no-profile verifies
+the same CDN MiB/FNV in 0.422568 s and 0.222833 s, versus 15.183365 s and
+36.810264 s in earlier diagnostics. This is a transfer measurement, not full
+Battle.net startup time. The local tcp-readiness regression verifies every byte
+and EOF in 0.341758 s alongside Wine startup. The actual installer is relaunched
+with both network fixes, retaining the client cache; opening remains pending.
+
 ## 2026-11-06 — Linux shared-file initialization and controller teardown
 
 A disposable clone of `Build/w-linux-profile` at
