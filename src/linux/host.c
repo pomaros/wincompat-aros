@@ -421,6 +421,7 @@ static void reply_exit_thread(struct call *c)
 }
 static void futex_forget(struct call *c)
 {
+    c->futex = NULL;
     for (struct fwait **l = &futex_waiters; *l;) {
         if ((*l)->c == c) { struct fwait *w = *l; *l = w->next; free(w); }
         else l = &(*l)->next;
@@ -1139,12 +1140,12 @@ static long sys_futex(struct call *c)
     uint32_t val = (uint32_t)c->w[4];
     if (op == 0 || op == 9) { /* WAIT, WAIT_BITSET */
         if (c->retried) {
-            for (struct fwait *w = futex_waiters; w; w = w->next)
-                if (w->c == c) {
-                    if (w->woken) { futex_forget(c); return 0; }
-                    if (c->deadline && now_us() >= c->deadline) { futex_forget(c); return -110; }
-                    return BLOCK;
-                }
+            struct fwait *w = c->futex;
+            if (w) {
+                if (w->woken) { futex_forget(c); return 0; }
+                if (c->deadline && now_us() >= c->deadline) { futex_forget(c); return -110; }
+                return BLOCK;
+            }
             return 0;
         }
         uint32_t cur;
@@ -1158,10 +1159,12 @@ static long sys_futex(struct call *c)
             if (!c->deadline) c->deadline = 1;
         }
         struct fwait *w = calloc(1, sizeof(*w));
+        if (!w) return -12;
         w->c = c; w->mm = mm; w->addr = addr;
         w->bitset = op == 9 ? (uint32_t)c->w[7] : 0xffffffffu;
         w->next = futex_waiters;
         futex_waiters = w;
+        c->futex = w;
         return BLOCK;
     }
     if (op == 1 || op == 10) return futex_wake(mm, addr, (int)val, op == 10 ? (uint32_t)c->w[7] : 0xffffffffu);
@@ -1958,6 +1961,13 @@ static void retry_pending(int force)
     for (struct pending **l = &pending_list; *l;) {
         struct pending *pp = *l;
         struct call *c = pp->c;
+        /* Unrelated pipe/socket traffic cannot complete a registered futex
+         * wait. Requeue preserves this record; wake marks it, and signal/exit
+         * cancellation removes both the record and the pending call. */
+        if (c->futex && !c->futex->woken && (!c->deadline || t < c->deadline)) {
+            l = &pp->next;
+            continue;
+        }
         c->retried = 1;
         DOING("retry", c->w[1] | ((uint64_t)c->p->pid << 32));
         uint64_t t_call = profile_now(), nr = c->w[1];

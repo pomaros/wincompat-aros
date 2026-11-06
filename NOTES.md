@@ -59,6 +59,23 @@ without it, alongside the ongoing installer. This is one diagnostic pair under
 application load, not a controlled whole-application speedup. The installer is
 left running with its existing controller while installation advances.
 
+During the same run, the 8 MiB I/O probe passes: writes 2.609899 s, reads
+0.529498 s; 5,000 clock calls take 0.601203 s without extra mappings and
+0.670869 s with 2,048 extra mappings. These are concurrent diagnostic timings.
+TaskList's CPU accounting returns zeros in this mixed SDK and cannot attribute
+CPU use. Agent installation passes 74% without additions to its error journal.
+
+Registered futex waits now retain their waiter record directly and are skipped
+on unrelated world changes until wake or deadline expiration. Requeue preserves
+the record; completion, cancellation and exit clear it before retirement. The
+extended pending-io-bench's futex mode passes timeout, 24 direct wakes, 24
+requeued wakes and every thread join on both controllers. With profiling off
+in both runs, 20,000 pipe exchanges beside 48 blocked futexes take 5.996532 s
+before and 3.988814 s after, alongside the continuing installer. No complete
+Battle.net throughput gain is inferred from this pair. The new controller is
+available as LinuxHost-futex in the diagnostic image; the installer still uses
+its original LinuxHost-unlink instance.
+
 ## 2026-11-06 — Linux shared-file initialization and controller teardown
 
 A disposable clone of `Build/w-linux-profile` at

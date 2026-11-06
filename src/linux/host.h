@@ -189,6 +189,7 @@ struct call {
     uint64_t w[32];             /* request words; reply written back */
     uint64_t deadline;          /* 0: none; absolute microseconds */
     uint64_t domain;            /* to wake the caller after the reply */
+    struct fwait *futex;        /* registered wait; owned by the service loop */
     int retried;
     struct AROSRestrictedWork work;
 };

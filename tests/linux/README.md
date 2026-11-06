@@ -35,3 +35,9 @@ joins every reader. Compare the same controller with and without `--no-profile`
 to measure diagnostic clock overhead; application throughput is a separate
 measurement. `--host-log VMWORK0:unique-host.log` isolates controller diagnostics
 when a probe runs alongside an application. Use a distinct `--log` as well.
+
+With argument `futex`, the same benchmark blocks its workers on 48 futexes.
+It checks timeout expiration, wakes half directly, requeues the other half to
+one address and wakes them there, then joins all workers. This exercises the
+retry filter that ignores unrelated I/O while a futex has not been woken and
+its deadline has not expired.
