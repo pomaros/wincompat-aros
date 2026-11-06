@@ -11,6 +11,7 @@
   start                   boot the profile (HVF, 4096 MiB) in the background
   stop                    quit QEMU through QMP
   shot NAME               screenshot through QMP into the profile directory
+  click X Y               left click at screen pixel X,Y (1024x768) through the USB tablet
 """
 import json, os, runpy, shutil, socket, subprocess, sys, time
 from pathlib import Path
@@ -162,6 +163,15 @@ def main():
         print(qmp([{'execute': 'screendump', 'arguments': {'filename': str(ppm)}}]))
         subprocess.run(['sips', '-s', 'format', 'png', str(ppm), '--out', str(ppm.with_suffix('.png'))], capture_output=True)
         print(ppm.with_suffix('.png'))
+    elif op == 'click':
+        x, y = int(sys.argv[2]), int(sys.argv[3])
+        pos = [{'type': 'abs', 'data': {'axis': 'x', 'value': x * 32767 // 1023}},
+               {'type': 'abs', 'data': {'axis': 'y', 'value': y * 32767 // 767}}]
+        btn = lambda down: {'type': 'btn', 'data': {'down': down, 'button': 'left'}}
+        ev = lambda events: {'execute': 'input-send-event', 'arguments': {'events': events}}
+        qmp([ev(pos)]); time.sleep(0.3)
+        qmp([ev([btn(True)])]); time.sleep(0.15)
+        qmp([ev([btn(False)])])
     else: sys.exit(__doc__)
 
 if __name__ == '__main__':
