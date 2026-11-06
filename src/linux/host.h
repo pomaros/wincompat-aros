@@ -207,6 +207,9 @@ long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_
 long fs_symlinkat(struct proc *p, const char *target, int dirfd, const char *path);
 long fs_faccessat(struct proc *p, int dirfd, const char *path, int mode);
 long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos);
+/* shared file mappings (host.c): reads and writes through a descriptor see
+ * and update the mapped bytes of the same file */
+void shmap_overlay(struct file *f, void *buf, uint64_t at, size_t n, int write);
 long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos);
 long fs_truncate(struct file *f, uint64_t size);
 long fs_lseek(struct file *f, int64_t off, int whence);

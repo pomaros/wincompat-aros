@@ -1094,6 +1094,7 @@ long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
         if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return -LX_EIO;
         r = read(f->native, buf, n);
         if (r < 0) return -LX_EIO;
+        if (r > 0) shmap_overlay(f, buf, at, (size_t)r, 0);
         break;
     case F_MEM: r = memfile_pread(f->mf, buf, n, at); break;
     case F_NULL: return 0;
@@ -1122,6 +1123,7 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
         if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return -LX_EIO;
         r = write(f->native, buf, n);
         if (r < 0) return -LX_ENOSPC;
+        if (r > 0) shmap_overlay(f, (void *)buf, at, (size_t)r, 1);
         if (!pos) f->pos = at + (uint64_t)r;
         return r;
     }

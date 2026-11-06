@@ -4,6 +4,7 @@
  * LinuxHost: runs unmodified aarch64 Linux/musl programs (Wine's unix side,
  * wineserver) inside AROS restricted domains. This file owns processes,
  * threads, the service loop and the system-call table. */
+#include <sys/stat.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/kernel.h>
@@ -455,8 +456,69 @@ static void mm_release_domain(struct mm *mm);
 struct dying_mm { struct dying_mm *next; struct mm *mm; };
 static struct dying_mm *dying_mms;
 
+/* ---- shared file mappings ------------------------------------------------
+ * A MAP_SHARED view of a disk file is private memory filled from the file
+ * (restricted domains share pages only through memory files). To keep
+ * Linux semantics where programs rely on them (CASC writes its archive
+ * headers through a mapping), the view is written back to the file on
+ * msync, munmap and when the address space goes away, and descriptor
+ * reads and writes of the same file see and update the mapped bytes. */
+enum { SCR_IO, SCR_CTL, SCR_POLL, SCR_MAP, SCR_FLUSH, SCR_COUNT };
+static unsigned char *scratch(int slot, size_t n);
+struct shmap { struct shmap *next; struct mm *mm; uint64_t addr, len, off; struct file *f; };
+static struct shmap *shmaps;
+
+static void shmap_flush(struct shmap *s)
+{
+    struct stat st;
+    if (s->f->native < 0 || fstat(s->f->native, &st)) return;
+    uint64_t size = (uint64_t)st.st_size;
+    if (s->off >= size) return;
+    uint64_t len = s->len < size - s->off ? s->len : size - s->off;
+    unsigned char *b = scratch(SCR_FLUSH, 1 << 20);
+    for (uint64_t o = 0; o < len; o += 1 << 20) {
+        size_t k = len - o < (1u << 20) ? (size_t)(len - o) : (1u << 20);
+        if (!mm_read(s->mm, s->addr + o, b, k)) {
+            /* a page gone: write back what is still mapped, page by page */
+            for (size_t q = 0; q < k; q += PAGE) {
+                size_t kk = k - q < PAGE ? k - q : PAGE;
+                if (!mm_read(s->mm, s->addr + o + q, b, kk)) continue;
+                uint64_t pos = s->off + o + q;
+                if (lseek(s->f->native, (off_t)pos, SEEK_SET) >= 0) write(s->f->native, b, kk);
+            }
+            continue;
+        }
+        if (lseek(s->f->native, (off_t)(s->off + o), SEEK_SET) >= 0) write(s->f->native, b, k);
+    }
+}
+/* Write back the shared views of mm overlapping [lo, hi); drop the ones
+ * the range covers entirely when drop is set. */
+static void shmap_sync(struct mm *mm, uint64_t lo, uint64_t hi, int drop)
+{
+    for (struct shmap **l = &shmaps; *l;) {
+        struct shmap *s = *l;
+        if (s->mm != mm || s->addr >= hi || s->addr + s->len <= lo) { l = &s->next; continue; }
+        shmap_flush(s);
+        if (drop && lo <= s->addr && s->addr + s->len <= hi) { *l = s->next; file_put(s->f); free(s); }
+        else l = &s->next;
+    }
+}
+void shmap_overlay(struct file *f, void *buf, uint64_t at, size_t n, int write)
+{
+    for (struct shmap *s = shmaps; s; s = s->next) {
+        if (s->f->ino != f->ino) continue;
+        uint64_t lo = at > s->off ? at : s->off, hi = at + n < s->off + s->len ? at + n : s->off + s->len;
+        if (lo >= hi) continue;
+        unsigned char *p = (unsigned char *)buf + (lo - at);
+        uint64_t va = s->addr + (lo - s->off);
+        if (write) mm_write(s->mm, va, p, (size_t)(hi - lo));
+        else mm_read(s->mm, va, p, (size_t)(hi - lo));
+    }
+}
+
 static void mm_release_domain(struct mm *mm)
 {
+    shmap_sync(mm, 0, ~0ULL, 1);
     struct dying_mm *d = calloc(1, sizeof(*d));
     d->mm = mm;
     d->next = dying_mms;
@@ -677,7 +739,6 @@ static long do_clone(struct call *c)
 /* Reusable per-purpose buffers. Freeing large blocks makes Exec change page
  * protections, and each change meets the other CPU in a rendezvous: one per
  * read(2) was the controller's dominant cost. These only grow. */
-enum { SCR_IO, SCR_CTL, SCR_POLL, SCR_MAP, SCR_COUNT };
 static unsigned char *scratch(int slot, size_t n)
 {
     static unsigned char *buf[SCR_COUNT];
@@ -1647,7 +1708,7 @@ long sys_dispatch(struct call *c)
     case 211: return sys_sendmsg(c, (long)a[0], a[1], (int)a[2]);
     case 212: return sys_recvmsg(c, (long)a[0], a[1], (int)a[2]);
     case 214: return mm_brk(mm, a[0]);
-    case 215: rc = mm_munmap(mm, a[0], a[1]); if (c->w[8] == 1) c->w[1] = EXIT_THREAD; return rc;
+    case 215: shmap_sync(mm, a[0], a[0] + a[1], 1); rc = mm_munmap(mm, a[0], a[1]); if (c->w[8] == 1) c->w[1] = EXIT_THREAD; return rc;
     case 216: return -12; /* mremap */
     case 220: return do_clone(c);
     case 221: { /* execve */
@@ -1681,11 +1742,14 @@ long sys_dispatch(struct call *c)
         if (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1)))
             return mm_mmap(mm, addr, len, prot, flags, f->mf, off);
         if (f->type != F_MEM && f->type != F_DISK && f->type != F_ZERO) return -19;
-        if (flags & 1) LOG("[LX] pid %d MAP_SHARED of %s (type %d prot %d off %llx) mapped as a private copy\n",
-            p->pid, f->path, f->type, prot, (unsigned long long)off);
+        if (flags & 0x10) shmap_sync(mm, addr, addr + len, 1); /* MAP_FIXED replaces older views */
         rc = mm_mmap(mm, addr, len, 3, flags & ~1, NULL, 0);
         if (rc < 0) return rc;
         uint64_t base = (uint64_t)rc;
+        if ((flags & 1) && (prot & 2) && f->type == F_DISK) {
+            struct shmap *sm = calloc(1, sizeof(*sm));
+            if (sm) { sm->mm = mm; sm->addr = base; sm->len = len; sm->off = off; sm->f = file_get(f); sm->next = shmaps; shmaps = sm; }
+        }
         if (f->type != F_ZERO) {
             unsigned char *b = scratch(SCR_MAP, 1 << 20);
             for (uint64_t o = 0; o < len; o += 1 << 20) {
@@ -1705,7 +1769,8 @@ long sys_dispatch(struct call *c)
         return (long)base;
     }
     case 226: return mm_mprotect(mm, a[0], a[1], (int)a[2]);
-    case 227: case 232: case 233: return 0; /* msync, mincore, madvise */
+    case 227: shmap_sync(mm, a[0], a[0] + a[1], 0); return 0; /* msync */
+    case 232: case 233: return 0; /* mincore, madvise */
     case 260: return sys_wait4(c);
     case 278: { /* getrandom */
         size_t n = a[1] > 65536 ? 65536 : a[1];
