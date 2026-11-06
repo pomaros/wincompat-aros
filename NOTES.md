@@ -3,6 +3,45 @@
 
 # Journal
 
+## 2026-11-06 — Continue through Battle.net agent launch
+
+The larger-memory diagnostic profile is `Build/w-linux-launch`, cloned from
+w-linux-casc-diag with its repaired Wine prefix. Core f4bbf3cc56 raises the page
+arena metadata capacity to 4 GiB; its allocator HOST suite passes. Kernel
+api36j is rebuilt with baseline ELF equivalence. The stage-two loader is
+rebuilt with the same cap; rebuilding its reference produces identical bytes.
+VM 3e4a360 permits 8 GiB bundle reservations in both schema and EFI, and reports
+free/contiguous memory on allocation failure. Bundle checks admit exactly
+8 GiB and reject a larger reservation. The EFI and bundle are replaced only in
+the new image, with hashes in that profile's inputs.json.
+
+A 12 GiB QEMU configuration lacks a contiguous 8 GiB firmware extent. At
+16 GiB, RAM overlaps the restricted bootstrap at 0x400000000, and domain
+creation does not complete successfully. The selected profile uses 14 GiB:
+boot, LinuxHost and Wine launch, and fork starts both the Agent switcher and
+Agent.9852. Their fork copies take under one second in the observed run.
+This clears the earlier arena exhaustion without claiming copy-on-write.
+
+The actual agent serves HTTP GET /agent and /game, then disconnects setup as
+inactive and exits normally. Setup restarts it and stays at 45%. Agent logs,
+controller logs and screenshots are retained under w-linux-launch; the next
+run disables Wine fixme logging to separate scheduling/log overhead from
+local-client liveness. The explicit objective remains opening Battle.net;
+agent launch alone is not completion.
+
+The quiet run reaches agent state 1004 but setup stops with BLZBNTBTS0000005C.
+AgentErrors identifies failure to clear its broken CASC container. The guest
+unlink-open regression reproduces refusal to unlink an open file (errno 13).
+LinuxHost now renames such files to private native backing outside the Linux
+root until their last handle/mapping closes; new names get independent inode
+identity and old shared-view writes retain the removed backing. The regression
+also exposed stale directory-kind cache after successful rmdir; invalidate it
+after removal before recreation. The final guest test passes removed-name,
+parent-rmdir, old-handle/mapping persistence and replacement independence.
+Per-operation fs_fail logs and optional --trace-http (loopback HTTP start lines
+only, no headers/body) support the next real installer run. These changes are
+being exercised in the full setup; installer completion remains pending.
+
 ## 2026-11-06 — Linux shared-file initialization and controller teardown
 
 A disposable clone of `Build/w-linux-profile` at

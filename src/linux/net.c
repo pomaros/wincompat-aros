@@ -29,6 +29,7 @@
 #define P_RDHUP 0x2000
 
 struct Library *SocketBase;
+int net_trace_http;
 
 enum { N_NEW, N_CONNECTING, N_CONNECTED, N_LISTENING };
 #define MAX_INET 256
@@ -246,6 +247,26 @@ long net_accept(struct file *f, struct file **out, unsigned char *peer, uint32_t
     return 0;
 }
 
+/* Optional local HTTP start-line diagnostics; never log headers or bodies. */
+static void trace_http(struct file *f, const void *data, size_t n, LONG sent)
+{
+    if (!net_trace_http || n < 5 || sent <= 0) return;
+    const char *s = data;
+    if (memcmp(s, "GET ", 4) && memcmp(s, "POST ", 5) &&
+        memcmp(s, "PUT ", 4) && memcmp(s, "HTTP/", 5) &&
+        (n < 7 || memcmp(s, "DELETE ", 7))) return;
+    struct sockaddr_in peer, local;
+    socklen_t len = sizeof(peer);
+    if (getpeername(f->native, (struct sockaddr *)&peer, &len) ||
+        ((const unsigned char *)&peer.sin_addr)[0] != 127) return;
+    len = sizeof(local);
+    if (getsockname(f->native, (struct sockaddr *)&local, &len)) return;
+    size_t count = 0;
+    while (count < n && count < 160 && s[count] != '\r' && s[count] != '\n') ++count;
+    LOG("[LXHTTP] %u -> %u sent=%ld/%lu %.*s\n", (unsigned)ntohs(local.sin_port),
+        (unsigned)ntohs(peer.sin_port), (long)sent, (unsigned long)n, (int)count, s);
+}
+
 long net_send(struct file *f, const void *data, size_t n, int lflags, const unsigned char *sa, size_t salen)
 {
     LONG flags = (lflags & 1) ? MSG_OOB : 0;
@@ -256,7 +277,7 @@ long net_send(struct file *f, const void *data, size_t n, int lflags, const unsi
         if (rc) return rc;
         r = sendto(f->native, (APTR)data, (LONG)n, flags, (struct sockaddr *)&b, sizeof(b));
     } else r = send(f->native, (APTR)data, (LONG)n, flags);
-    if (r >= 0) { changed(); return r; }
+    if (r >= 0) { trace_http(f, data, n, r); changed(); return r; }
     long rc = lerr();
     if (rc == -11 && !(f->flags & 04000) && !(lflags & 0x40)) return BLOCK;
     return rc;

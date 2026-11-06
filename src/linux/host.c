@@ -253,7 +253,7 @@ void file_put(struct file *f)
 {
     if (!f || --f->refs > 0) return;
     switch (f->type) {
-    case F_DISK: disk_untrack(f); if (f->native >= 0) close(f->native); break;
+    case F_DISK: disk_untrack(f); break;
     case F_MEM: memfile_put(f->mf); break;
     case F_PIPE:
         if (f->pipe_write) --f->pipe->writers; else --f->pipe->readers;
@@ -2103,6 +2103,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
+        else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
         else if (!strcmp(argv[i], "--probe") && i + 1 < argc) probe_addr = strtoull(argv[++i], NULL, 16);
         else if (!strcmp(argv[i], "--env") && i + 1 < argc && envc < 120) envv[envc++] = argv[++i];
         else if (!strcmp(argv[i], "--cwd") && i + 1 < argc) cwd = argv[++i];

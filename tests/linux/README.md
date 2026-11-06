@@ -7,7 +7,7 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench; do
+for test in shared-file mmap-layout io-memory-bench unlink-open; do
     ../Build/w-unix-musl/bin/musl-clang -O2 -static \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
@@ -24,3 +24,7 @@ persistence after sync/unmap/reopen, for read-only and writable shared views.
 The layout probe checks the allocator's top-down placement across holes.
 The benchmark verifies file contents and measures clock calls before and after
 2048 small mappings; it does not measure whole-application performance.
+
+`unlink-open` takes a new disposable directory path. It removes an open,
+mapped file and its parent directory, recreates both, then checks the old
+handles and mapping remain valid without modifying the replacement file.

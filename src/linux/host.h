@@ -80,6 +80,7 @@ struct pipebuf {
 };
 struct sock;
 struct epoll;
+struct disk_orphan;
 struct file {
     int refs;
     enum ftype type;
@@ -87,6 +88,7 @@ struct file {
     uint64_t pos;
     char path[MAX_PATH];        /* Linux path, for fstat/readlink/proc */
     int native;                 /* F_DISK: posixc descriptor */
+    struct disk_orphan *orphan; /* unlinked disk backing, shared until last close */
     struct memfile *mf;         /* F_MEM */
     struct pipebuf *pipe;       /* F_PIPE */
     int pipe_write;
@@ -111,6 +113,7 @@ void file_put(struct file *f);
 int file_readable(struct file *f);   /* poll readiness bits, Linux POLL* */
 
 /* ---- AF_INET sockets (net.c, bsdsocket.library) -------------------------- */
+extern int net_trace_http;
 int net_init(void);
 void net_tick(void);
 long net_socket(int domain, int type, int proto, struct file **out);

@@ -18,6 +18,8 @@
 #include <sys/stat.h>
 #include <proto/dos.h>
 #include "host.h"
+struct disk_orphan { int refs, fd; char path[MAX_PATH * 2]; };
+static long disk_unlink_open(const char *lp, const char *np);
 static struct file *disk_files; /* every open F_DISK file (fs_renameat) */
 /* Every refused disk operation returns through here: one debugger breakpoint
  * (tools/lxsym.py fs_fail) sees the error (x0), the operation (x1) and the
@@ -25,7 +27,7 @@ static struct file *disk_files; /* every open F_DISK file (fs_renameat) */
 __attribute__((noinline, used)) long fs_fail(long err, const char *what, const char *path)
 {
     __asm__ volatile("" ::: "memory");
-    (void)what; (void)path;
+    LOG("[LXFS] %s %s failed %ld native errno=%d\n", what, path, err, errno);
     return err;
 }
 /* A file open for writing is locked by its handle: the AROS handler refuses
@@ -34,7 +36,7 @@ __attribute__((noinline, used)) long fs_fail(long err, const char *what, const c
 static struct file *disk_open_at(const char *lp)
 {
     for (struct file *f = disk_files; f; f = f->disk_next)
-        if (f->native >= 0 && !strcmp(f->path, lp)) return f;
+        if (!f->orphan && f->native >= 0 && !strcmp(f->path, lp)) return f;
     return NULL;
 }
 /* The same lock also refuses a second open of that file. Every access seeks
@@ -44,7 +46,7 @@ static int disk_share(const char *lp, int want_write)
 {
     struct file *best = NULL;
     for (struct file *f = disk_files; f; f = f->disk_next) {
-        if (f->native < 0 || strcmp(f->path, lp)) continue;
+        if (f->orphan || f->native < 0 || strcmp(f->path, lp)) continue;
         int w = (f->native_mode & O_ACCMODE) != O_RDONLY;
         if (!best || (want_write && w)) best = f;
     }
@@ -577,6 +579,7 @@ long fs_fstat(struct file *f, unsigned char st[128])
         struct stat ns;
         if (fstat(f->native, &ns)) return -LX_EIO;
         fill_stat(st, f->ino, S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
+        if (f->orphan) put32(st, 20, 0);
         return 0;
     }
     case F_MEM: fill_stat(st, f->ino, S_REG | 0600, f->mf->size, 0, 0); return 0;
@@ -647,7 +650,7 @@ static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
     closedir(d);
     size_t ll = strlen(lp);
     for (struct file *o = disk_files; o; o = o->disk_next) {
-        if (o->native < 0 || strncmp(o->path, lp, ll) || o->path[ll] != '/' || strchr(o->path + ll + 1, '/')) continue;
+        if (o->orphan || o->native < 0 || strncmp(o->path, lp, ll) || o->path[ll] != '/' || strchr(o->path + ll + 1, '/')) continue;
         int listed = 0;
         for (size_t k = 0; k < f->nnames && !listed; ++k) listed = !strcmp(f->names[k], o->path + ll + 1);
         if (!listed) dir_add(f, o->path + ll + 1, 8);
@@ -926,6 +929,7 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
                 if (!strncmp(m->path, lp, len) && m->path[len] == '/') return -LX_ENOTEMPTY;
         }
         mremove(n);
+        kcache_clear();
         ino_move(lp, NULL);
         return 0;
     }
@@ -937,17 +941,21 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
         char lnk[MAX_PATH * 2 + 8];
         snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
         if (unlink(lnk)) return -LX_EACCES;
+        kcache_clear();
         ino_move(lp, NULL);
         return 0;
     }
     if (isdir) {
         if (kind != S_DIR) return -LX_ENOTDIR;
-        if (rmdir(np)) return errno == ENOTEMPTY ? -LX_ENOTEMPTY : -LX_EACCES;
+        if (rmdir(np)) return fs_fail(errno == ENOTEMPTY ? -LX_ENOTEMPTY : -LX_EACCES, "rmdir", lp);
+        kcache_clear();
         ino_move(lp, NULL);
         return 0;
     }
     if (kind == S_DIR) return -LX_EISDIR;
-    if (unlink(np)) return fs_fail(-LX_EACCES, "unlink", lp);
+    rc = disk_unlink_open(lp, np);
+    if (rc) return rc;
+    kcache_clear();
     ino_move(lp, NULL);
     return 0;
 }
@@ -959,7 +967,11 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
 void disk_untrack(struct file *f)
 {
     for (struct file **l = &disk_files; *l; l = &(*l)->disk_next)
-        if (*l == f) { *l = f->disk_next; return; }
+        if (*l == f) { *l = f->disk_next; break; }
+    if (f->orphan) {
+        struct disk_orphan *o = f->orphan;
+        if (!--o->refs) { close(o->fd); unlink(o->path); free(o); }
+    } else if (f->native >= 0) close(f->native);
 }
 static int under(const char *path, const char *top)
 {
@@ -969,13 +981,13 @@ static int under(const char *path, const char *top)
 static void disk_release_handles(const char *lp)
 {
     for (struct file *f = disk_files; f; f = f->disk_next)
-        if (f->native >= 0 && under(f->path, lp)) { close(f->native); f->native = -1; }
+        if (!f->orphan && f->native >= 0 && under(f->path, lp)) { close(f->native); f->native = -1; }
 }
 static void disk_reacquire_handles(const char *from, const char *to)
 {
     size_t n = strlen(from);
     for (struct file *f = disk_files; f; f = f->disk_next) {
-        if (f->native != -1 || !under(f->path, from)) continue; /* -2: detached */
+        if (f->orphan || f->native != -1 || !under(f->path, from)) continue; /* -2: detached */
         if (to) {
             char moved[MAX_PATH];
             snprintf(moved, sizeof(moved), "%s%s", to, f->path + n);
@@ -988,11 +1000,42 @@ static void disk_reacquire_handles(const char *from, const char *to)
             /* a second handle on the file: share the one reopened first */
             struct file *g = disk_files;
             for (; g; g = g->disk_next)
-                if (g != f && g->native >= 0 && !strcmp(g->path, f->path)) break;
+                if (g != f && !g->orphan && g->native >= 0 && !strcmp(g->path, f->path)) break;
             if (g) f->native = dup(g->native);
         }
         if (f->native < 0) LOG("[LX] rename: reopening %s failed\n", f->path);
     }
+}
+
+/* Keep removed files outside the guest root until their last open reference
+ * closes. Direct reads and shared-view writeback retain the original inode. */
+static long disk_unlink_open(const char *lp, const char *np)
+{
+    if (!disk_open_at(lp)) return unlink(np) ? fs_fail(-LX_EACCES, "unlink", lp) : 0;
+    struct disk_orphan *o = calloc(1, sizeof(*o));
+    if (!o) return -12;
+    static unsigned sequence;
+    snprintf(o->path, sizeof(o->path), "%s.@unlinked-%llx-%u", root,
+        (unsigned long long)now_us(), ++sequence);
+    int mode = O_RDONLY;
+    for (struct file *f = disk_files; f; f = f->disk_next)
+        if (!f->orphan && !strcmp(f->path, lp) && (f->native_mode & O_ACCMODE) != O_RDONLY) mode = O_RDWR;
+    disk_release_handles(lp);
+    if (rename(np, o->path)) {
+        disk_reacquire_handles(lp, NULL); free(o);
+        return fs_fail(-LX_EACCES, "unlink move", lp);
+    }
+    o->fd = open(o->path, mode);
+    if (o->fd < 0) {
+        rename(o->path, np); disk_reacquire_handles(lp, NULL); free(o);
+        return fs_fail(-LX_EACCES, "unlink reopen", lp);
+    }
+    for (struct file *f = disk_files; f; f = f->disk_next)
+        if (!f->orphan && f->native == -1 && !strcmp(f->path, lp)) {
+            f->orphan = o; f->native = o->fd; ++o->refs;
+        }
+    kcache_clear();
+    return 0;
 }
 
 long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npth)
