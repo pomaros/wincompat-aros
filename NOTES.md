@@ -3,6 +3,45 @@
 
 # Journal
 
+## 2026-11-07 — Isolated CEF consumer and mapping index candidate
+
+Ready18 constructs the correct final login URL after the initial transient empty
+URL report: https://account.battle.net/login/en/login.app?app=app. A host HEAD
+request returns200/text-html without credentials; this is host reachability only.
+The full client still has no usable login display when the run is stopped.
+Application/serial logs and ready18-final.png are retained. One late observer
+failed to reconnect and left QEMU paused; QMP explicitly resumed it, the GDB
+server alone was restarted, and observation resumed. No VM restart was needed
+for that repair. All watch breakpoints were removed before final shutdown.
+
+A standalone PE32 C API consumer now lives in tests/linux/cef-browser.c with a
+local HTML input fixture and pinned build recipe. It loads the same installed
+CEF108 Blizzard DLL and resources. Probe1 reaches the DLL but fails initialization:
+public settings size240 differs from the installed export's required244 bytes.
+Read-only export analysis also establishes a68-byte window-info copier versus
+public60 bytes and matching176-byte browser settings. The probe checks the
+installed platform API fingerprint, allocates the full fork-sized buffers,
+populates only verified common-prefix fields and leaves all other fields zero.
+No installed DLL modification or disabled certificate validation.
+
+Probe2 (synchronous creation, SHA46e6ae6b380a685cc674e91d8b9e91b64813c550f94dffac6760c04fb441cf80)
+reaches CONTEXT_READY, BROWSER_CREATED and INITIALIZED on api36r. The native
+window appears white; local page paint/load and real input remain unverified.
+Its own append/close events.log is readable live without debugger breakpoints.
+An asynchronous creation variant is compiled as w-cef-browser-probe3 but not yet
+staged; probe2 was left advancing after creation rather than stopped prematurely.
+
+CPU0 sampling during ready18 (40samples) finds13 in KrnMappingLookup's linear
+fallback. A generic intrusive AVL index is committed as core cb37c0b4ce in the
+isolated task/mapping-index-20261107 worktree Build/w-core-mapping-index.
+Mapping HOST checks pass with17 semantic controls, randomized insert/delete,
+root replacement, gaps, cuts and retirement; restricted-space HOST adapter also
+passes on the clean commit. Kernel api36s compiles/links with baseline ELF
+identity verified; SHA9f91173cc64a5ecd99f4b7813cdaac5fa1c6a8714d0bd8ed49e2299a3774ee49.
+It is not yet booted/integrated. Current VM remains api36r. Next kernel checks
+are mmap-live-split and fork-protection-fixed before measuring CEF on api36s.
+No whole-application speedup or login acceptance is claimed.
+
 ## 2026-11-07 — Persisted URL reaches UAuth; scheme must be omitted
 
 Ready17 accepts LastLoginAddress and logs us.actual.battle.net:1119. UAuth first

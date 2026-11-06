@@ -18,6 +18,7 @@ one coordinated change when changing that base.
 | FEX | Candidate translator/ARM64EC feasibility audit | Inspect root and FEXCore licenses plus dependency notices before reuse |
 | Mozilla public CA bundle through curl | Pinned certificate input for the host-helper profile; HOST decoding only | MPL2.0; retain source/license notices when packaging |
 | jonx/D4Mac | Launcher/game dependencies and macOS comparison | MIT launcher; bundled third-party components have separate terms |
+| CEF branch5359 C API headers | Standalone consumer of the installed CEF108 library; [probe inputs and ABI](../tests/linux/CEF-BROWSER.md) | BSD; notices in tests/linux/cef-licenses. Chromium's pinned net_error_list.h is a separately hashed header input, not a Chromium source checkout |
 
 Clones are shallow, detached and pinned, with no recursive submodule checkout.
 Fetch missing history or required submodules explicitly when a build or review

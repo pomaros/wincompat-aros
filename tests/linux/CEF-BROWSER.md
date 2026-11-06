@@ -1,0 +1,65 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Installed CEF diagnostic
+
+`cef-browser.c` is a PE32 application that loads the installed `libcef.dll`
+through its C API. It uses the same CEF 108 library and resource directory as
+Battle.net, without starting its Agent, catalog or Qt frontend.
+
+External header inputs, fetched only into ignored Build directories:
+
+- CEF branch5359, commit `a98cd4cdc0fdc49b6c38ba10cec800922745441e`,
+  from https://github.com/chromiumembedded/cef.git. Retain its BSD license
+  (`LICENSE.txt`) with any distribution of the compiled diagnostic.
+- Chromium `net/base/net_error_list.h`, commit
+  `5b477e094962242f87536cc5089044bd37c0f052` (108.0.5359.125), from
+  https://github.com/chromium/chromium. Retain Chromium's BSD license.
+
+The installed Blizzard build identifies itself as
+`108.0.0-blizzard-5359.2806+7218955+chromium-108.0.5359.125`.
+The fork's platform API fingerprint is
+`d0ce589299a554603525cb9fd0abe907db55b65d`. The executable refuses other
+fingerprints. Its global settings size check requires244 bytes (public
+headers:240), and its window copier reads68 bytes (public headers:60).
+The probe allocates the complete fork-sized buffers, populates only verified
+common-prefix fields, and leaves all other settings zero/default. The browser
+settings size matches176 bytes. No installed DLL is patched or size check bypassed.
+Initialization and actual callbacks must still be observed on the guest.
+
+Build from this repository, supplying absolute paths to pinned header trees:
+
+```sh
+python3 tools/build-cef-browser-probe.py \
+  --cef-headers /ABS/cef-5359 \
+  --chromium-headers /ABS/chromium-headers \
+  --cc /ABS/llvm-mingw/bin/i686-w64-mingw32-clang \
+  --out /ABS/NEW-BUILD
+```
+
+The Chromium header is supplied under `net/base/net_error_list.h`; the builder
+verifies SHA256 `bcf802292c5df239891928aed23e495c5f1e25810b3fce7c02f23dfb42c9ddeb`.
+Retain the notices in [cef-licenses](cef-licenses) beside any distributed binary.
+
+Place `cef-browser.exe` beside the installed libcef and its resources. Place
+`cef-browser.html` at `C:\cef-probe\local.html`. Run the PE with the maintained
+LinuxHost/Wine prefix and a fresh one-use entropy seed. The default URL is the
+local page; a positional first argument selects an HTTPS URL for a later test.
+No certificate validation is disabled. The CEF callback explicitly adds
+`disable-gpu` and `disable-gpu-compositing` in each process.
+
+`C:\cef-probe\events.log` is opened and closed for each report, allowing live
+retrieval through the development agent. It reports DLL/export failures,
+initialization, browser creation, main-frame load/error and closure.
+`chromium.log` contains CEF's own diagnostics. Each instance is bounded to
+five minutes after initialization, plus thirty seconds for closure; initialization
+and subprocess startup still require an outer bounded VM run.
+
+For the local page, verify its visible text, type `aros`, and click **Check
+input**. A successful DOM handler changes the visible result and emits
+`INPUT_OK` into the native diagnostic. Page loading, visible painting and actual
+input are separate checks. `RESULT loaded=1 input=0` is not input acceptance.
+The probe exits after successful local input or when closed by the user.
+
+Use this sequence: local paint/input, public HTTPS paint, Blizzard login page,
+then the full Battle.net client. A probe pass does not qualify Battle.net login.

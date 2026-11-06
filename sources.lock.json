@@ -47,6 +47,15 @@
       "purpose": "Pinned unmodified font engine; Windows ARM64 static library compiled, not linked or executed",
       "clone": "shallow detached tag; upstream fetch-only",
       "license": "FTL, retain notices/attribution"
+    },
+    {
+      "name": "cef-probe-headers",
+      "url": "https://github.com/chromiumembedded/cef.git",
+      "ref": "5359",
+      "commit": "a98cd4cdc0fdc49b6c38ba10cec800922745441e",
+      "local_path": "../Build/w-cef-5359-headers",
+      "purpose": "C API declarations for the installed CEF 108 diagnostic; no upstream binary distribution",
+      "clone": "shallow partial sparse include; headers only"
     }
   ],
   "runtime_core_sdk": {

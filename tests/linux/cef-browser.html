@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AROS CEF probe</title>
+<style>
+body { background: #15283b; color: white; font: 24px sans-serif; margin: 40px; }
+input, button { font: inherit; padding: 12px; margin: 8px 0; }
+#result { background: #235b48; padding: 18px; }
+</style>
+<h1>CEF local rendering</h1>
+<p>This page is loaded by Battle.net's installed Chromium library.</p>
+<label>Type <b>aros</b><br><input id="entry" autocomplete="off"></label><br>
+<button id="check">Check input</button>
+<p id="result">Waiting for keyboard and mouse input.</p>
+<script>
+document.getElementById('check').onclick = function () {
+  const ok = document.getElementById('entry').value === 'aros';
+  document.getElementById('result').textContent = ok ? 'Keyboard and mouse: OK' : 'Please type aros.';
+  if (ok) console.log('CEF_PROBE_INPUT_OK');
+};
+</script>
