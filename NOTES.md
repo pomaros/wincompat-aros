@@ -5,6 +5,36 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+Ready11 progresses through Chromium GPU, storage and network child startup with
+api36o's4.976GiB arena, but reaches no login form. Its complete application log
+reports a Schannel receive-handshake failure, a channel-summary fetch failure,
+and an empty Tassadar login URL. The native GnuTLS handshake to the failing
+breaking-news endpoint succeeds under api36q; the host's normal HTTPS GET also
+returns200. A small Windows x86 WinHTTP/Schannel probe with normal certificate
+validation receives HTTP200 in5567ms under api36q, after a debugger recovery.
+This is diagnostic evidence, not an uninterrupted run. API36q hit a100ms SMP
+rendezvous departure timeout; the independent snapshot shows CPU1 idle, with
+both its arrived/departed slots equal to the owner's token0x971f00000002.
+CPU0 was trapped in a permanent timeout loop after acknowledgement had arrived.
+After checking the exact token and state, the debugger resumed its normal
+ownership-release epilogue; Wine and the HTTPS probe then completed. Core
+0de17a2428 keeps checking acknowledgements after a diagnostic warning while
+retaining ownership. API36r is built and is booting for an uninterrupted run.
+Evidence: api36q-rendezvous-{snapshot.txt,state.json,recovery.txt}, winhttps-q.log.
+
+Two measured kernel costs were addressed in core: bd692f131d skips the occupied
+allocator prefix while preserving first-fit placement; ce47b3bb12 distributes
+mapping lookups across page-address sets. In ready11,14/25 CPU samples were in
+KrnMappingLookup, mostly during stack validation. HOST sanitizer and semantic
+negative-control suites pass, including the restricted-space adapter. Isolated
+microbenchmarks improve2GiB page allocation from~1.2s to~0.009s and100000 lookups
+across64 active mappings among4096 from~0.43s to~0.019s; these are not application
+speedup measurements. Kernel api36q boots with SMP checks and lazy-file-read2
+PASS. The unchanged real client must be rerun to measure end-to-end improvement.
+Evidence: Build/w-linux-launch/{arena-prefix-host-test,mapping-sets-final-test,
+mapping-sets-space-test,mapping-sets-bench}, sample-ready11-code.jsonl,
+ready11-application.log, tls-maintenance.log and lazy-api36q-host.log.
+
 Ready10 keeps the prestarted Agent alive with --autoclosedelay=600000. The
 real client connects to50278 and receives HTTP200 for /agent, /game/battle.net
 and /gamesession. The login-window frame appears, with Select your region,

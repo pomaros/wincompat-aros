@@ -3,6 +3,16 @@
 
 # LinuxHost regression probes
 
+`winhttp-https.c` is a Windows x86 diagnostic for the Wine side of this bridge.
+Build it with the pinned LLVM-MinGW `i686-w64-mingw32-clang`, using
+`-O2 -ffreestanding -fno-builtin -nostdlib -Wl,-e,_mainCRTStartup
+-Wl,--subsystem,console -lwinhttp -lkernel32`. Run the resulting PE through
+`LinuxHost -- /usr/bin/wine /home/aros/winhttp-https.exe`. It makes a bounded
+WinHTTP GET to Blizzard's public maintenance endpoint with normal certificate
+validation. `WINHTTPS HTTP 200` plus process exit0 is the expected diagnostic
+result; failures identify the stage and Windows error. It is a live-network
+probe, not an offline regression or Battle.net login acceptance.
+
 Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
