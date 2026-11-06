@@ -22,7 +22,13 @@ for the fixed code address0x400000000, overlapped by the native identity map.
 The diagnostic uses15 GiB RAM and10 GiB boot reservation, below that
 code address. Boot SMP checks and lazy-file-read2 pass, including full80 MiB
 pread, adjacent lazy-page fault, zero fill and access protection (exit0).
-Ready11 relaunches the same installed client and kept-alive Agent. Evidence lives in Build/w-linux-launch/api36o-code-map.txt,
+Ready11 relaunches the same installed client and kept-alive Agent. The Agent
+is ready after61.014s on a cold boot and the client receives HTTP200. Debugger
+measurement gives1304405 arena pages (4.976GiB),534520 used before the fork.
+Both formerly failing fork stages complete:175->231 in38389ms and231->232 in
+46179ms, followed by the child's Wine exec. Its command line confirms Chromium's
+--type=gpu-process. Subsequent double-forks also complete and launch Chromium's
+storage.mojom.StorageService. The UI is not yet accepted. Evidence lives in Build/w-linux-launch/api36o-code-map.txt,
 arena8-host-test/result.json and the matching build receipts. Client acceptance
 and actual use beyond the old arena limit are pending.
 
