@@ -19,6 +19,15 @@
 #include <proto/dos.h>
 #include "host.h"
 static struct file *disk_files; /* every open F_DISK file (fs_renameat) */
+/* Every refused disk operation returns through here: one debugger breakpoint
+ * (tools/lxsym.py fs_fail) sees the error (x0), the operation (x1) and the
+ * path (x2) with the caller's stack. */
+__attribute__((noinline, used)) long fs_fail(long err, const char *what, const char *path)
+{
+    __asm__ volatile("" ::: "memory");
+    (void)what; (void)path;
+    return err;
+}
 /* A file open for writing is locked by its handle: the AROS handler refuses
  * Lock/Examine on it and posixc's readdir leaves it out. Linux still lists
  * and stats it, so these answers come from the open handle. */
@@ -845,7 +854,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         if (shared >= 0) fd = shared;
     }
     if (fd < 0 && (flags & O_ACC) == 2 && !(flags & LO_CREAT)) { fd = open(np, O_RDONLY); reopen_mode = O_RDONLY; }
-    if (fd < 0) return errno == ENOENT ? -LX_ENOENT : errno == EEXIST ? -LX_EEXIST : -LX_EACCES;
+    if (fd < 0) return errno == ENOENT ? -LX_ENOENT : errno == EEXIST ? -LX_EEXIST : fs_fail(-LX_EACCES, "open", lp);
     struct file *f = file_new(F_DISK);
     f->native = fd;
     f->native_mode = reopen_mode;
@@ -938,7 +947,7 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
         return 0;
     }
     if (kind == S_DIR) return -LX_EISDIR;
-    if (unlink(np)) return -LX_EACCES;
+    if (unlink(np)) return fs_fail(-LX_EACCES, "unlink", lp);
     ino_move(lp, NULL);
     return 0;
 }
@@ -1036,7 +1045,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
             if (f->native == -1 && under(f->path, b)) f->native = -2; /* detached for good */
     disk_reacquire_handles(a, ok ? b : NULL);
     if (ok) ino_move(a, b);
-    return ok ? 0 : -LX_EACCES;
+    return ok ? 0 : fs_fail(-LX_EACCES, "rename", a);
 }
 
 long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_t cap)
@@ -1096,9 +1105,9 @@ long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
     long r;
     switch (f->type) {
     case F_DISK:
-        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return -LX_EIO;
+        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return fs_fail(-LX_EIO, "read seek", f->path);
         r = read(f->native, buf, n);
-        if (r < 0) return -LX_EIO;
+        if (r < 0) return fs_fail(-LX_EIO, "read", f->path);
         if (r > 0) shmap_overlay(f, buf, at, (size_t)r, 0);
         break;
     case F_MEM: r = memfile_pread(f->mf, buf, n, at); break;
@@ -1130,16 +1139,16 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
         struct stat est;
         if (!fstat(f->native, &est) && at > (uint64_t)est.st_size && ftruncate(f->native, (off_t)at)) {
             static const char zeros[4096];
-            if (lseek(f->native, 0, SEEK_END) < 0) return -LX_EIO;
+            if (lseek(f->native, 0, SEEK_END) < 0) return fs_fail(-LX_EIO, "extend seek", f->path);
             for (uint64_t have = (uint64_t)est.st_size; have < at;) {
                 size_t k = at - have < sizeof(zeros) ? (size_t)(at - have) : sizeof(zeros);
-                if (write(f->native, zeros, k) != (ssize_t)k) return -LX_ENOSPC;
+                if (write(f->native, zeros, k) != (ssize_t)k) return fs_fail(-LX_ENOSPC, "extend write", f->path);
                 have += k;
             }
         }
-        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return -LX_EIO;
+        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return fs_fail(-LX_EIO, "write seek", f->path);
         r = write(f->native, buf, n);
-        if (r < 0) return -LX_ENOSPC;
+        if (r < 0) return fs_fail(-LX_ENOSPC, "write", f->path);
         if (r > 0) shmap_overlay(f, (void *)buf, at, (size_t)r, 1);
         if (!pos) f->pos = at + (uint64_t)r;
         return r;
@@ -1160,7 +1169,7 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
 long fs_truncate(struct file *f, uint64_t size)
 {
     if (f->type == F_MEM) return memfile_resize(f->mf, size) ? 0 : -LX_ENOSPC;
-    if (f->type == F_DISK) return ftruncate(f->native, (off_t)size) ? -LX_EIO : 0;
+    if (f->type == F_DISK) return ftruncate(f->native, (off_t)size) ? fs_fail(-LX_EIO, "ftruncate", f->path) : 0;
     return -LX_EINVAL;
 }
 

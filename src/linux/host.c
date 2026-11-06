@@ -2097,6 +2097,8 @@ int main(int argc, char **argv)
     if (logname) { DeleteFile((CONST_STRPTR)logname); console_file.path = logname; }
     DeleteFile((CONST_STRPTR)host_log.path);
     for (int e = 0; e < envc; ++e) if (!strncmp(envv[e], "LXRUN=", 6)) LOG("[LX] run %s\n", envv[e] + 6);
+    /* the debugger's anchor: every LinuxHost symbol is main + (symbol - main) */
+    LOG("[LX] run text main %p\n", (void *)main);
     struct proc *p = proc_new(1);
     p->mm = mm_create();
     if (!p->mm) return 20;
