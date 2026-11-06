@@ -11,6 +11,7 @@
  * needs to wait on sockets for its clients. */
 #include <proto/exec.h>
 #include <proto/bsdsocket.h>
+#include <aros/debug.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
 #include <netinet/in.h>
@@ -151,16 +152,27 @@ static size_t to_linux(const struct sockaddr_in *b, unsigned char l[16])
     return 16;
 }
 
+/* bsdsocket numbers come from fd.library and are system-wide, so they pass
+ * FD_SETSIZE (64) as soon as other tasks hold descriptors: an fd_set on the
+ * stack then takes FD_SET writes past its end (they flipped bits of saved
+ * return addresses). The sets here cover every number fd.library hands out. */
+#define NET_FD_LIMIT 0x10000
+#define NET_FD_WORDS (NET_FD_LIMIT / 32)
+static ULONG set_r[NET_FD_WORDS], set_w[NET_FD_WORDS], set_e[NET_FD_WORDS];
+static void bits_clear(ULONG *set, int maxfd) { memset(set, 0, (size_t)(maxfd / 32 + 1) * 4); }
+static void bit_set(ULONG *set, int fd) { set[fd / 32] |= 1UL << (fd % 32); }
+static int bit_isset(const ULONG *set, int fd) { return (set[fd / 32] >> (fd % 32)) & 1; }
+
 static unsigned native_ready(int s, unsigned want)
 {
-    fd_set r, w, e;
-    FD_ZERO(&r); FD_ZERO(&w); FD_ZERO(&e);
-    if (want & P_IN) FD_SET(s, &r);
-    if (want & P_OUT) FD_SET(s, &w);
-    FD_SET(s, &e);
+    if (s < 0 || s >= NET_FD_LIMIT) return 0;
+    bits_clear(set_r, s); bits_clear(set_w, s); bits_clear(set_e, s);
+    if (want & P_IN) bit_set(set_r, s);
+    if (want & P_OUT) bit_set(set_w, s);
+    bit_set(set_e, s);
     struct timeval tv = {0, 0};
-    if (WaitSelect(s + 1, &r, &w, &e, &tv, NULL) <= 0) return 0;
-    return (FD_ISSET(s, &r) ? P_IN : 0) | (FD_ISSET(s, &w) ? P_OUT : 0) | (FD_ISSET(s, &e) ? P_ERR : 0);
+    if (WaitSelect(s + 1, (fd_set *)set_r, (fd_set *)set_w, (fd_set *)set_e, &tv, NULL) <= 0) return 0;
+    return (bit_isset(set_r, s) ? P_IN : 0) | (bit_isset(set_w, s) ? P_OUT : 0) | (bit_isset(set_e, s) ? P_ERR : 0);
 }
 
 long net_bind(struct file *f, const unsigned char *sa, size_t len)
@@ -343,24 +355,25 @@ void net_tick(void)
     uint64_t t = now_us();
     if (t - last_tick < 2000) return;
     last_tick = t;
-    int any = 0, maxfd = -1;
-    fd_set r, w;
-    FD_ZERO(&r); FD_ZERO(&w);
+    int maxfd = -1;
     for (int i = 0; i < MAX_INET; ++i) {
         struct file *f = inet_files[i];
-        if (!f || f->native < 0) continue;
-        FD_SET(f->native, &r); FD_SET(f->native, &w);
-        if (f->native > maxfd) maxfd = f->native;
-        any = 1;
+        if (f && f->native >= 0 && f->native < NET_FD_LIMIT && f->native > maxfd) maxfd = f->native;
     }
-    if (!any) return;
+    if (maxfd < 0) return;
+    bits_clear(set_r, maxfd); bits_clear(set_w, maxfd);
+    for (int i = 0; i < MAX_INET; ++i) {
+        struct file *f = inet_files[i];
+        if (!f || f->native < 0 || f->native >= NET_FD_LIMIT) continue;
+        bit_set(set_r, f->native); bit_set(set_w, f->native);
+    }
     struct timeval tv = {0, 0};
-    if (WaitSelect(maxfd + 1, &r, &w, NULL, &tv, NULL) < 0) return;
+    if (WaitSelect(maxfd + 1, (fd_set *)set_r, (fd_set *)set_w, NULL, &tv, NULL) < 0) return;
     int change = 0;
     for (int i = 0; i < MAX_INET; ++i) {
         struct file *f = inet_files[i];
-        if (!f || f->native < 0) continue;
-        unsigned now = (FD_ISSET(f->native, &r) ? P_IN : 0) | (FD_ISSET(f->native, &w) ? P_OUT : 0);
+        if (!f || f->native < 0 || f->native >= NET_FD_LIMIT) continue;
+        unsigned now = (bit_isset(set_r, f->native) ? P_IN : 0) | (bit_isset(set_w, f->native) ? P_OUT : 0);
         if (now != inet_ready[i]) { inet_ready[i] = now; change = 1; }
     }
     if (change) changed();

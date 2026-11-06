@@ -46,13 +46,60 @@ extern const unsigned char LinuxStub[], LinuxStubEnd[];
 const char *volatile host_doing = "start";
 volatile uint64_t host_doing_arg;
 static volatile uint64_t loop_count;
+/* The main Process, for the watchdog's stack dumps. */
+static struct Task *main_task;
+#include <aros/aarch64/cpucontext.h>
+#include <proto/debug.h>
+#include <libraries/debug.h>
+struct Library *DebugBase;
+/* "module:symbol+offset" for an address, through debug.library. */
+static void where(uint64_t a, char *out, size_t cap)
+{
+    char *mod = NULL, *sym = NULL; void *start = NULL;
+    if (DebugBase && DecodeLocation((APTR)(uintptr_t)a, DL_ModuleName, (IPTR)&mod, DL_SymbolName, (IPTR)&sym,
+                                    DL_SymbolStart, (IPTR)&start, TAG_DONE))
+        snprintf(out, cap, "%s:%s+%llx", mod ? mod : "?", sym ? sym : "?", (unsigned long long)(a - (uint64_t)(uintptr_t)start));
+    else snprintf(out, cap, "%llx", (unsigned long long)a);
+}
+/* Print where the stuck main Process waits: its saved context and the
+ * frame-pointer chain of its stack (return addresses to symbolize). */
+static void dump_main_stack(void)
+{
+    struct Task *t = main_task;
+    if (!t || !(t->tc_Flags & TF_ETASK) || !t->tc_UnionETask.tc_ETask) return;
+    struct ExceptionContext *ctx = t->tc_UnionETask.tc_ETask->et_RegFrame;
+    if (!ctx) return;
+    char line[512];
+    if (!DebugBase) DebugBase = OpenLibrary((CONST_STRPTR)"debug.library", 0);
+    char w1[128];
+    where(ctx->pc, w1, sizeof(w1));
+    bug("[LXWD] main state %u sigwait %08lx sigrecvd %08lx pc %s\n", (unsigned)t->tc_State, (unsigned long)t->tc_SigWait,
+        (unsigned long)t->tc_SigRecvd, w1);
+    where(ctx->lr, w1, sizeof(w1));
+    bug("[LXWD]   lr %s\n", w1);
+    bug("[LXWD]   x0 %llx x1 %llx x2 %llx x3 %llx x8 %llx x16 %llx x17 %llx sp %llx\n", (unsigned long long)ctx->x[0],
+        (unsigned long long)ctx->x[1], (unsigned long long)ctx->x[2], (unsigned long long)ctx->x[3], (unsigned long long)ctx->x[8],
+        (unsigned long long)ctx->x[16], (unsigned long long)ctx->x[17], (unsigned long long)ctx->sp);
+    int o = snprintf(line, sizeof(line), "[LXWD] frames");
+    uint64_t fp = ctx->fp, lo = (uint64_t)(uintptr_t)t->tc_SPLower, hi = (uint64_t)(uintptr_t)t->tc_SPUpper;
+    for (int i = 0; i < 16 && fp >= lo && fp + 16 <= hi && !(fp & 7) && o < (int)sizeof(line) - 24; ++i) {
+        uint64_t next = ((uint64_t *)(uintptr_t)fp)[0], ret = ((uint64_t *)(uintptr_t)fp)[1];
+        char w[128]; where(ret, w, sizeof(w));
+        bug("[LXWD]   frame %s\n", w);
+        o += snprintf(line + o, sizeof(line) - o, " %llx", (unsigned long long)ret);
+        if (next <= fp) break;
+        fp = next;
+    }
+    bug("%s\n", line);
+}
+
 static void *watchdog(void *unused)
 {
     (void)unused;
     uint64_t last = 0; int still = 0;
     for (;;) {
         usleep(1000000);
-        if (loop_count == last) { if (++still == 5) bug("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); if (still > 5 && !(still % 30)) bug("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); }
+        if (loop_count == last) { if (++still == 5) { bug("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); dump_main_stack(); } if (still > 5 && !(still % 30)) bug("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); }
         else { still = 0; last = loop_count; }
     }
     return NULL;
@@ -2004,6 +2051,7 @@ int main(int argc, char **argv)
     if (rc) { bug("[LX] exec %s failed: %ld\n", argv[i], rc); return 20; }
     thread_new(p, p->pid, start);
     pthread_t wd;
+    main_task = FindTask(NULL);
     pthread_create(&wd, NULL, watchdog, NULL);
     bug("[LX] ready api=%u pid=%d\n", api->version, p->pid);
     serve();
