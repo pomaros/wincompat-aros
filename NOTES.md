@@ -15,7 +15,15 @@ PARKED acknowledgement, and restores their previous suspend counts after the
 save/re-reserve/restore operation. This also covers partial shared reattachment.
 The same guest probe changes from a fault/hung join to PASS/exit0. Evidence:
 live-split-before-host.log, live-split-parked-host.log, client4-page-table.txt,
-client4-slow-stacks.jsonl. Actual client retry remains pending; no UI acceptance.
+client4-slow-stacks.jsonl. Client5 passes the Agent's previous product.db fault and displays its tray
+icon. The client still reports Agent connection error BLZBNTBNA00000005 and
+an empty login URL; no main-window/login acceptance. A later25-sample debugger
+capture spends12 samples in serial put_raw while verbose SEH logging produces
+8MiB. Retry with only Wine error logging to distinguish diagnostics overhead
+from the remaining startup failure. Artifacts: client5-application.log,
+client5-agent*.log, client5-later-stacks.jsonl. The temporary debugger log
+capture's QMP file handle initially delayed resume; it was closed, all hardware
+breakpoints removed and running state confirmed before further observation.
 
 
 The bnet-client2 retry loads libcef.dll and battle.net.dll successfully, then
