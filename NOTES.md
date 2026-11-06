@@ -3,6 +3,29 @@
 
 # Journal
 
+## 2026-11-07 — Ready16 reaches authentication but still has no login URL
+
+Longer observation confirms the missing Tassadar URL after the real UI/backend
+initialization, at23:16:09. The software flags did not remedy this independent
+configuration failure. Chromium GPU/storage/network processes exec, and the
+client recovers from one Agent CURL28 timeout. Captured fork times are roughly
+23–28seconds each under debugger observation. The tray icon appears; clicking
+it delivers native input but does not show a functional login before stopping.
+All three bounded log observers removed breakpoints/resumed; the last was
+interrupted with SIGINT and completed its finally block before VM shutdown.
+Evidence: ready16-application.log, live log captures, host log and screenshots.
+
+Ready17 changes only the persisted per-install Services connection fields:
+LastLoginAddress=us.actual.battle.net, LastLoginPort=1119,
+LastLoginTassadar=https://account.battle.net. Existing LastLoginRegion=US stays.
+These actual keys are verified in the installed DLL's constructors; the hostnames
+are from its original MPQ catalog. This is an explicit diagnostic of incomplete
+persisted startup selection, not a verified underlying fix. The previous config
+is saved as config-before-ready17.json, and staged config was reread/compared.
+The YAML and renderer settings remain identical. No executable patch, TLS bypass
+or authentication response substitution; no account data entered. Ready17 uses
+the same seeded controller/kernel and requires a fresh one-use seed at launch.
+
 ## 2026-11-07 — Explicit environments load; startup selection still incomplete
 
 Ready15 confirms the experimental YAML is read and reports three environments
