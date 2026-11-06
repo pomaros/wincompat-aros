@@ -7,7 +7,7 @@ Build using the project's musl compiler (which carries AROS mailbox syscalls):
 
 ```sh
 mkdir -p ../Build/w-linux-regressions
-for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness; do
+for test in shared-file mmap-layout io-memory-bench unlink-open pending-io-bench tcp-readiness unaligned-acquire; do
     ../Build/w-unix-musl/bin/musl-clang -O2 -static -pthread \
         tests/linux/$test.c -o ../Build/w-linux-regressions/$test
 done
@@ -49,3 +49,8 @@ exercises poll registration between native readiness samples: a missed wake
 otherwise leaves buffered input waiting for a poll deadline. Run a fresh server
 for each controller comparison; the timing limit is a local regression gate,
 not an Internet throughput requirement.
+
+`unaligned-acquire` checks LDAR/STLR across 16-byte boundaries on LSE2 CPUs,
+requiring no signal and correct loaded/stored bytes. It validates the kernel's
+non-aligned acquire/release policy; CPUs without LSE2 report SKIP. The probe
+uses the restricted domain's emulated ID register read.

@@ -128,6 +128,30 @@ Battle.net startup time. The local tcp-readiness regression verifies every byte
 and EOF in 0.341758 s alongside Wine startup. The actual installer is relaunched
 with both network fixes, retaining the client cache; opening remains pending.
 
+The local TCP fixture also passes on the preceding controller in 0.664298 s;
+that run does not reproduce the missed-wake race. The CDN transfer and packet
+captures provide the observed stall and recovery evidence. The network-fixed
+installer still times out starting its agent: the agent ultimately answers
+GET /agent with state 1007 after setup has become inactive, then shuts down.
+
+Kernel core 82ee98bfd5 conditionally enables SCTLR_EL1.nAA when MMFR2.AT
+identifies LSE2. Independent registers originally show nAA clear on both CPUs;
+an LDAR/STLR probe across 16-byte boundaries takes two signals. Direct GDB
+system-register writes are ignored by this HVF path. Executing the kernel's
+existing MSR/ISB instructions under the debugger, restoring PC and x8 afterward,
+sets the bit on CPU 0 and the same probe completes without a signal and with
+correct bytes. No guest code is patched for that experiment.
+
+The isolated api36k build proves baseline ELF equivalence. The first bundle
+staging attempt refuses to overwrite an existing generation receipt and does
+not stage the kernel; its old-kernel probe correctly still fails. A fresh
+BOOT-api36k.ID is then created and installed with the matching verified bundle
+while the VM is stopped. After the actual candidate boot, both CPUs report
+SCTLR_EL1=0x34d499cd and the maintained unaligned-acquire test passes, exit zero.
+Exact inputs and results are in kernel-api36k-qualification.json. The actual
+installer is relaunched as bnet-naa with LinuxHost-interest, --no-profile and
+the same cached client files. This is not yet application acceptance.
+
 ## 2026-11-06 — Linux shared-file initialization and controller teardown
 
 A disposable clone of `Build/w-linux-profile` at
