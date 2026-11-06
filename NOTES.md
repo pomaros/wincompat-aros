@@ -61,8 +61,15 @@ returns success from WinVerifyTrust. Disassembly localizes setup error 5 to
 its subsequent signer-extraction helper, before the organization-name
 comparison. The actual crypt32 trace fails loading the GetSignedDataMsg SIP provider for
 GUID c689aab8-8e78-11d0-8c47-00c04fc295ee. The prefix registry has this provider
-in the native view but lacks it in Wow6432Node. Repair using the stock 32-bit
-regsvr32 wintrust.dll registration is being tested; no signature bypass is applied.
+in the native view but lacks it in Wow6432Node. The stock command `C:\windows\syswow64\regsvr32.exe /s
+C:\windows\syswow64\wintrust.dll` succeeds. Afterwards the exact x86 probe
+queries both Agent files, reads organization `Blizzard Entertainment, Inc.`,
+builds chains with trust-error zero and gets WinVerifyTrust zero. This repairs
+registration; no signature bypass is applied. Installer retest is in progress.
+The probe's chain-error output is stale GetLastError after successful chain
+creation, not the chain trust status. `tools/build-signature-check.py --out
+<fresh-directory>` builds both architectures; diagnostic exit zero alone is
+not a verification result.
 
 
 ## 2026-11-05 — Wine's unmodified Linux side under a Linux personality
