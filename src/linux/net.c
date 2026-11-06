@@ -207,6 +207,8 @@ long net_connect(struct file *f, const unsigned char *sa, size_t len)
         unsigned r = native_ready(f->native, P_OUT);
         if (!(r & (P_OUT | P_ERR))) return (f->flags & 04000) ? -114 : BLOCK;
         connect_finish(f);
+        long e = f->inet_err; f->inet_err = 0;
+        return e; /* the outcome of this connect, as a blocking connect returns it */
     }
     if (f->inet_err) { long e = f->inet_err; f->inet_err = 0; return e; }
     if (f->inet_state == N_CONNECTED && f->inet_type == 1) return -106;
