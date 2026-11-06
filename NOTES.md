@@ -5,6 +5,24 @@
 
 ## 2026-11-06 — Continue through Battle.net agent launch
 
+Core 37c3e61870 batches native arena protection into at most 64 pages per
+rendezvous and coalesces adjacent physical backing pages on restricted
+allocation release. CPU samples of the failed api36k run repeatedly showed
+PageFree -> PageProtect -> PageMutationBegin -> IPI. The api36l diagnostic
+kernel links with baseline ELF equivalence and boots with both concurrent
+page W^X/execution/reclamation and Exec two-core task checks passing.
+The same LinuxHost-interest and 16 MiB release probe on api36k versus api36l
+measure 0.039347 versus 0.002187 seconds; both verify bytes, zero-on-reuse,
+read/write protection roundtrip and exit zero. Evidence is in
+Build/w-linux-launch/{release-before.log,release-after.log,
+kernel-api36l-qualification.json}. This is a mechanism result; the Battle.net
+bnet-batch run is pending, not a client-launch pass.
+
+The one-vCPU comparison could not reach the desktop: CPUPROBE.CFG first
+rejected that configuration in EFI; removing it passed EFI but the guest
+remained at idle. Restored the file and two vCPUs before testing api36l.
+No application result is attributed to the one-vCPU attempt.
+
 The larger-memory diagnostic profile is `Build/w-linux-launch`, cloned from
 w-linux-casc-diag with its repaired Wine prefix. Core f4bbf3cc56 raises the page
 arena metadata capacity to 4 GiB; its allocator HOST suite passes. Kernel
