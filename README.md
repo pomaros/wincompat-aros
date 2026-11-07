@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [DirectWrite family/metrics diagnostic](tests/linux/DWRITE-FONT.md): system
+  font discovery, glyph advances and GDI interop without starting Chromium.
+
 - [Small process relay diagnostic](tests/linux/SPAWN-RELAY.md): detached child
   arguments, descriptors, environment, current directory and session checks.
 

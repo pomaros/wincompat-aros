@@ -5,6 +5,34 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The single-process comparison executes WebKit/JS in browser PID228, proving
+the requested process mode. Its canvas measurements return all zeros for
+sans-serif, serif, Arial and Liberation Sans, but Tahoma gives width36.38671875
+and ascent24/descent5 for Hgj, and space width7.48828125. The five-minute page
+bound closes the window before paint/input acceptance; shutdown remains busy.
+After an independent CPU snapshot, queued SIGTERM on one normal reply of the
+owned Linux PID168. Runtime entry bytes match frozen controller01311abc; pid,
+command and non-ignored signal are checked. The breakpoint is removed and the
+guest resumed. Runner observes exit0 after this deliberate stop; absence of
+RESULT means this is not a CEF pass. Receipt: w-cef-single-process1/stop-cef-signal.json.
+
+The independent PE32 DirectWrite fixture exits0 on job4 at3418955. It sees only
+five families; Arial/Times New Roman/Courier New/Segoe UI/Liberation Sans are
+absent, with GDI interop returning88985002. Bundled Tahoma has valid2048-unit
+metrics and positive H/space advances. The fixture's limited required-Tahoma
+gate passes; it does not qualify the missing defaults. Sources/docs are under
+tests/linux/win-dwrite-font.c and DWRITE-FONT.md;18 imports resolve.
+
+Acquired unchanged Liberation Fonts2.1.5 from the official release attachment,
+retaining its OFL license and per-file/archive SHA256 in w-liberation-fonts-2.1.5.
+After the pre-install diagnostic exits, delivered12 TTFs plus license through
+WineDev (4,363,578bytes, CRC/readback receipts). A prototype PE installer uses
+AddFontResourceEx and registry APIs to register them and map six default family
+names through Wine Fonts/Replacements. Different existing values are preserved.
+All12 load; FONTSETUP PASS and job5 exits0 at3472556. Post-install DirectWrite
+job6 is submitted; Chromium input and actual Battle.net login are not yet retested.
+Installer source/binary and receipts remain in w-wine-font-setup1.
+
 Controller profiling exposes substantial cold-start mmap/open/munmap work and
 unattributed demand-fault handling. Added opt-in --file-faults: complete fault
 and exception lines remain in the host log; their serial copies are omitted.
