@@ -64,6 +64,11 @@ John to reconnect the disk. Minimal interruption receipt is in
 and compatibility source commits remain local; frozen Build worktree/receipts
 must not be pruned while their volume is absent.
 
+The clean integrated core main is rechecked independently on the internal disk:
+/tmp/aros-shared-view-peers-main-20261107/result.json reports PASS at691ae14dde
+with dirty_inputs=false. Source changes therefore remain reviewable even while
+the Build volume is unavailable. Runtime/image receipts still require that volume.
+
 ## 2026-11-07 — Wine process relay passes targeted Linux and Windows gates
 
 The actual Qt-software client reached its login URL reset but failed a new fork
