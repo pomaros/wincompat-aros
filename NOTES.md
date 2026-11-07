@@ -5,6 +5,87 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The bridge's bulk snapshot helper also passes sanitized HOST final-batch,
+malformed-pointer/name/count, I/O, allocation and cleanup cases; seven semantic
+controls fail as required (w-exall-snapshot-host1). The maintained harness lives
+in tests/linux/directory_snapshot_host. Its mounted Native counterpart passes
+with the corrected FAT handler and exact127-entry fixture; this does not yet
+establish the full client's behavior or an end-to-end performance percentage.
+
+The directory fixture exposes an actual baseline failure: with f007 retained
+open for writing, only10 of127 entries are visible; f008–f119 and later special
+entries disappear. The bridge silently accepts ExNext termination on the FAT
+handler's exclusive-child lock conflict. Native traces are retained in
+w-dir-enumeration-live1/baseline{,2}.log. The FAT EXAMINE_NEXT packet case borrows
+existing metadata under serialized handler execution without granting/freeing a
+child lock or weakening exclusive access. The clean sanitized HOST gate passes
+actual plus seven rejected semantic controls (w-fat-examine-next-host-clean).
+
+An independent locked/no-network two-CPU QEMU passes both the frozen reference
+LinuxHost and the bulk-ExAll candidate: each sees all127 entries, including the
+held writer, exact names/types and symlink, cleans its fixture, exits0; parent
+returns0 and QEMU exits0. Evidence: w-fat-examine-next-guest1/result.json. The first
+Native attempt with only the bundle copy replaced still reproduces truncation;
+a retry with incomplete seed staging gives no code verdict. Their logs/registers
+are archived as attempt1 and attempt2-input-failure. The passing attempt verifies
+candidate bytes in bundle, RAM L/fat-handler and disk System/L/fat-handler before
+boot. Baseline object/module loadable sections match the SDK; the live primary's
+installed old handler matches that SDK exactly. No M1/hardware claim follows.
+
+The actual indexed-kernel client run reaches its explicit1800second bound with
+helper result23, then the runner accepts QUIT. Catalogue is complete and the
+real account URL resets correctly, but no login UI is accepted. Exact installed
+client/launcher/helper imports are scanned:43/18 resolved; with the same-version
+vendor directory the main DLL resolves138 modules, no eager missing module,
+one optional delay-load ndfapi.dll. Native listing confirms the vendor modules
+installed; dependency scanning does not establish export completeness. Actual
+client logs can be read live with the maintained Wine log-tail auxiliary.
+
+Warm HTTPS navigation2 receives HTTP200 and commits visibly: MAIN_LOAD_END200,
+protocol https:, real screenshot cef-https1-loaded.png inspected. Receipt is
+w-bnet-index1/https-observation.json (content observed, session continues), not
+full-client qualification. Cold example.com SSL connect times out; warm request
+has certificate verification cert_status0 in about4seconds and completes TLS and
+HTTP/2. Exact cause of the cold timing remains unproven. Packet capture is removed
+before submitting navigation3 to the real Blizzard account login URL.
+
+After this visible HTTPS observation, live detailed controller profiling is
+disabled without replacing executable code or restarting Wine. Exact frozen ELF
+hash plus two independent relocated MOV groups identify the private profiling
+flag; its compiled one-byte representation is inverted (0 enables clock calls,
+1 disables them). A first read-only assertion rejects the expected source-level
+representation and makes no write; disassembly verifies encoding before the one
+byte changes00→01. This is the existing --no-profile configuration, not a clock
+approximation. Receipt/script: w-bnet-index1/profile-config-result.json and
+profile-config.py. No application speed percentage is inferred.
+
+HTTPS job5 starts at1054818 (WinPID904). Chromium's private DevTools is reached
+through Native CefDebugProxy and a dynamic QMP hostfwd127.0.0.1:19223 to9223;
+the proxy is bounded1200seconds. Browser's NetworkService.TimeToFirstResponse
+is122002ms, not a total page-load measurement. A real DevTools evaluation returns
+about:blank despite the pending target URL https://example.com/. Net-log snapshots
+through aux9/10/11 show system DNS resolution, failed IPv6 attempts followed by
+successful IPv4 TCP, and example.com certificate verification ending cert_status0.
+The first fragment contains only constants; later snapshots contain events.
+Another renderer begins loading at1389631. Visible HTTPS commit is pending.
+Artifacts: w-bnet-index1/https-network-service-histograms.json,
+https-document1.json, https-netlog-tail{1,2,3}.json. A WinHTTP auxiliary (job8)
+hits its60second limit before producing its result, so it supplies no TLS verdict.
+HOST curl alone returns200 with TLS verification0 in0.072s; this is not guest proof.
+The observed relay forks in this run take2–7ms, so the original full-copy-fork
+estimate does not describe these actual child launches. Mapping/protection and
+pending-retry phases are significant in the live controller's profile.
+
+The queued OSR in-process-gpu comparison job4 is deliberately closed through
+navigation QUIT after the primary OSR gate passes. It closes normally, returns6
+with loaded0/painted0, and is not counted as a failed render or a qualified
+comparison. Its exec observer detaches cleanly; independent GDB registers are
+saved in w-bnet-index1/session2-close-registers.txt. Clear navigation control,
+then submit primary job5 for visible https://example.com/ with normal TLS,
+in-process-gpu, private DevTools9222 and Chromium net logging. QEMU has no port
+forwards; any DevTools access needs the existing bounded native reverse relay.
+Quota check08:31 UTC is59% remaining, no handover threshold triggered.
+
 OSR probe13 job3 passes local content painting and normal shutdown: real800×600
 BGRA buffer contains362044 fixture-background pixels, saved BMP is retrieved and
 visually inspected, final RESULT loaded=1 input=0 error=0 closed=1 osr=1 painted=1

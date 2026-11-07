@@ -137,3 +137,17 @@ scheduling and syscall transport are included in the ordinary-call measurement.
 `win-log-tail.c` reads a live application's log through Windows sharing rules
 and closes a bounded64KiB snapshot for Native transfer. Build and auxiliary-run
 instructions: [persistent Windows runner](WIN-PROBE-RUNNER.md).
+
+`directory-snapshot.c` checks complete disk getdents64 results with a file kept
+open for writing, exact entry names/types, encoded names, a directory and a
+symbolic link, then closes handles and removes its fixture. Its default mode
+also enumerates the installed Battle.net library directory50 times; compare
+unchanged inputs/controllers before claiming a speedup. `--fixture-only` omits
+that installation-dependent scan for a small isolated Native filesystem gate.
+The bridge uses DOS ExAll for grouped names/types and propagates enumeration
+errors instead of accepting a truncated directory. A filesystem must enumerate
+metadata without acquiring a conflicting data lock on an open child.
+
+The [directory snapshot HOST check](directory_snapshot_host/README.md) exercises
+the actual bulk helper's final batches, malformed inputs and cleanup, separately
+from Native disk enumeration.

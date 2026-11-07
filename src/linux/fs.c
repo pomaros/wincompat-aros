@@ -19,6 +19,7 @@
 #include <proto/dos.h>
 #include <proto/exec.h>
 #include <proto/entropy.h>
+#include <dos/exall.h>
 #include "host.h"
 struct Library *EntropyBase;
 /* Optional one-use seed from the launcher's OS CSPRNG. The VM's firmware
@@ -628,6 +629,55 @@ static void dir_add(struct file *f, const char *name, unsigned char type)
     f->types[f->nnames] = type;
     ++f->nnames;
 }
+/* Fetch names and types together, without a posixc descriptor lookup and
+ * directory-stream transition for every entry. ExAll also provides DOS's
+ * fallback for handlers without a native bulk enumeration packet. */
+static long disk_dir_snapshot(struct file *f, const char *np)
+{
+    enum { BYTES = 16384 };
+    BPTR lock = Lock((CONST_STRPTR)np, ACCESS_READ);
+    if (!lock) return -LX_ENOENT;
+    struct ExAllControl *control = AllocDosObject(DOS_EXALLCONTROL, NULL);
+    struct ExAllData *buffer = malloc(BYTES);
+    long result = 0;
+    if (!control || !buffer) { result = -12; goto done; }
+    for (;;) {
+        control->eac_Entries = 0;
+        BOOL more = ExAll(lock, buffer, BYTES, ED_TYPE, control);
+        LONG error = IoErr();
+        struct ExAllData *entry = buffer;
+        size_t minimum = offsetof(struct ExAllData, ed_Type) + sizeof(entry->ed_Type);
+        if (control->eac_Entries > BYTES / minimum) result = -LX_EIO;
+        for (ULONG i = 0; !result && i < control->eac_Entries; ++i) {
+            uintptr_t at = (uintptr_t)entry, lo = (uintptr_t)buffer, hi = lo + BYTES;
+            if (at < lo || at > hi - minimum || (at & (sizeof(void *) - 1))) { result = -LX_EIO; break; }
+            uintptr_t name_at = (uintptr_t)entry->ed_Name;
+            if (name_at < lo || name_at >= hi || !memchr(entry->ed_Name, 0, hi - name_at)) { result = -LX_EIO; break; }
+            const char *native_name = (const char *)entry->ed_Name;
+            if (strcmp(native_name, ".") && strcmp(native_name, "..")) {
+                char raw[512], name[512];
+                size_t n = strlen(native_name), suffix = strlen(SYMSUFFIX);
+                unsigned char type = entry->ed_Type > 0 ? 4 : 8;
+                if (n >= sizeof(raw)) { result = -LX_ENAMETOOLONG; break; }
+                memcpy(raw, native_name, n + 1);
+                if (n > suffix && !strcmp(raw + n - suffix, SYMSUFFIX)) { raw[n - suffix] = 0; type = 10; }
+                decode_component(raw, name, sizeof(name));
+                dir_add(f, name, type);
+            }
+            entry = entry->ed_Next;
+        }
+        if (result) {
+            if (more) ExAllEnd(lock, buffer, BYTES, ED_TYPE, control);
+            break;
+        }
+        if (!more) { if (error != ERROR_NO_MORE_ENTRIES) result = -LX_EIO; break; }
+    }
+done:
+    free(buffer);
+    if (control) FreeDosObject(DOS_EXALLCONTROL, control);
+    UnLock(lock);
+    return result;
+}
 static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
 {
     dir_add(f, ".", 4);
@@ -648,29 +698,8 @@ static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
     char np[MAX_PATH * 2];
     native_path(lp, np, sizeof(np));
     DOING(np, 0x0d);
-    DIR *d = opendir(np);
-    if (!d) return -LX_ENOENT;
-    struct dirent *e;
-    while ((e = readdir(d))) {
-        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-        char name[512];
-        size_t n = strlen(e->d_name), sl = strlen(SYMSUFFIX);
-        unsigned char type = 8;
-        char raw[512];
-        snprintf(raw, sizeof(raw), "%s", e->d_name);
-        if (n > sl && !strcmp(raw + n - sl, SYMSUFFIX)) { raw[n - sl] = 0; type = 10; }
-        else if (e->d_type == DT_DIR) type = 4;
-        else if (e->d_type == DT_UNKNOWN) {
-            /* AROS readdir reports the type from ExNext; stat only if it did not */
-            char full[MAX_PATH * 2 + 512];
-            struct stat st;
-            snprintf(full, sizeof(full), "%s/%s", np, e->d_name);
-            if (!stat(full, &st) && S_ISDIR(st.st_mode)) type = 4;
-        }
-        decode_component(raw, name, sizeof(name));
-        dir_add(f, name, type);
-    }
-    closedir(d);
+    long result = disk_dir_snapshot(f, np);
+    if (result) return result;
     size_t ll = strlen(lp);
     for (struct file *o = disk_files; o; o = o->disk_next) {
         if (o->orphan || o->native < 0 || strncmp(o->path, lp, ll) || o->path[ll] != '/' || strchr(o->path + ll + 1, '/')) continue;
@@ -750,7 +779,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         snprintf(f->path, sizeof(f->path), "%s", lp);
         f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
         f->ino = ino_of(lp);
-        if (dk == 4) dir_snapshot(p, f, lp);
+        if (dk == 4 && (rc = dir_snapshot(p, f, lp))) { file_put(f); return rc; }
         *out = f;
         return 0;
     }
@@ -784,7 +813,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
             struct file *f = file_new(F_PROCDIR);
             snprintf(f->path, sizeof(f->path), "%s", lp);
             f->ino = ino_of(lp);
-            dir_snapshot(q, f, lp);
+            if ((rc = dir_snapshot(q, f, lp))) { file_put(f); return rc; }
             *out = f;
             return 0;
         }
@@ -820,7 +849,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
             struct file *f = file_new(F_DIR);
             snprintf(f->path, sizeof(f->path), "%s", lp);
             f->ino = ino_of(lp);
-            dir_snapshot(p, f, lp);
+            if ((rc = dir_snapshot(p, f, lp))) { file_put(f); return rc; }
             *out = f;
             return 0;
         }
@@ -855,7 +884,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         struct file *f = file_new(F_DIR);
         snprintf(f->path, sizeof(f->path), "%s", lp);
         f->ino = ino_of(lp);
-        dir_snapshot(p, f, lp);
+        if ((rc = dir_snapshot(p, f, lp))) { file_put(f); return rc; }
         *out = f;
         return 0;
     }
