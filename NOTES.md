@@ -5,6 +5,41 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+Core main fast-forwards to16548b067e after the targeted two-CPU Native orphan
+workload passes. Its parent independently records observed-command-rc=0 and
+Status shows both commands gone. Shared object/view orphans, eight removed
+owners, removed worker, managed orphan, retained acknowledgements and final
+zero resources all pass. Receipt: w-reaper-hint-native-focused/qualification.json.
+This is an explicit component diagnostic, not coherent SDK/full W-ISO or
+Battle.net acceptance. The active api36v kernel is SHA9b70c199d3b18e34239c3f445
+c5ef59c530579585374ba398354955bd45cecfb; bundlef6f528b0b86f751a92eb853e8e60cd
+ceaee69c47920ba362058a476b71a0f3de, read back before boot with slot0/no fallback.
+Kernel production source isf7d24150b0; later commits update the Native fixtures.
+Frozen input worktrees remain attached to the diagnostic build receipts.
+
+The first api36v shared test correctly refuses the8GiB reservation before
+commit: that address lies in the large protected loader allocation. The guard
+must stay. Focused shared cases instead use the unmapped64GiB window and pass
+their actual VA to the payload; the full historical workload retains its cohort
+placement assumptions and has no full-pass claim. Both the failed attempt and
+successful high-address run are preserved. root_clone_host passes; the final
+sanitized orphan predicate gate passes actual plus13 negative controls.
+
+The architectural counter benchmark measures10000 idle lifetime calls in5738us
+on api36t and1683us on api36v (one sample each,3.41x for that operation only).
+No application startup percentage is claimed. Comparison receipt and raw serial
+records live in w-reaper-hint-native-focused. A valid focused binary transfer
+was interrupted by a premature VM stop; it was resent after boot with complete
+readback/hash before any execution of that binary.
+
+New owned Wine session reap-battle1 uses the same frozen file-faults controller
+and prefix, with DirectWrite then memory/IPC gates before a1800second actual
+client retry. The first launch refuses a256byte entropy file before Linux exec;
+replaced it with a fresh64byte one-use seed and verified successful consumption.
+The current session's host/wine/runner logs are collected in w-bnet-reaper1.
+Fresh Wine service startup still reports RpcSs timeout; no launch/readiness pass
+is inferred from that warning. The VM remains windowed, locked and bounded.
+
 The actual client reaches helper result23 at the explicit900second deadline;
 runner job5 exits23 and job6 QUIT follows. The controller retains service and
 utility processes, so it is not a normal controller exit. Preserved independent
