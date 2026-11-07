@@ -3,6 +3,51 @@
 
 # Journal
 
+## 2026-11-07 — Full client reaches its bound; contiguous fork copies pass
+
+Ready21 job3 reaches its20minute client bound and reports BATTLE-WARM result23.
+Runner EXIT1699283 code23; QUIT1737155 after request4. This is the diagnostic
+bound, not a demonstrated application crash. No login window appeared.
+After saving logs, QEMU was stopped and held logs were copied offline to
+Build/w-linux-launch/battle-ready21/offline. App log reaches frontend creation,
+Qt EnableNonClientDpiScaling warning02:30:02, frontend state02:30:44, high DPI
+02:31:45 and catalog LOAD COMPLETE02:34:41. It has no previous Agent error5.
+CEF log contains only the network-change diagnostic; no EnsureConnected error
+was observed. Storage/network utility processes exist, but no renderer starts.
+A30second next-exec observation timed out; that does not prove which IPC flags
+were inherited. Chromium108's browser child host forwards kIPCConnectionTimeout
+when present in its browser command line; this client's actual argv is unverified.
+
+Watchdog observation during fork resolves to mm_fork's protect_range call.
+That fork completes:218->28921580ms,289->29023088ms; a second pair takes
+21627/24263ms. The watchdog did not establish a permanent hang. An independent
+24sample CPU capture after the first pair is saved as fork-cpu-samples.json;
+it must not be described as a snapshot of the earlier wait.
+
+src/linux/mem.c batches reads/writes of contiguous committed readable pages
+through API36's64KiB copy admission, preserving page metadata/protection runs.
+The Native controller compiles in Build/w-linux-host-fork-batch1. Its source
+receipt/CRC inputs are retained; it has not run Wine/Battle.net. Kernel unchanged.
+The strengthened fork fixture checks every byte and allows N override.
+Actual AROS/QEMU gate passes and controllers finish status0:
+1030pages: original fork20ms / fork-wait120ms, candidate29ms /123ms;
+16390pages: original306ms /564ms, candidate292ms /558ms.
+These single small comparisons do not establish a significant speedup. Evidence:
+Build/w-linux-fork-copy-gate1/{guest,baseline,baseline64,batched64}[-host].log.
+Test procedure: tests/linux/FORK-PROTECTION.md. Shared-copy/on-demand copying
+are not qualified by this change.
+
+The restarted locked api36s VM exec session33577 is running; WineDev reconnects
+automatically after boot. Do not type a launch command into the native shell:
+its keyboard layout differs and earlier QMP typing produced garbage. Both fork
+controllers have fully exited. No Wine session is active. Next diagnosis is a
+small Qt Quick scene using the installed Battle.net Qt5.15.1 libraries, separating
+Qt rendering/input from Agent/catalog/CEF. Official Qt5.15.1 MSVC2019x86
+qtdeclarative SDK archive is downloaded to Build/w-qt5151-sdk; SHA
+8f8174296cb10517f201e191c85d95c2902cb2e5c9ddd536ed291506d88338ec.
+Its qmlscene.exe can be extracted with BSD tar (7zz is absent). No SDK DLL is
+staged over Battle.net. Download receipt/official Updates.xml retained there.
+
 ## 2026-11-07 — Actual Battle.net receives successful Agent API responses
 
 Ready21 job3 advances past the previous refused Agent connection. The actual

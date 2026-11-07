@@ -595,7 +595,10 @@ long mm_brk(struct mm *mm, uint64_t addr)
 /* Duplicate an address space for fork: same reservations, same bytes. */
 int mm_fork(struct mm *parent, struct mm *child)
 {
-    unsigned char *buf = malloc(65536);
+    /* API 36 admits up to 64 KiB per domain copy. Keep reservation/protection
+     * boundaries, but amortize admission and controller traps over a run. */
+    enum { COPY_PAGES = 16 };
+    unsigned char *buf = malloc(COPY_PAGES * PAGE);
     if (!buf) return 0;
     child->brk_start = parent->brk_start;
     child->brk_end = parent->brk_end;
@@ -619,26 +622,34 @@ int mm_fork(struct mm *parent, struct mm *child)
         if (!b) continue;
         for (size_t bi = 0; bi < b->n; ++bi) {
             if (!b->block[bi]) continue;
-            for (uint64_t i = 0; i < STATE_CHUNK; ++i) {
+            for (uint64_t i = 0; i < STATE_CHUNK;) {
                 unsigned char s = b->block[bi][i];
-                if (!s) continue;
+                if (!s) { ++i; continue; }
                 uint64_t a = r->start + (bi * STATE_CHUNK + i) * PAGE;
-                if (!(s & ST_COMMITTED)) { set_state(n, (a - n->start) / PAGE, s); continue; }
+                if (!(s & ST_COMMITTED)) { set_state(n, (a - n->start) / PAGE, s); ++i; continue; }
                 int prot = s & 7;
                 if (prot & 1) {
-                    int read_ok = api->read_domain(parent->domain, a, buf, PAGE);
-                    int commit_ok = read_ok && api->commit_memory(child->domain, a, 3);
-                    int write_ok = commit_ok && api->write_domain(child->domain, a, buf, PAGE);
+                    uint64_t count = 1;
+                    while (count < COPY_PAGES && i + count < STATE_CHUNK &&
+                        (b->block[bi][i + count] & (ST_COMMITTED | 1)) == (ST_COMMITTED | 1)) ++count;
+                    int read_ok = api->read_domain(parent->domain, a, buf, count * PAGE);
+                    int commit_ok = read_ok;
+                    for (uint64_t j = 0; commit_ok && j < count; ++j)
+                        commit_ok = api->commit_memory(child->domain, a + j * PAGE, 3);
+                    int write_ok = commit_ok && api->write_domain(child->domain, a, buf, count * PAGE);
                     if (!write_ok) {
-                        LOG("[LX] fork copy failed %llx read=%d commit=%d write=%d region=%llx+%llx state=%x\n",
-                            (unsigned long long)a, read_ok, commit_ok, write_ok,
+                        LOG("[LX] fork copy failed %llx pages=%llu read=%d commit=%d write=%d region=%llx+%llx state=%x\n",
+                            (unsigned long long)a, (unsigned long long)count, read_ok, commit_ok, write_ok,
                             (unsigned long long)r->start, (unsigned long long)r->len, s);
                         free(buf);
                         return 0;
                     }
-                    set_state(n, (a - n->start) / PAGE, s);
+                    for (uint64_t j = 0; j < count; ++j)
+                        set_state(n, (a - n->start) / PAGE + j, b->block[bi][i + j]);
+                    i += count;
                 } else {
                     commit_page(child, n, a, prot);
+                    ++i;
                 }
             }
             /* No child thread exists until mm_fork returns. Finish copying

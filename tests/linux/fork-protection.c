@@ -10,10 +10,14 @@
 #include <setjmp.h>
 #include <time.h>
 #define P 4096
+#ifndef N
 #define N 1030
+#endif
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d\n", __LINE__); return 1; } } while (0)
 static sigjmp_buf recovery;
 static volatile sig_atomic_t expected;
+static unsigned char pattern(unsigned page,unsigned offset)
+{ return (unsigned char)((page * 37) ^ (page >> 8) ^ (offset * 19) ^ 3); }
 static void fault(int sig) { if (expected) siglongjmp(recovery, 1); _exit(100 + sig); }
 static int rejects_write(volatile unsigned char *p)
 {
@@ -24,8 +28,10 @@ static int rejects_write(volatile unsigned char *p)
 static int check_pages(volatile unsigned char *p)
 {
     for (int i = 0; i < N; ++i) {
-        if (i == 513) continue;
-        CHECK(p[i * P] == (unsigned char)(i + 3));
+        for (int j = 0; j < P; ++j) {
+            if (i == 513 && !j) continue;
+            CHECK(p[i * P + j] == pattern(i,j));
+        }
     }
     CHECK(rejects_write(p));
     CHECK(rejects_write(p + 511 * P));
@@ -39,7 +45,8 @@ int main(void)
     volatile unsigned char *p = mmap(0, N * P, PROT_READ | PROT_WRITE,
         MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     CHECK(p != MAP_FAILED);
-    for (int i = 0; i < N; ++i) p[i * P] = (unsigned char)(i + 3);
+    for (int i = 0; i < N; ++i)
+        for (int j = 0; j < P; ++j) p[i * P + j] = pattern(i,j);
     CHECK(mprotect((void *)p, N * P, PROT_READ) == 0);
     CHECK(mprotect((void *)(p + 513 * P), P, PROT_READ | PROT_WRITE) == 0);
     p[513 * P] = 42;

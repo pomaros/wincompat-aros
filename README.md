@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Linux fork copy/protection diagnostic](tests/linux/FORK-PROTECTION.md): full
+  byte patterns, private isolation, protected data/code and bounded A/B timing.
+
 - [Agent-style Windows IPC diagnostic](tests/linux/WIN-AGENT-IPC.md): process
   startup timing, dynamic port discovery and verified loopback HTTP, with a
   separate actual Agent startup-order experiment.
