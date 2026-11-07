@@ -3,6 +3,44 @@
 
 # Journal
 
+## 2026-11-07 — First-write tracking passes focused AROS memory gate
+
+The actual guest ntdll.so matches Build/w-unix-wine, SHA761dc6697b01a7b3ff4249da22e83b129a1a96266de488152bf74723ba949b58,
+not the older -aros build inferred in the preceding entry. It is preserved in
+Build/w-wine-cow-build1/ntdll-guest-original.so. Isolated delta build3 replaces
+only virtual.o and server.o. Baseline allocated sections and their normalized
+relocations match the installed virtual.o; debug information is excluded.
+
+Blindly trapping COW from first mapping failed before Wine installed signal
+handlers (memory-cow2). The corrected implementation arms existing views after
+server initialization/signal setup, then records successful first write faults.
+It preserves execute permission, guard/write-watch ordering, and handles a
+second writer whose fault was already pending. Native mprotect must succeed
+before metadata changes. Hosts with larger pages keep baseline behavior.
+
+Canonical Wine commit a2b325f9, wine-aros/patches-linux/0002, BUGS WINE-2.
+Actual DLL Build/w-wine-cow-build3/ntdll.so SHA
+d4d931aee10f89efcdd4154698436d4157e833a7e48d901d239c095fccf6b5f4.
+Full Linux queue plus controller prerequisite replays at9a31b46787bead2b014a4115fe2937353c4ab446;
+all three changed ntdll sources equal tested build inputs.
+
+memory-cow3/4 demonstrated correct IMAGE8->4 and FILE_COPY8->4, but exposed a
+fixture error: restoring the post-write RW protection to a FILE_MAP_COPY view
+is rejected by Windows' allocation-protection compatibility rules. Corrected
+probe restores its initial queried protection. No Wine access check is relaxed.
+memory-cow5 expanded fixture reports MEMORY-COW PASS failures=0, [LX] done0.
+It checks private control, image/file first-write metadata, readonly old-value,
+untouched neighboring page, executable-copy transition, repeated writes and
+writes after reapplying copy protection, independent readonly bytes and cleanup.
+PE32 SHA4a55d3aa579297e7384cb97d73d2b70a0e697c18ea77cea5bbcb176eab0e67a9.
+Persistent dirty history immediately after reprotection, writes before signal
+setup, guard/write-watch runtime acceptance and larger host pages remain separate.
+
+cef-probe8 now runs the unchanged probe7 binary with the corrected Wine,
+software-only rendering and120s child IPC deadline. It is still initializing;
+no paint/input/HTTPS/Battle.net pass is claimed yet. Current VM api36s, no GDB
+breakpoints; preserve normal process rundown before starting another controller.
+
 ## 2026-11-07 — V8 breakpoint localized to write-copy protection metadata
 
 Probe6 receives software-only mode and120s IPC deadline in browser/GPU/network/
