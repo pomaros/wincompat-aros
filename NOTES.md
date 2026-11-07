@@ -3,6 +3,67 @@
 
 # Journal
 
+## 2026-11-07 — Shared-view peer index and CEF renderer initialization; disk interruption
+
+Ended the previous actual-client batch deliberately to retrieve held logs, not
+because an observation timeout proved a crash. The app records the expected
+account.battle.net login URL at03:37:23, the dark Qt frame appears, but no renderer
+launch is observed. Both utilities later exit0; Agent process counts decrease
+at03:48:23/53. Their logs contain the network-change diagnostics only. The
+timing resembles a connection/idle deadline, but the exact reason is unproven.
+Offline app/CEF logs are retained in Build/w-wine-spawn-build1/offline, after
+QEMU termination. No active-disk mtools operation was used.
+
+Independent CPU samples show kernel coordination, shared publication admission
+and shared copies among the active paths; CPU1 is mostly idle. Core commit
+691ae14dde indexes guest views by shared backing. Publication/copy/native-view
+admission visit that object's peers instead of all spaces' reservations. An
+unsuccessful detach retains membership; successful drain removes it. Added
+semantic coverage for overlapping/disjoint offsets, a held middle writer,
+per-page copy policy, detach and metadata reuse. ASan/UBSan component gates
+pass in w-shared-view-peers-host{1,2}; no speed percentage is inferred. The
+clean candidate kernel links in w-linux-kernel-api36t with SDK baseline
+equivalence checked. Core main fast-forwards to691ae14dde; product pins unchanged.
+
+The api36t boot bundle is
+baf131e2243ecfa4ce3b08f0cadbbf43065792241094c0ed4379a46ebee18a54.
+The existing Native bundle tool rejects its10GiB reservation; preparation uses
+the VM product's validated16GiB-limit tool, as in prepare-api36s.py. A first
+boot before that correction still used the old kernel and ran no Linux gate.
+After correct preparation, actual AROS shared-alias passes overlap/readonly/
+fork/descriptor I/O/replacement/persistence/truncate and serial done status0.
+Wine's memory-cow fixture passes and runner exits0 at406370 (READY399955).
+Some normal service startup errors remain (PlugPlay/RpcSs); full service
+qualification is not claimed.
+
+Native long-command submissions were acknowledged but no live controller was
+found by Status. cef-session.c encapsulates the environment in a small Linux
+launcher; a bare Wine argv[0] trial fails ntdll discovery, corrected to the
+absolute installed path. The resulting session runs correctly, using the
+previous relay ntdll. CEF probe12 dependencies resolve37 modules; its actual
+libcef resolves108, with only delay-loaded ndfapi.dll absent. That delay import
+is not exercised by the observed initialization and is not claimed present.
+
+Current CEF request2 uses the installed DLLs, local.html, software-only mode and
+--in-process-gpu. Browser PID220: LOAD_LIBRARY442645, START449474, INITIALIZED
+460614; utility348 loads480936. Distinct renderers368/376 load536405/548793,
+START618599/620021 and WEBKIT_READY647206/651914. No JS context, local-page load,
+paint/input or live HTTPS acceptance has yet been verified. Native debugger
+captures actual utility/renderer argv including --no-sandbox, mojo handles and
+IPC600; its observer is detached. The full client's corresponding sandbox/
+channel flags remain to be captured in the next full-client test.
+
+At the next observation, AROSWORK disappears entirely from macOS; diskutil lists
+no external device. Build points to that absent volume; QEMU PID91822 remains
+live. Independent TCP GDB observation times out. Sent SIGSTOP to that owned
+QEMU process; ps confirms stateTs. Do not relaunch, kill or SIGCONT it until the
+external disk is restored and the backing image/control state is revalidated.
+Goal remains active; this is a VM hold for a real storage interruption. Asked
+John to reconnect the disk. Minimal interruption receipt is in
+/tmp/aros-volume-interruption-20261107/state.json on the internal disk. Core
+and compatibility source commits remain local; frozen Build worktree/receipts
+must not be pruned while their volume is absent.
+
 ## 2026-11-07 — Wine process relay passes targeted Linux and Windows gates
 
 The actual Qt-software client reached its login URL reset but failed a new fork

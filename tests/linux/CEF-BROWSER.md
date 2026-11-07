@@ -105,3 +105,13 @@ neither a load callback nor a selected switch establishes acceptance.
 The Blizzard fork changes C API layouts beyond global settings. Verify a host
 method table against the installed binary before adding host interface calls;
 the public header fingerprint alone does not establish matching layouts.
+
+`cef-session.c` is a small static Linux launcher for the maintained Windows
+probe runner. It sets the prefix, small Wine relay and CEF diagnostic controls
+before execing `/usr/bin/wine` with its absolute argv[0]. This keeps the Native
+shell command short. Build with the pinned musl-clang, stage under
+`/home/aros/cef-session`, and launch it through LinuxHost with a fresh entropy
+seed and unique logs. The runner's first job should remain the memory gate;
+submit the CEF diagnostic only after that job exits0. Its session bound is1hour;
+CEF's page bound is20minutes after initialization. Those are diagnostic bounds,
+not whole-application performance promises.
