@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Small process relay diagnostic](tests/linux/SPAWN-RELAY.md): detached child
+  arguments, descriptors, environment, current directory and session checks.
+
 - [Installed Qt Quick diagnostic](tests/linux/QT-QUICK-INPUT.md): local scene,
   mouse/keyboard input and software rendering with the client's Qt DLLs.
 

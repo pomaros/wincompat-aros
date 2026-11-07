@@ -3,6 +3,41 @@
 
 # Journal
 
+## 2026-11-07 — Wine process relay passes targeted Linux and Windows gates
+
+The actual Qt-software client reached its login URL reset but failed a new fork
+because the5GiB arena was full. Offline saved app log confirms the expected
+account.battle.net login.app URL after a transient missing-tassadar diagnostic.
+Stopped QEMU after saving the failure; no active-disk mtools access.
+
+Wine's two pre-exec full-address-space copies are avoided by a new explicit
+WINE_AROS_SPAWN_RELAY opt-in in wine-aros Linux patch0004. Prepared argv/env/fds
+are passed through a borrowed-VM callback doing only fcntl/execve/_exit; the
+small freshly exec'd relay does the detach fork and ordinary loader fallbacks.
+This changes Wine process launch, not generic Linux fork semantics.
+
+Initial posix_spawn prototype failed actual Wine service startup: the emulated
+signal-action array is shared and child resets clobber parent handlers. Kept
+the rejected installed ntdll offline before replacing it. The corrected callback
+does not reset those actions. No general musl signal-state fix is claimed.
+
+Actual Linux fixture from a96MiB parent passes stdio/session/cwd/env/quoted-args
+and unchanged parent data,261/170ms; relay forks2ms. Current ntdll SHA256
+3bb02622160b1119a8ba4f954a47e2774fe4c386b1ad72d75f33decc08647f24, source
+f5054ede. Same controller77fec32 and unchanged api36s kernel; previous ntdll
+de82411d remains retained. Build/w-wine-spawn-build1 inputs.json and commands
+bind sources/binaries. Complete Wine Linux queue replay6b93ed4385481436d43d45ec87c67a939756eae2
+has five matching affected ntdll sources.
+
+Revised actual Wine run: runner READY39144 bound3600s; job1 memory gate exits0
+at40928, job2 HTTP IPC exits0 at110321 with parent/child roundtrip PASS. No
+prototype-style fatal service exits observed. Actual Battle.net job3 starts248
+at122787; Agent HTTPready13447ms, client CreateProcess returns14132ms. Dynamic
+Agent port50690 and actual game API replies200 are observed. QEMU exec session
+90531 remains locked/bounded. Client bound45min; login is still unqualified.
+Live host/app logs, independent write observations and screenshots are retained.
+See tests/linux/SPAWN-RELAY.md and wine-aros docs/LINUX-SPAWN.md.
+
 ## 2026-11-07 — Installed Qt scene accepts real input; Windows Qt environment corrected
 
 Candidate fork-copy controller now also passes the actual Windows memory-cow3
