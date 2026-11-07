@@ -3,6 +3,42 @@
 
 # Journal
 
+## 2026-11-07 — Warm diagnostic runner and private-page history pass
+
+CEF probe8 creates browser/GPU/network/two renderer processes without the former
+V8 breakpoint, but hits its300s deadline with loaded0/input0/error0/closed1, exit6.
+All processes retire and controller reports done600. No local paint, input or
+HTTPS pass. Final event/chromium/root logs retain this failed attempt. Absence
+of the former trap alone does not prove completed V8 initialization.
+
+Wine source415cbdd9 adds VPROT_COPIED history, preserves it through set_vprot,
+and excludes it from queried protection grouping. Existing allocation-access
+checks remain unchanged. Canonical wine-aros Linux0003 follows0002, replay
+5597fd05c1a2c3c70933bbdab02c1e8c8a0398a7. Build4 DLL SHA
+de82411da59e952f77ec406bacdcf686c2cd95820ac46ef54fb9bcef4a28eb87 is staged.
+The expanded fixture (PE SHA828f624214ef16172f569151828a9f5de162705855e387b70839dc4123979e43)
+passes twice, including immediate private protection after READONLY->COPY.
+
+New tests/linux/win-probe-runner.c holds one Windows process open and polls framed
+ID/command/END requests. Actual runner1 job1 and job2 memory tests exit0 in
+3538/3585ms after CreateProcess returns, without repeated Wine bootstrap.
+An incomplete job2 is ignored; keeping a completed ID does not relaunch it.
+Source/binary Build/w-win-probe-runner1, SHA
+e2c33bad9715c21e41f06a740cfbed91c7ef014493f53306fb0347c25dd77ec1.
+CRT contracts resolve through actual staged apisetschema to ucrtbase.dll,
+whose recursive imports resolve. Runner expires after20min; direct child only
+is terminated at deadline, descendants still rely on normal teardown/VM bound.
+QUIT/deadline runtime checks remain pending. Live requests/logs use WineDev only.
+
+Current controller is probe-runner1; job3 is CEF probe9 (WinPID244), same maintained
+Wine session, software-only,120s child IPC deadline,600s page deadline. New CEF
+callbacks log WEBKIT_READY and JS_CONTEXT_READY, with timing markers. Probe9 PE
+SHA8cec8efe9d61573ff71b9a13d9d50851e80faa589f073b201dc0d4e971409c3f.
+Browser has begun initialization. No CEF acceptance yet. Do not replace live
+ntdll/controller files; finish job3 then use a higher request ID for another
+probe or QUIT, preserving complete controller rundown before replacing runtime.
+Current VM api36s,15GiB, no hardware target or GDB breakpoint.
+
 ## 2026-11-07 — First-write tracking passes focused AROS memory gate
 
 The actual guest ntdll.so matches Build/w-unix-wine, SHA761dc6697b01a7b3ff4249da22e83b129a1a96266de488152bf74723ba949b58,

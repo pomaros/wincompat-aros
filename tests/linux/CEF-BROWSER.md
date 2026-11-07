@@ -71,8 +71,11 @@ EXCEPTION_CONTINUE_SEARCH and does not suppress or resume a failed renderer.
 `C:\cef-probe\events.log` is opened and closed for each report, allowing live
 retrieval through the development agent. It reports DLL/export failures,
 initialization, browser creation, main-frame load/error and closure.
-`chromium.log` contains CEF's own diagnostics. Each instance is bounded to
-five minutes after initialization, plus thirty seconds for closure; initialization
+`chromium.log` contains CEF's own diagnostics. Each instance defaults to
+five minutes after initialization, plus thirty seconds for closure.
+CEF_PROBE_RUN_SECONDS accepts30–1200seconds for a deliberately longer bounded
+diagnostic. LOAD_LIBRARY/INITIALIZED timestamps separate startup phases;
+WEBKIT_READY and JS_CONTEXT_READY report actual renderer callbacks. Initialization
 and subprocess startup still require an outer bounded VM run.
 
 For the local page, verify its visible text, type `aros`, and click **Check

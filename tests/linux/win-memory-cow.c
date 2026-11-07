@@ -19,9 +19,13 @@ static void rearm_copy(volatile unsigned char *p,DWORD copy,DWORD writable)
 {
     DWORD old=0;
     if (!VirtualProtect((void *)p,4096,copy,&old)) {++failures;return;}
-    /* Persistent dirty-page history immediately after reprotection is a separate Wine TODO. */
+    /* Touch first, then test preservation of private-page history through readonly protection. */
     p[0]^=1;
     expect_protection("REARM_AFTER",(void *)p,writable);
+    if (!VirtualProtect((void *)p,4096,PAGE_READONLY,&old)) {++failures;return;}
+    expect_protection("DIRTY_READONLY",(void *)p,PAGE_READONLY);
+    if (!VirtualProtect((void *)p,4096,copy,&old)) {++failures;return;}
+    expect_protection("DIRTY_COPY_RESTORE",(void *)p,writable);
     p[1]^=1;
     expect_protection("REPEATED_WRITE",(void *)p,writable);
 }

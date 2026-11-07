@@ -10,6 +10,7 @@
 #include "include/capi/cef_app_capi.h"
 #include "include/capi/cef_browser_capi.h"
 #include "include/capi/cef_client_capi.h"
+#include "include/capi/cef_render_process_handler_capi.h"
 
 static __typeof__(&cef_execute_process) execute_process;
 static __typeof__(&cef_initialize) initialize;
@@ -19,6 +20,7 @@ static __typeof__(&cef_browser_host_create_browser) create_browser;
 static cef_browser_t *open_browser;
 static int closed, loaded, input_ok, load_error;
 static int software_only;
+static unsigned run_seconds=300;
 static wchar_t ipc_timeout[16];
 static const wchar_t *target=L"file:///C:/cef-probe/local.html";
 
@@ -36,6 +38,7 @@ _Static_assert(sizeof(cef_browser_settings_t)==176,"installed browser settings A
 #define OBJECT(type,name) static struct { type c; volatile LONG refs; } name
 OBJECT(cef_app_t,app);
 OBJECT(cef_browser_process_handler_t,process_handler);
+OBJECT(cef_render_process_handler_t,render_handler);
 OBJECT(cef_client_t,client);
 OBJECT(cef_life_span_handler_t,life);
 OBJECT(cef_load_handler_t,load);
@@ -183,6 +186,18 @@ static void CEF_CALLBACK context_ready(cef_browser_process_handler_t *self)
 }
 static cef_browser_process_handler_t *CEF_CALLBACK get_process(cef_app_t *self)
 { (void)self;add_ref(&process_handler.c.base);return &process_handler.c; }
+static void CEF_CALLBACK webkit_ready(cef_render_process_handler_t *self)
+{ (void)self;report("WEBKIT_READY pid=%lu tick=%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64()); }
+static void CEF_CALLBACK js_context(cef_render_process_handler_t *self,cef_browser_t *browser,
+    cef_frame_t *frame,cef_v8context_t *context)
+{
+    (void)self;(void)browser;(void)context;
+    report("JS_CONTEXT_READY pid=%lu main=%d tick=%llu",GetCurrentProcessId(),frame->is_main(frame),
+        (unsigned long long)GetTickCount64());
+}
+static cef_render_process_handler_t *CEF_CALLBACK get_render(cef_app_t *self)
+{ (void)self;add_ref(&render_handler.c.base);return &render_handler.c; }
+
 
 int wmain(int argc,wchar_t **argv)
 {
@@ -199,7 +214,15 @@ int wmain(int argc,wchar_t **argv)
         long seconds=ipc_length<16 ? wcstol(ipc_timeout,&end,10) : 0;
         if (seconds<1 || seconds>600 || *end) { report("INVALID_IPC_TIMEOUT");return 8; }
     }
+    wchar_t duration[16];DWORD duration_length=GetEnvironmentVariableW(L"CEF_PROBE_RUN_SECONDS",duration,16);
+    if (duration_length) {
+        wchar_t *end;
+        long seconds=duration_length<16 ? wcstol(duration,&end,10) : 0;
+        if (seconds<30 || seconds>1200 || *end) {report("INVALID_RUN_SECONDS");return 8;}
+        run_seconds=(unsigned)seconds;
+    }
     if (argc>1 && wcsncmp(argv[1],L"--",2)) target=argv[1];
+    report("LOAD_LIBRARY pid=%lu tick=%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());
     HMODULE dll=LoadLibraryW(L"libcef.dll");
     if (!dll) { report("DLL_LOAD_FAILED error=%lu",GetLastError());return 2; }
 #define RESOLVE(v,n) do { (v)=(__typeof__(v))GetProcAddress(dll,n); \
@@ -215,9 +238,12 @@ int wmain(int argc,wchar_t **argv)
     }
     report("START pid=%lu cef_major=%d settings_size=%u",GetCurrentProcessId(),
         version ? version(0) : -1,(unsigned)sizeof(union fork_settings));
-    INIT(app);INIT(process_handler);INIT(client);INIT(life);INIT(load);INIT(display);
+    INIT(app);INIT(process_handler);INIT(render_handler);INIT(client);INIT(life);INIT(load);INIT(display);
     app.c.on_before_command_line_processing=command_line;
     app.c.get_browser_process_handler=get_process;
+    app.c.get_render_process_handler=get_render;
+    render_handler.c.on_web_kit_initialized=webkit_ready;
+    render_handler.c.on_context_created=js_context;
     process_handler.c.on_context_initialized=context_ready;
     client.c.get_life_span_handler=get_life;client.c.get_load_handler=get_load;
     client.c.get_display_handler=get_display;
@@ -230,8 +256,8 @@ int wmain(int argc,wchar_t **argv)
     union fork_settings settings={0};
     settings.common.size=sizeof(settings);settings.common.no_sandbox=1;
     if (!initialize(&args,&settings.common,&app.c,NULL)) { report("INITIALIZE_FAILED");return 4; }
-    report("INITIALIZED");
-    ULONGLONG end=GetTickCount64()+300000;
+    report("INITIALIZED tick=%llu run_seconds=%u",(unsigned long long)GetTickCount64(),run_seconds);
+    ULONGLONG end=GetTickCount64()+1000ULL*run_seconds;
     while (!closed && !input_ok && GetTickCount64()<end) { loop_work();Sleep(10); }
     if (!closed && open_browser) {
         cef_browser_host_t *host=open_browser->get_host(open_browser);

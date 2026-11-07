@@ -21,8 +21,9 @@ write after restoring copy protection must remain valid.
 The restore requests the original protection returned by the initial query,
 not the post-write PAGE_READWRITE value: Windows rejects requesting READWRITE
 on a FILE_MAP_COPY view (Wine's is_compatible_protection tests cover this).
-The test does not qualify persistent dirty-page history immediately after a
-protection change; that is a separate TODO in upstream Wine's tests.
+The expanded fixture also changes a touched page to READONLY and back to copy
+protection: it must immediately report writable private protection, preserving
+its execute bit. This covers the persistent-history TODO in Wine's tests.
 
 The pinned Wine11.0 kernel32 virtual-memory tests document this expectation in
 `test_mapping_protection` (`prot_after_write` and corresponding `todo_wine_if`
@@ -33,3 +34,10 @@ On the api36s baseline, PRIVATE reports4/4, while IMAGE and FILE_COPY both retai
 8/8 (PAGE_WRITECOPY), giving exactly two failed cases. Source and guest log:
 `Build/w-linux-launch/memory-cow1-current.log`. This is a reproduced defect,
 not a passing acceptance result.
+
+With wine-aros Linux0002/0003, the expanded fixture passes twice in the maintained
+api36s Wine session (Build/w-linux-launch/probe-runner1-current.log). Tested
+PE32 SHA828f624214ef16172f569151828a9f5de162705855e387b70839dc4123979e43,
+Wine DLL SHAde82411da59e952f77ec406bacdcf686c2cd95820ac46ef54fb9bcef4a28eb87.
+The source comment was clarified afterwards; no executable behavior changed.
+The baseline log above remains a historical failing result.
