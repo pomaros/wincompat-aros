@@ -86,3 +86,19 @@ The probe exits after successful local input or when closed by the user.
 
 Use this sequence: local paint/input, public HTTPS paint, Blizzard login page,
 then the full Battle.net client. A probe pass does not qualify Battle.net login.
+
+For persistent navigation, set CEF_PROBE_STAY_OPEN=1. The local input marker
+then records success without closing the browser. The page deadline still
+applies. A framed UTF-8 file C:\cef-probe\navigate.txt accepts increasing IDs:
+ID, newline, URL/INSPECT/QUIT, newline, END, newline. URLs must start with
+http://, https:// or file:///. INSPECT logs computed document background, protocol
+and the local fixture controls' rectangles; it never reads input values. The
+same inspection runs after a main-frame load. QUIT requests normal closure.
+Clear an old navigation file before starting a new browser instance because its
+ID counter starts from0. These are diagnostic controls, not a Battle.net UI.
+
+The normal Chromium --in-process-gpu switch is under comparison for software
+output to the browser-owned window. The independent foreign GDI fixture fails
+while local GDI passes; do not infer a visual pass merely from this switch.
+Probe10 compiles with pinned headers and adds navigation/DOM diagnostics. Actual
+inspection/navigation and visual/input acceptance are pending.

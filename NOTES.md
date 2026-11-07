@@ -3,6 +3,53 @@
 
 # Journal
 
+## 2026-11-07 — Longer persistent CEF session and schema-aware preflight
+
+Runner1 job5 (--in-process-gpu) gets both WEBKIT_READY, a main JS context and
+MAIN_LOAD_END200, without a separate GPU process. The global20minute runner
+bound terminates it at tick3679210; no visual/input acceptance. DEADLINE_EXIT
+3683156, full controller done7c00. The parent20minute cap was too short for two
+heavy CEF runs; do not confuse this termination with a renderer crash.
+
+Runner2 keeps the default20min but accepts WIN_PROBE_RUN_SECONDS60..3600;
+actual current session uses2700 and reports READY at3833684 limit_ms2700000.
+Its job1 is probe10, WinPID228, started3835677, LOAD_LIBRARY3840161,
+DLL START3862011, INITIALIZED3880243. CEF is configured software-only,
+--in-process-gpu,120s real child IPC deadline,1200s page deadline, stay-open1.
+New UTF-8 framed navigate.txt accepts URL/INSPECT/QUIT with increasing IDs.
+It polls at1Hz after browser creation and never reads form values. The local
+HTML and input handler remain unchanged; success no longer closes a stay-open
+browser. Probe10 auto-inspects protocol/background/control rectangles on load.
+Actual DOM inspection/navigation has not yet been observed. Current callbacks:
+WEBKIT_READY388/396 at4148405/4154908, main JS_CONTEXT_READY396 at4222861.
+No visual/keyboard/mouse/HTTPS/Battle.net pass. Runner2 deadline6533684;
+current root browser deadline5080243. No GDB observers/breakpoints remain.
+
+Staged runner2 PE SHAddaa407e3778264ea48f6297a54e853eb7b16489ac92c8bcce7827f3559f0522;
+probe10 SHA0829baaf99cf26af7abe1fdd7d6eb57c59a91fc466271a6bcd8defd3751573a2.
+Same Wine build4 DLL/api36s kernel/controller entropy inputs as before.
+Do not run another controller or replace live runtime DLLs. Use higher runner
+requests only after its current child exits; navigation file has an independent
+ID counter. It was cleared before this run. No mtools live or paused.
+
+pe-deps.py now optionally reads the actual native Wine API-set v6 schema,
+resolving defaults/importer aliases to concrete modules. It rejects missing or
+invalid PE inputs rather than falsely returning an empty successful scan.
+Actual runner2/GDI/CEF10 imports resolve14/22/14 modules, none missing. Missing
+file rejection is exercised. No individual-export/runtime-path qualification.
+
+Guest apisetschema equals staged schema. Actual guest launcher and client DLL
+are byte-identical to cached17986 inputs (guest-identity.json): launcher SHA
+7e7c2501ebe31cfa872e4b97f511ae03fc783b79494c5c840cab8896b07f4a4d;
+client DLL SHA001b382b47a26954bec4b29a47da063c01e6ee0fe2a8abc63c6df3bd09f8fbe5.
+Schema-aware preflight resolves68 launcher imports and138 client imports,
+0 required missing; libcef delay-load ndfapi.dll remains absent. The bundled
+bdk/BlizzardBrowser/CefWrapper/BlizzardBrowser.exe is AMD64, outside this staged
+Wine arch set (missing x64 system modules). Ready18 logs establish that the
+login uses Battle.net.exe itself as x86 GPU/utility/renderer subprocess, not that
+BDK helper, so do not install arbitrary x64 DLLs as a supposed login fix.
+Artifacts: Build/w-bnet-deps-preflight1. No client runtime success claimed.
+
 ## 2026-11-07 — CEF web engine loads the page; foreign GDI failure isolated
 
 Runner1 job3 (probe9, Wine Linux0002/0003) gets WEBKIT_READY for both renderers

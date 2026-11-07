@@ -53,10 +53,16 @@ static DWORD request(WCHAR *command,size_t capacity,DWORD previous)
 
 int main(void)
 {
-    WCHAR command[4096];DWORD previous=0;PROCESS_INFORMATION child={0};
-    ULONGLONG deadline=GetTickCount64()+LIMIT_MS;
+    WCHAR command[4096];DWORD previous=0,limit_ms=LIMIT_MS;PROCESS_INFORMATION child={0};
+    char duration[16];DWORD length=GetEnvironmentVariableA("WIN_PROBE_RUN_SECONDS",duration,sizeof(duration));
+    if (length) {
+        char *end;unsigned long seconds=length<sizeof(duration) ? strtoul(duration,&end,10) : 0;
+        if (seconds<60 || seconds>3600 || *end) {report("INVALID_RUN_SECONDS\r\n");return 8;}
+        limit_ms=1000*seconds;
+    }
+    ULONGLONG deadline=GetTickCount64()+limit_ms;
     CreateDirectoryW(L"C:\\cef-probe",NULL);
-    report("READY pid=%lu limit_ms=%u\r\n",GetCurrentProcessId(),LIMIT_MS);
+    report("READY pid=%lu limit_ms=%lu\r\n",GetCurrentProcessId(),limit_ms);
     while (GetTickCount64()<deadline) {
         if (child.hProcess) {
             DWORD wait=WaitForSingleObject(child.hProcess,250);

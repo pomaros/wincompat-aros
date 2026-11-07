@@ -3,6 +3,7 @@
  * Standalone PE32 consumer of the installed CEF 108 C API. */
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <string.h>
@@ -19,7 +20,8 @@ static __typeof__(&cef_shutdown) shutdown_cef;
 static __typeof__(&cef_browser_host_create_browser) create_browser;
 static cef_browser_t *open_browser;
 static int closed, loaded, input_ok, load_error;
-static int software_only;
+static int software_only,stay_open;
+static DWORD navigation_id;
 static unsigned run_seconds=300;
 static wchar_t ipc_timeout[16];
 static const wchar_t *target=L"file:///C:/cef-probe/local.html";
@@ -143,11 +145,57 @@ static void CEF_CALLBACK before_close(cef_life_span_handler_t *self,cef_browser_
 {
     (void)self;(void)b;closed=1;report("BROWSER_CLOSED");
 }
+static void inspect_document(cef_frame_t *frame)
+{
+    cef_string_t script=string(L"console.log('CEF_PROBE_DIAG '+JSON.stringify({protocol:location.protocol,ready:document.readyState,background:getComputedStyle(document.body).backgroundColor,entry:(()=>{let e=document.getElementById('entry');if(!e)return null;let r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})(),button:(()=>{let e=document.getElementById('check');if(!e)return null;let r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()}))");
+    frame->execute_java_script(frame,&script,NULL,0);
+}
+
+static void poll_navigation(void)
+{
+    static ULONGLONG next_check;
+    char text[4096],*line,*end,*number_end;DWORD bytes=0;
+    WCHAR url[4096];ULONGLONG now=GetTickCount64();
+    if (!open_browser || now<next_check) return;
+    next_check=now+1000;
+    HANDLE f=CreateFileW(L"C:\\cef-probe\\navigate.txt",GENERIC_READ,
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    if (f==INVALID_HANDLE_VALUE) return;
+    DWORD size=GetFileSize(f,NULL);
+    BOOL ok=size<sizeof(text) && ReadFile(f,text,size,&bytes,NULL);
+    CloseHandle(f);
+    if (!ok || bytes!=size || size<8 || memchr(text,0,size)) return;
+    text[size]=0;line=strchr(text,'\n');if (!line) return;
+    *line=0;unsigned long id=strtoul(text,&number_end,10);
+    if (number_end==text || *number_end || id<=navigation_id || id>0x7fffffff) return;
+    for (char *digit=text;*digit;++digit) if (*digit<'0' || *digit>'9') return;
+    end=strstr(line+1,"\nEND\n");if (!end || end[5] || end==line+1) return;
+    *end=0;if (strchr(line+1,'\n') || strchr(line+1,'\r')) return;
+    if (!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,line+1,-1,url,4096)) return;
+    navigation_id=(DWORD)id;
+    if (!wcscmp(url,L"QUIT")) {
+        cef_browser_host_t *host=open_browser->get_host(open_browser);
+        host->close_browser(host,1);host->base.release(&host->base);return;
+    }
+    cef_frame_t *frame=open_browser->get_main_frame(open_browser);
+    if (!frame) {report("NAVIGATION_NO_FRAME id=%lu",navigation_id);return;}
+    if (!wcscmp(url,L"INSPECT")) inspect_document(frame);
+    else if (!wcsncmp(url,L"https://",8) || !wcsncmp(url,L"http://",7) || !wcsncmp(url,L"file:///",8)) {
+        loaded=0;load_error=0;input_ok=0;
+        cef_string_t target_url=string(url);frame->load_url(frame,&target_url);
+        report("NAVIGATION_REQUEST id=%lu",navigation_id);
+    } else report("NAVIGATION_REJECTED id=%lu",navigation_id);
+    frame->base.release(&frame->base);
+}
+
 static void CEF_CALLBACK load_end(cef_load_handler_t *self,cef_browser_t *b,
     cef_frame_t *frame,int status)
 {
     (void)self;(void)b;
-    if (frame->is_main(frame)) { loaded=1;report("MAIN_LOAD_END status=%d",status); }
+    if (frame->is_main(frame)) {
+        loaded=1;report("MAIN_LOAD_END status=%d navigation=%lu",status,navigation_id);
+        inspect_document(frame);
+    }
 }
 static void CEF_CALLBACK load_failed(cef_load_handler_t *self,cef_browser_t *b,
     cef_frame_t *frame,cef_errorcode_t error,const cef_string_t *text,
@@ -160,6 +208,12 @@ static int CEF_CALLBACK console(cef_display_handler_t *self,cef_browser_t *b,
     cef_log_severity_t level,const cef_string_t *message,const cef_string_t *source,int line)
 {
     (void)self;(void)b;(void)level;(void)source;(void)line;
+    const wchar_t *diagnostic=L"CEF_PROBE_DIAG ";
+    if (message && message->length<600 && message->length>=wcslen(diagnostic) &&
+        !wmemcmp((wchar_t *)message->str,diagnostic,wcslen(diagnostic))) {
+        wchar_t text[600];memcpy(text,message->str,message->length*sizeof(*text));text[message->length]=0;
+        report("DOM_DIAG %ls",text);
+    }
     const wchar_t *marker=L"CEF_PROBE_INPUT_OK";
     if (message && message->length==wcslen(marker) && !wmemcmp((wchar_t *)message->str,marker,message->length)) {
         input_ok=1;report("INPUT_OK");
@@ -205,6 +259,8 @@ int wmain(int argc,wchar_t **argv)
     if (!AddVectoredExceptionHandler(1,exception_context)) {
         report("EXCEPTION_OBSERVER_FAILED error=%lu",GetLastError());return 9;
     }
+    wchar_t keep[4];
+    stay_open=GetEnvironmentVariableW(L"CEF_PROBE_STAY_OPEN",keep,4)==1 && keep[0]==L'1';
     wchar_t mode[16];
     DWORD mode_length=GetEnvironmentVariableW(L"CEF_PROBE_RENDER",mode,16);
     software_only=mode_length>0 && mode_length<16 && !wcscmp(mode,L"software-only");
@@ -236,8 +292,8 @@ int wmain(int argc,wchar_t **argv)
     if (!hash || strcmp(hash,"d0ce589299a554603525cb9fd0abe907db55b65d")) {
         report("UNSUPPORTED_PLATFORM_API");return 7;
     }
-    report("START pid=%lu cef_major=%d settings_size=%u",GetCurrentProcessId(),
-        version ? version(0) : -1,(unsigned)sizeof(union fork_settings));
+    report("START pid=%lu cef_major=%d settings_size=%u tick=%llu",GetCurrentProcessId(),
+        version ? version(0) : -1,(unsigned)sizeof(union fork_settings),(unsigned long long)GetTickCount64());
     INIT(app);INIT(process_handler);INIT(render_handler);INIT(client);INIT(life);INIT(load);INIT(display);
     app.c.on_before_command_line_processing=command_line;
     app.c.get_browser_process_handler=get_process;
@@ -258,7 +314,7 @@ int wmain(int argc,wchar_t **argv)
     if (!initialize(&args,&settings.common,&app.c,NULL)) { report("INITIALIZE_FAILED");return 4; }
     report("INITIALIZED tick=%llu run_seconds=%u",(unsigned long long)GetTickCount64(),run_seconds);
     ULONGLONG end=GetTickCount64()+1000ULL*run_seconds;
-    while (!closed && !input_ok && GetTickCount64()<end) { loop_work();Sleep(10); }
+    while (!closed && (!input_ok || stay_open) && GetTickCount64()<end) { loop_work();poll_navigation();Sleep(10); }
     if (!closed && open_browser) {
         cef_browser_host_t *host=open_browser->get_host(open_browser);
         host->close_browser(host,1);host->base.release(&host->base);
