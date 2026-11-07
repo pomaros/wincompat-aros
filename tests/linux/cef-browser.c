@@ -83,7 +83,7 @@ static void CEF_CALLBACK command_line(cef_app_t *self,const cef_string_t *type,
         cmd->append_switch_with_value(cmd,&gl,&disabled);
     }
     char process[40]="browser";
-    if (type->length) {
+    if (type && type->length) {
         size_t n=type->length<sizeof(process)-1 ? type->length : sizeof(process)-1;
         for (size_t i=0;i<n;++i) process[i]=(char)type->str[i];
         process[n]=0;
@@ -124,7 +124,7 @@ static int CEF_CALLBACK console(cef_display_handler_t *self,cef_browser_t *b,
 {
     (void)self;(void)b;(void)level;(void)source;(void)line;
     const wchar_t *marker=L"CEF_PROBE_INPUT_OK";
-    if (message->length==wcslen(marker) && !wmemcmp((wchar_t *)message->str,marker,message->length)) {
+    if (message && message->length==wcslen(marker) && !wmemcmp((wchar_t *)message->str,marker,message->length)) {
         input_ok=1;report("INPUT_OK");
     }
     return 0;

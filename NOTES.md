@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-07 — Probe process-type logging fixed
+
+Probe5 faults at PE00401cfc reading address4. Disassembly locates this in our
+command_line callback reading type->length: CEF passes NULL for the browser's
+empty process-type string. This is a probe bug. The callback now checks NULL;
+the optional console marker handler also accepts NULL for an empty message.
+Probe6 builds cleanly, SHA73f697195d4d3796102f637df412acae1fe1bed0f4bb68bce12100f648030f8f,
+and is delivered. Probe5's main exits500, while Wine's spawned automatic debugger
+continues, so its VM was stopped/restarted before launching probe6. The api36s
+memory gates had already passed; kernel and runtime inputs remain unchanged.
+Probe6 retains software-only rendering,120second real IPC deadline and async
+creation. No render/network acceptance is established by the failed probe5.
+
 ## 2026-11-07 — IPC startup deadline identified; api36s actual memory gates pass
 
 The pinned Chromium child_thread_impl.cc defines a15-second connection deadline.
