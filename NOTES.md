@@ -5,6 +5,39 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The actual client reaches helper result23 at the explicit900second deadline;
+runner job5 exits23 and job6 QUIT follows. The controller retains service and
+utility processes, so it is not a normal controller exit. Preserved independent
+CPU state, stopped QEMU through QMP, and acquired the profile lock before any
+mtools read. APFS snapshot System-after-fonts-before-reaper.img preserves the
+prefix; client/Agent logs are in w-bnet-fonts-fixed1/offline. The client log
+records slow continuing initialization through07:06:42, without a diagnosed
+fatal error; its CEF log contains the network-change-notifier diagnostic only.
+
+The full Native baseline fixture fails its historical below4GiB kernel-address
+assumption, then aborts with resources retained by that still-present process.
+The attempted focused retry in that same boot correctly refuses a zero-resource
+assertion; it is not a kernel regression verdict. After a clean reference boot,
+the focused workload passes owner/worker retirement and shared domains, then
+fails commit_shared at8GiB (line337). The reference idle lifetime benchmark
+records10000 calls in5738us. The failed full binary is preserved by readback
+and matches dae49bd25d84f56dc123752a232e49981fc2b32a84678f7535c1ce5029ed8534.
+An initial focused build command misidentified an output alias and overwrote
+its host output; no such missing binary was delivered. Correct outputs/transfer
+hashes and the original guest binary readback are retained separately.
+
+A separate Native reproducer reserves/attaches both8GiB and64GiB: commit fails
+at8GiB and succeeds at64GiB; both domains/objects close successfully. Independent
+hardware-breakpoint observation validates the frozen api36t instructions and
+reads each domain's real page tables. At8GiB the L3 descriptor is
+0x60000200000707 (inherited identity RAM); at64GiB the L1 entry is absent. The
+observer removes its breakpoint and resumes. Receipt:
+w-reaper-hint-native-focused/shared-page-observation.json. Production preparation
+only evicts inherited leaves below LOW_END=8GiB, leaving the admitted dynamic
+window8..16GiB untreated on this15GiB VM. The isolated candidate extends both
+preparation and transition-range admission to DYNAMIC_END; Native validation
+must follow before integration. No protected mapping or permission is bypassed.
+
 The actual post-font client retry uses a900second window after Agent readiness.
 Agent responds and its port file is verified; the client starts06:53:27 UTC.
 At07:07 it has no login frame. The exec observer expires cleanly with15 actual
