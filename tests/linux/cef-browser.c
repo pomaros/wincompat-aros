@@ -18,6 +18,8 @@ static __typeof__(&cef_shutdown) shutdown_cef;
 static __typeof__(&cef_browser_host_create_browser) create_browser;
 static cef_browser_t *open_browser;
 static int closed, loaded, input_ok, load_error;
+static int software_only;
+static wchar_t ipc_timeout[16];
 static const wchar_t *target=L"file:///C:/cef-probe/local.html";
 
 /* This installed fork's export checks require 244-byte global settings and
@@ -70,9 +72,28 @@ static cef_string_t string(const wchar_t *s)
 static void CEF_CALLBACK command_line(cef_app_t *self,const cef_string_t *type,
     cef_command_line_t *cmd)
 {
-    (void)self;(void)type;
+    (void)self;
     cef_string_t a=string(L"disable-gpu"),b=string(L"disable-gpu-compositing");
     cmd->append_switch(cmd,&a);cmd->append_switch(cmd,&b);
+    if (software_only) {
+        cef_string_t raster=string(L"disable-software-rasterizer");
+        cef_string_t gpu_raster=string(L"disable-gpu-rasterization");
+        cef_string_t gl=string(L"use-gl"),disabled=string(L"disabled");
+        cmd->append_switch(cmd,&raster);cmd->append_switch(cmd,&gpu_raster);
+        cmd->append_switch_with_value(cmd,&gl,&disabled);
+    }
+    char process[40]="browser";
+    if (type->length) {
+        size_t n=type->length<sizeof(process)-1 ? type->length : sizeof(process)-1;
+        for (size_t i=0;i<n;++i) process[i]=(char)type->str[i];
+        process[n]=0;
+    }
+    report("COMMAND_LINE pid=%lu type=%s software_only=%d",GetCurrentProcessId(),process,software_only);
+    if (ipc_timeout[0]) {
+        cef_string_t ipc=string(L"ipc-connection-timeout"),seconds=string(ipc_timeout);
+        cmd->append_switch_with_value(cmd,&ipc,&seconds);
+        report("IPC_TIMEOUT_SECONDS=%ls",ipc_timeout);
+    }
     cef_string_t key=string(L"log-file"),value=string(L"C:\\cef-probe\\chromium.log");
     cmd->append_switch_with_value(cmd,&key,&value);
 }
@@ -132,6 +153,15 @@ static cef_browser_process_handler_t *CEF_CALLBACK get_process(cef_app_t *self)
 int wmain(int argc,wchar_t **argv)
 {
     CreateDirectoryW(L"C:\\cef-probe",NULL);
+    wchar_t mode[16];
+    DWORD mode_length=GetEnvironmentVariableW(L"CEF_PROBE_RENDER",mode,16);
+    software_only=mode_length>0 && mode_length<16 && !wcscmp(mode,L"software-only");
+    DWORD ipc_length=GetEnvironmentVariableW(L"CEF_PROBE_IPC_TIMEOUT",ipc_timeout,16);
+    if (ipc_length) {
+        wchar_t *end;
+        long seconds=ipc_length<16 ? wcstol(ipc_timeout,&end,10) : 0;
+        if (seconds<1 || seconds>600 || *end) { report("INVALID_IPC_TIMEOUT");return 8; }
+    }
     if (argc>1 && wcsncmp(argv[1],L"--",2)) target=argv[1];
     HMODULE dll=LoadLibraryW(L"libcef.dll");
     if (!dll) { report("DLL_LOAD_FAILED error=%lu",GetLastError());return 2; }

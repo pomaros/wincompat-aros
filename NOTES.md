@@ -3,6 +3,35 @@
 
 # Journal
 
+## 2026-11-07 — IPC startup deadline identified; api36s actual memory gates pass
+
+The pinned Chromium child_thread_impl.cc defines a15-second connection deadline.
+EnsureConnected logs the message observed in probe2, then terminates that child
+with exit0 if the internal channel did not connect. This explains the mechanism
+behind that observed child retirement; long20-second forks are a plausible cause
+of the missed deadline, not proof that AF_INET/TLS itself failed. Source retained
+under Build/w-cef-chromium108/content/child. The independent Vulkan/SwANGLE
+initialization failure is unchanged in probe2. Complete events/Chromium/stdout
+and host logs were copied after stopping it; no local paint/input pass.
+
+Probe5 adds explicit inherited controls: CEF_PROBE_RENDER=software-only disables
+3D software-rasterizer fallback and selects use-gl=disabled; the default retains
+the prior flags. CEF_PROBE_IPC_TIMEOUT=120 requests a real channel connection
+with a longer deadline (validated1–600seconds). Each process reports its type,
+render mode and deadline. Creation is asynchronous. Probe5 SHA
+0a0a1999f84b020b813a71b455094848f9469fd2acddd95d10ad3f222ae9b093.
+No fake connection or certificate bypass; actual page load/paint/input remain
+required. It is now running in the same isolated profile with fresh entropy.
+
+Api36s (core cb37c0b4ce) boots with the unchanged15GiB/10GiB reservation profile.
+Actual mmap-live-split and fork-protection-fixed both PASS and exit0; logs
+index-{map,fork}-host.log. The clean core commit was fast-forwarded into aros-core.
+Its isolated source worktree is retained as a recorded build input, not an active
+alternative implementation. HOST lookup microbenchmark (4096 mappings,250000
+identical queries,124937 hits) takes0.535799s before and0.014117s after; this is
+only a HOST mechanism benchmark, not a measured whole-application speedup.
+Current profile kernel bundle SHA17484e52b13dc55ec3cd5ebce50b6692d335f049176cd4eef4982d708844144c.
+
 ## 2026-11-07 — Standalone CEF reproduces GPU and network-service failures
 
 Probe2 reaches INITIALIZED and a real visible browser window, but the local page

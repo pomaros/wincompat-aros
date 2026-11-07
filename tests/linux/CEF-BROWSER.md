@@ -48,6 +48,22 @@ local page; a positional first argument selects an HTTPS URL for a later test.
 No certificate validation is disabled. The CEF callback explicitly adds
 `disable-gpu` and `disable-gpu-compositing` in each process.
 
+Optional inherited environment controls:
+
+- `CEF_PROBE_RENDER=software-only` also disables the3D software rasterizer and
+  GPU rasterization, and selects `use-gl=disabled`. This tests CPU2D composition
+  without falling back to the Vulkan-based SwiftShader path. Actual painting
+  must still be verified.
+- `CEF_PROBE_IPC_TIMEOUT=120` extends the child connection deadline to120seconds.
+  Accepts1–600seconds; omission retains Chromium's default. The pinned Chromium
+  `content/child/child_thread_impl.cc` uses15seconds, then logs EnsureConnected
+  and terminates that child with status0 if its internal channel is not connected.
+  A longer deadline still requires a real connection; it does not simulate one.
+
+Creation uses CEF's asynchronous API, allowing the main message loop to run while
+the browser starts. The event log reports process type, render mode and any
+deadline override for each child.
+
 `C:\cef-probe\events.log` is opened and closed for each report, allowing live
 retrieval through the development agent. It reports DLL/export failures,
 initialization, browser creation, main-frame load/error and closure.
