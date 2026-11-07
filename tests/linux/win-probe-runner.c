@@ -8,6 +8,7 @@
 #include <stdarg.h>
 
 #define REQUEST L"C:\\cef-probe\\request.txt"
+#define AUX_REQUEST L"C:\\cef-probe\\aux-request.txt"
 #define LOGFILE L"C:\\cef-probe\\runner.log"
 #define LIMIT_MS (20*60*1000)
 
@@ -26,10 +27,10 @@ static void report(const char *fmt,...)
 }
 
 /* A complete request is ID\nCOMMAND\nEND\n. Partial live transfers are ignored. */
-static DWORD request(WCHAR *command,size_t capacity,DWORD previous)
+static DWORD request(const WCHAR *path,WCHAR *command,size_t capacity,DWORD previous)
 {
     char text[4096],*separator,*end,*number_end;DWORD got=0;
-    HANDLE f=CreateFileW(REQUEST,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+    HANDLE f=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
         NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
     if (f==INVALID_HANDLE_VALUE) return 0;
     DWORD size=GetFileSize(f,NULL);
@@ -51,9 +52,20 @@ static DWORD request(WCHAR *command,size_t capacity,DWORD previous)
     return (DWORD)id;
 }
 
+static void close_child(PROCESS_INFORMATION *child,int stop)
+{
+    if (!child->hProcess) return;
+    if (stop && WaitForSingleObject(child->hProcess,0)!=WAIT_OBJECT_0) {
+        TerminateProcess(child->hProcess,124);WaitForSingleObject(child->hProcess,3000);
+    }
+    CloseHandle(child->hProcess);CloseHandle(child->hThread);
+    ZeroMemory(child,sizeof(*child));
+}
+
 int main(void)
 {
     WCHAR command[4096];DWORD previous=0,limit_ms=LIMIT_MS;PROCESS_INFORMATION child={0};
+    PROCESS_INFORMATION aux={0};DWORD aux_previous=0;ULONGLONG aux_deadline=0,aux_poll_at=0;
     char duration[16];DWORD length=GetEnvironmentVariableA("WIN_PROBE_RUN_SECONDS",duration,sizeof(duration));
     if (length) {
         char *end;unsigned long seconds=length<sizeof(duration) ? strtoul(duration,&end,10) : 0;
@@ -66,17 +78,43 @@ int main(void)
     while (GetTickCount64()<deadline) {
         if (child.hProcess) {
             DWORD wait=WaitForSingleObject(child.hProcess,250);
-            if (wait==WAIT_TIMEOUT) continue;
-            DWORD status=0;
-            if (wait==WAIT_OBJECT_0 && GetExitCodeProcess(child.hProcess,&status))
-                report("EXIT job=%lu pid=%lu code=%lu\r\n",previous,child.dwProcessId,status);
-            else report("WAIT_FAILED job=%lu error=%lu\r\n",previous,GetLastError());
-            CloseHandle(child.hProcess);CloseHandle(child.hThread);ZeroMemory(&child,sizeof(child));
+            if (wait!=WAIT_TIMEOUT) {
+                DWORD status=0;
+                if (wait==WAIT_OBJECT_0 && GetExitCodeProcess(child.hProcess,&status))
+                    report("EXIT job=%lu pid=%lu code=%lu\r\n",previous,child.dwProcessId,status);
+                else report("WAIT_FAILED job=%lu error=%lu\r\n",previous,GetLastError());
+                close_child(&child,wait!=WAIT_OBJECT_0);
+            }
         }
-        DWORD id=request(command,sizeof(command)/sizeof(*command),previous);
+        if (aux.hProcess) {
+            DWORD wait=WaitForSingleObject(aux.hProcess,0),status;
+            if (wait==WAIT_OBJECT_0 && GetExitCodeProcess(aux.hProcess,&status)) {
+                report("AUX_EXIT job=%lu pid=%lu code=%lu\r\n",aux_previous,aux.dwProcessId,status);
+                close_child(&aux,0);
+            } else if (wait!=WAIT_TIMEOUT || GetTickCount64()>=aux_deadline) {
+                report("AUX_STOP job=%lu pid=%lu wait=%lu\r\n",aux_previous,aux.dwProcessId,wait);
+                close_child(&aux,1);
+            }
+        }
+        if (!aux.hProcess && GetTickCount64()>=aux_poll_at) {
+            aux_poll_at=GetTickCount64()+1000;
+            DWORD id=request(AUX_REQUEST,command,sizeof(command)/sizeof(*command),aux_previous);
+            if (id) {
+                aux_previous=id;STARTUPINFOW startup={0};startup.cb=sizeof(startup);
+                if (CreateProcessW(NULL,command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&aux)) {
+                    aux_deadline=GetTickCount64()+60000;
+                    report("AUX_START job=%lu pid=%lu\r\n",id,aux.dwProcessId);
+                } else {
+                    report("AUX_START_FAILED job=%lu error=%lu\r\n",id,GetLastError());
+                    ZeroMemory(&aux,sizeof(aux));
+                }
+            }
+        }
+        if (child.hProcess) continue;
+        DWORD id=request(REQUEST,command,sizeof(command)/sizeof(*command),previous);
         if (!id) {Sleep(250);continue;}
         previous=id;
-        if (!wcscmp(command,L"QUIT")) {report("QUIT job=%lu\r\n",id);return 0;}
+        if (!wcscmp(command,L"QUIT")) {close_child(&aux,1);report("QUIT job=%lu\r\n",id);return 0;}
         STARTUPINFOW startup={0};startup.cb=sizeof(startup);
         if (CreateProcessW(NULL,command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&child))
             report("START job=%lu pid=%lu\r\n",id,child.dwProcessId);
@@ -84,8 +122,8 @@ int main(void)
     }
     if (child.hProcess) {
         report("DEADLINE job=%lu pid=%lu\r\n",previous,child.dwProcessId);
-        TerminateProcess(child.hProcess,124);WaitForSingleObject(child.hProcess,3000);
-        CloseHandle(child.hProcess);CloseHandle(child.hThread);
+        close_child(&child,1);
     }
+    close_child(&aux,1);
     report("DEADLINE_EXIT\r\n");return 124;
 }

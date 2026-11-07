@@ -5,6 +5,16 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The active index-session2 runner executes OSR job3 and auxiliary Sleep90 job3
+concurrently. The auxiliary is stopped after60209ms; auxiliary DirectWrite job4
+then exits0 while primary CEF remains active. The maintained log-tail diagnostic
+reads a3207-byte local fixture exactly (first build), then its size-bounded build2
+returns the exact final65536 bytes of a102400-byte source and exits0 as auxjob6.
+Evidence: w-bnet-index1/session2-runner.log and w-win-log-tail2/result.json.
+Live-log sharing and wildcard selection are not qualified by these exact-file
+checks. CEF has reported real OSR blank paint, renderer initialization and a main
+JavaScript context; content paint and normal closure are pending.
+
 The shared-index api36w kernel is deployed with installed readback verified;
 index-session1 validates auxiliary execution during an active primary Windows
 process (memory-cow passes while Sleep45 is running). A transfer interruption

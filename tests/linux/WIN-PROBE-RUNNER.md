@@ -3,8 +3,9 @@
 
 # Persistent Windows diagnostic runner
 
-`win-probe-runner.c` keeps a Windows process alive while sequential diagnostic
-children run. This should avoid restarting Wine services for every small test;
+`win-probe-runner.c` keeps a Windows process alive while primary diagnostic
+children run sequentially. One auxiliary diagnostic can run concurrently.
+This should avoid restarting Wine services for every small test;
 measure actual start/exit timings before claiming a speedup. It is diagnostic
 infrastructure, not part of the Battle.net user interface.
 
@@ -33,9 +34,17 @@ Include the final newline. A complete request is a strictly increasing positive
 numeric ID, one command line, and END. The reader rejects incomplete frames,
 embedded NULs and multiline commands. IDs are local to one runner instance;
 a new instance starts from0 and will execute the existing request once.
-Only one child runs at a time. Updating the request queues the latest job;
+Only one primary child runs at a time. Updating the request queues the latest job;
 intermediate requests may be overwritten, so wait for EXIT before issuing the
 next test. A request with command `QUIT` exits after the active child completes.
+
+`C:\cef-probe\aux-request.txt` uses the same frame with an independent increasing
+ID. Clear it before each runner launch. An auxiliary child starts while a primary
+child is active, inherits stdout and has a60second bound after CreateProcess
+returns. AUX_START, AUX_EXIT, AUX_START_FAILED and AUX_STOP distinguish its
+lifecycle in runner.log. A newer auxiliary request queues the latest command;
+only one auxiliary child runs at once. Primary QUIT and the overall deadline
+terminate an outstanding auxiliary child before closing its handles.
 
 `C:\cef-probe\runner.log` is closed after each record and can be read live.
 READY, START, EXIT and failures include GetTickCount64 timestamps, job IDs and
@@ -65,3 +74,19 @@ acceptance; a loaded page was not counted as a displayed page. Runner2 validates
 the configurable duration and reports READY limit_ms=2700000 in the actual VM.
 Its longer deadline and QUIT remain separately bounded, unqualified shutdown
 cases until exercised.
+
+The auxiliary lane is exercised with a90second Sleep process while a primary
+CEF process remains active. AUX_STOP appears60209ms after AUX_START; a subsequent
+DirectWrite probe starts and exits0 before the primary ends. Evidence:
+Build/w-bnet-index1/session2-runner.log. These are component scheduling and
+termination checks, not CEF painting or login acceptance.
+
+`win-log-tail.c` snapshots the most recently modified regular file matching a
+Windows path/glob. It opens the source with read/write/delete sharing, copies at
+most the final64KiB to `C:\cef-probe\log-snapshot.txt`, then closes both files.
+Build with the pinned ARM64 llvm-mingw compiler, `-O2 -static -municode -Wall
+-Wextra -Werror`. Submit its executable and a quoted path/glob through the
+auxiliary lane; require AUX_EXIT code0 and retrieve the snapshot through WineDev.
+A file can grow while being read: the snapshot is bounded by the captured size,
+not an atomic application checkpoint. The output may begin within a line when
+truncated. This diagnostic does not edit the application log.

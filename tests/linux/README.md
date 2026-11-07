@@ -126,3 +126,14 @@ SIGSEGV for a CPU write to a read-only page, then restores write access.
 another thread unmaps four interior pages. It checks worker join, retained
 values and process exit. This detects transient removal of retained pages
 while the controller rebuilds a partially released kernel reservation.
+
+`counter-clock` measures2000 ordinary monotonic-clock calls and2000 direct
+AArch64 virtual-counter reads, and samples32 brackets relating the two clocks.
+Build it statically with the same musl compiler. SIGILL produces an explicit
+unavailable result. Exit0 means measurement completed; it does not install or
+qualify a clock fast path. Compare with the controller load recorded, since
+scheduling and syscall transport are included in the ordinary-call measurement.
+
+`win-log-tail.c` reads a live application's log through Windows sharing rules
+and closes a bounded64KiB snapshot for Native transfer. Build and auxiliary-run
+instructions: [persistent Windows runner](WIN-PROBE-RUNNER.md).
