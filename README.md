@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Installed Qt Quick diagnostic](tests/linux/QT-QUICK-INPUT.md): local scene,
+  mouse/keyboard input and software rendering with the client's Qt DLLs.
+
 - [Linux fork copy/protection diagnostic](tests/linux/FORK-PROTECTION.md): full
   byte patterns, private isolation, protected data/code and bounded A/B timing.
 

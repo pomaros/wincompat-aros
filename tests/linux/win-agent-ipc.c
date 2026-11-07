@@ -55,9 +55,23 @@ static unsigned agent_port(void)
 static int warm_battle(void)
 {
     WCHAR agent_command[]=L"\"C:\\ProgramData\\Battle.net\\Agent\\Agent.9852\\Agent.exe\" --autoclosedelay=1800";
-    WCHAR battle_command[]=L"\"C:\\Program Files (x86)\\Battle.net-before-alias\\Battle.net.exe\" --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-gpu-rasterization --use-gl=disabled --ipc-connection-timeout=120";
+    WCHAR battle_command[]=L"\"C:\\Program Files (x86)\\Battle.net-before-alias\\Battle.net.exe\" --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-gpu-rasterization --use-gl=disabled --ipc-connection-timeout=600";
     STARTUPINFOW startup={0};startup.cb=sizeof(startup);
     PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;unsigned port=0;
+    DWORD run_ms=45*60*1000;char duration[16];
+    DWORD n=GetEnvironmentVariableA("BATTLE_WARM_RUN_SECONDS",duration,sizeof(duration));
+    if (n) {
+        if (n>=sizeof(duration)) return 27;
+        char *tail;unsigned long seconds=strtoul(duration,&tail,10);
+        if (*tail || seconds<60 || seconds>3600) return 27;
+        run_ms=(DWORD)(seconds*1000);
+    }
+    /* Wine ignores raw Unix QT_* settings. Set the Windows environment before
+     * either child starts, so this experiment actually selects raster Qt. */
+    if (!SetEnvironmentVariableA("QT_QUICK_BACKEND","software") ||
+        !SetEnvironmentVariableA("QT_FORCE_STDERR_LOGGING","1") ||
+        !SetEnvironmentVariableA("QSG_INFO","1")) return 26;
+    stamp("WINDOWS_QT_SOFTWARE_ENV_SET");
     stamp("AGENT_CREATE_BEGIN");
     if (!CreateProcessW(NULL,agent_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&agent)) goto done;
     stamp("AGENT_CREATE_RETURN");
@@ -92,7 +106,7 @@ static int warm_battle(void)
     stamp("AGENT_PORT_FILE_VERIFIED");
     if (!CreateProcessW(NULL,battle_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&battle)) {result=22;goto done;}
     stamp("BATTLE_CREATE_RETURN");
-    if (WaitForSingleObject(battle.hProcess,20*60*1000)!=WAIT_OBJECT_0) {result=23;goto done;}
+    if (WaitForSingleObject(battle.hProcess,run_ms)!=WAIT_OBJECT_0) {result=23;goto done;}
     DWORD status;
     result=GetExitCodeProcess(battle.hProcess,&status) && !status ? 0 : 24;
 done:;

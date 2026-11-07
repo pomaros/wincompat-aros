@@ -3,6 +3,59 @@
 
 # Journal
 
+## 2026-11-07 — Installed Qt scene accepts real input; Windows Qt environment corrected
+
+Candidate fork-copy controller now also passes the actual Windows memory-cow3
+regression (MEMORY-COW PASS failures0, exit0). This qualifies that targeted
+mechanism under Wine, not overall Battle.net or performance.
+
+The official Qt5.15.1 qml.exe tool resolves90modules and219 Qt imports against
+the actual installed/hash-bound application DLLs. qmlscene.exe was rejected in
+preflight for an unavailable QQuickWindow tabletEvent export. No SDK DLL replaces
+the application's libraries. The local fixture supplies standalone qmldir metadata
+and copies the installed QtQuick/Window plugins into its own import directory.
+
+Wine11 ignores raw Unix QT_* variables. Earlier client runs described as Qt
+software runs did not establish that selection. The new Windows launcher calls
+SetEnvironmentVariableA before spawning qml.exe; WINEQT_* is also a supported
+Unix import spelling. Current Qt2 run logs Loading backend software, renders the
+scene, accepts four actual typed characters and shows Input verified after a
+real click, QT_PROBE_INPUT_OK and exit0. A button-center click did not activate
+where a higher click did: broad pointer coordinate accuracy remains unqualified.
+Evidence: Build/w-qt-quick-probe2/current.log, staging.json and guest Qt identity
+receipt from probe1; screenshots Build/w-linux-launch/qt-quick2-{created,typed,
+check-upper}.png. See tests/linux/QT-QUICK-INPUT.md for sources/tool identities.
+
+A native control transfer failed because its nested destination directory was
+missing; this did not establish a VM hang. Independently sampled guest state,
+closed the old bounded batch, created missing directories offline after stopping
+QEMU, then booted the isolated locked profile again. WineDev reconnected.
+No mtools operation was performed while the VM was active.
+
+Current Qt2 runner is bounded3600seconds, READY159297, job1 Qt exit492110.
+Job2 starts448 at526822 and runs agent-ipc-qt-software45.exe --battle. The wrapper
+explicitly sets Windows Qt software variables before Agent/client creation,
+reads dynamic Agent port50690, observes HTTP readiness in22156ms and returns
+from Battle.net CreateProcess at24297ms. Current helper SHA256
+1ad41e1af4f4a5f971e170b83d6fb54317ad8e18995ec3be5e5e2eb0e67cabce;
+18module preflight resolves with zero missing imports. Its client wait is45min,
+IPC timeout600; source documents bounded override. The Agent's real
+/game/battle.net, /update/battle.net and /gamesession requests receive200.
+At03:18UTC the screenshot shows the tall dark client frame and settings button,
+but no sign-in form. Login remains unqualified.
+
+Current host log then establishes a concrete child-start failure: fork237->308
+completes in9843ms, but the next fork reports read=1 commit=0 write=0 for
+3fffe0241000,15pages, state83; process308 exits100 without a subsequent exec.
+Serial reports code-page arena requested1 used1304405 capacity1304405,
+largest_free_run0. This is actual arena exhaustion, not just slow networking.
+It can prevent a browser child from starting; the intended child role has not
+been captured, so calling it definitively the renderer would overstate evidence.
+The64KiB batching retains eager copies and cannot solve this capacity failure.
+Observer saved only temporary mapping writes before cancellation; detach/resume
+completed. Preserve the current run for memory/process diagnosis rather than
+repeating an unchanged launch.
+
 ## 2026-11-07 — Full client reaches its bound; contiguous fork copies pass
 
 Ready21 job3 reaches its20minute client bound and reports BATTLE-WARM result23.

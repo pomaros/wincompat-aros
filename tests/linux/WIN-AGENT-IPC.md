@@ -39,10 +39,16 @@ published port from Agent.dat on each attempt, waits up to600seconds for an HTTP
 response to a read-only root request and rechecks the published port. Only then
 does it start
 the installed Battle.net launcher with the software CEF arguments. Qt software
-selection is inherited from the controller environment. HTTP readiness accepts
+selection is explicitly set in the Windows environment before either process
+starts: QT_QUICK_BACKEND=software, QT_FORCE_STDERR_LOGGING=1 and QSG_INFO=1.
+Raw Unix QT_* variables are filtered by Wine11. The CEF IPC timeout argument
+is600seconds; propagation into actual child command lines remains unverified. HTTP readiness accepts
 any valid status class1–5; it does not imply a working Agent registration API.
 
-The client has a20minute wait bound; the wrapper closes its two directly owned
+The client has a45minute wait bound by default. Set Windows
+BATTLE_WARM_RUN_SECONDS to60–3600 to override it; malformed/out-of-range values
+return27 before launch. Keep the persistent runner and outer VM bounds longer
+than the selected experiment. The wrapper closes its two directly owned
 processes on completion or failure. Descendants require normal teardown or the
 outer VM bound. Agent readiness, client exit0 and login acceptance are distinct
 results. The mode does not change persisted client settings or enter credentials.

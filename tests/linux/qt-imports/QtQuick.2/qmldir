@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+module QtQuick
+plugin qtquick2plugin
