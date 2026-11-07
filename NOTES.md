@@ -30,7 +30,10 @@ WineDev (4,363,578bytes, CRC/readback receipts). A prototype PE installer uses
 AddFontResourceEx and registry APIs to register them and map six default family
 names through Wine Fonts/Replacements. Different existing values are preserved.
 All12 load; FONTSETUP PASS and job5 exits0 at3472556. Post-install DirectWrite
-job6 is submitted; Chromium input and actual Battle.net login are not yet retested.
+job6 exits0 at3545423:14 families, all six named families present, all measured
+metrics/advances positive and all GDI interop queries succeed. Before/after logs
+and runtime.json are retained under w-dwrite-font1. Chromium input and actual
+Battle.net login are not yet retested.
 Installer source/binary and receipts remain in w-wine-font-setup1.
 
 Controller profiling exposes substantial cold-start mmap/open/munmap work and
