@@ -18,10 +18,12 @@ static uint64_t micros(void)
 {struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (uint64_t)t.tv_sec*1000000+t.tv_nsec/1000;}
 static int enumerate(const char *path, int fixture, unsigned *entries)
 {
-    unsigned char buffer[64],seen[120]={0};unsigned count=0,special=0;
+    unsigned char buffer[512],seen[120]={0};unsigned count=0,special=0;size_t capacity=64;
     int fd=open(path,O_RDONLY|O_DIRECTORY);CHECK(fd>=0);
     for (;;) {
-        long n=syscall(SYS_getdents64,fd,buffer,sizeof(buffer));CHECK(n>=0);
+        long n=syscall(SYS_getdents64,fd,buffer,capacity);
+        if(n<0 && errno==EINVAL && capacity<sizeof(buffer)){capacity=sizeof(buffer);continue;}
+        CHECK(n>=0);
         if (!n) break;
         for (size_t at=0;at<(size_t)n;) {
             CHECK((size_t)n-at>=20);uint16_t size;memcpy(&size,buffer+at+16,2);

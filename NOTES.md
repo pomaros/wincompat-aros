@@ -5,6 +5,18 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+FAT metadata fix94d8c4a259 and the bulk snapshot bridge13e9b07 are integrated into
+the stopped primary image after an APFS rollback clone. New bundlec746f17710d0
+preserves the existing api36w kernel and all Wine DLLs; FAT bytes are replaced in
+bundle/RAM/disk locations with readback. The live FAT32 fixture now enumerates
+all127 entries and cleans up with both controllers. Installed-directory50-scan
+samples are180379us reference versus178852us bulk, both99 entries: no meaningful
+speedup is established. The first timing attempt used a64byte getdents buffer
+that legitimately rejected a longer installed name; probe4 grows to512 after
+EINVAL and both Native runs pass. Receipts: w-bnet-fat1/fat32-directory-result.json.
+The primary VM is rebooted with WineDev ready, but Wine is not restarted yet.
+A fresh session and event-pump integration diagnostic follow.
+
 The bridge's bulk snapshot helper also passes sanitized HOST final-batch,
 malformed-pointer/name/count, I/O, allocation and cleanup cases; seven semantic
 controls fail as required (w-exall-snapshot-host1). The maintained harness lives

@@ -151,3 +151,6 @@ metadata without acquiring a conflicting data lock on an open child.
 The [directory snapshot HOST check](directory_snapshot_host/README.md) exercises
 the actual bulk helper's final batches, malformed inputs and cleanup, separately
 from Native disk enumeration.
+
+The directory probe starts with a small getdents64 buffer and grows it after the
+defined EINVAL response when the next entry requires a larger record.
