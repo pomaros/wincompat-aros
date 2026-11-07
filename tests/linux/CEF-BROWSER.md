@@ -78,6 +78,17 @@ diagnostic. LOAD_LIBRARY/INITIALIZED timestamps separate startup phases;
 WEBKIT_READY and JS_CONTEXT_READY report actual renderer callbacks. Initialization
 and subprocess startup still require an outer bounded VM run.
 
+For the separate offscreen-rendering diagnostic, append `--windowless` to the
+command line. CEF receives an800×600 view rectangle and delivers BGRA pixels
+through its render handler. The probe requires at least1% of the pixels to match
+the local fixture background (`#15283b`), saves the actual buffer as
+`C:\cef-probe\osr.bmp`, then requests normal closure. This mode caps the page
+bound at300seconds after initialization. Check the final load, paint, save and
+closure fields and the runner exit code; inspect the saved bitmap. A paint
+callback alone does not qualify browser input or Battle.net login. This mode
+requires the maintained local fixture; it does not accept arbitrary HTTPS pages
+as the background reference.
+
 For the local page, verify its visible text, type `aros`, and click **Check
 input**. A successful DOM handler changes the visible result and emits
 `INPUT_OK` into the native diagnostic. Page loading, visible painting and actual

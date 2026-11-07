@@ -12,6 +12,7 @@
 #include "include/capi/cef_browser_capi.h"
 #include "include/capi/cef_client_capi.h"
 #include "include/capi/cef_render_process_handler_capi.h"
+#include "include/capi/cef_render_handler_capi.h"
 
 static __typeof__(&cef_execute_process) execute_process;
 static __typeof__(&cef_initialize) initialize;
@@ -21,6 +22,7 @@ static __typeof__(&cef_browser_host_create_browser) create_browser;
 static cef_browser_t *open_browser;
 static int closed, loaded, input_ok, load_error;
 static int software_only,stay_open;
+static int windowless,osr_painted,osr_saved;
 static DWORD navigation_id;
 static unsigned run_seconds=300;
 static wchar_t ipc_timeout[16];
@@ -35,6 +37,7 @@ union fork_window { cef_window_info_t common; unsigned char storage[68]; };
 _Static_assert(sizeof(cef_settings_t)==240,"pinned public settings ABI");
 _Static_assert(offsetof(cef_settings_t,no_sandbox)==4,"common sandbox field");
 _Static_assert(sizeof(cef_window_info_t)==60,"pinned public window ABI");
+_Static_assert(offsetof(cef_window_info_t,windowless_rendering_enabled)==44,"pinned OSR prefix");
 _Static_assert(sizeof(cef_browser_settings_t)==176,"installed browser settings ABI");
 
 #define OBJECT(type,name) static struct { type c; volatile LONG refs; } name
@@ -45,6 +48,7 @@ OBJECT(cef_client_t,client);
 OBJECT(cef_life_span_handler_t,life);
 OBJECT(cef_load_handler_t,load);
 OBJECT(cef_display_handler_t,display);
+OBJECT(cef_render_handler_t,paint_handler);
 
 static void report(const char *format,...)
 {
@@ -226,12 +230,45 @@ static cef_load_handler_t *CEF_CALLBACK get_load(cef_client_t *self)
 { (void)self;add_ref(&load.c.base);return &load.c; }
 static cef_display_handler_t *CEF_CALLBACK get_display(cef_client_t *self)
 { (void)self;add_ref(&display.c.base);return &display.c; }
+static void CEF_CALLBACK view_rect(cef_render_handler_t *self,cef_browser_t *browser,cef_rect_t *rect)
+{
+    (void)self;(void)browser;*rect=(cef_rect_t){0,0,800,600};
+}
+static void CEF_CALLBACK paint(cef_render_handler_t *self,cef_browser_t *browser,
+    cef_paint_element_type_t type,size_t count,const cef_rect_t *dirty,const void *buffer,int width,int height)
+{
+    (void)self;(void)browser;(void)count;(void)dirty;
+    if (type!=PET_VIEW || osr_painted || !buffer || width<=0 || height<=0 || width>2048 || height>2048) return;
+    const unsigned char *pixels=buffer;size_t total=(size_t)width*height,blue=0;
+    /* The maintained local fixture's body is #15283b. A blank browser frame
+     * cannot satisfy this content check. It does not stand in for real input. */
+    for (size_t i=0;i<total;++i)
+        blue+=pixels[4*i]==59 && pixels[4*i+1]==40 && pixels[4*i+2]==21;
+    report("OSR_PAINT width=%d height=%d fixture_pixels=%u",width,height,(unsigned)blue);
+    if (!blue || blue<total/100) return;
+    osr_painted=1;
+    BITMAPFILEHEADER file={0};BITMAPINFOHEADER info={0};
+    file.bfType=0x4d42;file.bfOffBits=sizeof(file)+sizeof(info);file.bfSize=file.bfOffBits+(DWORD)(4*total);
+    info.biSize=sizeof(info);info.biWidth=width;info.biHeight=-height;info.biPlanes=1;info.biBitCount=32;
+    HANDLE out=CreateFileW(L"C:\\cef-probe\\osr.bmp",GENERIC_WRITE,FILE_SHARE_READ,NULL,
+        CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);DWORD wrote;
+    if (out!=INVALID_HANDLE_VALUE) {
+        osr_saved=WriteFile(out,&file,sizeof(file),&wrote,NULL) && wrote==sizeof(file) &&
+            WriteFile(out,&info,sizeof(info),&wrote,NULL) && wrote==sizeof(info) &&
+            WriteFile(out,buffer,(DWORD)(4*total),&wrote,NULL) && wrote==4*total;
+        CloseHandle(out);
+    }
+    report("OSR_FIXTURE painted=1 saved=%d",osr_saved);
+}
+static cef_render_handler_t *CEF_CALLBACK get_paint(cef_client_t *self)
+{ (void)self;add_ref(&paint_handler.c.base);return &paint_handler.c; }
 static void CEF_CALLBACK context_ready(cef_browser_process_handler_t *self)
 {
     (void)self;report("CONTEXT_READY");
     union fork_window window={0};window.common.window_name=string(L"AROS CEF probe");
     window.common.style=WS_OVERLAPPEDWINDOW|WS_VISIBLE;
     window.common.bounds=(cef_rect_t){80,80,800,600};
+    window.common.windowless_rendering_enabled=windowless;
     cef_browser_settings_t settings={0};settings.size=sizeof(settings);
     cef_string_t url=string(target);
     int requested=create_browser(&window.common,&client.c,&url,&settings,NULL,NULL);
@@ -278,6 +315,8 @@ int wmain(int argc,wchar_t **argv)
         run_seconds=(unsigned)seconds;
     }
     if (argc>1 && wcsncmp(argv[1],L"--",2)) target=argv[1];
+    for (int i=1;i<argc;++i) if (!wcscmp(argv[i],L"--windowless")) windowless=1;
+    if (windowless && run_seconds>300) run_seconds=300;
     report("LOAD_LIBRARY pid=%lu tick=%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());
     HMODULE dll=LoadLibraryW(L"libcef.dll");
     if (!dll) { report("DLL_LOAD_FAILED error=%lu",GetLastError());return 2; }
@@ -295,6 +334,7 @@ int wmain(int argc,wchar_t **argv)
     report("START pid=%lu cef_major=%d settings_size=%u tick=%llu",GetCurrentProcessId(),
         version ? version(0) : -1,(unsigned)sizeof(union fork_settings),(unsigned long long)GetTickCount64());
     INIT(app);INIT(process_handler);INIT(render_handler);INIT(client);INIT(life);INIT(load);INIT(display);
+    INIT(paint_handler);
     app.c.on_before_command_line_processing=command_line;
     app.c.get_browser_process_handler=get_process;
     app.c.get_render_process_handler=get_render;
@@ -303,6 +343,8 @@ int wmain(int argc,wchar_t **argv)
     process_handler.c.on_context_initialized=context_ready;
     client.c.get_life_span_handler=get_life;client.c.get_load_handler=get_load;
     client.c.get_display_handler=get_display;
+    if (windowless) client.c.get_render_handler=get_paint;
+    paint_handler.c.get_view_rect=view_rect;paint_handler.c.on_paint=paint;
     life.c.on_after_created=after_created;life.c.on_before_close=before_close;
     load.c.on_load_end=load_end;load.c.on_load_error=load_failed;
     display.c.on_console_message=console;
@@ -311,10 +353,14 @@ int wmain(int argc,wchar_t **argv)
     if (child>=0) { report("CHILD_EXIT pid=%lu code=%d",GetCurrentProcessId(),child);return child; }
     union fork_settings settings={0};
     settings.common.size=sizeof(settings);settings.common.no_sandbox=1;
+    settings.common.windowless_rendering_enabled=windowless;
+    if (windowless) {DeleteFileW(L"C:\\cef-probe\\osr.bmp");report("OSR_MODE enabled=1");}
     if (!initialize(&args,&settings.common,&app.c,NULL)) { report("INITIALIZE_FAILED");return 4; }
     report("INITIALIZED tick=%llu run_seconds=%u",(unsigned long long)GetTickCount64(),run_seconds);
     ULONGLONG end=GetTickCount64()+1000ULL*run_seconds;
-    while (!closed && (!input_ok || stay_open) && GetTickCount64()<end) { loop_work();poll_navigation();Sleep(10); }
+    while (!closed && (windowless ? !(loaded && osr_painted) : (!input_ok || stay_open)) && GetTickCount64()<end) {
+        loop_work();poll_navigation();Sleep(10);
+    }
     if (!closed && open_browser) {
         cef_browser_host_t *host=open_browser->get_host(open_browser);
         host->close_browser(host,1);host->base.release(&host->base);
@@ -324,6 +370,7 @@ int wmain(int argc,wchar_t **argv)
     if (!closed) { report("CLOSE_TIMEOUT");return 5; }
     if (open_browser) open_browser->base.release(&open_browser->base);
     shutdown_cef();
-    report("RESULT loaded=%d input=%d error=%d closed=%d",loaded,input_ok,load_error,closed);
-    return loaded && !load_error ? 0 : 6;
+    report("RESULT loaded=%d input=%d error=%d closed=%d osr=%d painted=%d saved=%d",
+        loaded,input_ok,load_error,closed,windowless,osr_painted,osr_saved);
+    return loaded && !load_error && (!windowless || (osr_painted && osr_saved)) ? 0 : 6;
 }

@@ -5,6 +5,17 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+OSR probe13 job3 passes local content painting and normal shutdown: real800×600
+BGRA buffer contains362044 fixture-background pixels, saved BMP is retrieved and
+visually inspected, final RESULT loaded=1 input=0 error=0 closed=1 osr=1 painted=1
+saved=1, runner EXIT0. Receipt: w-bnet-index1/osr-result.json. This uses a separate
+GPU process; fonts/HTML/OSR work without in-process-gpu in this component case.
+A queued in-process-gpu comparison has already started as job4; it is diagnostic,
+not evidence of full-client success. The Wine log reader retrieves the active
+CEF log as auxjob7, exit0,2587 bytes after completion. It reveals unsupported-family
+socket errors and DNS-config warnings; they are not established as the cause of
+any actual login failure. Real HTTPS and the full Battle.net login are pending.
+
 The active index-session2 runner executes OSR job3 and auxiliary Sleep90 job3
 concurrently. The auxiliary is stopped after60209ms; auxiliary DirectWrite job4
 then exits0 while primary CEF remains active. The maintained log-tail diagnostic
