@@ -43,8 +43,10 @@ Actual CEF utility starts now use relay forks263->2656ms (storage) and
 copy pairs were roughly21–24seconds per fork. These fork-stage timings do not
 measure total child initialization: loading/initialization remains slow. No new
 arena exhaustion is observed at this stage; renderer startup is still pending.
-Current screenshot shows the tray window over a gray desktop; frame activation
-for hwnd200d2 at331,37 is logged but no rendered login form is qualified. A
+Early screenshot shows the tray window over a gray desktop; frame activation
+for hwnd200d2 at331,37 is logged. The later battle-spawn-relay-after-activate.png
+and battle-spawn-relay-visible-frame.png show the full tall dark client frame
+and settings button. The login form is still absent. A
 double click on the tray icon sends real button events without a new fatal error.
 Next-exec observers timed out, detached and resumed the guest; absence of a hit
 does not establish a hang. Keep VM/session90531 and current root Wine runner.
