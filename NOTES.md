@@ -7,7 +7,8 @@
 
 Ready21 job3 advances past the previous refused Agent connection. The actual
 client sends GET /agent (100bytes), GET /hardware (140bytes), GET /gamesession
-(143bytes); the real Agent answers HTTP/1.1 200 OK to all three. These are not
+(143bytes); the real Agent answers HTTP/1.1 200 OK to all three. Later POST
+/agent and GET /game/battle.net also receive200. These are not
 fixture requests: the readiness fixture only sends GET / with HTTP/1.0.
 Evidence: Build/w-linux-launch/battle-ready21/current-host.log, LXHTTP records
 on50690 with client ports65264/49807/62237. Agent-dynamic.log retains the
@@ -17,6 +18,12 @@ Client WinPID476 (main thread480), parent372; current app log observed through
 one-shot fs_write breakpoints is battle.net-20261107T021752.603618.log. At
 02:18:54–56 it adds BlizzardReg.ttf and BlizzardLig.ttf. Native get of that held
 log still fails, so do not assume an empty file or pause/write the disk.
+The client starts its internal web server on22885 at02:21:52 and creates
+libcef-20261107T022142.651802.log. A normal CEF network-change diagnostic is
+observed at02:22:17; no renderer crash is reported. The16-observation write
+snapshot ui-writes.json includes repeated stops at one write: do not count
+those as independent events. It also records a telemetry Schannel SSL35 error;
+that is not evidence that the CEF login connection has failed.
 Live write observations: battle-ready21/live-writes.json. Debugger detached
 with D;1 and guest resumed. The latest screenshot, battle-ready21-front-progress,
 shows the Workbench shell, not a login window. Actual CEF/UI and input/HTTPS
