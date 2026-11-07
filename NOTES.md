@@ -3,6 +3,19 @@
 
 # Journal
 
+## 2026-11-07 — Standalone CEF reproduces GPU and network-service failures
+
+Probe2 reaches INITIALIZED and a real visible browser window, but the local page
+has no MAIN_LOAD_END/input acceptance. Its stdout at23:59:14 reports
+"Network service crashed, restarting service", then at23:59:18
+"Exiting GPU process due to errors during initialization". These are now
+reproduced without Battle.net's Agent/catalog/Qt frontend. The existing controller
+continues a child restart (fork100->220 in19639ms); observation must inspect the
+specific child failures, not call the whole application hung. Evidence:
+cef-probe2-current.log, cef-probe2-current-host.log, cef-probe2-events.log,
+cef-probe2-created.png. Current run remains api36r, synchronous probe2.
+Asynchronous probe3 and api36s are prepared but neither has run yet.
+
 ## 2026-11-07 — Isolated CEF consumer and mapping index candidate
 
 Ready18 constructs the correct final login URL after the initial transient empty
