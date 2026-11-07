@@ -38,6 +38,18 @@ Agent port50690 and actual game API replies200 are observed. QEMU exec session
 Live host/app logs, independent write observations and screenshots are retained.
 See tests/linux/SPAWN-RELAY.md and wine-aros docs/LINUX-SPAWN.md.
 
+Actual CEF utility starts now use relay forks263->2656ms (storage) and
+266->2688ms (network), followed by successful Wine execs. Previous actual-client
+copy pairs were roughly21–24seconds per fork. These fork-stage timings do not
+measure total child initialization: loading/initialization remains slow. No new
+arena exhaustion is observed at this stage; renderer startup is still pending.
+Current screenshot shows the tray window over a gray desktop; frame activation
+for hwnd200d2 at331,37 is logged but no rendered login form is qualified. A
+double click on the tray icon sends real button events without a new fatal error.
+Next-exec observers timed out, detached and resumed the guest; absence of a hit
+does not establish a hang. Keep VM/session90531 and current root Wine runner.
+
+
 ## 2026-11-07 — Installed Qt scene accepts real input; Windows Qt environment corrected
 
 Candidate fork-copy controller now also passes the actual Windows memory-cow3
