@@ -3,6 +3,40 @@
 
 # Journal
 
+## 2026-11-07 — CEF web engine loads the page; foreign GDI failure isolated
+
+Runner1 job3 (probe9, Wine Linux0002/0003) gets WEBKIT_READY for both renderers
+WinPIDs404/416 at ticks2877039/2881443, JS_CONTEXT_READY main1 at2947003,
+and MAIN_LOAD_END200. The former V8 breakpoint does not recur. The local HTML
+is byte-identical (843bytes, SHAb237b93f54add3c37a371c8fca3aa6299c3f1ab5bfa05972543c8feb449ba646).
+The window remains white, including after a real title-bar focus click.
+Closing occurs around the600s limit/QMP close click; RESULT loaded1 input0
+error0 closed1, job3 exits0 at3226289. This is engine/navigation progress,
+not visual or keyboard/mouse acceptance. No HTTPS/Battle.net login pass.
+
+A24-sample CPU0 observation is saved in cef-probe9-cpu-samples.json/decoded.json.
+Kernel text base17b0f7000 is independently derived from resident Kernel_Init
+and corroborated against Kernel_resident. Most samples are restricted-service,
+vector/scheduler/rendezvous work, not the former linear KrnMappingLookup loop.
+One brief sample contains physical_in_use; do not promote it to a dominant-cost
+claim. Sampling uses no breakpoint and always resumes through QMP finally.
+
+New independent GDI fixture tests local and foreign-process GetDC drawing to a
+child of one top-level window. Local blue is visible and pixel-read correct;
+foreign FillRect succeeds but its GetPixel returnsffffffff, and independent
+parent read remainsf5f5f5 rather than green46be14. Worker exits2; parent FAIL.
+This isolates a backend gap without Chromium. See WIN-GDI-FOREIGN-DC.md for
+sources, binary and source-level path. Chromium108 WinDirect software output
+uses GetDC; the driver lacks a foreign-window GDI backend. The installed fork's
+exact draw path remains to be demonstrated by the configuration comparison.
+
+Current controller still probe-runner1. Job4 GDI fixture is ending; queued job5
+runs unchanged probe9 with --in-process-gpu, software-only and600s. This should
+put software output beside the browser-owned window; no native GPU acceleration
+is enabled. Inspect real pixels/input before acceptance. Runner expires20min
+from tick2478963, deadline3678963 (about7minutes left when job4 starts).
+Do not claim the backend gap fixed by this switch. No GDB observers left armed.
+
 ## 2026-11-07 — Warm diagnostic runner and private-page history pass
 
 CEF probe8 creates browser/GPU/network/two renderer processes without the former
