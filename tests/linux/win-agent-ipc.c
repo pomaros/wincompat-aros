@@ -1,0 +1,205 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper
+ * Exercise Agent-style dynamic port discovery and HTTP across Wine processes. */
+#include <winsock2.h>
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const char request[]="GET /probe HTTP/1.0\r\n\r\n";
+static const char response[]="HTTP/1.0 200 OK\r\nContent-Length: 4\r\n\r\naros";
+static ULONGLONG origin;
+static void stamp(const char *phase)
+{
+    printf("IPC pid=%lu elapsed=%llu phase=%s\n",GetCurrentProcessId(),
+        (unsigned long long)(GetTickCount64()-origin),phase);
+    fflush(stdout);
+}
+static int ready(SOCKET s,int writing,DWORD milliseconds)
+{
+    fd_set set,errors;FD_ZERO(&set);FD_ZERO(&errors);FD_SET(s,&set);FD_SET(s,&errors);
+    struct timeval timeout={(long)(milliseconds/1000),(long)(milliseconds%1000)*1000};
+    return select(0,writing?NULL:&set,writing?&set:NULL,&errors,&timeout)>0 &&
+        FD_ISSET(s,&set) && !FD_ISSET(s,&errors);
+}
+static int transfer(SOCKET s,char *bytes,size_t count,int writing)
+{
+    ULONGLONG end=GetTickCount64()+10000;
+    while(count && GetTickCount64()<end) {
+        if (!ready(s,writing,100)) continue;
+        int n=writing?send(s,bytes,(int)count,0):recv(s,bytes,(int)count,0);
+        if (n==SOCKET_ERROR && WSAGetLastError()==WSAEWOULDBLOCK) continue;
+        if (n<=0) return 0;
+        bytes+=n;count-=(size_t)n;
+    }
+    return !count;
+}
+static void filename(WCHAR *path,DWORD parent)
+{
+    _snwprintf(path,MAX_PATH,L"C:\\cef-probe\\ipc-port-%lu.txt",parent);
+}
+/* Diagnostic ordering experiment: let the actual Agent become responsive
+ * before the actual client starts its much shorter retry window. */
+static int warm_battle(void)
+{
+    WCHAR agent_command[]=L"\"C:\\ProgramData\\Battle.net\\Agent\\Agent.9852\\Agent.exe\" --port=51119 --autoclosedelay=1800";
+    WCHAR battle_command[]=L"\"C:\\Program Files (x86)\\Battle.net-before-alias\\Battle.net.exe\" --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-gpu-rasterization --use-gl=disabled --ipc-connection-timeout=120";
+    STARTUPINFOW startup={0};startup.cb=sizeof(startup);
+    PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;
+    stamp("AGENT_CREATE_BEGIN");
+    if (!CreateProcessW(NULL,agent_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&agent)) goto done;
+    stamp("AGENT_CREATE_RETURN");
+    ULONGLONG end=GetTickCount64()+600000;
+    while (GetTickCount64()<end && WaitForSingleObject(agent.hProcess,0)==WAIT_TIMEOUT) {
+        SOCKET s=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);u_long nonblocking=1;
+        if (s==INVALID_SOCKET) break;
+        struct sockaddr_in address={0};address.sin_family=AF_INET;
+        address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);address.sin_port=htons(51119);
+        if (!ioctlsocket(s,FIONBIO,&nonblocking)) {
+            int rc=connect(s,(struct sockaddr *)&address,sizeof(address)),error=WSAGetLastError();
+            if (!rc || (error==WSAEWOULDBLOCK && ready(s,1,100))) {
+                int length=sizeof(error);error=0;
+                if (!getsockopt(s,SOL_SOCKET,SO_ERROR,(char *)&error,&length) && !error) {
+                    char status[12];static const char get[]="GET / HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n";
+                    responsive=transfer(s,(char *)get,sizeof(get)-1,1) &&
+                        transfer(s,status,sizeof(status),0) && !memcmp(status,"HTTP/1.",7) &&
+                        status[8]==' ' && status[9]>='1' && status[9]<='5';
+                }
+            }
+        }
+        closesocket(s);
+        if (responsive) break;
+        Sleep(1000);
+    }
+    if (!responsive) {result=21;goto done;}
+    stamp("AGENT_HTTP_READY");
+    HANDLE published=CreateFileW(L"C:\\ProgramData\\Battle.net\\Agent\\Agent.dat",GENERIC_READ,
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,NULL,OPEN_EXISTING,0,NULL);
+    char port[16]={0};DWORD got=0;
+    if (published==INVALID_HANDLE_VALUE) {result=25;goto done;}
+    BOOL read=ReadFile(published,port,sizeof(port)-1,&got,NULL);CloseHandle(published);
+    if (!read || got!=5 || memcmp(port,"51119",5)) {result=25;goto done;}
+    stamp("AGENT_PORT_FILE_VERIFIED");
+    if (!CreateProcessW(NULL,battle_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&battle)) {result=22;goto done;}
+    stamp("BATTLE_CREATE_RETURN");
+    if (WaitForSingleObject(battle.hProcess,20*60*1000)!=WAIT_OBJECT_0) {result=23;goto done;}
+    DWORD status;
+    result=GetExitCodeProcess(battle.hProcess,&status) && !status ? 0 : 24;
+done:;
+    PROCESS_INFORMATION *children[]={&battle,&agent};
+    for (size_t i=0;i<sizeof(children)/sizeof(*children);++i) {
+        PROCESS_INFORMATION *child=children[i];
+        if (!child->hProcess) continue;
+        if (WaitForSingleObject(child->hProcess,0)==WAIT_TIMEOUT) {
+            TerminateProcess(child->hProcess,124);WaitForSingleObject(child->hProcess,3000);
+        }
+        CloseHandle(child->hThread);CloseHandle(child->hProcess);
+    }
+    printf("BATTLE-WARM result=%d\n",result);fflush(stdout);return result;
+}
+static int serve(DWORD parent)
+{
+    int result=10;SOCKET listener=INVALID_SOCKET,peer=INVALID_SOCKET;
+    WCHAR path[MAX_PATH];filename(path,parent);
+    listener=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);
+    if (listener==INVALID_SOCKET) goto done;
+    struct sockaddr_in address={0};address.sin_family=AF_INET;
+    address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+    if (bind(listener,(struct sockaddr *)&address,sizeof(address)) || listen(listener,1)) goto done;
+    int length=sizeof(address);
+    if (getsockname(listener,(struct sockaddr *)&address,&length)) goto done;
+    char port[16];DWORD size=(DWORD)snprintf(port,sizeof(port),"%u\n",ntohs(address.sin_port)),wrote;
+    HANDLE file=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_ALWAYS,0,NULL);
+    if (file==INVALID_HANDLE_VALUE) goto done;
+    int published=WriteFile(file,port,size,&wrote,NULL) && wrote==size && FlushFileBuffers(file);
+    CloseHandle(file);
+    if (!published) goto done;
+    stamp("LISTEN_PUBLISHED");
+    if (!ready(listener,0,120000)) {result=11;goto done;}
+    peer=accept(listener,NULL,NULL);
+    if (peer==INVALID_SOCKET) goto done;
+    u_long nonblocking=1;
+    if (ioctlsocket(peer,FIONBIO,&nonblocking)) goto done;
+    char bytes[sizeof(request)];
+    if (!transfer(peer,bytes,sizeof(request)-1,0) || memcmp(bytes,request,sizeof(request)-1)) {
+        result=12;goto done;
+    }
+    if (!transfer(peer,(char *)response,sizeof(response)-1,1)) {result=13;goto done;}
+    stamp("HTTP_SERVED");result=0;
+done:
+    if (peer!=INVALID_SOCKET) closesocket(peer);
+    if (listener!=INVALID_SOCKET) closesocket(listener);
+    printf("IPC server result=%d wsa=%d\n",result,WSAGetLastError());fflush(stdout);
+    return result;
+}
+int main(int argc,char **argv)
+{
+    origin=GetTickCount64();WSADATA data;
+    if (WSAStartup(MAKEWORD(2,2),&data)) return 2;
+    if (argc==2) {
+        int result;
+        if (!strcmp(argv[1],"--battle")) result=warm_battle();
+        else {char *tail;unsigned long parent=strtoul(argv[1],&tail,10);
+            result=parent && !*tail ? serve((DWORD)parent) : 2;}
+        WSACleanup();return result;
+    }
+    if (argc!=1) {WSACleanup();return 2;}
+    DWORD parent=GetCurrentProcessId();WCHAR path[MAX_PATH],exe[MAX_PATH],command[512];
+    filename(path,parent);DeleteFileW(path);
+    GetModuleFileNameW(NULL,exe,MAX_PATH);
+    _snwprintf(command,512,L"\"%ls\" %lu",exe,parent);
+    STARTUPINFOW startup={0};startup.cb=sizeof(startup);PROCESS_INFORMATION child={0};
+    int result=3;SOCKET client=INVALID_SOCKET;stamp("CREATE_BEGIN");
+    if (!CreateProcessW(NULL,command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&child)) goto done;
+    stamp("CREATE_RETURN");
+    unsigned port=0;ULONGLONG end=GetTickCount64()+180000;
+    while (GetTickCount64()<end) {
+        HANDLE file=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,0,NULL);
+        if (file!=INVALID_HANDLE_VALUE) {
+            char bytes[16]={0};DWORD got=0;
+            BOOL ok=ReadFile(file,bytes,sizeof(bytes)-1,&got,NULL);CloseHandle(file);
+            if (ok && got && bytes[got-1]=='\n') {
+                char *tail;unsigned long value=strtoul(bytes,&tail,10);
+                if (value && value<=65535 && *tail=='\n' && !tail[1]) {port=(unsigned)value;break;}
+            }
+        }
+        if (WaitForSingleObject(child.hProcess,0)==WAIT_OBJECT_0) break;
+        Sleep(100);
+    }
+    if (!port) {result=4;goto done;}
+    stamp("PORT_DISCOVERED");printf("IPC port=%u\n",port);
+    client=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);u_long nonblocking=1;
+    if (client==INVALID_SOCKET || ioctlsocket(client,FIONBIO,&nonblocking)) {result=5;goto done;}
+    struct sockaddr_in address={0};address.sin_family=AF_INET;
+    address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);address.sin_port=htons((u_short)port);
+    int connected=connect(client,(struct sockaddr *)&address,sizeof(address));
+    if (connected==SOCKET_ERROR) {
+        int error=WSAGetLastError(),length=sizeof(error);
+        if (error!=WSAEWOULDBLOCK || !ready(client,1,10000) ||
+            getsockopt(client,SOL_SOCKET,SO_ERROR,(char *)&error,&length) || error) {
+            result=6;goto done;
+        }
+    }
+    stamp("CONNECTED");
+    char bytes[sizeof(response)];
+    if (!transfer(client,(char *)request,sizeof(request)-1,1) ||
+        !transfer(client,bytes,sizeof(response)-1,0) || memcmp(bytes,response,sizeof(response)-1)) {
+        result=7;goto done;
+    }
+    stamp("HTTP_VERIFIED");
+    DWORD status=124;
+    if (WaitForSingleObject(child.hProcess,10000)!=WAIT_OBJECT_0 ||
+        !GetExitCodeProcess(child.hProcess,&status) || status) {result=8;goto done;}
+    result=0;
+done:
+    if (client!=INVALID_SOCKET) closesocket(client);
+    if (child.hProcess) {
+        if (WaitForSingleObject(child.hProcess,0)==WAIT_TIMEOUT) {
+            TerminateProcess(child.hProcess,124);WaitForSingleObject(child.hProcess,3000);
+        }
+        CloseHandle(child.hThread);CloseHandle(child.hProcess);
+    }
+    DeleteFileW(path);WSACleanup();stamp(result?"FAIL":"PASS");
+    printf("IPC result=%d\n",result);return result;
+}

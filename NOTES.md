@@ -3,6 +3,51 @@
 
 # Journal
 
+## 2026-11-07 — Cross-process Windows HTTP passes; prestarted Agent experiment
+
+The new Agent-style PE32 IPC gate passes in the maintained AROS/Wine session:
+parent228, child236, dynamic port58742, CREATE_RETURN1705ms,
+PORT_DISCOVERED6492ms, CONNECTED6712ms, HTTP_VERIFIED6770ms, PASS7039ms.
+The child reports HTTP_SERVED and exits0; runner21 job1 exits0 at70391.
+Actual native trace records GET /probe and HTTP/1.0 200 OK with complete lengths.
+This proves the focused loopback/discovery/nonblocking-connect/HTTP path,
+not the actual Agent API or login. Source and procedure:
+tests/linux/win-agent-ipc.c and WIN-AGENT-IPC.md. Binary SHA
+7c98e686ea436d555e80beffcc59d8a5a37a890545205ff571159aad8930aef2;
+18 PE module dependencies resolve against the actual schema. Build receipt:
+Build/w-win-agent-ipc1/receipt.json. Runtime evidence:
+Build/w-linux-launch/battle-ready21/current.log and runner.log.
+
+Ready20 was stopped deliberately after recovering observations; it did not hit
+its40minute deadline. Complete application logs were copied only after QEMU
+stopped to battle-ready20/offline. They show repeated CURL7 attempts while the
+Agent is loading. Agent-20261107T020237.log starts02:03:32, reads product.db at
+02:04:57, begins its no-client shutdown timer02:05:39 and logs shutdown02:06:01.
+Native trace later shows listen50690; no client HTTP registration is observed.
+A native connect to50690 earlier and later is refused. QT_QUICK_BACKEND=software
+does not establish a Qt renderer pass: the run ends during frontend startup,
+and Wine still reports a failed D3D context in an Agent process.
+
+A24sample CPU0 diagnostic is retained as battle-ready20/cpu-samples.json and
+cpu-decoded.json. Many samples are kernel mapping/protection/coordinator work;
+this is a direction for profiling, not a quantified whole-run speedup or a
+specific proven optimization. No core source was changed. During diagnostic
+trace activation, a text-based relocation delta was incorrectly applied to a
+BSS symbol; its original zero bytes were restored. The flag's real address was
+then decoded from the relocated net_connect instruction. Text and data sections
+have separate AROS relocation bases. QEMU was subsequently restarted. No debug
+breakpoints remain. Future launches use --trace-http directly.
+
+Ready21 uses the same locked15GiB/api36s VM, memory-fixed Wine and a fresh seeded
+controller with --trace-http, QT_QUICK_BACKEND=software and a2400second runner.
+Runner READY57564; after the IPC pass, job2 requests agent-ipc-warm.exe --battle.
+It starts the actual versioned Agent with --port=51119 --autoclosedelay=1800,
+waits for a real HTTP response and matching Agent.dat, then launches Battle.net.
+This is a startup ordering diagnostic, not a replacement client or final fix.
+Active logs: VMWORK0:battle-ready21.log and battle-ready21-host.log.
+Requests are in Build/w-linux-launch/battle-ready21; current QEMU exec session
+12263. Keep the goal open: no real login window/input acceptance yet.
+
 ## 2026-11-07 — Visible CEF page, unresolved input and actual client Agent timeout
 
 Runner2 job1/probe10 with --in-process-gpu and the Wine private-page fixes

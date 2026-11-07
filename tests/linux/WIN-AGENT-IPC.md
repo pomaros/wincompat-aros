@@ -1,0 +1,47 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Agent-style Windows process and socket diagnostic
+
+`win-agent-ipc.c` starts a second copy of itself through CreateProcessW. The
+child listens on an ephemeral IPv4 loopback port and publishes it in a flushed
+file under `C:\cef-probe`. The parent discovers that port, performs a nonblocking
+Winsock connect using select and SO_ERROR, sends a fixed HTTP request and checks
+the exact response. Both processes close their sockets; the parent checks the
+child's exit status, removes the port file and closes process handles.
+
+The fixture measures CreateProcess entry/return, listener publication, port
+discovery, connection and verified response separately. Port publication has a
+180second bound after CreateProcess returns; the child accepts for120seconds.
+Transfers have10second bounds. Keep the outer runner/VM bound because
+CreateProcess itself can block. The parent terminates a lingering child on
+failure. It does not contact Blizzard or use account data.
+
+Build as PE32 with the pinned llvm-mingw compiler:
+
+```sh
+i686-w64-mingw32-clang -std=gnu11 -Wall -Wextra -Werror -O2 -static \
+  tests/linux/win-agent-ipc.c -lws2_32 -o agent-ipc.exe
+```
+
+Preflight imports with `tools/pe-deps.py`, passing the staged Wine directory and
+its native API-set schema. Transfer the PE to `C:\cef-probe\agent-ipc.exe` using
+WineDev and run it in the maintained Wine session through the
+[persistent runner](WIN-PROBE-RUNNER.md). Its output goes to inherited stdout.
+Require both `HTTP_SERVED` and `HTTP_VERIFIED`, final `PASS`, and exit0. A compile
+or successful connect alone does not prove the request/response path. This
+fixture does not qualify the actual Agent protocol, CEF or Battle.net login.
+
+The separate `--battle` mode is an ordering experiment for the installed
+Battle.net17986/Agent9852 pair. Run it only in a fresh owned Wine session after
+the local IPC gate passes. It starts the real versioned Agent on51119 with
+`--autoclosedelay=1800`, waits up to600seconds for an HTTP response to a read-only
+root request and verifies that Agent.dat publishes51119. Only then does it start
+the installed Battle.net launcher with the software CEF arguments. Qt software
+selection is inherited from the controller environment. HTTP readiness accepts
+any valid status class1–5; it does not imply a working Agent registration API.
+
+The client has a20minute wait bound; the wrapper closes its two directly owned
+processes on completion or failure. Descendants require normal teardown or the
+outer VM bound. Agent readiness, client exit0 and login acceptance are distinct
+results. The mode does not change persisted client settings or enter credentials.

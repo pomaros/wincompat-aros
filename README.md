@@ -39,6 +39,10 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Agent-style Windows IPC diagnostic](tests/linux/WIN-AGENT-IPC.md): process
+  startup timing, dynamic port discovery and verified loopback HTTP, with a
+  separate actual Agent startup-order experiment.
+
 - [Local Blizzard download cache](docs/HTTP-CACHE.md): host prefetch, verified
   immutable objects and the explicit LinuxHost HTTP forwarding route for
   repeated installer diagnostics.
