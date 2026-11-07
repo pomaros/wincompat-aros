@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-11-07 — Actual Battle.net receives successful Agent API responses
+
+Ready21 job3 advances past the previous refused Agent connection. The actual
+client sends GET /agent (100bytes), GET /hardware (140bytes), GET /gamesession
+(143bytes); the real Agent answers HTTP/1.1 200 OK to all three. These are not
+fixture requests: the readiness fixture only sends GET / with HTTP/1.0.
+Evidence: Build/w-linux-launch/battle-ready21/current-host.log, LXHTTP records
+on50690 with client ports65264/49807/62237. Agent-dynamic.log retains the
+corresponding actual session discovery. No credentials were entered.
+
+Client WinPID476 (main thread480), parent372; current app log observed through
+one-shot fs_write breakpoints is battle.net-20261107T021752.603618.log. At
+02:18:54–56 it adds BlizzardReg.ttf and BlizzardLig.ttf. Native get of that held
+log still fails, so do not assume an empty file or pause/write the disk.
+Live write observations: battle-ready21/live-writes.json. Debugger detached
+with D;1 and guest resumed. The latest screenshot, battle-ready21-front-progress,
+shows the Workbench shell, not a login window. Actual CEF/UI and input/HTTPS
+acceptance are still pending; keep the full goal open.
+
 ## 2026-11-07 — Dynamic Agent readiness succeeds and actual Battle.net starts
 
 Runner21 job3 starts at457209 (WinPID372). The corrected dynamic-port launcher
