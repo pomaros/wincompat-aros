@@ -123,3 +123,10 @@ submit the CEF diagnostic only after that job exits0. Its session bound is1hour;
 CEF's page bound is20minutes after initialization, or5minutes with the
 launcher's `--quick` argument. Those are diagnostic bounds,
 not whole-application performance promises.
+
+For controller profiling, omit `--no-profile`. `--file-faults` retains complete
+fault/refusal and guest exception records in the host log while omitting their
+serial copies; application output and process exits remain mirrored. The
+`faults ms(count)` counter measures the elapsed demand-fault service path,
+including diagnostics. Phase and syscall counters share the reported interval.
+This option changes observation output only; it does not change fault results.

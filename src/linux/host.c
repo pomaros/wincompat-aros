@@ -173,7 +173,7 @@ uint64_t now_us(void)
  * second; the agent can read the files between appends. */
 struct logbuf { const char *path; char *data; size_t len, cap; };
 static struct logbuf host_log = {"VMWORK0:lx-host.log"}, console_file;
-static int log_serial = 0;
+static int log_serial = 0, file_faults;
 static uint64_t log_flushed_at;
 static void log_append(struct logbuf *b, const char *s, size_t n)
 {
@@ -220,6 +220,8 @@ void logf_(const char *fmt, ...)
                                            "[LX] exec", "[LXWD]", "[LX] display", "[LX] rename", NULL};
     int mirror = log_serial || (strstr(buf, " exits status") != NULL);
     for (int i = 0; !mirror && mirrored[i]; ++i) mirror = !strncmp(buf, mirrored[i], strlen(mirrored[i]));
+    if (file_faults && !strncmp(buf, "[LX] pid ", 9) &&
+        (strstr(buf, " fault at ") || strstr(buf, " exception esr "))) mirror = 0;
     if (mirror) bug("%s", buf);
 }
 static char console_line[512];
@@ -2008,6 +2010,7 @@ static int profile_enabled = 1;
 static uint64_t profile_now(void) { return profile_enabled ? now_us() : 0; }
 static uint64_t prof_nr_us[512], prof_nr_n[512];
 static uint64_t prof_retry_us[512], prof_retry_n[512];
+static uint64_t prof_fault_us, prof_fault_n;
 enum { PH_TAKE, PH_DISPLAY, PH_LOG, PH_RETRY, PH_REAP, PH_SWITCH, PH_COUNT };
 static uint64_t prof_phase_us[PH_COUNT];
 static const char *const phase_name[PH_COUNT] = {"take+handle", "display", "log", "retry", "reap", "switch"};
@@ -2040,6 +2043,9 @@ static void profile_report(uint64_t interval_us)
     }
     LOG("%s\n", line);
     memset(prof_retry_us, 0, sizeof(prof_retry_us)); memset(prof_retry_n, 0, sizeof(prof_retry_n));
+    LOG("[LX] faults ms(count): %llu(%llu)\n",
+        (unsigned long long)(prof_fault_us / 1000), (unsigned long long)prof_fault_n);
+    prof_fault_us = prof_fault_n = 0;
     memset(prof_phase_us, 0, sizeof(prof_phase_us));
 }
 
@@ -2061,6 +2067,7 @@ static void handle(struct AROSRestrictedWork *work)
         return;
     }
     if (w[0] == 3) { /* demand commit: far, esr, elr */
+        uint64_t fault_started = profile_now();
         struct thread *t = thread_by_channel(work->channel);
         int ok = t && t->p && mm_fault(t->p->mm, w[1], (w[2] >> 6) & 1);
         if (!ok && t) {
@@ -2073,6 +2080,7 @@ static void handle(struct AROSRestrictedWork *work)
         memcpy(work->bytes, r, 256);
         work->length = 256;
         api->complete(work);
+        if (profile_enabled) { prof_fault_us += now_us() - fault_started; ++prof_fault_n; }
         return;
     }
     struct call *c = calloc(1, sizeof(*c));
@@ -2213,7 +2221,7 @@ static int mm_can_request(struct mm *mm)
 static void serve(void)
 {
     struct AROSRestrictedWork work;
-    uint64_t last_report = now_us();
+    uint64_t last_report = now_us(), profile_started = last_report;
     for (;;) {
         int did = 0;
         ++loop_count;
@@ -2252,7 +2260,10 @@ static void serve(void)
                 if (prev_t && t > prev_t)
                     LOG("[LX] rate: %llu calls/s, %llu loops/s\n", (unsigned long long)((calls - prev_calls) * 1000000 / (t - prev_t)),
                         (unsigned long long)((loop_count - prev_loops) * 1000000 / (t - prev_t)));
-                if (profile_enabled && prev_t && t > prev_t) profile_report(t - prev_t);
+                if (profile_enabled && t > profile_started) {
+                    profile_report(t - profile_started);
+                    profile_started = t;
+                }
                 prev_calls = calls; prev_loops = loop_count; prev_t = t;
             }
             LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
@@ -2311,6 +2322,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
         else if (!strcmp(argv[i], "--no-profile")) profile_enabled = 0;
+        else if (!strcmp(argv[i], "--file-faults")) file_faults = 1;
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
