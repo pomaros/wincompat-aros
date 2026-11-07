@@ -84,6 +84,13 @@ input**. A successful DOM handler changes the visible result and emits
 input are separate checks. `RESULT loaded=1 input=0` is not input acceptance.
 The probe exits after successful local input or when closed by the user.
 
+The local fixture also contains independent textarea and contenteditable controls.
+Observational listeners report pointer targets, focus, key/character codes,
+modifiers, selection and text length. They never assign values or cancel input.
+Only the original input and Check button can emit the acceptance marker; typing
+into an independent control does not satisfy that gate. The diagnostic records
+lengths rather than the entered text.
+
 Use this sequence: local paint/input, public HTTPS paint, Blizzard login page,
 then the full Battle.net client. A probe pass does not qualify Battle.net login.
 

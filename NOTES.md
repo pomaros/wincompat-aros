@@ -3,6 +3,42 @@
 
 # Journal
 
+## 2026-11-07 — Workspace recovery and text-control isolation
+
+AROSWORK is mounted again after John reconnects it. Old QEMU descriptors are
+revoked and its control endpoint refuses connections. Reacquired the profile
+lock, terminated the owned stopped process normally, then retained an APFS clone
+of its closed image before recovery. No mtools access to a live disk. Recovery
+receipts are in /tmp/aros-volume-interruption-20261107/recovery.json and
+Build/w-shared-view-peers-guest/volume-recovery. The replacement locked VM
+uses api36t and the relay ntdll; its Wine memory gate exits0. The development
+control server uses w-linux-profile/control-recovery-20261107/control.sock.
+
+The installed CEF probe paints the local page and executes JavaScript. Actual
+QMP mouse/keyboard input reaches focused controls with correct character codes,
+clear modifiers, trusted events and no cancelled defaults. Empty input/textarea
+controls remain empty, while the independent contenteditable control receives
+beforeinput/input and visibly inserts text. An alternate page with initial
+seed text and explicit line height accepts actual typing in both input and
+textarea. Navigation7 retains explicit
+line height but empty input still receives no insertion; pre-existing text is
+the discriminating factor in that comparison. This is no browser fix or
+Battle.net login acceptance. Diagnostic controls/listeners only observe; the original Check
+button remains the sole acceptance gate. Snapshots use the independent GDB stub
+and resume the guest. Repeated protected-memory faults and delayed event handling
+are observed; their performance cost and cause have not been established.
+
+Re-read installed libcef.dll and resources.pak through the development agent;
+SHA256 matches the acquisition reference respectively40a9dbe47f3a2b76d1065db8
+ac11a0f92bc0d5c0f938050ec252f8f28eeec91f and c198669b6255c2f2f5f081ff050da8e
+95d53b0cc3fe3931b9db2fefdd956bfb9. Recovery logs, fixture variants, snapshots and
+screenshots are retained under Build/w-shared-view-peers-guest/recovery1 and
+w-linux-launch. Job2 closes normally and exits0 at1405447, with input acceptance still false.
+Job3 starts at1406509 with the actual Blizzard login HTTPS URL and remote
+debugging port9222, forwarded on host loopback19222. Its navigation file is
+cleared before it creates a browser. Full client login and live HTTPS remain
+unverified.
+
 ## 2026-11-07 — Shared-view peer index and CEF renderer initialization; disk interruption
 
 Ended the previous actual-client batch deliberately to retrieve held logs, not

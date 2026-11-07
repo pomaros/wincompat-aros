@@ -11,10 +11,40 @@ input, button { font: inherit; padding: 12px; margin: 8px 0; }
 <label>Type <b>aros</b><br><input id="entry" autocomplete="off"></label><br>
 <button id="check">Check input</button>
 <p id="result">Waiting for keyboard and mouse input.</p>
+<label style="position:absolute;left:400px;top:190px;font-size:16px">Independent textarea</label>
+<textarea id="secondary" style="position:absolute;left:400px;top:220px;width:290px;height:50px;font:24px sans-serif"></textarea>
+<label style="position:absolute;left:400px;top:290px;font-size:16px">Independent editable element</label>
+<div id="editable" contenteditable="true" style="position:absolute;left:400px;top:320px;width:290px;min-height:50px;background:white;color:black;border:1px solid gray"></div>
 <script>
 document.getElementById('check').onclick = function () {
   const ok = document.getElementById('entry').value === 'aros';
   document.getElementById('result').textContent = ok ? 'Keyboard and mouse: OK' : 'Please type aros.';
   if (ok) console.log('CEF_PROBE_INPUT_OK');
 };
+const entry = document.getElementById('entry');
+for (const field of [entry, document.getElementById('secondary'), document.getElementById('editable')]) {
+for (const type of ['focus', 'blur', 'keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) {
+  field.addEventListener(type, function (event) {
+    console.log('CEF_PROBE_DIAG ' + JSON.stringify({
+      kind: 'local-input', field: field.id, type: event.type, key: event.key, code: event.code,
+      charCode: event.charCode, trusted: event.isTrusted,
+      alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey,
+      prevented: event.defaultPrevented, composing: event.isComposing,
+      focused: document.hasFocus(), active: document.activeElement.id,
+      length: field.value === undefined ? field.textContent.length : field.value.length, start: field.selectionStart, end: field.selectionEnd,
+      rangeCount: getSelection().rangeCount, tag: field.tagName,
+      font: getComputedStyle(field).fontSize, padding: getComputedStyle(field).padding
+    }));
+  });
+}
+}
+for (const type of ['pointerdown', 'pointerup', 'click']) {
+  document.addEventListener(type, function (event) {
+    console.log('CEF_PROBE_DIAG ' + JSON.stringify({
+      kind: 'local-pointer', type: event.type, x: event.clientX, y: event.clientY,
+      target: event.target.id || event.target.tagName, button: event.button,
+      buttons: event.buttons, start: entry.selectionStart, end: entry.selectionEnd
+    }));
+  });
+}
 </script>
