@@ -3,6 +3,29 @@
 
 # Journal
 
+## 2026-11-07 — Dynamic Agent readiness succeeds and actual Battle.net starts
+
+Runner21 job3 starts at457209 (WinPID372). The corrected dynamic-port launcher
+reports AGENT_CREATE_RETURN1797ms, AGENT_HTTP_READY25557ms,
+AGENT_PORT_FILE_VERIFIED25595ms on50690, BATTLE_CREATE_RETURN28169ms.
+Native trace confirms the real Agent's HTTP/1.0 401 reply to the readiness GET.
+Agent-20261107T021558.log records startup02:16:00, product.db read02:16:03,
+and discovery02:16:24 of actual Battle.net WinPID476, parent372. No login UI
+acceptance yet. Logs remain VMWORK0:battle-ready21.log / battle-ready21-host.log.
+
+To avoid waiting out the obsolete job2 fixed-port prototype, the debugger
+redirected exactly one of its requests from51119 to the independently verified
+real Agent50690. Its hardcoded port-file identity check then failed25 as
+expected and its own cleanup closed its Agent. This is diagnostic cancellation,
+not a readiness qualification: job2 EXIT455814 code25, job3 START457209.
+Receipt: battle-ready21/obsolete-job2-cancellation.json. The corrected job3
+runs unmodified. Debugger detached with D;1 and QMP resumed; no breakpoint stays
+armed. Do not repeat the earlier claim that job2 naturally timed out21.
+
+The standalone IPC pass and Agent readiness establish useful prerequisites;
+actual client registration, rendered login, keyboard input and HTTPS account
+interaction remain separate requirements. Keep the goal active.
+
 ## 2026-11-07 — Actual Agent HTTP response; dynamic-port warm launcher queued
 
 The native independent HTTP probe connects to50690 and receives HTTP/1.0 401
