@@ -5,6 +5,38 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The first live login navigation ends with MAIN_LOAD_ERROR -7 (ERR_TIMED_OUT),
+followed by a chrome-error document. Browser.getHistograms independently records
+Net.ErrorCodesForMainFrame4=7. DevTools Browser.getVersion/Target.getTargets
+respond through a bounded native TCP relay; renderer commands and Tracing.start
+time out. Tracing.end confirms no trace active. The relay is a diagnostic
+prototype in Build/w-cef-native-proxy1, not application networking acceptance.
+The browser records NetworkService.TimeToFirstResponse=199021ms; commit-timeout
+histograms include error0 and7. OnCommitTimeout in pinned Chromium only reports
+renderer unresponsiveness: these histograms do not establish that it caused
+the original network error.
+
+A second navigation to host HTTP at10.0.2.2:18862 receives a real server GET
+and HTTP200 at06:03:58 UTC; it has not committed its document at the observation
+point. This separates a working local HTTP request from slow renderer startup
+and the failed external HTTPS request. No TLS validation was disabled. A second
+host fixture server on18863 has a1800second bound; the first has600seconds.
+The private DevTools listener9222 is reached through guest proxy9223 and host
+loopback19224. The relay has1200seconds and was explicitly stopped/rebuilt
+with a131072byte stack and static transfer buffer before the successful probe.
+Ten independent CPU samples show mapping/protection work, scheduling/IPIs and
+two samples in serial output. This is diagnostic sampling, not a speed claim.
+
+Prepared an explicit --battle-no-sandbox ordering mode for the next actual
+client comparison. It adds only that client argument and an experiment marker;
+the existing --battle/default IPC modes are retained. Build/w-bnet-sandbox-compare1
+compiles cleanly and import preflight resolves18 modules, zero missing/delay
+imports. Delivered but not executed; child propagation and login are unverified.
+Requested normal CEF closure and runner job4 QUIT after recording the HTTP
+observation. A single-process CEF comparison is planned to isolate font/input
+behaviour while avoiding repeated new renderer initialization; that mode cannot
+qualify the actual multiprocess Battle.net client.
+
 AROSWORK is mounted again after John reconnects it. Old QEMU descriptors are
 revoked and its control endpoint refuses connections. Reacquired the profile
 lock, terminated the owned stopped process normally, then retained an APFS clone

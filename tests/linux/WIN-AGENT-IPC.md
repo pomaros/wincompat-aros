@@ -45,6 +45,12 @@ Raw Unix QT_* variables are filtered by Wine11. The CEF IPC timeout argument
 is600seconds; propagation into actual child command lines remains unverified. HTTP readiness accepts
 any valid status class1–5; it does not imply a working Agent registration API.
 
+The optional `--battle-no-sandbox` mode adds only Chromium's `--no-sandbox`
+argument to the client command and logs an experiment marker. It retains Agent
+ordering, Qt selection and the software rendering arguments. Compare it with
+`--battle` and inspect actual child arguments; launcher arguments alone do not
+establish propagation or successful browser creation.
+
 The client has a45minute wait bound by default. Set Windows
 BATTLE_WARM_RUN_SECONDS to60–3600 to override it; malformed/out-of-range values
 return27 before launch. Keep the persistent runner and outer VM bounds longer

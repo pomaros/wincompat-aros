@@ -52,10 +52,14 @@ static unsigned agent_port(void)
 }
 /* Diagnostic ordering experiment: let the actual Agent become responsive
  * before the actual client starts its much shorter retry window. */
-static int warm_battle(void)
+static int warm_battle(int no_sandbox)
 {
     WCHAR agent_command[]=L"\"C:\\ProgramData\\Battle.net\\Agent\\Agent.9852\\Agent.exe\" --autoclosedelay=1800";
-    WCHAR battle_command[]=L"\"C:\\Program Files (x86)\\Battle.net-before-alias\\Battle.net.exe\" --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-gpu-rasterization --use-gl=disabled --ipc-connection-timeout=600";
+    WCHAR battle_command[1024]=L"\"C:\\Program Files (x86)\\Battle.net-before-alias\\Battle.net.exe\" --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-gpu-rasterization --use-gl=disabled --ipc-connection-timeout=600";
+    if (no_sandbox) {
+        wcscat(battle_command,L" --no-sandbox");
+        stamp("BATTLE_CEF_NO_SANDBOX_EXPERIMENT");
+    }
     STARTUPINFOW startup={0};startup.cb=sizeof(startup);
     PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;unsigned port=0;
     DWORD run_ms=45*60*1000;char duration[16];
@@ -162,7 +166,8 @@ int main(int argc,char **argv)
     if (WSAStartup(MAKEWORD(2,2),&data)) return 2;
     if (argc==2) {
         int result;
-        if (!strcmp(argv[1],"--battle")) result=warm_battle();
+        if (!strcmp(argv[1],"--battle")) result=warm_battle(0);
+        else if (!strcmp(argv[1],"--battle-no-sandbox")) result=warm_battle(1);
         else {char *tail;unsigned long parent=strtoul(argv[1],&tail,10);
             result=parent && !*tail ? serve((DWORD)parent) : 2;}
         WSACleanup();return result;
