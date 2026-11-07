@@ -154,3 +154,9 @@ from Native disk enumeration.
 
 The directory probe starts with a small getdents64 buffer and grows it after the
 defined EINVAL response when the next entry requires a larger record.
+
+`win-message-pump.c` checks cross-thread PostMessage and SetTimer wakeups on a
+message-only window. Build with the pinned ARM64 and i686 llvm-mingw compilers,
+`-O2 -Wall -Wextra -Werror -static`, and require MESSAGE_PUMP posted=1 timer=1
+result=0 plus runner exit0. Each expected wake has a five-second bound;
+unrelated queued messages are dispatched while waiting. It does not drive CEF.

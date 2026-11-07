@@ -5,6 +5,16 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The corrected FAT32 image runs LinuxHost-exall1 with --no-profile. Memory COW
+and DirectWrite auxiliaries pass. A maintained message-only-window diagnostic
+passes on both ARM64 and x86: a worker's PostMessage wakes MsgWait, dispatches
+exactly once, then a Windows timer wakes and dispatches exactly once; both
+runner jobs exit0. Receipt: w-message-pump1/result.json. This does not establish
+Qt/CEF integration. An initial external-pump CEF diagnostic stalls after one
+notification and one work call; comparison with the pinned branch5359 example
+shows that the diagnostic omitted its33ms fallback timer. This is a probe error,
+not evidence of a Wine failure. The corrected CEF diagnostic is pending.
+
 FAT metadata fix94d8c4a259 and the bulk snapshot bridge13e9b07 are integrated into
 the stopped primary image after an APFS rollback clone. New bundlec746f17710d0
 preserves the existing api36w kernel and all Wine DLLs; FAT bytes are replaced in
