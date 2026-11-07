@@ -454,7 +454,12 @@ def main():
         p.error('stage2 must match the diagnostic kernel build')
     if not a.wine_build_only:
         if a.coherent:
-            package_inputs=provenance['guest']['inputs']
+            package_inputs={}
+            for recorded,digest in provenance['guest']['inputs'].items():
+                identity=str(Path(recorded).resolve(strict=True))
+                if identity in package_inputs and package_inputs[identity]!=digest:
+                    p.error('conflicting packaged input aliases: '+recorded)
+                package_inputs[identity]=digest
             for component in [kernel,stage2]:
                 if package_inputs.get(str(component)) != sha(component):
                     p.error('coherent image component differs from SDK: '+str(component))

@@ -5,6 +5,33 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The actual post-font client retry uses a900second window after Agent readiness.
+Agent responds and its port file is verified; the client starts06:53:27 UTC.
+At07:07 it has no login frame. The exec observer expires cleanly with15 actual
+exec transitions and no captured CEF child during its initial600seconds. Later
+host records show new utility processes, so absence from that bounded observer
+is not proof of no later launch. Independent CPU snapshots are retained in
+w-bnet-fonts-fixed1. No fatal error has been diagnosed from the audio/Kerberos
+warnings or the network-change-notifier warning.
+
+An isolated core candidate b0e34a6435 skips four orphan-cleanup SVC scans when no
+retired resource exists, while coordinated refresh keeps pending work visible
+through held leases and active reapers. The sanitized HOST gate passes actual
+production predicates and13 negative controls (w-reaper-hint-host-clean). Its
+kernel links with baseline equivalence in w-linux-kernel-api36u; no runtime
+acceptance or speed improvement is claimed. The attempted coherent Native
+cohort refuses three stale package dependencies (virtio.device, the profile
+packager and bundle schema). These were not bypassed or overwritten. A direct
+mixed-SDK workload is compiled separately in w-reaper-hint-native-direct,
+including the API36 header and exact archive hashes, for an explicit diagnostic
+run. The old fixture expectsAPI35; a test-only baseline revision1ca7776635
+matches36 without any production change. A prepared api36u bundle is not deployed.
+
+The Native harness resolves recorded input paths before identity comparison,
+rejecting conflicting aliases. This handles /Users paths resolving through the
+external volume while preserving every content-hash check; the next refusal
+correctly identifies the genuinely changed packaged virtio.device.
+
 Normal multiprocess CEF input now passes after font installation. The exact
 original empty input receives trusted beforeinput/input for a/r/o/s, reaches
 length4, and a physical mouse click on Check emits INPUT_OK. The screenshot
