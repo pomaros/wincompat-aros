@@ -120,5 +120,6 @@ shell command short. Build with the pinned musl-clang, stage under
 `/home/aros/cef-session`, and launch it through LinuxHost with a fresh entropy
 seed and unique logs. The runner's first job should remain the memory gate;
 submit the CEF diagnostic only after that job exits0. Its session bound is1hour;
-CEF's page bound is20minutes after initialization. Those are diagnostic bounds,
+CEF's page bound is20minutes after initialization, or5minutes with the
+launcher's `--quick` argument. Those are diagnostic bounds,
 not whole-application performance promises.

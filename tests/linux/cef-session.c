@@ -4,10 +4,16 @@
 #define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
-int main(void)
+int main(int argc, char **argv)
 {
+    int quick = argc == 2 && !strcmp(argv[1], "--quick");
+    if (argc != 1 && !quick) {
+        fputs("usage: cef-session [--quick]\n", stderr);
+        return 2;
+    }
     static const struct { const char *name, *value; } environment[] = {
         {"WINEDEBUG", "-all,err+all"},
         {"WINEPREFIX", "/home/aros/.wine"},
@@ -23,7 +29,11 @@ int main(void)
             perror("cef-session setenv");
             return 2;
         }
-    puts("CEF_SESSION_ENV_READY");
+    if (quick && setenv("CEF_PROBE_RUN_SECONDS", "300", 1)) {
+        perror("cef-session quick bound");
+        return 2;
+    }
+    printf("CEF_SESSION_ENV_READY page_seconds=%s\n", quick ? "300" : "1200");
     fflush(stdout);
     execl("/usr/bin/wine", "/usr/bin/wine", "C:/cef-probe/probe-runner.exe", (char *)NULL);
     perror("cef-session exec wine");

@@ -5,6 +5,15 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+Recovery runner job3 exits6 at2609167 after deliberate closure while local
+HTTP is still uncommitted; its last result is loaded0/input0/error0 because
+the later navigation reset the counters. The earlier HTTPS -7 remains in the
+event log. Runner job4 QUIT follows; controller prints done status0 and
+Native Status confirms it has exited. The next session uses cef-session3
+--quick (five-minute page bound), a fresh one-use seed, unique cef-single1 logs
+and enabled syscall phase profiling. Start with the memory gate, then the local
+IPC gate, then the single-process font/input comparison.
+
 The first live login navigation ends with MAIN_LOAD_ERROR -7 (ERR_TIMED_OUT),
 followed by a chrome-error document. Browser.getHistograms independently records
 Net.ErrorCodesForMainFrame4=7. DevTools Browser.getVersion/Target.getTargets
