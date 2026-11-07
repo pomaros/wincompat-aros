@@ -43,6 +43,56 @@ static int owned_path(const char *p)
  if(strstr(p,"..")||strchr(p,'\n')||strchr(p,'\r'))return 0;
  return !strncmp(p,"VMWORK0:",8)||!strncmp(p,"RAM:WDev/",9);
 }
+/* A reader of a control file may briefly keep the destination locked. Keep
+ * its old contents until the verified replacement has acquired its name. */
+struct retained_file {struct retained_file *next;char path[272];};
+static struct retained_file *retained_files;
+static void cleanup_retained_files(void)
+{
+ struct retained_file **link=&retained_files;
+ while(*link){
+  struct retained_file *file=*link;
+  if(DeleteFile((CONST_STRPTR)file->path)||IoErr()==ERROR_OBJECT_NOT_FOUND){
+   *link=file->next;free(file);
+  }else link=&file->next;
+ }
+}
+static int install_file(const char *temporary,const char *path)
+{
+ struct retained_file *saved=malloc(sizeof(*saved));
+ if(!saved){SetIoErr(ERROR_NO_FREE_STORE);return 0;}
+ char previous[272];size_t length=strlen(path);int moved=0,ready=0;
+ memcpy(previous,path,length);memcpy(previous+length,".wdev-old",10);
+ for(unsigned attempt=0;attempt<250;++attempt){
+  if(Rename((CONST_STRPTR)path,(CONST_STRPTR)previous)){moved=1;ready=1;break;}
+  LONG error=IoErr();
+  if(error==ERROR_OBJECT_NOT_FOUND){ready=1;break;}
+  if(error!=ERROR_OBJECT_IN_USE){free(saved);SetIoErr(error);return 0;}
+  Delay(1);
+ }
+ if(!ready){free(saved);SetIoErr(ERROR_OBJECT_IN_USE);return 0;}
+ if(!Rename((CONST_STRPTR)temporary,(CONST_STRPTR)path)){
+  LONG error=IoErr();
+  if(moved&&!Rename((CONST_STRPTR)previous,(CONST_STRPTR)path))
+   bug("[WDEV] rollback retained at %s error=%ld\n",previous,(long)IoErr());
+  free(saved);SetIoErr(error);return 0;
+ }
+ if(moved&&!DeleteFile((CONST_STRPTR)previous)){
+  memcpy(saved->path,previous,strlen(previous)+1);saved->next=retained_files;retained_files=saved;
+  bug("[WDEV] installed; previous retained at %s error=%ld\n",previous,(long)IoErr());
+ }else free(saved);
+ return 1;
+}
+static BPTR read_installed(const char *path)
+{
+ for(unsigned attempt=0;attempt<250;++attempt){
+  BPTR file=Open((CONST_STRPTR)path,MODE_OLDFILE);
+  if(file)return file;
+  if(IoErr()!=ERROR_OBJECT_IN_USE)return 0;
+  Delay(1);
+ }
+ SetIoErr(ERROR_OBJECT_IN_USE);return 0;
+}
 int main(void)
 {
  KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");if(!KernelBase)return 20;
@@ -62,6 +112,7 @@ int main(void)
  if(!reply(s,UINT32_C(0x57444556),1,0,0))goto done;
  bug("[WDEV] ready native_tcp=1 cpu=0 put_flush=1 final_readback=1\n");
  while(read_all(s,header,sizeof(header))){
+  cleanup_retained_files();
   uint32_t kind=get32(header),length=get32(header+4),expected=get32(header+8),names=get32(header+12);
   if(kind==1){
    char path[256],temporary[272];
@@ -79,17 +130,36 @@ int main(void)
    LONG closed=Close(file);okay=n==0&&closed;verified^=UINT32_MAX;
    if(!okay||actual!=length||verified!=expected){DeleteFile((CONST_STRPTR)temporary);break;}
    /* Windows must be stopped before replacing a DLL it could still read. */
-   DeleteFile((CONST_STRPTR)path);
-   if(!Rename((CONST_STRPTR)temporary,(CONST_STRPTR)path))break;
+   if(!install_file(temporary,path)){
+    uint32_t error=(uint32_t)IoErr();DeleteFile((CONST_STRPTR)temporary);
+    bug("[WDEV] replace refused error=%lu path=%s\n",(unsigned long)error,path);
+    if(!reply(s,1,0,0,error))break;
+    continue;
+   }
    struct MsgPort *handler=DeviceProc((CONST_STRPTR)path);
-   if(!handler || !DoPkt(handler,ACTION_FLUSH,0,0,0,0,0))break;
+   if(!handler || !DoPkt(handler,ACTION_FLUSH,0,0,0,0,0)){
+    uint32_t error=(uint32_t)IoErr();
+    bug("[WDEV] flush refused error=%lu path=%s\n",(unsigned long)error,path);
+    if(!reply(s,1,0,0,error))break;
+    continue;
+   }
    /* Verify the installed name after the filesystem has committed it. The
     * temporary file alone does not prove a durable replacement. */
-   file=Open((CONST_STRPTR)path,MODE_OLDFILE);if(!file)break;
+   file=read_installed(path);
+   if(!file){
+    uint32_t error=(uint32_t)IoErr();
+    bug("[WDEV] readback refused error=%lu path=%s\n",(unsigned long)error,path);
+    if(!reply(s,1,0,0,error))break;
+    continue;
+   }
    actual=0;verified=UINT32_MAX;
    while((n=Read(file,buffer,sizeof(buffer)))>0){verified=crc(verified,buffer,(size_t)n);actual+=(uint32_t)n;}
    closed=Close(file);verified^=UINT32_MAX;
-   if(n || !closed || actual!=length || verified!=expected)break;
+   if(n || !closed || actual!=length || verified!=expected){
+    bug("[WDEV] readback differs bytes=%lu expected=%lu path=%s\n",(unsigned long)actual,(unsigned long)length,path);
+    if(!reply(s,2,actual,verified,(uint32_t)IoErr()))break;
+    continue;
+   }
    bug("[WDEV] put bytes=%lu crc=%08lx path=%s\n",(unsigned long)actual,(unsigned long)verified,path);
    if(!reply(s,0,actual,verified,0))break;
   }else if(kind==2){

@@ -5,6 +5,89 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The shared-index api36w kernel is deployed with installed readback verified;
+index-session1 validates auxiliary execution during an active primary Windows
+process (memory-cow passes while Sleep45 is running). A transfer interruption
+occurs before OSR submission: the original request remains intact, complete
+replacement is in `.wdev-part`, guest CPU remains active. This is a Native
+WineDev install failure, not a confirmed kernel hang or an OSR result.
+
+WineDev preserves the destination by renaming it to an old-file backup before
+installing the CRC-verified temporary file. It retries Native object-in-use,
+restores the previous name on install failure, and reports post-payload errors
+without disconnecting. Only backups created by this process enter deferred
+cleanup; a foreign backup is preserved and causes a refusal. Sanitized HOST
+extraction tests pass with retry/rollback/cleanup negative controls rejected
+(w-wine-dev-retry-host3). Native retry2 is compiled with warnings as errors,
+hot-deployed, and passes held-reader replacement, deferred backup cleanup,
+foreign-backup refusal, preserved contents and continued ping
+(w-wine-dev-retry2/native-validation.json). The old reader reads its original
+`old` bytes after replacement. The active host broker predates the improved
+native-error formatting and therefore reports status alone until restarted.
+Index-session2 launches with fresh one-use entropy and unique logs; its OSR
+probe13 has no execution verdict yet. No Battle.net login acceptance is claimed.
+
+Shared/private physical backing now shares one ownership index (core31fd62d124).
+Shared registration rolls back provisional entries on malformed/duplicate/foreign
+pages; a refused close retains entries through view drain, final close releases
+them. The clean sanitized component suite passes61 cases (actual plus60 semantic
+controls) in w-shared-index-host-clean. An independent locked two-CPU QEMU with
+no network/control-agent connection passes Native orphan cleanup and parent exit0;
+its normal QMP exit is0, registers are captured before boot, and its runtime image
+is removed after exit/hash. Evidence: w-shared-index-guest1/result.json. That
+branch is fast-forwarded into core main, then its local branch is removed. Main
+5d2db10755 additionally provides ReapBench --stats. Active Battle.net still uses
+api36v, not the shared-index kernel. Candidate api36w is linked and a10GiB bundle
+is prepared, NOT deployed (bundleeb39403f506726d2dc15ad033d08535b1dd7a2e60c156
+c5cfcff5d9e0f6d7a69). The old test-only worktree is removed after proving its
+restricted_vm tree identical to canonical main; probe-retirement.json retains
+that identity. Frozen kernel input worktrees are kept for active receipts.
+
+A HOST warm-cache scale probe runs the unmodified physical lookup on0,256,4096,
+16384 shared pages. Three baseline16384-page samples take37.1–38.1ms per10000
+absent queries; the indexed version takes11–14us. This is a synthetic HOST
+operation, not Native or application speed. Raw records: w-shared-lookup-scale1.
+Native statistics during actual startup show12 domains,112 threads,43 shared
+objects and1002604 retained pages, with retired/reaped both16. No leak is inferred
+from the live workload's memory. ReapStats Native command returns0.
+
+reap-battle1's DirectWrite job1 (families14, all required faces/metrics) exits0;
+memory-cow job2 passes/exit0; IPC job3 serves/verifies HTTP and passes/exit0.
+Actual job4 starts at382107 with --battle1800. Agent becomes responsive after
+39089ms, client CreateProcess returns at42073ms, and Unix exec is07:26:08 UTC.
+Actual StorageService/NetworkService exec at07:33:14/29. Full argv proves the
+client propagates --ipc-connection-timeout=600 and already selects --no-sandbox
+for those utilities. This removes the missing-flag/sandbox hypotheses for them.
+The initial observer is stopped cleanly for an independent read-only display
+census; exec-argv-late.json is the rearmed observer's output. A brief observation
+gap is explicit. Both use the validated frozen controller ELF/entry bytes.
+
+The census finds the actual client window centered at189,115 size646x512,
+visible0/nativeNULL; all recorded windows are hidden, so no offscreen placement
+is diagnosed. No renderer exec or visible login is accepted as of07:55. Actual
+logs contain nonfatal-looking audio/GL/Kerberos and network-change diagnostics;
+the cause of incomplete initialization is not established. Pending request5 runs
+installed ARM64 sc.exe query RpcSs after job4 ends: static preflight resolves11
+modules with no missing imports. The current debugger observer must detach before
+any other GDB connection or VM stop.
+
+A separate Linux counter-clock probe completes exit0 on the active kernel and its
+controller disappears from Native Status. Under concurrent client load,2000
+clock syscalls take1.098s versus26.375us for2000 direct counter reads;32 brackets
+relate native monotonic time to the24MHz counter. No clock fast path is installed.
+The maintained probe documents measurement scope; raw/source records are in
+w-bnet-reaper1. A correct fast path must preserve native uptime pause/resume and
+common absolute-time semantics; no per-process approximate clock cache is added.
+
+The runner gains one independently numbered auxiliary request, a60second child
+bound and cleanup on QUIT/overall deadline, polling the request at most once per
+second. It compiles with Wall/Wextra/Werror and14 resolved imports. Runtime
+validation is pending in w-win-probe-runner3: primary Sleep30 plus concurrent
+DirectWrite, then auxiliary Sleep90 must hit its60second bound while the actual
+client runs. Do not replace the currently running runner image; deliver only after
+controller/VM shutdown. New runner/counter sources/docs remain uncommitted until
+that gate is exercised; unrelated dirty files stay untouched.
+
 Core main fast-forwards to16548b067e after the targeted two-CPU Native orphan
 workload passes. Its parent independently records observed-command-rc=0 and
 Status shows both commands gone. Shared object/view orphans, eight removed

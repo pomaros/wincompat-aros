@@ -14,7 +14,7 @@ def receive(s,n):
     return bytes(data)
 def response(s):
     status,size,crc,result=HEADER.unpack(receive(s,16))
-    if status:raise RuntimeError(f'guest status {status:#x}')
+    if status:raise RuntimeError(f'guest status {status:#x}, native error {result}')
     return {'bytes':size,'crc32':f'{crc:08x}','command_rc':result}
 def serve(out):
     out=out.resolve();out.mkdir(parents=True,exist_ok=False)
