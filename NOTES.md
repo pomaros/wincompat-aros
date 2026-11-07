@@ -5,6 +5,20 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+The prefix setup is maintained as tests/linux/win-font-setup.c with no uninstall
+mode; it preserves different registry values. Its separate canonical build
+resolves22 dependencies and runs successfully in the new owned session: all12
+resources load, FONTSETUP PASS, job2 exits0 at3779790. The official Liberation
+archive/hash and OFL license are pinned in sources.lock.json and documented
+in DWRITE-FONT.md/SOURCES.md. No font binaries enter the repository.
+
+The new session uses LinuxHost-file-faults1 (ad7aa2d) with --file-faults and
+profiling. Memory-cow passes; job1 exits0 at3730220. Full fault records remain
+in cef-fonts1-host.log; serial is quieter and aggregate fault service counters
+appear. Performance percentages are not inferred because fonts/session inputs
+also changed. IPC job3 is submitted, followed by the normal multiprocess CEF
+input gate and the actual client only after that result.
+
 The single-process comparison executes WebKit/JS in browser PID228, proving
 the requested process mode. Its canvas measurements return all zeros for
 sans-serif, serif, Arial and Liberation Sans, but Tahoma gives width36.38671875

@@ -99,3 +99,12 @@ The corresponding tahoma.sfd carries Larry Snyder's2004 copyright, the
 Bitstream Vera Sans2003 attribution and LGPL2.1-or-later license notice.
 The builder records both font and source-notice hashes. Font bytes retain their
 upstream notices and are not relicensed by our MIT test wrapper.
+
+## Liberation default families
+
+The Wine prefix uses unchanged Liberation Sans, Serif and Mono TTFs from the
+archive pinned in `sources.lock.json`. Their original SIL Open Font License1.1
+and embedded notices accompany the staged runtime files. Wine registry aliases
+provide the Windows default family names without modifying the font binaries.
+See the [prefix setup procedure](../tests/linux/DWRITE-FONT.md#prefix-font-setup)
+and its separate DirectWrite/Chromium checks.
