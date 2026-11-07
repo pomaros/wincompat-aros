@@ -16,8 +16,9 @@ The new session uses LinuxHost-file-faults1 (ad7aa2d) with --file-faults and
 profiling. Memory-cow passes; job1 exits0 at3730220. Full fault records remain
 in cef-fonts1-host.log; serial is quieter and aggregate fault service counters
 appear. Performance percentages are not inferred because fonts/session inputs
-also changed. IPC job3 is submitted, followed by the normal multiprocess CEF
-input gate and the actual client only after that result.
+also changed. IPC job3 records HTTP_SERVED, HTTP_VERIFIED and PASS, and exits0 at3824960.
+The normal multiprocess CEF input gate is submitted as job4; actual client
+launch remains after that result.
 
 The single-process comparison executes WebKit/JS in browser PID228, proving
 the requested process mode. Its canvas measurements return all zeros for
