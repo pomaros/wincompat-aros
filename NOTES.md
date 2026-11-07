@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-07 — Actual Agent HTTP response; dynamic-port warm launcher queued
+
+The native independent HTTP probe connects to50690 and receives HTTP/1.0 401
+for an unauthenticated GET / (35bytes sent,12status bytes verified), exit0.
+Evidence: Build/w-linux-launch/battle-ready21/agent-http.log. This is service
+readiness, not account authentication or client registration. Probe source and
+build command: Build/w-native-agent-http1, binary SHA
+4ac8d51d38da1faeebf8cf3a64d8fc924cc12e83fc46591941d6a7775c8224b2.
+Agent-20261107T020946.log records startup02:09:48 and product.db read02:09:50,
+without the previous concurrent Agent launch storm.
+
+The first warm diagnostic (runner21 job2, WinPID244) passes --port=51119,
+but the actual Agent logs that argument and still listens on published50690.
+Therefore that diagnostic cannot advance: its600second readiness bound will
+return21 and close its directly owned Agent. Do not mistake it for an Agent
+network failure or restart the live VM merely because an observation expires.
+The corrected source reads Agent.dat during every attempt; no fixed-port
+assumption. Compiled with Wall/Wextra/Werror, staged as agent-ipc-dynamic.exe,
+SHA7a50f4f1b861da39e073a64ec33e6815f269de7c11bcc40b6a87a3f590d09af9.
+Runner request3 queues this corrected --battle experiment after job2 exits;
+request3.txt is delivered and must not be overwritten before that start.
+Actual corrected warm/client execution remains pending. No new DLL/kernel
+replacement, no debugger attached. Goal remains the real login UI and input.
+
 ## 2026-11-07 — Cross-process Windows HTTP passes; prestarted Agent experiment
 
 The new Agent-style PE32 IPC gate passes in the maintained AROS/Wine session:

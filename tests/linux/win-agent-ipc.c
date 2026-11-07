@@ -39,23 +39,36 @@ static void filename(WCHAR *path,DWORD parent)
 {
     _snwprintf(path,MAX_PATH,L"C:\\cef-probe\\ipc-port-%lu.txt",parent);
 }
+static unsigned agent_port(void)
+{
+    HANDLE file=CreateFileW(L"C:\\ProgramData\\Battle.net\\Agent\\Agent.dat",GENERIC_READ,
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,NULL,OPEN_EXISTING,0,NULL);
+    if (file==INVALID_HANDLE_VALUE) return 0;
+    char bytes[16]={0};DWORD got=0;
+    BOOL ok=ReadFile(file,bytes,sizeof(bytes)-1,&got,NULL);CloseHandle(file);
+    if (!ok || !got) return 0;
+    char *tail;unsigned long port=strtoul(bytes,&tail,10);
+    return port && port<=65535 && !*tail ? (unsigned)port : 0;
+}
 /* Diagnostic ordering experiment: let the actual Agent become responsive
  * before the actual client starts its much shorter retry window. */
 static int warm_battle(void)
 {
-    WCHAR agent_command[]=L"\"C:\\ProgramData\\Battle.net\\Agent\\Agent.9852\\Agent.exe\" --port=51119 --autoclosedelay=1800";
+    WCHAR agent_command[]=L"\"C:\\ProgramData\\Battle.net\\Agent\\Agent.9852\\Agent.exe\" --autoclosedelay=1800";
     WCHAR battle_command[]=L"\"C:\\Program Files (x86)\\Battle.net-before-alias\\Battle.net.exe\" --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-gpu-rasterization --use-gl=disabled --ipc-connection-timeout=120";
     STARTUPINFOW startup={0};startup.cb=sizeof(startup);
-    PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;
+    PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;unsigned port=0;
     stamp("AGENT_CREATE_BEGIN");
     if (!CreateProcessW(NULL,agent_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&agent)) goto done;
     stamp("AGENT_CREATE_RETURN");
     ULONGLONG end=GetTickCount64()+600000;
     while (GetTickCount64()<end && WaitForSingleObject(agent.hProcess,0)==WAIT_TIMEOUT) {
+        port=agent_port();
+        if (!port) {Sleep(1000);continue;}
         SOCKET s=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);u_long nonblocking=1;
         if (s==INVALID_SOCKET) break;
         struct sockaddr_in address={0};address.sin_family=AF_INET;
-        address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);address.sin_port=htons(51119);
+        address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);address.sin_port=htons((u_short)port);
         if (!ioctlsocket(s,FIONBIO,&nonblocking)) {
             int rc=connect(s,(struct sockaddr *)&address,sizeof(address)),error=WSAGetLastError();
             if (!rc || (error==WSAEWOULDBLOCK && ready(s,1,100))) {
@@ -74,12 +87,8 @@ static int warm_battle(void)
     }
     if (!responsive) {result=21;goto done;}
     stamp("AGENT_HTTP_READY");
-    HANDLE published=CreateFileW(L"C:\\ProgramData\\Battle.net\\Agent\\Agent.dat",GENERIC_READ,
-        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,NULL,OPEN_EXISTING,0,NULL);
-    char port[16]={0};DWORD got=0;
-    if (published==INVALID_HANDLE_VALUE) {result=25;goto done;}
-    BOOL read=ReadFile(published,port,sizeof(port)-1,&got,NULL);CloseHandle(published);
-    if (!read || got!=5 || memcmp(port,"51119",5)) {result=25;goto done;}
+    if (agent_port()!=port) {result=25;goto done;}
+    printf("BATTLE-WARM agent_port=%u\n",port);fflush(stdout);
     stamp("AGENT_PORT_FILE_VERIFIED");
     if (!CreateProcessW(NULL,battle_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&battle)) {result=22;goto done;}
     stamp("BATTLE_CREATE_RETURN");

@@ -34,9 +34,10 @@ fixture does not qualify the actual Agent protocol, CEF or Battle.net login.
 
 The separate `--battle` mode is an ordering experiment for the installed
 Battle.net17986/Agent9852 pair. Run it only in a fresh owned Wine session after
-the local IPC gate passes. It starts the real versioned Agent on51119 with
-`--autoclosedelay=1800`, waits up to600seconds for an HTTP response to a read-only
-root request and verifies that Agent.dat publishes51119. Only then does it start
+the local IPC gate passes. It starts the real versioned Agent with `--autoclosedelay=1800`, reads the
+published port from Agent.dat on each attempt, waits up to600seconds for an HTTP
+response to a read-only root request and rechecks the published port. Only then
+does it start
 the installed Battle.net launcher with the software CEF arguments. Qt software
 selection is inherited from the controller environment. HTTP readiness accepts
 any valid status class1–5; it does not imply a working Agent registration API.
