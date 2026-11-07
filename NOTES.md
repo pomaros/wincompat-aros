@@ -3,6 +3,51 @@
 
 # Journal
 
+## 2026-11-07 — V8 breakpoint localized to write-copy protection metadata
+
+Probe6 receives software-only mode and120s IPC deadline in browser/GPU/network/
+renderer processes. It creates the window and no longer repeats the prior
+Vulkan initialization failure or EnsureConnected child retirement. Its last two
+forks are2903/2695ms (different run/configuration; no controlled whole-app claim).
+Both renderer processes instead raise80000003 at734000e1. The program eventually
+closes normally with RESULT loaded=0 input=0 error=0 closed=1, exit6. The two
+WineDbg failure dialogs were dismissed through real QMP clicks; [LX] done=600
+confirms complete controller rundown without reboot.
+
+Probe7 adds a passive vectored breakpoint observer (SHA
+b2355798cf6ace637e9505f19e8f9001ec49712c3df2e8d974700e693e13dbce).
+Both renderers reproduce the same exception. It records libcef base71d30000,
+RVA016d00e1; code contains int3/ud2. Read-only disassembly identifies the guard:
+helper116d00a0 calls imported KERNEL32.VirtualProtect with PAGE_READONLY for the
+4KiB V8 flags page, then checks the old protection equals PAGE_READWRITE(4).
+The call succeeds but that old-value check triggers the breakpoint. Callers
+include V8 flag freezing and V8 initialization. Exact register/module/frame/code
+records: cef-probe7-events.log; annotated code: cef-probe7-breakpoint-disasm.txt.
+Socket errors273f are unsupported-family errors; they do not establish the cause
+of this local renderer failure. No page paint/input or Battle.net login pass.
+
+A tiny independent PE32 tests VirtualQuery and VirtualProtect after writes to
+PRIVATE, IMAGE and FILE_COPY pages, retaining a separate readonly file view.
+Actual AROS/Wine result: PRIVATE before4/after4/old4; IMAGE8/8/8; FILE_COPY8/8/8.
+Data isolation and cleanup pass; MEMORY-COW FAIL failures=2 confirms the metadata
+mismatch without loading CEF. Wine11.0's own kernel32/tests/virtual.c documents
+the same expected transition under todo_wine_if. Probe source:
+tests/linux/win-memory-cow.c, exe Build/w-win-memory-cow1/memory-cow.exe,
+SHA3c1ce20d7639637c06ff6808bfe3e6a4d71ddd8dcf8746370f4711a9ac45548b.
+
+No Wine fix applied yet. Next work is a proper write-copy tracking fix, followed
+by this tiny gate and CEF. Do not falsify protection results or patch out V8's
+check. Stock get_unix_prot grants WRITE for WRITECOPY, so no user fault updates
+Windows metadata. A trapping fix must handle Wine's internal loader writes and
+virtual_mutex safely; blindly removing WRITE everywhere could deadlock/break
+image construction. Actual Linux build is Build/w-unix-wine-aros, with source
+Build/w-unix-wine-src (archive, not a git checkout). references/wine-wincompat
+has the existing host-mapping-skip edit; do not overwrite it. Canonical new Wine
+fixes belong in wine-aros's Linux patch queue and BUGS.md, with isolated source/
+object outputs and the existing ntdll.so preserved. Existing Linux patches also
+live under wincompat-aros/third_party/wine; pin/apply them when recreating source.
+Current VM remains api36s, no debugger breakpoints; memory-cow1 is the latest run.
+
 ## 2026-11-07 — Probe process-type logging fixed
 
 Probe5 faults at PE00401cfc reading address4. Disassembly locates this in our

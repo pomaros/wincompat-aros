@@ -64,6 +64,10 @@ Creation uses CEF's asynchronous API, allowing the main message loop to run whil
 the browser starts. The event log reports process type, render mode and any
 deadline override for each child.
 
+A vectored exception observer records breakpoint registers, nearby instruction
+bytes, module/offset and a bounded frame-pointer walk. It always returns
+EXCEPTION_CONTINUE_SEARCH and does not suppress or resume a failed renderer.
+
 `C:\cef-probe\events.log` is opened and closed for each report, allowing live
 retrieval through the development agent. It reports DLL/export failures,
 initialization, browser creation, main-frame load/error and closure.

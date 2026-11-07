@@ -54,6 +54,40 @@ static void report(const char *format,...)
     if (f!=INVALID_HANDLE_VALUE) { WriteFile(f,text,n,&wrote,NULL);CloseHandle(f); }
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),text,n,&wrote,NULL);
 }
+static LONG CALLBACK exception_context(EXCEPTION_POINTERS *e)
+{
+    static volatile LONG reporting;
+    if (e->ExceptionRecord->ExceptionCode!=EXCEPTION_BREAKPOINT ||
+        InterlockedCompareExchange(&reporting,1,0)) return EXCEPTION_CONTINUE_SEARCH;
+    CONTEXT *c=e->ContextRecord;
+    report("BREAKPOINT pid=%lu tid=%lu pc=%08lx sp=%08lx bp=%08lx eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx esi=%08lx edi=%08lx",
+        GetCurrentProcessId(),GetCurrentThreadId(),c->Eip,c->Esp,c->Ebp,
+        c->Eax,c->Ebx,c->Ecx,c->Edx,c->Esi,c->Edi);
+    unsigned char bytes[32];SIZE_T n=0;
+    uintptr_t at=c->Eip>=8 ? c->Eip-8 : c->Eip;
+    if (ReadProcessMemory(GetCurrentProcess(),(void *)at,bytes,sizeof(bytes),&n)) {
+        char hex[65];
+        for (SIZE_T i=0;i<n;++i) snprintf(hex+2*i,3,"%02x",bytes[i]);
+        report("BREAKPOINT_CODE at=%p bytes=%s",(void *)at,hex);
+    }
+    HMODULE module;
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)(uintptr_t)c->Eip,&module)) {
+        wchar_t path[MAX_PATH]={0};GetModuleFileNameW(module,path,MAX_PATH-1);
+        report("BREAKPOINT_MODULE base=%p offset=%08lx path=%ls",module,
+            c->Eip-(DWORD)(uintptr_t)module,path);
+    } else report("BREAKPOINT_MODULE none");
+    DWORD frame=c->Ebp;
+    for (unsigned i=0;i<8 && frame && !(frame&3);++i) {
+        DWORD pair[2];
+        if (!ReadProcessMemory(GetCurrentProcess(),(void *)(uintptr_t)frame,pair,sizeof(pair),&n)) break;
+        report("BREAKPOINT_FRAME index=%u frame=%08lx return=%08lx",i,frame,pair[1]);
+        if (pair[0]<=frame) break;
+        frame=pair[0];
+    }
+    InterlockedExchange(&reporting,0);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
 static volatile LONG *refs(cef_base_ref_counted_t *b)
 { return (volatile LONG *)((char *)b+b->size); }
 static void CEF_CALLBACK add_ref(cef_base_ref_counted_t *b)
@@ -153,6 +187,9 @@ static cef_browser_process_handler_t *CEF_CALLBACK get_process(cef_app_t *self)
 int wmain(int argc,wchar_t **argv)
 {
     CreateDirectoryW(L"C:\\cef-probe",NULL);
+    if (!AddVectoredExceptionHandler(1,exception_context)) {
+        report("EXCEPTION_OBSERVER_FAILED error=%lu",GetLastError());return 9;
+    }
     wchar_t mode[16];
     DWORD mode_length=GetEnvironmentVariableW(L"CEF_PROBE_RENDER",mode,16);
     software_only=mode_length>0 && mode_length<16 && !wcscmp(mode,L"software-only");
