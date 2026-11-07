@@ -147,7 +147,7 @@ static void CEF_CALLBACK before_close(cef_life_span_handler_t *self,cef_browser_
 }
 static void inspect_document(cef_frame_t *frame)
 {
-    cef_string_t script=string(L"console.log('CEF_PROBE_DIAG '+JSON.stringify({protocol:location.protocol,ready:document.readyState,background:getComputedStyle(document.body).backgroundColor,entry:(()=>{let e=document.getElementById('entry');if(!e)return null;let r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})(),button:(()=>{let e=document.getElementById('check');if(!e)return null;let r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()}))");
+    cef_string_t script=string(L"console.log('CEF_PROBE_DIAG '+JSON.stringify({protocol:location.protocol,ready:document.readyState,hasFocus:document.hasFocus(),active:document.activeElement?document.activeElement.id:null,background:getComputedStyle(document.body).backgroundColor,entry:(()=>{let e=document.getElementById('entry');if(!e)return null;let r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,type:e.type,readonly:e.readOnly,disabled:e.disabled}})(),button:(()=>{let e=document.getElementById('check');if(!e)return null;let r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()}))");
     frame->execute_java_script(frame,&script,NULL,0);
 }
 

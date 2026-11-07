@@ -3,6 +3,46 @@
 
 # Journal
 
+## 2026-11-07 — Visible CEF page, unresolved input and actual client Agent timeout
+
+Runner2 job1/probe10 with --in-process-gpu and the Wine private-page fixes
+renders the local HTML page visibly. A real mouse click updates its result to
+“Please type aros.” Evidence: Build/w-linux-launch/cef-probe10-loaded.png and
+cef-probe10-click-response.png. Navigation to the local focus diagnostic also
+loads200. Keyboard events reach the fixture DOM (keydown/keypress/keyup, correct
+characters and modifiers), but the input stays empty: no input or login pass.
+A native event queue breakpoint repeatedly observed one stopped key event;
+it did not establish multiple delivered events. All observers detached.
+
+Probe11 experimentally called public CEF host focus/window methods against the
+Blizzard fork and crashed executing0040718C. The host C API layout has not been
+verified; those calls and the extra user32 dependency were removed. Do not
+attribute this consumer crash to Wine or patch the vendor DLL around it.
+Probe12 compiles only safe DOM focus/type/readonly/disabled inspection,
+SHA09ab7c8835df84c15aea6b0c9139d5fa94a397893baa80df23b64786596f734c;
+it has not been staged or run. It never reads form contents.
+
+Runner2 job3 starts actual Battle.net at5876061 and reaches the global bound
+at6534173, DEADLINE_EXIT6537694. No login window acceptance. Descendant Agents
+continue after the runner exits; QEMU was stopped before offline log retrieval.
+Full logs are retained in Build/w-linux-launch/battle-ready19-offline.
+The client reports CURL7 on each Agent connection attempt, five launches, then
+“Agent restart limit exceeded” at01:49:18 and BLZBNTBNA00000005 at01:53:56.
+The fifth Agent starts at01:49:28 and reports no connected clients. Agent.dat
+contains dynamic port50278, and the native nonblocking connect gate succeeds on
+that port; probing fixed1120 was not a valid test. The timing supports a startup
+race, but does not yet establish the mechanism or rule out a socket defect.
+
+The locked api36s/15GiB VM was restarted, with its native WineDev transport
+reconnected. A fresh seeded controller runs the persistent runner with only
+Battle.net as job1, QT_QUICK_BACKEND=software and QSG_INFO=1, and a2400second
+runner bound. CEF arguments retain --in-process-gpu/software-only and120second
+IPC timeout. Logs: VMWORK0:battle-ready20.log and battle-ready20-host.log;
+request/config receipts: Build/w-linux-launch/battle-ready20. No runtime DLL
+replacement. The Qt backend experiment is diagnostic, not a proven fix. The
+installed Qt5Quick includes the software adaptation; Qt5.15 source documents
+QT_QUICK_BACKEND selection. Actual backend selection must be observed.
+
 ## 2026-11-07 — Longer persistent CEF session and schema-aware preflight
 
 Runner1 job5 (--in-process-gpu) gets both WEBKIT_READY, a main JS context and
