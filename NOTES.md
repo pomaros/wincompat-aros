@@ -5,6 +5,31 @@
 
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
+Normal multiprocess CEF input now passes after font installation. The exact
+original empty input receives trusted beforeinput/input for a/r/o/s, reaches
+length4, and a physical mouse click on Check emits INPUT_OK. The screenshot
+cef-fonts1-result.png shows the typed text and Keyboard and mouse: OK. Canvas
+sans-serif metrics are width36.01171875/ascent22/descent5, and the input height
+is56 instead of28. The callback reports main file load200. Evidence/hash receipt
+is w-cef-fonts-fixed1/input-evidence.json. This establishes local CEF paint and
+actual input, not external HTTPS or actual Battle.net login.
+
+Requested normal probe closure and queued actual client job5 with an explicit
+900second client wait, after Agent readiness (max600seconds). This fits the
+remaining owned runner bound; ordinary --battle still defaults to45minutes.
+The helper prints its selected duration and mode before launching. It compiles
+cleanly, resolves18 imports, and is delivered as agent-ipc-bounded2.exe. A bounded
+read-only exec observer captures actual argv without environment values; its
+first prototype repeated one breakpoint40times (0.31seconds total), not40execs.
+The corrected observer steps past the watched instruction and removes its
+breakpoint on exit; actual-client output is exec-argv-actual.json.
+
+Independent CPU samples while the font test loads show memory ownership
+checks, mapping reservation, coordination and the orphan reaper. Source review
+finds that each Native complete/take wrapper invokes four cleanup SVC scans even
+when there is no abandoned owner. No kernel change has been made; this is a
+candidate for systematic performance work, not a measured speed improvement.
+
 The prefix setup is maintained as tests/linux/win-font-setup.c with no uninstall
 mode; it preserves different registry values. Its separate canonical build
 resolves22 dependencies and runs successfully in the new owned session: all12

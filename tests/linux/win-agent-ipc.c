@@ -70,6 +70,7 @@ static int warm_battle(int no_sandbox)
         if (*tail || seconds<60 || seconds>3600) return 27;
         run_ms=(DWORD)(seconds*1000);
     }
+    printf("BATTLE-WARM run_seconds=%lu cef_no_sandbox=%d\n",run_ms/1000,no_sandbox);fflush(stdout);
     /* Wine ignores raw Unix QT_* settings. Set the Windows environment before
      * either child starts, so this experiment actually selects raster Qt. */
     if (!SetEnvironmentVariableA("QT_QUICK_BACKEND","software") ||
@@ -164,6 +165,10 @@ int main(int argc,char **argv)
 {
     origin=GetTickCount64();WSADATA data;
     if (WSAStartup(MAKEWORD(2,2),&data)) return 2;
+    if (argc==3 && (!strcmp(argv[1],"--battle") || !strcmp(argv[1],"--battle-no-sandbox"))) {
+        if (!SetEnvironmentVariableA("BATTLE_WARM_RUN_SECONDS",argv[2])) {WSACleanup();return 2;}
+        argc=2;
+    }
     if (argc==2) {
         int result;
         if (!strcmp(argv[1],"--battle")) result=warm_battle(0);

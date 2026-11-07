@@ -53,7 +53,10 @@ establish propagation or successful browser creation.
 
 The client has a45minute wait bound by default. Set Windows
 BATTLE_WARM_RUN_SECONDS to60–3600 to override it; malformed/out-of-range values
-return27 before launch. Keep the persistent runner and outer VM bounds longer
+return27 before launch. An optional seconds argument, for example
+`--battle 900`, sets this Windows environment control before validation.
+The wrapper prints the selected duration and sandbox experiment state before
+starting either process. Keep the persistent runner and outer VM bounds longer
 than the selected experiment. The wrapper closes its two directly owned
 processes on completion or failure. Descendants require normal teardown or the
 outer VM bound. Agent readiness, client exit0 and login acceptance are distinct
