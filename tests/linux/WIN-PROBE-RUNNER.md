@@ -46,6 +46,13 @@ lifecycle in runner.log. A newer auxiliary request queues the latest command;
 only one auxiliary child runs at once. Primary QUIT and the overall deadline
 terminate an outstanding auxiliary child before closing its handles.
 
+An auxiliary command `TERMINATE PID` acts inside the initialized runner instead
+of creating another Windows tool. It refuses PID0, trailing text and its own PID;
+opens the target with termination/query rights, records the resolved executable
+path, then reports TerminateProcess's result and error. This is an owned-VM
+diagnostic control. Its success marker acknowledges the API call; confirm actual
+process retirement independently. It does not wait or assert the Windows exit code.
+
 `C:\cef-probe\runner.log` is closed after each record and can be read live.
 READY, START, EXIT and failures include GetTickCount64 timestamps, job IDs and
 process IDs. Child stdout follows the inherited controller log. Requests are

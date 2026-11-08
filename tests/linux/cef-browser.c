@@ -34,6 +34,7 @@ static int pump_timer_pending;
 static DWORD navigation_id;
 static unsigned run_seconds=300;
 static wchar_t ipc_timeout[16];
+static wchar_t event_log[128]=L"C:\\cef-probe\\events.log";
 static const wchar_t *target=L"file:///C:/cef-probe/local.html";
 
 /* This installed fork's export checks require 244-byte global settings and
@@ -66,7 +67,7 @@ static void report(const char *format,...)
     if (n>(int)sizeof(text)-3) n=sizeof(text)-3;
     text[n++]='\r';text[n++]='\n';
     DWORD wrote;
-    HANDLE f=CreateFileW(L"C:\\cef-probe\\events.log",FILE_APPEND_DATA,
+    HANDLE f=CreateFileW(event_log,FILE_APPEND_DATA,
         FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
     if (f!=INVALID_HANDLE_VALUE) { WriteFile(f,text,n,&wrote,NULL);CloseHandle(f); }
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),text,n,&wrote,NULL);
@@ -356,6 +357,13 @@ static cef_render_process_handler_t *CEF_CALLBACK get_render(cef_app_t *self)
 int wmain(int argc,wchar_t **argv)
 {
     CreateDirectoryW(L"C:\\cef-probe",NULL);
+    wchar_t label[49];
+    DWORD label_length=GetEnvironmentVariableW(L"CEF_PROBE_LOG_LABEL",label,49);
+    if (label_length>=49) return 8;
+    for (DWORD i=0;i<label_length;++i)
+        if (!((label[i]>=L'a' && label[i]<=L'z') || (label[i]>=L'A' && label[i]<=L'Z') ||
+              (label[i]>=L'0' && label[i]<=L'9') || label[i]==L'-' || label[i]==L'_')) return 8;
+    if (label_length) swprintf(event_log,128,L"C:\\cef-probe\\events-%ls.log",label);
     if (!AddVectoredExceptionHandler(1,exception_context)) {
         report("EXCEPTION_OBSERVER_FAILED error=%lu",GetLastError());return 9;
     }

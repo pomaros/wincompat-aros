@@ -3,6 +3,54 @@
 
 # Journal
 
+## 2026-11-08 — Actual login shell paints; renderer frame handshake fails
+
+Root10 reaches UnifiedAuth's account.battle.net login URL and creates HWND2009a.
+Independent display inspection first finds every window hidden, then a visible
+362x693 surface at331,37. QMP images chpe-client5/6/8 show the gray surface,
+painted dark login frame and loading emblem. A physical click671,77 opens the
+region menu (chpe-client9), with rendered text and region/status/settings items.
+Esc is sent to dismiss it. This establishes mouse-driven application painting,
+not a credential field or a usable login. QtCore397f45420b92, Gui6015629e05b5 and
+Widgets9369e5dfcd41 are independently retrieved from actual version17986; the
+Qt posted-timer diagnostic remains installed.
+
+RendererLinux321/Win816/main820 hits four CEF frame connection timeouts at
+21:10:02/14/25/36, then FATAL frame_impl.cc666 and breakpoint80000003. Its saved
+context is inside UnhandledExceptionFilter; exact Native/kernel snapshots and
+stderr are retained. The pinned CEF branch5359 source a98cd4c has10s frame
+connection timeout, three retries and1s retry delay; vendor line numbers differ.
+No timeout or fatal check is patched. WineDebugger349/conhost352 appears; a
+physical Close request dismisses the error dialog and the console displays its
+trace. Another actual renderer358 is live. The Agent/catalog IPv4/IPv6 warnings
+are distinct from the proven internal frame-handshake failure. Login is unproven.
+
+Ten independent Native CPU samples show controller memory/filesystem work and
+kernel timer-expiry/scheduler coordination. The older orphan-reap hotspot is
+absent. Musl's20ms service-wait polling is a possible optimization, not an
+implemented or qualified fix. Profile records are in
+Build/w-chpe-wine1/cpu-native-symbols.json; small samples do not establish a
+whole-application speedup.
+
+The [local CEF control](tests/linux/CEF-BROWSER.md) is launched alongside the
+actual client through cmd/start (aux3/Win964 exit0 after105907ms). Its child
+Linux372/Win996 remains before libcef loading in the first report's console
+write; a live kernel snapshot and controller pending readfd4 corroborate the
+saved x86 report frame. Empty events.log supplies no CEF result. Aux4's owned
+TERMINATE996 reports result1 and the controller independently records372 exit0;
+this does not assert its Windows exit code. The earlier self-termination refusal
+and this actual target retirement scope the runner control.
+
+A fresh CEF buildb516176cb1e7 adds inherited validated log labels. The ARM64
+win-cef-launcher creates it without another console, retaining the runner's
+standard handles. Module preflight resolves22 CEF-probe and13 launcher modules,
+with zero missing imports after correcting the supplied Wine directory; the
+first scan accidentally supplied the Linux root and is not a dependency failure.
+Aux5/Win1084 launches this control with labelchpe2 and a300s post-init bound.
+Its pending execution is not a browser pass. Evidence: Build/w-chpe-cef{1,2},
+plus actual client snapshots/logs/images in w-chpe-wine1 and w-linux-launch.
+No credentials or MFA are entered; the full login goal remains active.
+
 ## 2026-11-08 — Safe-point Wine suspension passes JIT controls; actual client advances
 
 Wine Linux0007 (wine-aros7c77b76, sourcee983d53f) implements the

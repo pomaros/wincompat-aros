@@ -62,6 +62,25 @@ static void close_child(PROCESS_INFORMATION *child,int stop)
     ZeroMemory(child,sizeof(*child));
 }
 
+/* Act inside the already initialized runner: starting a second Windows tool
+ * to stop a stalled application can itself wait on application initialization. */
+static void terminate_request(DWORD job,const WCHAR *command)
+{
+    WCHAR *end;unsigned long pid=wcstoul(command+10,&end,10);
+    if (!pid || *end || pid==GetCurrentProcessId()) {
+        report("AUX_TERMINATE_REFUSED job=%lu\r\n",job);return;
+    }
+    HANDLE process=OpenProcess(PROCESS_TERMINATE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,(DWORD)pid);
+    if (!process) {report("AUX_TERMINATE_FAILED job=%lu pid=%lu error=%lu\r\n",job,pid,GetLastError());return;}
+    WCHAR path[1024];DWORD size=sizeof(path)/sizeof(*path);
+    if (!QueryFullProcessImageNameW(process,0,path,&size)) {
+        DWORD error=GetLastError();CloseHandle(process);
+        report("AUX_TERMINATE_FAILED job=%lu pid=%lu error=%lu\r\n",job,pid,error);return;
+    }
+    BOOL okay=TerminateProcess(process,125);DWORD error=okay?0:GetLastError();CloseHandle(process);
+    report("AUX_TERMINATE job=%lu pid=%lu result=%d error=%lu path=%ls\r\n",job,pid,okay,error,path);
+}
+
 int main(void)
 {
     WCHAR command[4096];DWORD previous=0,limit_ms=LIMIT_MS;PROCESS_INFORMATION child={0};
@@ -101,6 +120,7 @@ int main(void)
             DWORD id=request(AUX_REQUEST,command,sizeof(command)/sizeof(*command),aux_previous);
             if (id) {
                 aux_previous=id;STARTUPINFOW startup={0};startup.cb=sizeof(startup);
+                if (!wcsncmp(command,L"TERMINATE ",10)) {terminate_request(id,command);continue;}
                 if (CreateProcessW(NULL,command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&aux)) {
                     aux_deadline=GetTickCount64()+180000;
                     report("AUX_START job=%lu pid=%lu\r\n",id,aux.dwProcessId);

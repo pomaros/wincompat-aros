@@ -71,6 +71,11 @@ EXCEPTION_CONTINUE_SEARCH and does not suppress or resume a failed renderer.
 `C:\cef-probe\events.log` is opened and closed for each report, allowing live
 retrieval through the development agent. It reports DLL/export failures,
 initialization, browser creation, main-frame load/error and closure.
+Set `CEF_PROBE_LOG_LABEL` to1–48 ASCII letters, digits, hyphens or underscores
+to select `events-LABEL.log` for every inherited subprocess. Invalid labels exit8.
+Use a fresh label for each iteration rather than replacing a log that a live
+process may retain. Without a label the output is `events.log`.
+
 `chromium.log` contains CEF's own diagnostics. Each instance defaults to
 five minutes after initialization, plus thirty seconds for closure.
 CEF_PROBE_RUN_SECONDS accepts30–1200seconds for a deliberately longer bounded
@@ -156,6 +161,20 @@ submit the CEF diagnostic only after that job exits0. Its session bound is1hour;
 CEF's page bound is20minutes after initialization, or5minutes with the
 launcher's `--quick` argument. Those are diagnostic bounds,
 not whole-application performance promises.
+
+For a local scheduled-pump/OSR control beside an active client, build
+[win-cef-launcher.c](win-cef-launcher.c) as ARM64 with `-std=gnu11 -Wall -Wextra
+-Werror -O2 -static -municode`. Pass the quoted probe executable path and a fresh
+log label as its two arguments. It starts the probe with CREATE_NO_WINDOW and
+explicitly inherited standard handles, avoiding an additional console server.
+Its child selects the local page, scheduled pump, windowless rendering and a
+300second page deadline. The outer Wine/VM bound must also cover initialization.
+
+Submit this launcher through the auxiliary runner. CEF_LAUNCH_CREATED and launcher
+exit0 establish process creation only; they do not establish CEF initialization,
+painting, termination or resource cleanup. Track the reported child PID and the
+labelled events through RESULT, saved bitmap inspection and process exit. Do not
+count a blocked console write before LOAD_LIBRARY as a CEF or IPC failure.
 
 For controller profiling, omit `--no-profile`. `--file-faults` retains complete
 fault/refusal and guest exception records in the host log while omitting their
