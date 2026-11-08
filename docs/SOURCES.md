@@ -36,6 +36,11 @@ Our fixes never wait on upstream. Every defect in upstream code that we find
 and fix is listed in the queue's `docs/BUGS.md`, with the upstream commit at
 which it was last seen; recheck each entry when the lock moves.
 
+The private local `../qt-aros` queue owns the Qt Win32 event-loop correction.
+Its lock selects the official Qt Base source; vendor DLL diagnostics require
+the exact recorded hash and stay separate from source-built Qt qualification.
+The delayed posted-event fixture and actual application execution live here.
+
 We submit a fix upstream only to a project whose contribution policy accepts
 LLM-written code, and only with John's go-ahead for that submission. Check
 the policy again before proposing a submission. A project that refuses gets
