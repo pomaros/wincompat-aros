@@ -4,6 +4,72 @@
 # Journal
 
 
+
+## 2026-11-08 — Actual login form renders and accepts physical input
+
+Root14 keeps controller75bf9b93, System muslbabf19df, ntdll9e7a, WoW64ea37,
+FEX35016bbe and API37 kernel f812b0d3. The real client187/Win308/main312 loads
+both corrected Qt branches; the installed DLL is independently read back as
+397f45420b92 before launch. Later Native readback returns vendorbb171aea again,
+while a fresh live-module observation retains the corrected branches. An
+automatic Battle.net update is logged during this interval; the writer of the
+replacement has not been independently captured. Reapply/verify the selected
+Qt diagnostic before another cold launch rather than assuming its disk identity.
+
+Actual Agent162 reaches HTTP readiness at4879ms; monitor159/Win220 creates the
+client at5816ms. Network249/Win548/main552 records its first Chromium response
+at233746ms. Unlike Root12, no lost-alert mutex signature is present in the two
+network snapshots. IPv6 socket creation returns EAFNOSUPPORT, but IPv4 socket
+creation succeeds and nonblocking connects return EINPROGRESS. These errors
+alone do not prove a failed navigation. Host HTTPS to the actual login URL
+returns200 in162ms. Browser histogram evidence is browser-stats1.json.
+
+The real login URL finishes with HTTP200 in the client log at23:15:51UTC.
+QMP subsequently captures the complete branded account-name form. Safe DOM
+inspection reports readyState complete, origin https://account.battle.net,
+title Battle.net Login and an enabled314x40 accountName field. It reads no
+hidden-field values or credentials. Physical QMP mouse/keyboard events enter
+arosa, which appears with a caret. Ctrl+A/Backspace removes the test text;
+independent DOM inspection confirms the field is empty. A physical Continue
+click with the empty field produces the real USERNAME_REQUIRED error in the
+client log at23:27:37UTC. The following navigation/repaint is pending. This
+proves initial rendering/input and the error path, not a complete account-login
+flow or acceptable responsiveness. Credentials/MFA remain with John; the goal
+is NOT COMPLETE. Evidence: Build/w-lazyretry-qt1/{document3.json,input-state1.json,
+main9.log}; QMP screenshots w-linux-launch/{root14-region-menu.png,
+root14-key-after.png,root14-empty-current.png}.
+
+The owned bounded launcher is removed without terminating its children:
+AUX1 identity-checks Win220 as C:\cef-probe\agent-ipc-debug.exe, terminates only
+that diagnostic process and records primary1 exit125. Actual Agent/client and
+helpers remain live. The controller serves until all processes exit, independent
+of its initial process. QEMU96367 retains its original10800second outer bound,
+until00:58:37UTC Nov9. Runner32 remains available; next primary2/aux2.
+
+The first Native debug relay serializes connections. A separate bounded relay
+CefDebugProxy2 (SHA1f6fdcbb21d2) supports four nonblocking connections, port9224,
+forwarded only at127.0.0.1:19224. Its logs contain byte counts, not payloads.
+It confirms accepted requests are forwarded while CEF replies arrive late.
+Persistent browser CDP attaches to the real page, then its safe evaluation
+expires; a later direct-page evaluation succeeds in33530ms. Tracing.start
+expires while creating utility352; explicit cleanup returns Tracing is not
+started. All GDB watches and temporary trace-pid/trace-net settings are removed.
+The30-stop repeated-read-watch sample is not a valid call-frequency measurement;
+retrap of the same instruction cannot be excluded. A later fresh one-shot does
+observe a genuine work-import read after2541ms. No manual wake, fabricated
+network reply, TLS bypass or forced page URL is used.
+
+Controller profiling reports wall time7021ms in take+handle and1709ms in retry
+per10000ms sample. These intervals include API calls and scheduling; they do
+not establish kernel CPU-time shares. A small static syscall-latency workload
+is prepared to quantify transport cost under the live cohort. Its first build
+omits the GNU syscall declaration, fails compilation, and the shell sequence
+mistakenly submits the absent payload. Serial exec -2 and independent Native
+Status prove that controller is terminal; Root14 is unaffected. Corrected
+compilation succeeds and the payload is uploaded; the old observer must end
+before running the corrected distinct tag. This configuration failure is not
+a latency result. Artifacts: Build/w-service-latency1.
+
 ## 2026-11-08 — Restore the Qt event-loop candidate before Root14
 
 Root13's real client is Win500/main504, Linux238. Its network utility312/
