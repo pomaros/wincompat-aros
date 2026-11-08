@@ -12,7 +12,8 @@
 
 #define PAGE 4096ULL
 #define CHUNK 65536ULL
-#define MAX_FDS 1024
+#define MAX_FDS (1U << 20)
+#define DEFAULT_FDS 4096
 #define MAX_PATH 1024
 
 extern const struct AROSRestrictedAPI *api;
@@ -166,7 +167,9 @@ struct proc {
     struct proc *vfork_parent;  /* blocked in clone until exec or exit */
     int vfork_done;
     int vfork_tid;              /* the borrowing thread; the parent waits for it to end */
-    struct fdslot fds[MAX_FDS];
+    struct fdslot *fds;
+    unsigned fd_capacity, fd_hint;
+    uint64_t fd_limit, fd_max;
     char cwd[MAX_PATH];
     char exe[MAX_PATH];
     char cmd[160];              /* argv summary, for reports */
@@ -181,6 +184,11 @@ struct proc {
 };
 struct file *fd_get(struct proc *p, long fd);
 int fd_alloc(struct proc *p, int start, struct file *f, int cloexec);
+void fd_close(struct proc *p, int fd);
+int fd_install(struct proc *p, unsigned fd, struct file *f, int cloexec);
+int fd_copy(struct proc *dst, const struct proc *src);
+void fd_destroy(struct proc *p);
+long fd_set_limits(struct proc *p, uint64_t soft, uint64_t hard);
 extern struct proc *procs;
 extern struct thread *all_threads;
 

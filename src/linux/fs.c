@@ -372,8 +372,8 @@ static int proc_link(struct proc *self, const char *p, char *out, size_t cap)
     if (!strcmp(rest, "/cwd")) { snprintf(out, cap, "%s", q->cwd); return 1; }
     if (!strncmp(rest, "/fd/", 4)) {
         int fd = atoi(rest + 4);
-        if (fd < 0 || fd >= MAX_FDS || !q->fds[fd].f) return 0;
-        struct file *f = q->fds[fd].f;
+        struct file *f = fd_get(q, fd);
+        if (!f) return 0;
         if (f->path[0]) snprintf(out, cap, "%s", f->path);
         else snprintf(out, cap, f->type == F_PIPE ? "pipe:[%llu]" : "socket:[%llu]", (unsigned long long)(uintptr_t)f);
         return 1;
@@ -459,14 +459,14 @@ int path_resolve(struct proc *p, int dirfd, const char *in, char *out, int follo
 {
     char work[MAX_PATH * 2];
     if (!in[0]) {
-        if (dirfd >= 0 && dirfd < MAX_FDS && p->fds[dirfd].f) { snprintf(out, MAX_PATH, "%s", p->fds[dirfd].f->path); return 0; }
+        if (fd_get(p, dirfd)) { snprintf(out, MAX_PATH, "%s", p->fds[dirfd].f->path); return 0; }
         return -LX_ENOENT;
     }
     if (in[0] == '/') snprintf(work, sizeof(work), "%s", in);
     else {
         const char *base = p->cwd;
         if (dirfd != -100) {
-            if (dirfd < 0 || dirfd >= MAX_FDS || !p->fds[dirfd].f) return -LX_EBADF;
+            if (!fd_get(p, dirfd)) return -LX_EBADF;
             base = p->fds[dirfd].f->path;
         }
         snprintf(work, sizeof(work), "%s/%s", base, in);
@@ -551,7 +551,7 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     char lp[MAX_PATH];
     int follow = !(flags & 0x100);
     if (!path[0] && (flags & 0x1000)) {
-        if (dirfd < 0 || dirfd >= MAX_FDS || !p->fds[dirfd].f) return -LX_EBADF;
+        if (!fd_get(p, dirfd)) return -LX_EBADF;
         return fs_fstat(p->fds[dirfd].f, st);
     }
     long rc = path_resolve(p, dirfd, path, lp, follow);
@@ -692,9 +692,15 @@ static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
                 dir_add(f, m->path + n + 1, m->type == S_DIR ? 4 : m->type == S_LNK ? 10 : m->type == S_SOCK ? 12 : 8);
         return 0;
     }
-    if (!strcmp(lp, "/proc/self/fd") || (!strncmp(lp, "/proc/", 6) && strstr(lp, "/fd"))) {
-        for (int i = 0; i < MAX_FDS; ++i) if (p->fds[i].f) { char b[16]; snprintf(b, sizeof(b), "%d", i); dir_add(f, b, 10); }
-        return 0;
+    if (!strncmp(lp, "/proc/", 6)) {
+        const char *rest;
+        struct proc *q = proc_of(p, lp + 6, &rest);
+        if (q && !strcmp(rest, "/fd")) {
+            for (unsigned i = 0; i < q->fd_capacity; ++i) if (q->fds[i].f) {
+                char b[16]; snprintf(b, sizeof(b), "%u", i); dir_add(f, b, 10);
+            }
+            return 0;
+        }
     }
     if (!strcmp(lp, "/dev")) { dir_add(f, "null", 2); dir_add(f, "zero", 2); dir_add(f, "urandom", 2); dir_add(f, "shm", 4); return 0; }
     if (!strncmp(lp, "/proc", 5) || !strncmp(lp, "/sys", 4)) return 0;

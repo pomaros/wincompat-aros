@@ -3,6 +3,35 @@
 
 # Journal
 
+## 2026-11-08 — Display wake acknowledgment fixed; real client exhausts descriptors
+
+Wine Linux0005 acknowledges activation-only display batches; Linux0006 also
+acknowledges EAGAIN after another GUI thread drains the shared descriptor. A
+read-only Qt queue capture showed QS_DRIVER latched across twelve samples.
+The visible zero-wait reproduction changes from guard exit124 to all15 timeout
+samples and exit0. With both patches the same visible Qt Quick periodic fixture
+completes five ticks in1595ms, wrapper/runner exit0. Full six-patch replay agrees
+with the tested driver. Wine queue commit e44824c; diagnostic win32u f656630f1ece.
+Receipts: w-wine-driver-drain2/visible-result.json and
+w-wine-driver-drain3/qt-runtime-result.json. This fixes our backend, not an
+upstream Wine defect, and does not establish a working Battle.net login.
+
+The real client then reports c000011f (too many open files) while loading DLLs
+that the static preflight resolves successfully. The fixed1024-entry Linux
+process table is exhausted with NTSync enabled. After preserving host logs and
+an independent RSP capture, the owned VM is deliberately stopped and rebooted;
+normal Wine cleanup is not claimed for that session.
+
+LinuxHost replaces the fixed table with lazy growth, a lowest-free hint and
+per-process RLIMIT_NOFILE soft/hard limits, preserving existing descriptors
+when limits shrink. HOST ASan/UBSan checks growth, aliases, allocation failures
+and cleanup. The identical Native fd-limits fixture fails against the old
+controller, then opens1600 descriptors and passes high-fd/proc/openat/fork/exec
+checks with candidate7b331bc19cc7, parent/child0. NTSync regression passes53
+checks, child0/killed9 and zero retained resources. Evidence is retained in
+w-linux-host-fds1; the actual client is relaunched with this controller and the
+fixed Wine driver. Login acceptance is pending.
+
 ## 2026-11-08 — Zero-wait experiment rejected; raw IPC comparison
 
 The zero-timeout Wine variant leaves both standalone Qt-pattern modes undrained

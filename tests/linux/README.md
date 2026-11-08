@@ -3,6 +3,16 @@
 
 # LinuxHost regression probes
 
+`fd-limits.c` checks 1600 simultaneous eventfds, sparse descriptors through
+12288, shared eventfd state, high-fd stat/readlink/directory/openat, soft-limit
+reduction and restoration, parent/child exec inheritance and CLOEXEC cleanup.
+Build statically with musl and run under LinuxHost. Require the complete
+FD_LIMITS PASS marker, parent/child exit0 and drained controller resources.
+The [sanitized HOST fixture](fdtable_host) exercises the production table's
+allocation failures and reference ownership separately. The default soft limit
+is4096 and the hard ceiling1048576; storage grows on demand. NTSync and actual
+application execution require their separate integration checks.
+
 `unix-roundtrip.c` verifies12824-byte request/reply exchanges through pipes and
 Unix stream sockets between real parent/child processes, with complete byte
 comparison, bounded receive polls and checked child completion. Run the identical
@@ -13,6 +23,16 @@ API latency or general SMP qualification.
 The [Linux NTSync bridge](NTSYNC.md) supplies Wine's NT synchronization ioctl
 contract. Its Native parent/child workload and independent sanitized HOST checks
 qualify mechanism behavior separately from Windows/Qt/application integration.
+
+`win-visible-message-wait.c` creates a visible220×120 test window and polls
+its emptied message queue with zero-duration waits, including alertable waits.
+An independent15second worker terminates a stuck process. Keep external mouse
+and keyboard input quiet during this gate. Require all15 recorded samples to be
+WAIT_TIMEOUT258, the complete phase2/sample4 record, and runner exit0; an exit
+code alone does not establish correct results. Output is
+`C:\\cef-probe\\visible-zero-wait.txt`. The initial WaitForSingleObject phase
+separates general waits from message-queue polling. This is a Windows driver
+mechanism check; Qt and real client behavior have their own requirements.
 
 `win-sync-objects.c` checks public Windows wait-all, semaphore consumption,
 recursive and abandoned mutex ownership, APC delivery through an alertable wait,

@@ -277,29 +277,13 @@ void file_put(struct file *f)
     changed();
 }
 
-int fd_alloc(struct proc *p, int from, struct file *f, int cloexec)
-{
-    for (int i = from; i < MAX_FDS; ++i)
-        if (!p->fds[i].f) { p->fds[i].f = f; p->fds[i].cloexec = cloexec; return i; }
-    return -24;
-}
-struct file *fd_get(struct proc *p, long fd)
-{
-    if (fd < 0 || fd >= MAX_FDS) return NULL;
-    return p->fds[fd].f;
-}
-static void fd_close(struct proc *p, int fd)
-{
-    struct file *f = p->fds[fd].f;
-    p->fds[fd].f = NULL;
-    file_put(f);
-}
-
 /* ---- processes and threads ------------------------------------------------------------ */
 static struct proc *proc_new(int ppid)
 {
     struct proc *p = calloc(1, sizeof(*p));
     if (!p) return NULL;
+    p->fd_limit = DEFAULT_FDS;
+    p->fd_max = MAX_FDS;
     p->pid = next_pid++;
     p->ppid = ppid;
     p->pgid = p->pid;
@@ -772,7 +756,7 @@ static void proc_exit(struct proc *p, int status)
     p->exit_status = status;
     LOG("[LX] process %d exits status %x\n", p->pid, status);
     for (struct thread *t = p->threads; t; t = t->next) cancel_pending_of(t, 0, 1);
-    for (int i = 0; i < MAX_FDS; ++i) if (p->fds[i].f) fd_close(p, i);
+    fd_destroy(p);
     if (p->vfork_parent) { p->vfork_parent->vfork_done = 1; p->vfork_parent = NULL; }
     if (p->mm_owner) mm_release_domain(p->mm);
     p->zombie = 1;
@@ -845,7 +829,7 @@ static long do_execve(struct call *c, const char *path_in, char **argv, char **e
         return rc;
     }
     p->mm_owner = 1;
-    for (int i = 0; i < MAX_FDS; ++i) if (p->fds[i].f && p->fds[i].cloexec) fd_close(p, i);
+    for (int i = 0; i < p->fd_capacity; ++i) if (p->fds[i].f && p->fds[i].cloexec) fd_close(p, i);
     if (p->vfork_parent) { p->vfork_parent->vfork_done = 1; p->vfork_parent = NULL; changed(); }
     /* every old thread ends; the caller gets EXIT_THREAD */
     struct thread *keep = p->threads;
@@ -907,8 +891,7 @@ static long do_clone(struct call *c)
     strcpy(child->cwd, p->cwd);
     strcpy(child->exe, p->exe);
     child->umask = p->umask;
-    for (int i = 0; i < MAX_FDS; ++i)
-        if (p->fds[i].f) { child->fds[i].f = file_get(p->fds[i].f); child->fds[i].cloexec = p->fds[i].cloexec; }
+    if (fd_copy(child, p) < 0) { child->exiting = child->zombie = 1; return -12; }
     if (flags & CLONE_VM) {
         /* vfork: the child borrows our address space until exec or exit */
         child->mm = p->mm;
@@ -924,10 +907,11 @@ static long do_clone(struct call *c)
     }
     /* fork: entry = resume point, func = saved-register block (also the sp), tls = thread pointer */
     struct mm *mm = mm_create();
-    if (!mm) return -12;
+    if (!mm) { fd_destroy(child); child->exiting = child->zombie = 1; return -12; }
     uint64_t t0 = now_us();
     if (!mm_fork(p->mm, mm) || !shmap_fork(p->mm, mm)) {
         LOG("[LX] fork copy failed\n");
+        fd_destroy(child);
         api->close_domain(mm->domain);
         mm_release_domain(mm);
         child->exiting = child->zombie = 1;
@@ -1518,18 +1502,16 @@ long sys_dispatch(struct call *c)
     }
     case 24: { /* dup3 */
         struct file *f = fd_get(p, (long)a[0]);
-        if (!f || a[1] >= MAX_FDS) return -9;
-        if (a[0] == a[1]) return -22;
-        if (p->fds[a[1]].f) fd_close(p, (int)a[1]);
-        p->fds[a[1]].f = file_get(f);
-        p->fds[a[1]].cloexec = (a[2] & 02000000) != 0;
-        return (long)a[1];
+        if (!f || a[1] >= p->fd_limit) return -9;
+        if (a[0] == a[1] || (a[2] & ~02000000ULL)) return -22;
+        return fd_install(p, (unsigned)a[1], f, (a[2] & 02000000) != 0);
     }
     case 25: { /* fcntl */
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
         switch ((int)a[1]) {
         case 0: case 1030: {
+            if (a[2] >= p->fd_limit) return -22;
             int fd = fd_alloc(p, (int)a[2], file_get(f), (int)a[1] == 1030);
             if (fd < 0) file_put(f);
             return fd;
@@ -1749,16 +1731,29 @@ long sys_dispatch(struct call *c)
         strcpy(u + 195, "#1 SMP"); strcpy(u + 260, "aarch64");
         return mm_write(mm, a[0], u, sizeof(u)) ? 0 : -14;
     }
-    case 163: case 261: { /* getrlimit, prlimit64 */
-        int res = (int)(nr == 163 ? a[0] : a[1]);
-        uint64_t out = nr == 163 ? a[1] : a[3];
-        uint64_t lim[2] = {UINT64_MAX, UINT64_MAX};
-        if (res == 7) lim[0] = lim[1] = MAX_FDS;
+    case 163: case 164: case 261: { /* getrlimit, setrlimit, prlimit64 */
+        int res = (int)(nr == 261 ? a[1] : a[0]);
+        if (res < 0 || res >= 16) return -22;
+        struct proc *target = p;
+        if (nr == 261 && a[0]) {
+            target = proc_find((int)a[0]);
+            if (a[0] > INT32_MAX || !target || target->zombie) return -3;
+        }
+        uint64_t in = nr == 164 ? a[1] : nr == 261 ? a[2] : 0;
+        uint64_t out = nr == 163 ? a[1] : nr == 261 ? a[3] : 0;
+        if ((nr == 163 && !out) || (nr == 164 && !in)) return -14;
+        uint64_t next[2], lim[2] = {UINT64_MAX, UINT64_MAX};
+        if (in && !mm_read(mm, in, next, sizeof(next))) return -14;
+        if (in && next[0] > next[1]) return -22;
+        if (res == 7) {
+            lim[0] = target->fd_limit; lim[1] = target->fd_max;
+            if (in && (next[1] > MAX_FDS || next[1] > target->fd_max)) return -1;
+        }
         if (res == 3) lim[0] = 8 << 20;
-        if (out && !mm_write(mm, out, lim, 16)) return -14;
+        if (out && !mm_write(mm, out, lim, sizeof(lim))) return -14;
+        if (in && res == 7) return fd_set_limits(target, next[0], next[1]);
         return 0;
     }
-    case 164: return 0;
     case 140: case 141: return 0; /* setpriority, getpriority */
     case 165: { unsigned char z[144] = {0}; return mm_write(mm, a[1], z, 144) ? 0 : -14; }
     case 166: { unsigned old = p->umask; p->umask = (unsigned)a[0] & 0777; return old; }
@@ -2412,6 +2407,7 @@ int main(int argc, char **argv)
     /* the debugger's anchor: every LinuxHost symbol is main + (symbol - main) */
     LOG("[LX] run text main %p\n", (void *)main);
     struct proc *p = proc_new(1);
+    if (!p) return 20;
     p->mm = mm_create();
     if (!p->mm) return 20;
     p->mm_owner = 1;
@@ -2423,7 +2419,7 @@ int main(int argc, char **argv)
     for (int fd = 0; fd < 3; ++fd) {
         struct file *f = file_new(F_CONSOLE);
         f->flags = fd ? 1 : 0;
-        p->fds[fd].f = f;
+        if (!f || fd_alloc(p, 0, f, 0) != fd) { file_put(f); return 20; }
     }
     uint64_t start[6];
     char lp[MAX_PATH];
