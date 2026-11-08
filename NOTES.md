@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-11-08 — Separate WinMM callbacks from the Qt pump
+
+The maintained WinMM probe passes both architectures in the memory-copy
+candidate session: x86 seven callbacks/1042ms and ARM64 five callbacks/93ms,
+both exit0. Those elapsed values include teardown and differing startup load;
+they are observations, not a controlled speed comparison. Evidence:
+w-win-mm-timer1/result.json. This rejects a missing basic WinMM callback service
+as the explanation for the small Qt probe's zero delivered events.
+
+The experimental Qt probe's5second guard expires; a20second version reaches
+exec but the runner kills it at the60second auxiliary bound before a terminal
+result. These runs do not establish a Qt livelock or justify a Qt patch.
+The real client continues initialization through fonts, configuration and
+voice state, with no fatal signal in the captured host log. No login form is
+visible in the15:46 capture. An independent read-only sample records324
+untouched private memory-file pages in each sampled application, with no
+detached page; this does not demonstrate that the repaired COW path explains
+the current client delay. Evidence: w-bnet-memfdcow1/client-log-snapshot.txt,
+memory-regions.json, host3.log and the profile's bnet-memfdcow-latest.png.
+
 ## 2026-11-08 — Repair private memory-file isolation
 
 The Native memfd proof confirms that a private write changed the shared view

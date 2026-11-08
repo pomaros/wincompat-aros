@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Windows multimedia timer diagnostic](tests/linux/WIN-MM-TIMER.md): periodic
+  callbacks, bounded event wait and synchronous cancellation without Qt.
+
 - [Private memory-file diagnostic](tests/linux/MEMFD-PRIVATE.md): shared/private
   isolation, protection changes, controller copies, fork and concurrent writes.
 
