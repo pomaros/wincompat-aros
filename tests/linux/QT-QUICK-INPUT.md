@@ -69,3 +69,23 @@ Build/w-linux-launch/qt-quick2-{created,typed,check-upper}.png.
 A click at the visible button center did not activate it; a higher click inside
 the button did. This pass covers working activation, not general coordinate
 accuracy. Qt success does not establish CEF text input or Battle.net sign-in.
+
+For periodic delivery diagnosis, stage `qt-periodic-timer.qml` under both
+`C:\\cef-probe\\qt-periodic-timer.qml` and
+`C:\\cef-probe\\qt-periodic-no-text.qml`. Launch with `--periodic` or
+`--periodic-no-text`. The latter omits construction of the Text object.
+For `--periodic-hidden`, stage the same source as `qt-periodic-hidden.qml`;
+it omits Text construction and leaves the window hidden to compare animation
+scheduling without an exposed surface. Both
+collect five16ms callbacks, arrival times, binding costs and initial logging
+cost; there is no per-callback console logging. Require QT_PERIODIC_PASS and
+runner exit0, and retain the reported elapsed time separately from delivery.
+The QML10second timeout shares the event loop being examined; the launcher’s
+12minute wait and outer VM deadline provide independent bounds.
+
+`win-qt-clock.c`, built as x86 with the same compiler flags and placed beside
+the installed Qt5Core.dll, calls the pinned public QElapsedTimer exports. Its
+two-qint64 storage follows the Qt5.15.1 public header. It compares elapsed
+milliseconds/nanoseconds with QPC and GetTickCount64 around Sleep(1000), writes
+`C:\\cef-probe\\qt-clock.txt`, and requires result0 plus runner exit0.
+This tests clock progression separately from Qt event delivery.

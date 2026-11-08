@@ -3,6 +3,40 @@
 
 # Journal
 
+## 2026-11-08 — Real CEF creation and Qt timing isolation
+
+The process-vm controller allows Windows module enumeration and ReadProcessMemory
+of the real client: module bases78630000/6ca50000, MZ read1 and auxiliary exit0
+(w-bnet-process-vm1/windows-memory-result.json). Independent read watches observe
+cef_initialize, cef_do_message_loop_work and cef_browser_host_create_browser on
+the actual main thread. Captured window information specifies a visible child
+window; the real dark client frame appears, but no login form is qualified.
+All debugger watches are removed. The warm monitor reaches its deliberate
+1800second bound and terminates its client tree with helper exit23.
+
+Independent multimedia timers deliver five callbacks in176ms ARM64 and156ms x86,
+with both runner exits0 (w-periodic-timer1). Queue/waitable modes are unexecuted.
+The real Qt5.15.1 QElapsedTimer measures1063ms and1066105000ns while GTC measures
+1074ms and QPC10664710 ticks at10MHz, exit0 (w-qt-clock1). These results do not
+support changing clock scale or approximating time. A first QML periodic fixture
+with text and per-tick logging delivers five callbacks in234538ms, then exits0
+(w-qt-periodic1). The revised fixture removes per-tick logging and can omit Text
+construction; its no-text run reaches the launcher’s12minute bound, exit124,
+after QT_PERIODIC_READY, without a PASS marker (w-qt-render1). A read-only saved
+FEX-state sample passes through NtUserCallNextHookEx inside NtUserPeekMessage;
+this alone does not establish a hook defect.
+
+A minimal direct QtCore singleShot16ms diagnostic returns code0 after8391ms,
+registration121ms, failing its5second diagnostic threshold with exit8. This
+includes cold translated event-loop execution and does not establish steady-state
+timer latency. The QtGui comparison returns code0 in695ms (registration472ms) and runner
+exit0; a hidden Qt Quick window comparison follows in the same session. The embedded
+CEF probe creates the child and renderer JS context, but context creation occurs
+307186ms after initialization, beyond its300second limit; it closes normally
+with loaded0/input0 and exit6. This is incomplete content evidence, not an
+embedding pass. Probe19 adds an explicit30–1200second CLI bound and is staged
+but unexecuted. No speculative Qt/Wine fix or application-memory patch is made.
+
 ## 2026-11-08 — Cross-process memory and actual client inspection
 
 The fresh FAT32/exall client run reaches Agent HTTP readiness in9073ms and

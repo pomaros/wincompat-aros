@@ -74,7 +74,8 @@ initialization, browser creation, main-frame load/error and closure.
 `chromium.log` contains CEF's own diagnostics. Each instance defaults to
 five minutes after initialization, plus thirty seconds for closure.
 CEF_PROBE_RUN_SECONDS accepts30–1200seconds for a deliberately longer bounded
-diagnostic. LOAD_LIBRARY/INITIALIZED timestamps separate startup phases;
+diagnostic. The explicit `--run-seconds=N` argument accepts the same range and
+overrides the inherited environment. LOAD_LIBRARY/INITIALIZED timestamps separate startup phases;
 WEBKIT_READY and JS_CONTEXT_READY report actual renderer callbacks. Initialization
 and subprocess startup still require an outer bounded VM run.
 
@@ -92,12 +93,19 @@ normal closure as well as nonzero callback/work counts. This isolates Windows
 message-loop integration; it is not the application's Qt integration itself.
 It can be combined with `--windowless` for a bounded local content/closure gate.
 
+`--embedded` creates an ordinary top-level parent with an800×600 client area
+and embeds CEF as a visible child window at client origin0,0. This separates
+child-window parenting from the application’s Qt integration. It is incompatible
+with `--windowless`. Require actual page paint and input, followed by normal
+browser and parent closure; parent creation alone is not acceptance.
+
 For the separate offscreen-rendering diagnostic, append `--windowless` to the
 command line. CEF receives an800×600 view rectangle and delivers BGRA pixels
 through its render handler. The probe requires at least1% of the pixels to match
 the local fixture background (`#15283b`), saves the actual buffer as
-`C:\cef-probe\osr.bmp`, then requests normal closure. This mode caps the page
-bound at300seconds after initialization. Check the final load, paint, save and
+`C:\cef-probe\osr.bmp`, then requests normal closure. This mode defaults to a page
+bound of at most300seconds after initialization; an explicit `--run-seconds=N`
+can extend it. Check the final load, paint, save and
 closure fields and the runner exit code; inspect the saved bitmap. A paint
 callback alone does not qualify browser input or Battle.net login. This mode
 requires the maintained local fixture; it does not accept arbitrary HTTPS pages

@@ -23,6 +23,8 @@ static cef_browser_t *open_browser;
 static int closed, loaded, input_ok, load_error;
 static int software_only,stay_open;
 static int windowless,osr_painted,osr_saved;
+static int embedded;
+static HWND embedded_parent;
 static int scheduled_pump,pump_running,pump_again,pump_ready;
 static volatile LONG pump_failed;
 static HWND pump_window;
@@ -324,6 +326,11 @@ static void CEF_CALLBACK context_ready(cef_browser_process_handler_t *self)
     union fork_window window={0};window.common.window_name=string(L"AROS CEF probe");
     window.common.style=WS_OVERLAPPEDWINDOW|WS_VISIBLE;
     window.common.bounds=(cef_rect_t){80,80,800,600};
+    if (embedded) {
+        window.common.style=WS_CHILD|WS_VISIBLE|WS_CLIPSIBLINGS|WS_CLIPCHILDREN|WS_TABSTOP;
+        window.common.parent_window=embedded_parent;
+        window.common.bounds=(cef_rect_t){0,0,800,600};
+    }
     window.common.windowless_rendering_enabled=windowless;
     cef_browser_settings_t settings={0};settings.size=sizeof(settings);
     cef_string_t url=string(target);
@@ -373,7 +380,15 @@ int wmain(int argc,wchar_t **argv)
     if (argc>1 && wcsncmp(argv[1],L"--",2)) target=argv[1];
     for (int i=1;i<argc;++i) if (!wcscmp(argv[i],L"--windowless")) windowless=1;
     for (int i=1;i<argc;++i) if (!wcscmp(argv[i],L"--scheduled-pump")) scheduled_pump=1;
-    if (windowless && run_seconds>300) run_seconds=300;
+    for (int i=1;i<argc;++i) if (!wcscmp(argv[i],L"--embedded")) embedded=1;
+    int explicit_duration=0;
+    for (int i=1;i<argc;++i) if (!wcsncmp(argv[i],L"--run-seconds=",14)) {
+        wchar_t *end;long seconds=wcstol(argv[i]+14,&end,10);
+        if (seconds<30 || seconds>1200 || *end) {report("INVALID_RUN_SECONDS");return 8;}
+        run_seconds=(unsigned)seconds;explicit_duration=1;
+    }
+    if (embedded && windowless) {report("INCOMPATIBLE_EMBEDDED_WINDOWLESS");return 8;}
+    if (windowless && !explicit_duration && run_seconds>300) run_seconds=300;
     report("LOAD_LIBRARY pid=%lu tick=%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());
     HMODULE dll=LoadLibraryW(L"libcef.dll");
     if (!dll) { report("DLL_LOAD_FAILED error=%lu",GetLastError());return 2; }
@@ -409,6 +424,18 @@ int wmain(int argc,wchar_t **argv)
     cef_main_args_t args={GetModuleHandleW(NULL)};
     int child=execute_process(&args,&app.c,NULL);
     if (child>=0) { report("CHILD_EXIT pid=%lu code=%d",GetCurrentProcessId(),child);return child; }
+    if (embedded) {
+        WNDCLASSW cls={0};cls.lpfnWndProc=DefWindowProcW;cls.hInstance=GetModuleHandleW(NULL);
+        cls.lpszClassName=L"AROS CEF embedded parent";
+        if (!RegisterClassW(&cls)) {report("EMBED_CLASS_FAILED error=%lu",GetLastError());return 10;}
+        RECT rect={0,0,800,600};
+        if (!AdjustWindowRectEx(&rect,WS_OVERLAPPEDWINDOW,FALSE,0)) {report("EMBED_RECT_FAILED error=%lu",GetLastError());return 10;}
+        embedded_parent=CreateWindowW(cls.lpszClassName,L"AROS CEF embedded fixture",WS_OVERLAPPEDWINDOW|WS_VISIBLE,
+            80,80,rect.right-rect.left,rect.bottom-rect.top,NULL,NULL,cls.hInstance,NULL);
+        if (!embedded_parent) {report("EMBED_PARENT_FAILED error=%lu",GetLastError());return 10;}
+        POINT origin={0,0};ClientToScreen(embedded_parent,&origin);
+        report("EMBED_PARENT hwnd=%p client_origin=%ld,%ld",embedded_parent,origin.x,origin.y);
+    }
     if (scheduled_pump) {
         WNDCLASSW cls={0};cls.lpfnWndProc=pump_procedure;cls.hInstance=GetModuleHandleW(NULL);
         cls.lpszClassName=L"AROS CEF external pump";
@@ -449,6 +476,10 @@ int wmain(int argc,wchar_t **argv)
     if (!closed) { report("CLOSE_TIMEOUT requests=%ld calls=%u timers=%u pending=%d failed=%d",pump_requests,pump_calls,pump_timers,pump_again,pump_error());return 5; }
     if (open_browser) open_browser->base.release(&open_browser->base);
     shutdown_cef();
+    if (embedded && IsWindow(embedded_parent)) {
+        if (!DestroyWindow(embedded_parent)) {report("EMBED_DESTROY_FAILED error=%lu",GetLastError());return 11;}
+        report("EMBED_PARENT_CLOSED");
+    }
     if (scheduled_pump) {
         DestroyWindow(pump_window);
         report("PUMP_SUMMARY requests=%ld calls=%u timers=%u fallbacks=%u failed=%d",pump_requests,pump_calls,pump_timers,pump_fallbacks,pump_error());

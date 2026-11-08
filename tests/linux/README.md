@@ -3,6 +3,19 @@
 
 # LinuxHost regression probes
 
+`win-periodic-timer.c` builds for ARM64 or x86 with the pinned llvm-mingw
+compiler (`-std=gnu11 -O2 -static -lwinmm`). Its `mm`, `queue` and `waitable`
+modes each require five16ms notifications within a4second wait bound, followed
+by cleanup and exit0. Preserve the per-mode result file and independent runner
+exit. Qualify each architecture and mode separately. It tests Windows delivery,
+not Qt or CEF scheduling. See the [Qt diagnostic](QT-QUICK-INPUT.md) for QML
+periodic delivery and the independent Qt elapsed-clock check.
+
+`win-client-modules.c` inspects a supplied Windows PID, enumerates the actual
+Battle.net/CEF modules and uses ReadProcessMemory to verify the client’s MZ
+header. Require successful module/read fields and runner exit0; this is an
+inspection capability check, not client UI acceptance.
+
 `process-vm.c` checks process_vm_readv/writev between real parent/child address
 spaces, scatter vectors, byte patterns, page-boundary partial copies, read-only
 and inaccessible pages, invalid flags/counts and absent peers. The child checks
