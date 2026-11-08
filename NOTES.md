@@ -3,6 +3,51 @@
 
 # Journal
 
+## 2026-11-08 — Retry peer-committed anonymous faults
+
+The16-round ARM64 mutex capture passes once (aux7/Win952), then reproduces the
+failure as aux8/Win1092: reader11, writer1024, owner-free mutex0, readerWin1100
+still in NtWaitForAlertByThreadId. Independent snapshots retain a cleared Windows
+wait entry, a zero Unix alert word and its registered Linux futex wait. The
+refused read in the same failed process394 is at3ffeffcd6c70/PC3ffeffc73570,
+with committed/readable page state83. Using the actual Unix ntdll load bias
+3ffeffc06000, this is NtAlertThreadByThreadId+78 reading tid_alert_blocks.
+Actual network247 has the identical refused read/PC in worker261; the earlier
+Native failure340 refuses the alert-word read at NtAlertThreadByThreadId+f8.
+The code lookup initially omitted the6000 ELF load bias; source-bound mapping
+corrects it. Evidence: w-service-debug1/{mutex-watch2,host-trace1.log,
+network-alerts1.json}. Full trace slows the fixture and its owned launcher ends
+124 at160s; this is not a component failure. The32-write syscall-traced fixture
+passes16 rounds. The live --trace-from flag is restored to0 afterward.
+
+The controller previously rejected every fault on an already-committed lazy
+anonymous page. A peer can have committed that page after the CPU queued the
+fault, so that rejection turns a valid NtAlert operation into an access fault
+and loses the wake. mm_fault accepts the delayed access only when its current
+protection allows it, retaining the existing bytes/backing. Kernel FAULT_RESUME
+continues to check the original reservation, generation and code/stack identity;
+resident alignment faults are excluded from repair admission by that kernel.
+No kernel, musl, Wine or FEX change is required for this controller correction.
+
+The [HOST handler controls](tests/linux/lazy_fault_host/README.md) pass ASan/UBSan:
+actual delayed read/write retries retain the data marker and one commit, while
+read-only/inaccessible/unmapped/eager controls retain refusals. The original
+refusal and deliberately weakened/destructive implementations fail. Candidate
+LinuxHost75bf9b93bc85 is built against the API37 alignment headers and staged
+under a separate filename. Native anonymous demand, fork/protection,35 private
+memory-file checks, alternate-stack fault recovery,30 clock/process/signal checks
+and four dynamic TLS workers all pass with root/child exit0. One initial memfd
+command used a nonexistent payload and exits at exec -2; it is corrected after
+terminal Native Status, without treating its observer deadline as a live hang.
+Evidence: Build/w-lazy-fault-host{1,2} and w-lazyretry-native1/result.json.
+
+Root12 shutdown/force returns0 but leaves processes running; the subsequent
+explicit wineboot --kill/--shutdown/--force ends root100 and server103 with exit0
+and zero NTSync state. This is forced process teardown, not graceful client
+closure. The same locked QEMU96367 stays running. A fresh qt-control13 cohort
+is prepared for the corrected controller; Windows mutex/thread controls and the
+actual login have separate pending gates. No credentials or MFA are entered.
+
 ## 2026-11-08 — Native mutex reproduction isolates the stalled network service
 
 Actual page Runtime.evaluate responds in9.298s: about:blank, readyState complete,

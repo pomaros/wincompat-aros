@@ -28,6 +28,14 @@ initial ELF segments, including BSS, and initial process stack are populated
 before entry because libc must install its fault callbacks before it can repair
 an absent page. This applies to both the executable and its interpreter.
 
+A queued anonymous fault can arrive after another thread commits the page.
+The controller accepts a retry when the current protection permits that
+access, preserving the existing backing and bytes. The kernel independently
+checks the saved reservation, page generation and fault continuation; current
+protection refusals retain their ordinary exception path. The
+[HOST handler controls](lazy_fault_host/README.md) check delayed read/write
+repairs, unchanged data and refusal cases.
+
 The [clone bootstrap](CLONE-DEMAND.md) and [signal-stack admission](SIGALT-DEMAND.md)
 checks cover callbacks before the first child syscall and during an active
 exception. Run the [fork/protection](FORK-PROTECTION.md),

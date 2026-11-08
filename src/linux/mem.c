@@ -936,7 +936,11 @@ int mm_fault(struct mm *mm, uint64_t addr, int write)
     if (!r->lazy) return 0;
     uint64_t pg = (a - r->start) / PAGE;
     unsigned char s = page_state(r, pg);
-    if (s & ST_COMMITTED) return 0;
+    /* A peer can commit this page after the CPU queued its fault. Retry a
+     * permitted access without replacing the backing or clearing its data.
+     * FAULT_RESUME still validates the kernel's reservation/generation ticket;
+     * a current protection refusal must remain a real fault. */
+    if (s & ST_COMMITTED) return write ? !!(s & 2) : !!(s & 5);
     int prot = (s & ST_LAZY) ? (s & 7) : r->lazy_prot;
     if (write ? !(prot & 2) : !(prot & 5)) return 0;
     return commit_page(mm, r, a, prot);
