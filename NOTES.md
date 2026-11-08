@@ -15,7 +15,7 @@ login form is not achieved.
 Pinned CEF5359 source shows the renderer sends FrameAttached over Mojo and
 requires FrameAttachedAck from the browser. This handshake has its own10second
 timeout and three retries; the existing600second child-process IPC option does
-not alter it. The owned broken client is stopped while the verified embedded
+not alter it. A stop of the owned broken client is requested while the verified embedded
 CEF19 diagnostic runs with a600second page bound in the same session. This
 separates the browser bridge and child painting from the client's Qt pump.
 The diagnostic has entered initialization; no outcome is claimed yet.
