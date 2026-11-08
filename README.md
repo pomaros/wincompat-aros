@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Windows asynchronous sockets](tests/linux/WIN-SOCKET-IOCP.md): overlapped
+  AcceptEx, IOCP payload delivery and peer-close completion on ARM64 and i386.
+
 - [Service wakes](tests/linux/SERVICE-WAKE.md): generation-checked parking,
   completion races and Linux process/signal/deadline controls.
 

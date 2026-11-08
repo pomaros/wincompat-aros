@@ -3,6 +3,38 @@
 
 # Journal
 
+## 2026-11-08 — Actual login target discovered; asynchronous socket controls pass
+
+Root12 client187/Win308/main312 remains the actual primary1. A one-shot read
+watch over its verified CEF imports observes cef_do_message_loop_work from
+Win308/TID312 at0.444s. No browser/view import read appears in that45s window;
+they may have occurred earlier. Watches are removed and execution resumes.
+This is one observed import access, not a call-rate measurement.
+
+The native direct HTTP probe connects to actual CEF loopback9222 and sends all
+71 request bytes but receives no data within its10s bound (errno35, result23).
+Short target-list attempts, a30s target-list request and a15s version request
+also expire. A subsequent15s target-list request succeeds: targets2.json exposes
+one real page targeting https://account.battle.net/login/en/login.app?app=app.
+The earlier observations therefore do not establish a permanent HTTP failure.
+A safe Runtime.evaluate requests document readiness and input metadata/geometry,
+without field values; its result is pending. Native network state1 contains15
+tracked IPv4 sockets, so the256-entry tracker is not exhausted in that snapshot.
+No network, scheduler or CEF timeout patch is inferred from these observations.
+Evidence: Build/w-service-debug1/{cef-work-watch1.json,native-http-probe.txt,
+network-state1.json,targets2.json,document1.json}.
+
+The [asynchronous socket fixture](tests/linux/WIN-SOCKET-IOCP.md) starts AcceptEx
+before connect, checks its IOCP key/OVERLAPPED, then checks pending WSARecv payload
+and peer-close completions. Both PE architectures compile with Wall/Wextra/Werror;
+preflight resolves17 modules per architecture, zero missing/delayed modules.
+On the same AROS/Wine cohort, ARM64 aux1/Win772 completes in7900ms, i386 aux2/
+Win780 in11560ms, both runner exit0 with the three checked completions and PASS.
+This qualifies that public asynchronous socket path, not the actual Chromium
+frame protocol or login. The payload is17 checked bytes including its terminator.
+Evidence: Build/w-socket-iocp1/result.json and w-service-debug1/stdout5.log,
+runner4.log. The actual client is retained and no credentials/MFA are entered.
+
 ## 2026-11-08 — Root11 reproduces the frame failure; Root12 enables inspection
 
 Actual renderer333/Win860 reaches libcef after its certificate-chain startup.
@@ -27,8 +59,12 @@ so this input error is refused locally. Positive/negative HOST path controls
 and the pre-socket CLI check pass; valid Native ping and subsequent uploads pass.
 
 Root12's fresh qt-control12 runner/session and one-use seed are submitted with
-primary1 agent-ipc-debug.exe --battle-debug2700. Its startup is observed in the
-native host log; client readiness and debug-port propagation are pending.
+primary1 agent-ipc-debug.exe --battle-debug2700. Agent HTTP_READY occurs at12314ms and the client is created at15352ms.
+Independent PEB32 inspection binds actual Linux187/Win308/main312 to the full
+command line ending remote-debugging-port9222. The actual CEF stderr announces
+DevTools listening on loopback9222. Initial HTTP target-list attempts time out
+after short2s observations; a longer request is pending. This does not prove
+that any browser target or DOM is responsive.
 The existing bounded Native relay660a1f000c93 is staged and started, forwarding
 guest9223 to loopback9222 for1200s. QMP adds only127.0.0.1:19223 host forwarding.
 No browser targets or listening CEF endpoint are claimed from relay submission.
