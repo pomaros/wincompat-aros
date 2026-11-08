@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Controller-backed clock reads](tests/linux/CLOCK-COUNTER.md): Native time bounds,
+  signals, dynamic TLS and separate Wine/application qualification.
+
 - [Qt posted-event timer diagnostic](tests/linux/QT-POSTED-TIMER.md): precise
   event delivery during slow Win32 message draining with the installed DLL.
 

@@ -3,6 +3,9 @@
 
 # LinuxHost regression probes
 
+The [clock counter gate](CLOCK-COUNTER.md) checks Native syscall bounds,
+clock aliases, signals, fork/exec and dynamic TLS before Wine timing integration.
+
 `fd-limits.c` checks 1600 simultaneous eventfds, sparse descriptors through
 12288, shared eventfd state, high-fd stat/readlink/directory/openat, soft-limit
 reduction and restoration, parent/child exec inheritance and CLOEXEC cleanup.

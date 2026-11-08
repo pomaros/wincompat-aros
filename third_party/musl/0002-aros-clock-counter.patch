@@ -1,0 +1,138 @@
+--- a/arch/aarch64/syscall_arch.h
++++ b/arch/aarch64/syscall_arch.h
+@@ -14,4 +14,10 @@
+ static inline long __syscall5(long n, long a, long b, long c, long d, long e) { return __aros_syscall6(n,a,b,c,d,e,0); }
+ static inline long __syscall6(long n, long a, long b, long c, long d, long e, long f) { return __aros_syscall6(n,a,b,c,d,e,f); }
+ 
++/* libc clock reads may interpolate a controller-provided counter anchor.
++ * Explicit syscall(SYS_clock_gettime) retains the transported syscall. */
++#define AROS_CLOCK_COUNTER 1
++__attribute__((__visibility__("hidden")))
++int __aros_clock_gettime_fast(long clock, void *timespec);
++
+ #define IPC_64 0
+--- a/src/internal/pthread_impl.h
++++ b/src/internal/pthread_impl.h
+@@ -15,6 +15,10 @@
+ 
+ #define pthread __pthread
+ 
++struct aros_clock_anchor {
++	uint64_t counter, frequency, usec;
++};
++
+ /* PomAROS: per-thread transport state, see src/aros/transport.c. */
+ struct aros_thread_state {
+ 	int registered;
+@@ -25,6 +29,8 @@
+ 	/* last synchronous exception, reported to the controller at the next syscall */
+ 	uint64_t exc_esr, exc_far, exc_pc;
+ 	int exc_pending;
++	unsigned clock_sequence;
++	struct aros_clock_anchor clocks[2];
+ };
+ 
+ struct pthread {
+--- a/src/aros/transport.h
++++ b/src/aros/transport.h
+@@ -44,4 +44,5 @@
+ hidden void __aros_async_signal(int sig);
+ hidden long __aros_fork_request(void *saved);
+ hidden long __aros_fork(void);
++hidden void __aros_clock_reply(long clock, long status, const uint64_t *reply);
+ #endif
+--- a/src/aros/transport.c
++++ b/src/aros/transport.c
+@@ -141,6 +141,7 @@
+ 	mb[8] = 0; mb[9] = 0; mb[10] = 0;
+ 	long r = __aros_transact(mb);
+ 	if (mb[1] == AROS_EXIT_THREAD || n == SYS_exit || n == SYS_exit_group) svc_exit();
++	if (n == SYS_clock_gettime) __aros_clock_reply(a, r, mb);
+ 	if (mb[31]) __aros_async_signal((int)mb[31]);
+ 	return r;
+ }
+--- a/src/time/clock_gettime.c
++++ b/src/time/clock_gettime.c
+@@ -60,6 +60,10 @@
+ {
+ 	int r;
+ 
++#ifdef AROS_CLOCK_COUNTER
++	if (!__aros_clock_gettime_fast(clk, ts)) return 0;
++#endif
++
+ #ifdef VDSO_CGT_SYM
+ 	int (*f)(clockid_t, struct timespec *) =
+ 		(int (*)(clockid_t, struct timespec *))vdso_func;
+--- a/src/aros/clock.c
++++ b/src/aros/clock.c
+@@ -0,0 +1,69 @@
++/* SPDX-License-Identifier: MIT
++ * Copyright (c) 2026 John Knipper
++ * Counter interpolation for the clocks supplied by the AROS controller. */
++#include <stdint.h>
++#include <time.h>
++#include "transport.h"
++
++#define CLOCK_COUNTER_REPLY UINT64_C(0x41524f53434c4b31)
++
++static int clock_group(long clock)
++{
++	/* These aliases follow the controller's existing clock contract.
++	 * BOOTTIME is Wine's first choice for QueryPerformanceCounter. */
++	switch (clock) {
++	case CLOCK_REALTIME: case CLOCK_REALTIME_COARSE: return 0;
++	case CLOCK_MONOTONIC: case CLOCK_MONOTONIC_RAW:
++	case CLOCK_MONOTONIC_COARSE: case CLOCK_BOOTTIME: return 1;
++	default: return -1;
++	}
++}
++
++void __aros_clock_reply(long clock, long status, const uint64_t *reply)
++{
++	int group = clock_group(clock);
++	if (status || group < 0 || reply[8] != CLOCK_COUNTER_REPLY ||
++	    reply[12] != (uint64_t)clock || reply[9] < 100000 ||
++	    reply[9] > UINT32_MAX || reply[13] > reply[9] / 100000) return;
++	uint64_t frequency;
++	__asm__ volatile("mrs %0,cntfrq_el0" : "=r"(frequency));
++	if (frequency != reply[9]) return;
++	struct aros_thread_state *t = __aros_thread();
++	unsigned sequence = __atomic_load_n(&t->clock_sequence, __ATOMIC_RELAXED);
++	/* A synchronous signal nested in an anchor update uses the syscall result
++	 * without changing the interrupted writer's anchor. */
++	if (sequence & 1) return;
++	__atomic_store_n(&t->clock_sequence, sequence + 1, __ATOMIC_RELEASE);
++	struct aros_clock_anchor *a = &t->clocks[group];
++	__atomic_store_n(&a->frequency, frequency, __ATOMIC_RELAXED);
++	__atomic_store_n(&a->counter, reply[10], __ATOMIC_RELAXED);
++	__atomic_store_n(&a->usec, reply[11], __ATOMIC_RELAXED);
++	__atomic_store_n(&t->clock_sequence, sequence + 2, __ATOMIC_RELEASE);
++}
++
++int __aros_clock_gettime_fast(long clock, void *output)
++{
++	int group = clock_group(clock);
++	if (group < 0 || !output) return -1;
++	struct aros_thread_state *t = __aros_thread();
++	/* A fork child and an exception must still visit the transport. */
++	if (!t->registered || t->exc_pending) return -1;
++	unsigned sequence = __atomic_load_n(&t->clock_sequence, __ATOMIC_ACQUIRE);
++	if (sequence & 1) return -1;
++	const struct aros_clock_anchor *a = &t->clocks[group];
++	uint64_t frequency = __atomic_load_n(&a->frequency, __ATOMIC_RELAXED);
++	uint64_t base = __atomic_load_n(&a->counter, __ATOMIC_RELAXED);
++	uint64_t usec = __atomic_load_n(&a->usec, __ATOMIC_RELAXED);
++	if (sequence != __atomic_load_n(&t->clock_sequence, __ATOMIC_ACQUIRE) ||
++	    frequency < 100000 || frequency > UINT32_MAX) return -1;
++	uint64_t now;
++	__asm__ volatile("isb; mrs %0,cntvct_el0" : "=r"(now) :: "memory");
++	/* At least once per20ms per active clock group, take the real syscall.
++	 * Besides refreshing time, this services pending cooperative signals. */
++	if (now < base || now - base >= frequency / 50) return -1;
++	usec += (now - base) * 1000000 / frequency;
++	struct timespec *ts = output;
++	ts->tv_sec = usec / 1000000;
++	ts->tv_nsec = usec % 1000000 * 1000;
++	return 0;
++}

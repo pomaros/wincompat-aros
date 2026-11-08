@@ -157,6 +157,9 @@ static void probe_reserved(uint64_t domain)
 static int next_pid = 100;
 static uint64_t next_seed = 1;
 static uint64_t epoch_us;
+static uint64_t clock_counter_frequency;
+static int clock_counter_enabled = 1;
+#define CLOCK_COUNTER_REPLY UINT64_C(0x41524f53434c4b31)
 static int trace_syscalls, trace_from_pid, trace_pid, trace_net;
 static uint64_t probe_addr;
 
@@ -166,6 +169,12 @@ uint64_t now_us(void)
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint64_t)ts.tv_sec * 1000000ULL + (uint64_t)ts.tv_nsec / 1000ULL;
+}
+static uint64_t clock_counter(void)
+{
+    uint64_t ticks;
+    __asm__ volatile("isb; mrs %0,cntvct_el0" : "=r"(ticks) :: "memory");
+    return ticks;
 }
 /* The kernel debug console stalls when both CPUs write to it, so the
  * controller logs to files on WORK. The FAT handler treats an open file as
@@ -1701,7 +1710,25 @@ long sys_dispatch(struct call *c)
         c->deadline = now_us() + t;
         return BLOCK;
     }
-    case 113: return put_ts(mm, a[1], a[0] == 0 || a[0] == 5 ? realtime_us() : now_us());
+    case 113: { /* clock_gettime; optional counter anchor for libc's fast path */
+        uint64_t before = clock_counter_enabled ? clock_counter() : 0;
+        uint64_t us = a[0] == 0 || a[0] == 5 ? realtime_us() : now_us();
+        uint64_t after = clock_counter_enabled ? clock_counter() : 0;
+        long result = put_ts(mm, a[1], us);
+        /* An interrupted sample must not install an inaccurate time origin.
+         * The anchor deliberately uses the counter AFTER GetUpTime, so the
+         * interpolated result cannot run ahead of that native clock. */
+        if (!result && clock_counter_enabled && clock_counter_frequency >= 100000 &&
+            after >= before && after - before <= clock_counter_frequency / 100000) {
+            c->w[8] = CLOCK_COUNTER_REPLY;
+            c->w[9] = clock_counter_frequency;
+            c->w[10] = after;
+            c->w[11] = us;
+            c->w[12] = a[0];
+            c->w[13] = after - before;
+        }
+        return result;
+    }
     case 114: return a[1] ? put_ts(mm, a[1], 1) : 0;
     case 122: return 0;
     case 123: { uint64_t m = 3; size_t n = a[1] < 8 ? a[1] : 8; return mm_write(mm, a[2], &m, n) ? 8 : -14; }
@@ -2365,6 +2392,7 @@ int main(int argc, char **argv)
     if (api->version < 37 || api->size < sizeof(*api)) { bug("[LX] restricted API %u lacks private shared-page copies (need 37)\n", api->version); return 20; }
     epoch_us = (uint64_t)time(NULL) * 1000000ULL;
     epoch_us -= now_us();
+    __asm__ volatile("mrs %0,cntfrq_el0" : "=r"(clock_counter_frequency));
     char *envv[128];
     int envc = 0;
     const char *cwd = "/", *logname = NULL, *entropy_seed = NULL;
@@ -2374,6 +2402,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
         else if (!strcmp(argv[i], "--no-profile")) profile_enabled = 0;
+        else if (!strcmp(argv[i], "--no-clock-counter")) clock_counter_enabled = 0;
         else if (!strcmp(argv[i], "--file-faults")) file_faults = 1;
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);

@@ -3,6 +3,40 @@
 
 # Journal
 
+## 2026-11-08 — Counter-backed libc clocks pass Native component checks
+
+The public ARM64 Windows cost probe records1000 QueryPerformanceCounter calls
+in5460.5045ms, excluding startup;1000 direct architectural counter reads take
+0.029875ms. Reported Windows elapsed time agrees with the independent counter.
+This is evidence for clock transport cost, not an x86/application speedup.
+Evidence: w-win-clock-cost1/result.json and control4 primary2 exit0.
+
+LinuxHost optionally annotates successful clock replies with the actual Native
+microsecond timestamp and a following architectural counter sample. The musl
+queue accepts matching frequency and sampling windows at most10us, interpolates
+the existing clock aliases, and revisits the controller after20ms for pending
+signals and clock refresh. Explicit raw syscalls retain the transported path
+and EFAULT. Wine's first QPC clock is CLOCK_BOOTTIME, included in the Native
+monotonic aliases. The pthread dtv tail assertion is retained.
+
+The canonical unchanged static ELF passes32 checks in both modes of the same
+controller: syscall bounds, monotonic reads, malformed/future anchor refusal,
+sleep, busy-loop signal delivery and nested handler time, joined threads, fork
+and exec.1000 reads take524651us with replies disabled and46us with them enabled.
+A dynamic executable with its privately named candidate loader passes30 public
+checks, including fork/exec/signals, and reports25us. Dynamic GnuTLS SHA256,
+nonce generation and clock use pass on the main thread and four joined workers.
+Each main/child exits0; controller rundown is captured independently in serial.
+Evidence: w-clock-fast1/result.json, queue replay check and paired run logs.
+
+Controller ff1b09cf4d58 and libc14d31727ab67 are component candidates. The active
+Battle.net session retains controller63d3477462f2 and original libc356f825c96e6;
+the latter is copied from the actual guest as a rollback input. The real client
+continues to display its loading logo. Its latest captured log shows successful
+catalog requests after earlier failures and some TLS/timeouts; no usable login
+form is verified. Wine timing and actual-client qualification of the faster
+runtime require complete old-session teardown before installing it.
+
 ## 2026-11-08 — Actual renderer starts; detach observation from console output
 
 Actual client540/Win1548 paints its loading logo and starts renderer Native698,
