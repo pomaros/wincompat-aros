@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-08 — Real client loads with dynamic descriptors and paints its login frame
+
+With controller7b331bc19cc7 and driverf656630f1ece the actual client loads
+battle.net.dll78650000 and libcef.dll6ca70000; the public module/MZ observer exits0.
+The server uses descriptors above1024 without the former c000011f DLL failures.
+Agent HTTP readiness takes20.2seconds after monitor start. The client selects
+the official account login URL, creates its visible362×719 Qt window and paints
+the frame. An independent Native debugger read confirms its actual Intuition
+window. The embedded area later paints the loading logo and a real renderer
+process appears. A usable login form is not yet verified.
+
+Exploratory main-thread context is saved and resumed normally; its helper's
+verbose console output exceeds the60second guard. A following resume check
+returns previous0/error0. The separate remote queue reader times out and its
+old PID304 output is rejected as stale. Direct debugger sampling instead reads
+PID332's queue: QS_DRIVER clear, QS_TIMER pending, CEF initialized and a live
+16ms timer. A45second CEF IAT read-watch sees no events before input; another
+watch observes one site after physical settings input. Consecutive identical
+read-watch traps are not independent function calls. These observations do not
+prove the cause of the remaining browser delay. Evidence is retained in
+w-linux-host-fds1; source-retirement-check.json in w-wine-driver-drain3 verifies
+all changed files against the maintained six-patch replay before removing the
+owned clean source worktree/branch.
+
 ## 2026-11-08 — Display wake acknowledgment fixed; real client exhausts descriptors
 
 Wine Linux0005 acknowledges activation-only display batches; Linux0006 also
