@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-11-08 — Zero-wait experiment rejected; raw IPC comparison
+
+The zero-timeout Wine variant leaves both standalone Qt-pattern modes undrained
+at3seconds. The existing message-only window/post/timer gate still passes with
+runner exit0. The reference win32u0a9a76469ce3 is restored after Native status0
+and zero NTSync resources. The experimental patch/build recipe survive only in
+ignored w-wine-zero-wait1 evidence; the maintained queue is unchanged, and the
+owned temporary worktree/branch is removed. No speedup or UI fix is claimed.
+
+The corrected small Native IPC fixture completes128 verified24-byte round trips
+per mode. Default affinity: pipe29579us/socket29194us total (231/228us average).
+Explicit --smp:34926/44431us total (272/347us average). Both child processes and
+Native controllers exit0 (w-unix-roundtrip1). This provides no gain supporting
+an SMP Wine switch. Fixture1 incorrectly closed the socket child's endpoint;
+its pipe sample passes but its overall run fails. Only corrected fixture2 is
+comparison evidence. A root-PID Wine syscall trace now observes three bounded
+zero-duration MsgWait calls to identify the higher-level cost; it is exploratory.
+
 ## 2026-11-08 — Wine uses the NTSync device
 
 The feature build re-links the deployed ntdll3bb02622160b and wineserver0455351fc27c

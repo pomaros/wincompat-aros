@@ -3,6 +3,13 @@
 
 # LinuxHost regression probes
 
+`unix-roundtrip.c` verifies12824-byte request/reply exchanges through pipes and
+Unix stream sockets between real parent/child processes, with complete byte
+comparison, bounded receive polls and checked child completion. Run the identical
+binary with LinuxHost's default affinity and explicit --smp; retain Native exit0
+and both mode records. Its timings describe this small IPC workload, not Wine
+API latency or general SMP qualification.
+
 The [Linux NTSync bridge](NTSYNC.md) supplies Wine's NT synchronization ioctl
 contract. Its Native parent/child workload and independent sanitized HOST checks
 qualify mechanism behavior separately from Windows/Qt/application integration.
