@@ -3,6 +3,53 @@
 
 # Journal
 
+## 2026-11-08 — Native mutex reproduction isolates the stalled network service
+
+Actual page Runtime.evaluate responds in9.298s: about:blank, readyState complete,
+body present, zero inputs. Page.getFrameTree and Browser.getHistograms respond
+in0.601/0.354/0.127s, with no recorded main-frame network error or first network
+service response. Target URL and committed document are distinct; no login form
+or input is accepted. No manual navigation or fake frame acknowledgment occurs.
+
+Independent current snapshots bind network helper247/Win540/main544 and worker
+Win600 to two untimed NtWaitForAlertByThreadId waits. Host logs retain20127 calls
+for that process across repeated reports. Main's saved Native stack returns
+through FEX AddBlockExecutableRange/CompileBlock and WaitOnAddress; worker's
+through WritePriorityMutex::lock_shared/FindBlock/ExitFunctionLink. The mutex
+at3fffe0100080 is40010000: one writer waiter and reader-waiter bit, zero owners.
+Both CHPE InSimulation fields areff, doorbells0. Main RtlWaitOnAddress's stack
+entry address has been cleared while it remains parked; this suggests a wake
+problem but does not establish the failing layer. Saved Native stacks/registers
+are captured in one pause, including the frameless RtlWaitOnAddress return slot
+verified against its actual prologue. Writable ntdll, FEX mutex, alert and TEB
+pages have distinct physical backing across the four application processes;
+that snapshot rejects accidental cross-process sharing of those pages.
+
+Full Native xtajit readback equals the host file:35016bbe0f747c88; source
+FEXd321f49fb555, mutex-header05dea83d495e. The selected source header supplies a
+small ARM64 diagnostic using native Windows threads, one reader and1024 writer
+handoffs. A separate512-round full/upper-half WaitOnAddress control joins both
+consumers and exits0 (aux3/Win848,585ms workload). The header control using normal
+Windows synchronization imports exits0 (aux4/Win868,1039reads,1024writes,
+state0,3087ms). Its API-set import was reported missing by static preflight but
+accepted by the actual Wine loader; no prefix DLL is added. Early build failures
+were a Windows ERROR macro clash and unavailable kernelbase import library.
+
+A variant forwards the same operations directly to ntdll RtlWaitOnAddress and
+RtlWakeAddressSingle/All, matching the FEX wrapper's infinite-wait semantics.
+It resolves13 static imports with zero missing. Aux5/Win888 reaches its60s
+watchdog: reads9, writes1024, mutex state0, wait258, exit5. The identical binary
+passes on repeat aux6/Win908:1038reads/1024writes, state0,4190ms, both joined,
+exit0. This is an intermittent Native failure, not an accepted control or a
+proved FEX defect. No application/kernel/Wine/FEX fix is applied from this yet.
+Evidence and exploratory sources are retained in Build/w-service-debug1:
+mutex-result.json, wait-address.c, fex-mutex.cpp, network-all-stacks2.json,
+private-page-identities1.json, browser-inspect1.json, runner9.log/stdout11.log.
+The native-only observer missed the short successful repeat; it supplies no
+failed-fixture stack. Reproduce with a longer diagnostic watchdog and capture
+that actual failed instance before choosing a patch. The actual primary1 stays
+alive; the1200s diagnostic relay requires renewal for further CDP access.
+
 ## 2026-11-08 — Actual login target discovered; asynchronous socket controls pass
 
 Root12 client187/Win308/main312 remains the actual primary1. A one-shot read
@@ -17,8 +64,8 @@ Short target-list attempts, a30s target-list request and a15s version request
 also expire. A subsequent15s target-list request succeeds: targets2.json exposes
 one real page targeting https://account.battle.net/login/en/login.app?app=app.
 The earlier observations therefore do not establish a permanent HTTP failure.
-A safe Runtime.evaluate requests document readiness and input metadata/geometry,
-without field values; its result is pending. Native network state1 contains15
+A safe Runtime.evaluate returns an about:blank document with no input elements,
+without reading field values; the requested account document has not committed. Native network state1 contains15
 tracked IPv4 sockets, so the256-entry tracker is not exhausted in that snapshot.
 No network, scheduler or CEF timeout patch is inferred from these observations.
 Evidence: Build/w-service-debug1/{cef-work-watch1.json,native-http-probe.txt,
