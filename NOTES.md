@@ -3,6 +3,32 @@
 
 # Journal
 
+## 2026-11-08 — Repair private memory-file isolation
+
+The Native memfd proof confirms that a private write changed the shared view
+and original file. The expanded unchanged ELF fails five isolation assertions
+under the baseline controller, then faults when a no-access file view becomes
+writable. The candidate passes35 checks, child0, four joined writers, parent0
+and controller rundown. Evidence: w-memfd-private2/result.json and logs.
+
+Untouched MAP_PRIVATE memory-file pages retain read-only shared backing; the
+first write asks restricted API37 to copy one page without releasing its
+reservation. The earlier release/remap experiment demonstrated why retaining
+the reservation matters: the kernel correctly refuses the old fault ticket.
+Core df96a416a2 supplies the explicit copy transaction and narrowly renews
+matching pending write faults. HOST space checks cover copy/isolation and
+failure rollback; context checks cover stale/foreign ticket refusal. Kernel
+2a9acb457dc3 and controller63d3477462f2 run in the isolated development VM.
+
+The classic-sync Wine comparison loads the actual client and login URL but
+does not produce a usable form. Its real client and Agent exit after checked
+termination; the runner exits0. Remaining Wine services are retired by the
+QEMU shutdown needed to replace the kernel; clean whole-session rundown is
+not claimed. The matching VM bundle tool preserves the10GiB stage-two
+reservation; the Native product's2GiB bundle checker cannot inspect this
+development profile. Windows section-copy checks and the real-client retest
+are pending. No causal fix for the login frame is claimed from the Native pass.
+
 ## 2026-11-08 — Skip unrelated NTSync retries
 
 Live controller profiling on the embedded CEF workload records309358–352256

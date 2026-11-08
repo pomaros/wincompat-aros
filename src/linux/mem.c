@@ -261,29 +261,42 @@ static uint64_t pick(struct mm *mm, uint64_t len, uint64_t align)
 
 /* A shared mapping is one reservation per piece of a 64 KiB chunk of the
  * file, attached at the piece's page offset inside that chunk's object. */
-static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct memfile *mf, uint64_t offset)
+static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct memfile *mf, uint64_t offset, int private_file)
 {
     if (mf->nchunks * CHUNK < offset + len) {
         uint64_t keep = mf->size;
         if (!memfile_resize(mf, offset + len)) return -ENOMEM_;
         mf->size = keep;
     }
-    unsigned k = (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
+    unsigned k = private_file ? kprot((prot & ~2) | ((prot & 2) ? 1 : 0)) :
+        (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
     uint64_t done = 0;
     while (done < len) {
         uint64_t pos = offset + done, in = pos % CHUNK, n = CHUNK - in;
         if (n > len - done) n = len - done;
+        /* Independent page reservations let a private write detach just its
+         * page without replacing untouched pages or their live file backing. */
+        if (private_file && n > PAGE) n = PAGE;
         uint64_t va = a + done;
+        struct region *r = calloc(1, sizeof(*r));
+        if (!r) { if (done) mm_munmap(mm, a, done); return -ENOMEM_; }
         if (!api->reserve_memory(mm->domain, va, n) ||
             !api->attach_shared_at(mm->domain, va, mf->obj[pos / CHUNK], in / PAGE)) {
             LOG("[LX] shared attach failed at %llx offset %llx\n", (unsigned long long)va, (unsigned long long)pos);
             api->release_memory(mm->domain, va);
+            free(r);
             if (done) mm_munmap(mm, a, done);
             return -ENOMEM_;
         }
-        if (k) for (uint64_t pg = 0; pg < n; pg += PAGE) api->commit_shared(mm->domain, va + pg, k);
-        struct region *r = calloc(1, sizeof(*r));
+        if (k || private_file) for (uint64_t pg = 0; pg < n; pg += PAGE)
+            if (!api->commit_shared(mm->domain, va + pg, k)) {
+                api->release_memory(mm->domain, va);
+                free(r);
+                if (done) mm_munmap(mm, a, done);
+                return -ENOMEM_;
+            }
         r->start = va; r->len = n; r->mf = mf; r->mf_off = pos; r->shared_prot = prot;
+        r->private_file = private_file;
         ++mf->refs;
         region_insert(mm, r);
         done += n;
@@ -314,7 +327,7 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
         if (!a) a = pick(mm, len, align);
         if (!a) return -ENOMEM_;
     }
-    if (shared) return map_shared(mm, a, len, prot, shared, offset);
+    if (shared) return map_shared(mm, a, len, prot, shared, offset, !!(flags & 2));
     if (!api->reserve_memory(mm->domain, a, len)) {
         if (!(reserve_failures++ % 256))
             LOG("[LX] reservation %llu refused at %llx+%llx flags %x\n", (unsigned long long)reserve_failures,
@@ -455,8 +468,8 @@ static long munmap_held(struct mm *mm, uint64_t addr, uint64_t len)
             region_unlink(mm, hit);
             release_region(mm, hit);
             free(hit);
-            if (ua > s) map_shared(mm, s, ua - s, prot, mf, off);
-            if (ub < e) map_shared(mm, ub, e - ub, prot, mf, off + (ub - s));
+            if (ua > s) map_shared(mm, s, ua - s, prot, mf, off, 0);
+            if (ub < e) map_shared(mm, ub, e - ub, prot, mf, off + (ub - s), 0);
             memfile_put(mf);
             continue;
         }
@@ -472,18 +485,9 @@ static long munmap_held(struct mm *mm, uint64_t addr, uint64_t len)
  * The service loop owns the thread list; new payloads cannot pass their initial
  * service handshake while this call is executing. Preserve prior suspend counts.
  */
-long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
+static long hold_peers(struct mm *mm, uint64_t **held_out, size_t *count_out)
 {
-    if ((addr & (PAGE - 1)) || len > UINT64_MAX - (PAGE - 1)) return -EINVAL_;
-    len = (len + PAGE - 1) & ~(PAGE - 1);
-    if (addr > UINT64_MAX - len) return -EINVAL_;
-    uint64_t end = addr + len;
-    int partial = 0;
-    for (struct region *r = mm->regions; r; r = r->next)
-        if (addr < r->start + r->len && r->start < end &&
-            (addr > r->start || end < r->start + r->len)) { partial = 1; break; }
-    if (!partial) return munmap_held(mm, addr, len);
-
+    *held_out = NULL; *count_out = 0;
     size_t capacity = 0, count = 0;
     for (struct thread *t = all_threads; t; t = t->all_next)
         if (t->p->mm == mm && t->channel && !t->finished) ++capacity;
@@ -511,9 +515,35 @@ long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
             usleep(1000);
         }
     }
-    if (!rc) rc = munmap_held(mm, addr, len);
+    if (rc) {
+        while (count) api->resume_thread(mm->domain, held[--count]);
+        free(held);
+    } else { *held_out = held; *count_out = count; }
+    return rc;
+}
+
+static void release_peers(struct mm *mm, uint64_t *held, size_t count)
+{
     while (count) api->resume_thread(mm->domain, held[--count]);
     free(held);
+}
+
+long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
+{
+    if ((addr & (PAGE - 1)) || len > UINT64_MAX - (PAGE - 1)) return -EINVAL_;
+    len = (len + PAGE - 1) & ~(PAGE - 1);
+    if (addr > UINT64_MAX - len) return -EINVAL_;
+    uint64_t end = addr + len;
+    int partial = 0;
+    for (struct region *r = mm->regions; r; r = r->next)
+        if (addr < r->start + r->len && r->start < end &&
+            (addr > r->start || end < r->start + r->len)) { partial = 1; break; }
+    if (!partial) return munmap_held(mm, addr, len);
+    uint64_t *held; size_t count;
+    long rc = hold_peers(mm, &held, &count);
+    if (rc) return rc;
+    rc = munmap_held(mm, addr, len);
+    release_peers(mm, held, count);
     return rc;
 }
 
@@ -533,6 +563,14 @@ long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)
         struct region *r = find(mm, a);
         uint64_t hi = r->start + r->len < end ? r->start + r->len : end;
         if (r->mf) {
+            if (r->private_file) {
+                unsigned sk = kprot((prot & ~2) | ((prot & 2) ? 1 : 0));
+                /* Private file regions contain exactly one page. */
+                if (!api->protect_memory(mm->domain, a, sk)) return -ENOMEM_;
+                r->shared_prot = prot;
+                a = hi;
+                continue;
+            }
             unsigned sk = (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
             for (; a < hi; a += PAGE) api->protect_memory(mm->domain, a, sk);
             continue;
@@ -605,7 +643,7 @@ int mm_fork(struct mm *parent, struct mm *child)
     child->next_dynamic = parent->next_dynamic;
     for (struct region *r = parent->regions; r; r = r->next) {
         if (r->mf) {
-            long rc = map_shared(child, r->start, r->len, r->shared_prot, r->mf, r->mf_off);
+            long rc = map_shared(child, r->start, r->len, r->shared_prot, r->mf, r->mf_off, r->private_file);
             if (rc < 0) { free(buf); return 0; }
             continue;
         }
@@ -815,11 +853,34 @@ void mm_describe(struct mm *mm, uint64_t addr, char *out, size_t cap)
         page_state(r, (a - r->start) / PAGE), r->lazy_prot);
 }
 
+/* The kernel copies the backing without releasing the reservation and renews
+ * matching pending write-fault tickets. A release/remap would invalidate the
+ * fault continuation even if the replacement occupies the same address. */
+static int private_file_write(struct mm *mm, struct region *r)
+{
+    uint64_t *held; size_t count;
+    if (hold_peers(mm, &held, &count)) return 0;
+    int ok = set_state(r, 0, ST_COMMITTED | (r->shared_prot & 7)) &&
+        api->privatize_memory(mm->domain, r->start);
+    if (ok) {
+        struct memfile *mf = r->mf;
+        r->mf = NULL; /* retain private_file for already queued peer faults */
+        memfile_put(mf);
+    } else free_state(r);
+    release_peers(mm, held, count);
+    return ok;
+}
+
 int mm_fault(struct mm *mm, uint64_t addr, int write)
 {
     uint64_t a = addr & ~(PAGE - 1);
     struct region *r = find(mm, a);
-    if (!r || r->mf || !r->lazy) return 0;
+    if (!r) return 0;
+    if (r->mf) return r->private_file && write && (r->shared_prot & 2) ? private_file_write(mm, r) : 0;
+    /* Another thread may have queued the same write fault before the first
+     * thread detached this page. The kernel renewed both matching tickets. */
+    if (r->private_file && write && (page_state(r, (a-r->start)/PAGE) & 2)) return 1;
+    if (!r->lazy) return 0;
     uint64_t pg = (a - r->start) / PAGE;
     unsigned char s = page_state(r, pg);
     if (s & ST_COMMITTED) return 0;

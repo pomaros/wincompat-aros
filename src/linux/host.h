@@ -35,6 +35,7 @@ struct region {
     struct memfile *mf;        /* shared mapping: one piece inside one 64 KiB chunk */
     uint64_t mf_off;           /* file offset of the region start */
     int shared_prot;
+    int private_file;         /* memfd MAP_PRIVATE: detach on first write */
     int lazy, lazy_prot;       /* demand-committed: untouched pages take lazy_prot */
 };
 struct mm {
