@@ -3,6 +3,38 @@
 
 # Journal
 
+## 2026-11-08 — Safe-point Wine suspension passes JIT controls; actual client advances
+
+Wine Linux0007 (wine-aros7c77b76, sourcee983d53f) implements the
+[CHPE suspension contract](https://github.com/pomaros/wine-aros/blob/main/docs/LINUX-SUSPENSION.md).
+The full Linux queue replays to treea86b6a939514. ELF reference re-link matches
+the deployed3bb02622160b; reference WoW64 loaded sections match691165af519d
+except its debug timestamp. Candidate ntdll9e7a32c8c7ff and WoW64ea37c1c19aec
+are installed after root9 server exit0 and independently read back. The final
+source rebuild reproduces the installed PE exactly after freezing only COFF
+and debug timestamps. FEX is unchanged.
+
+Root10 starts with fresh entropy, the same QEMU/kernel/controller and final
+musl366f1638566e. i386 aux1/Win224 passes32 JIT suspend/query/resume rounds
+and joined worker in3575ms; ARM64 aux2/Win236 passes in2220ms. Both AUX_EXIT0.
+These controls directly cover the preceding root9 deadlock and do not establish
+arbitrary translated interruption or application login. Evidence:
+Build/w-chpe-wine1/result.json and w-wine-chpe1/{result,replay}.json.
+
+Primary1 runs the actual Agent/Battle.net monitor (Win248/Linux172). Agent175
+answers its HTTP control in24440ms and verifies the dynamic port file. The
+client Linux204/Win364/main368 starts, loads its catalog by20:59:16, launches
+CEF storage267/network274 and reaches Frontend initialization and DPI handling.
+Independent WineServer inspection finds97 threads with none suspended;
+main368 has count0 and no retained context. Kernel/Native contexts are retained
+separately, because a saved x86 syscall frame is not necessarily current.
+Native FD229 snapshots verify restored positions and advancing main-log bytes
+7503 ->28255 ->33318 ->33950. Last observation reaches directory permission
+checks. Screenshots show Workbench/shell, without a verified login form.
+Root10 remains live and bounded; credentials and MFA are untouched. Evidence:
+Build/w-chpe-wine1/{client-*-contexts.json,client-native-stacks.json,
+client-log*.txt,client-copy*.txt}; QMP images in w-linux-launch/chpe-client*.
+
 ## 2026-11-08 — Retain masked cooperative signals; reproduce x86 invalidation deadlock
 
 The JIT mode of the [thread-context fixture](tests/linux/THREAD-CONTEXT.md)
