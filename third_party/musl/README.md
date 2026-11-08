@@ -15,6 +15,11 @@ Patch0005 retains ordinary asynchronous signals while masked, drains eligible
 signals after mask changes and handler return, and clears private-fork pending
 state. This uses the cooperative transport's syscall-return delivery points;
 it does not provide arbitrary-instruction preemption or realtime signal queues.
+Patch0006 parks ordinary syscall requests on the kernel's generation-checked
+untimed wait. Completion and Linux syscall deadlines remain owned by LinuxHost;
+its successful replies must wake the matching domain/channel. Capturing the
+wake generation before submit closes completion/park races without20ms polling.
+Demand-fault and bootstrap collection paths retain their separate contracts.
 The upstream license applies to musl; originated transport code is MIT.
 
 Clock replies optionally carry the controller's Native microsecond value,
@@ -39,3 +44,6 @@ matching controller's MADV_POPULATE_WRITE admission.
 See [ownership and upstream defects](docs/BUGS.md).
 The [pending-signal procedure](../../tests/linux/SIGNAL-PENDING.md) covers masks,
 coalescing, ignored delivery and private-fork isolation.
+
+The [service-wake procedure](../../tests/linux/SERVICE-WAKE.md) verifies held
+untimed waits, roundtrip races and independent process/signal/deadline controls.

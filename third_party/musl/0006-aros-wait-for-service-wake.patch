@@ -1,0 +1,35 @@
+--- a/src/aros/transport.c
++++ b/src/aros/transport.c
+@@ -93,17 +93,19 @@
+ 	return x1;
+ }
+ 
+-static inline void svc_wait_for(uint64_t generation, uint64_t micros)
++static inline void svc_wait(uint64_t generation)
+ {
+ 	register uint64_t x0 __asm__("x0") = generation;
+-	register uint64_t x1 __asm__("x1") = micros;
+-	__asm__ __volatile__("svc #0xa54e" : "+r"(x0), "+r"(x1) : : "memory", "cc");
++	__asm__ __volatile__("svc #0xa54c" : "+r"(x0) : : "memory", "cc");
+ }
+ 
+ /* One request/reply round trip on this thread's mailbox. The kernel copies
+  * the request out at submit and the reply in before collect reports it.
+  * The thread sleeps between checks: the controller wakes it after replying,
+- * and a short timeout covers a wake that raced with the check. */
++ * with the generation captured before submit. If a completion wake races
++ * with collect or park, the generation mismatch makes park return at once.
++ * The controller owns Linux syscall deadlines and wakes their completions;
++ * a parked transport request needs no periodic kernel timeout. */
+ long __aros_transact(uint64_t *mb)
+ {
+ 	__aros_register_exceptions();
+@@ -111,7 +113,7 @@
+ 	uint64_t token = svc_submit(mb);
+ 	if (!token) return -ENOSYS;
+ 	while (!svc_collect(token)) {
+-		svc_wait_for(generation, 20000);
++		svc_wait(generation);
+ 		generation = svc_generation();
+ 	}
+ 	return (long)mb[0];

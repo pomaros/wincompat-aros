@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Service wakes](tests/linux/SERVICE-WAKE.md): generation-checked parking,
+  completion races and Linux process/signal/deadline controls.
+
 - [Pending signals](tests/linux/SIGNAL-PENDING.md): masked delivery, ordinary
   signal coalescing and private-fork controls in the musl transport.
 

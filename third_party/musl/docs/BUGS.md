@@ -36,3 +36,10 @@ Ignored arrivals are discarded, and private fork clears the child's copied
 pending set. The field occupies transport padding and preserves the dtv tail.
 This is a transport defect, not an upstream musl bug. Cooperative interruption,
 realtime payload queues and shared-TLS spawn signal state have separate limits.
+
+Patch0006 removes our transport's20ms timeout on every blocked service request.
+Generation-checked parking already prevents missed completion wakes; timeout
+polling unnecessarily expires and reschedules idle threads. LinuxHost owns Linux
+syscall deadlines and wakes replies, so an untimed transport wait preserves those
+deadlines. The controller, kernel wait ABI and completion/wake pairing are part
+of this integration contract. This is not an upstream musl defect.

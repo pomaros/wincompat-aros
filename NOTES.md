@@ -3,6 +3,45 @@
 
 # Journal
 
+## 2026-11-08 — Generation-safe transport parking passes Native controls
+
+The [service-wake fixture](tests/linux/SERVICE-WAKE.md) holds eight pipe readers,
+then checks1024 tagged replies and joins eight workers plus its watchdog.
+Independent snapshots bind the actual controller command, domain and slot
+cookies. Reference musl366f1638566e has ten parked contexts with nonzero
+20ms deadlines. Corrected candidatebabf19df79c8 has ten parked contexts with
+zero deadlines; both complete128 rounds per worker and exit0. Candidate tests
+also pass blocked-read signal interruption, private fork, posix_spawn/exec,
+waitpid, timer deadlines and joins, then the pending-signal fixture. The
+waiting-domain control passes dynamically with a private interpreter whose
+full Native readback equals the candidate. Every selected controller ends
+with root exit0 and zero NTSync objects/contexts/waits.
+
+Musl0006 uses generation-checked WAIT0xa54c instead of WAIT_FOR0xa54e in ordinary
+syscall roundtrips. The generation is captured before submit; LinuxHost owns
+Linux deadlines and completion wakes. Bootstrap/fault collectors are unchanged.
+The first candidate mistakenly used0xa54d (WAKE). It passed the exchange while
+busy looping: all ten wait_pending fields were0, and the10s profile spent9.655s
+in switch. It is explicitly rejected in rejected-result.json and never replaces
+the System loader. Corrected parking is independently observed, not inferred
+from the PASS marker. The test requires -mno-outline-atomics for the selected
+baseline AArch64 toolchain, which lacks the outlined ldadd helper.
+
+All15 patched files match a clean replay of the pinned musl archive and full
+queue. Evidence: Build/w-service-wake1/{result,replay}.json, commands2.json,
+private-interpreter-readback.so and reference/candidate2 wait snapshots. No
+whole-application speedup follows from these controls. Wine/System deployment
+is separate; root10 remains on loader366f1638566e pending full rundown.
+
+The live local CEF control1116/Linux406 eventually logs LOAD_LIBRARY5407488,
+START5632205 and INITIALIZED5784135, then browser creation. Its scheduled pump
+has one notification and continuing fallback calls, with no page paint or
+JavaScript callback yet. Children1288/1332/1348/1364 start loading the library.
+The300s post-init observation remains distinct from its long startup and from
+the actual Battle.net renderer's earlier frame-connection fatal. No login
+acceptance or credentials are claimed. Current events are retained under
+Build/w-chpe-cef2; the existing QEMU/controller is preserved for observation.
+
 ## 2026-11-08 — Actual login shell paints; renderer frame handshake fails
 
 Root10 reaches UnifiedAuth's account.battle.net login URL and creates HWND2009a.

@@ -3,3 +3,4 @@
 0003-aros-clone-register-callbacks.patch
 0004-aros-populate-alternate-stack.patch
 0005-aros-retain-blocked-signals.patch
+0006-aros-wait-for-service-wake.patch
