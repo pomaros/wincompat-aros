@@ -313,6 +313,52 @@ static struct proc *proc_find(int pid)
     for (struct proc *p = procs; p; p = p->next) if (p->pid == pid) return p;
     return NULL;
 }
+
+/* Every process in this controller has uid 1000 and shares its trusted Wine
+ * session. Lookup never crosses controllers/domains owned by another host. */
+static long sys_process_vm(struct call *c, int write)
+{
+    uint64_t *a = c->w + 2;
+    uint64_t local[2048], remote[2048], totals[2] = {0, 0};
+    if (a[5]) return -22;
+    for (unsigned side = 0; side < 2; ++side) {
+        uint64_t *v = side ? remote : local, count = side ? a[4] : a[2];
+        if (count > 1024) return -22;
+        if (count && !mm_read(c->p->mm, side ? a[3] : a[1], v, (size_t)count * 16)) return -14;
+        for (uint64_t i = 0; i < count; ++i) {
+            uint64_t len = v[2 * i + 1];
+            if (len > INT64_MAX - totals[side]) return -22;
+            totals[side] += len;
+        }
+        if (!totals[side]) return 0;
+    }
+    struct proc *target = proc_find((int)a[0]);
+    if (!target) {
+        for (struct thread *t = all_threads; t; t = t->all_next)
+            if (t->tid == (int)a[0] && !t->finished) { target = t->p; break; }
+    }
+    if (!target || target->exiting || target->zombie || !target->mm) return -3;
+    unsigned char bytes[PAGE];
+    uint64_t li = 0, ri = 0, lo = 0, ro = 0, done = 0;
+    while (li < a[2] && ri < a[4]) {
+        if (lo == local[2 * li + 1]) { ++li; lo = 0; continue; }
+        if (ro == remote[2 * ri + 1]) { ++ri; ro = 0; continue; }
+        uint64_t lb = local[2 * li], rb = remote[2 * ri];
+        if (lo > UINT64_MAX - lb || ro > UINT64_MAX - rb) break;
+        uint64_t la = lb + lo, ra = rb + ro;
+        uint64_t count = local[2 * li + 1] - lo;
+        if (count > remote[2 * ri + 1] - ro) count = remote[2 * ri + 1] - ro;
+        if (count > PAGE - (la & (PAGE - 1))) count = PAGE - (la & (PAGE - 1));
+        if (count > PAGE - (ra & (PAGE - 1))) count = PAGE - (ra & (PAGE - 1));
+        if (count > UINT64_MAX - la || count > UINT64_MAX - ra) break;
+        struct mm *source = write ? c->p->mm : target->mm;
+        struct mm *destination = write ? target->mm : c->p->mm;
+        if (!mm_read(source, write ? la : ra, bytes, (size_t)count) ||
+            !mm_write(destination, write ? ra : la, bytes, (size_t)count)) break;
+        lo += count; ro += count; done += count;
+    }
+    return done ? (long)done : -14;
+}
 static struct mm *mm_create(void)
 {
     struct mm *mm = calloc(1, sizeof(*mm));
@@ -1962,6 +2008,7 @@ long sys_dispatch(struct call *c)
     case 227: return shmap_sync(mm, a[0], a[0] + a[1], 0) ? 0 : -5; /* msync */
     case 232: case 233: return 0; /* mincore, madvise */
     case 260: return sys_wait4(c);
+    case 270: case 271: return sys_process_vm(c, nr == 271);
     case 278: { /* getrandom */
         if (a[2] & ~3ULL) return -22; /* GRND_NONBLOCK | GRND_RANDOM */
         size_t n = a[1] > 65536 ? 65536 : a[1];

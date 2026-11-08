@@ -3,6 +3,36 @@
 
 # Journal
 
+## 2026-11-08 — Cross-process memory and actual client inspection
+
+The fresh FAT32/exall client run reaches Agent HTTP readiness in9073ms and
+creates the client at9776ms. CEF launches real NetworkService and StorageService
+children, the catalogue completes, and UnifiedAuth resets to the account login
+URL. No renderer/login UI is observed before a controlled stop. Screens/registers
+and live application/CEF logs are retained in w-bnet-fat2. Windows module
+inspection fails with access denied; the controller records unsupported
+process_vm_readv270 and fallback ptrace117 from wineserver. This identifies an
+inspection dependency, not yet the client's UI blocker.
+
+LinuxHost provides process_vm_readv/writev inside its uid1000 session, using
+the existing domain copy/protection APIs and controller-local process/thread
+lookup. Vectors, zero lengths, overflow, partial copies and dead peers are checked.
+Sanitized HOST production-helper checks pass with seven rejected controls
+(w-process-vm-host1). The frozen controller reproduces ENOSYS in the Native
+parent/child probe; candidate8a07e78681b4 passes scatter read, remote write,
+page-boundary partial return, inaccessible/read-only refusals, invalid requests,
+absent peer and child verification, parent/child exit0 and Native status0
+(w-process-vm-guest2/result.json). The first fixture used unsupported alarm and
+is retained separately; its replacement uses bounded pipe polling and waitpid.
+Windows module/MZ access and actual Battle.net behavior still require integration.
+
+The stopped client is terminated through taskkill targeting its exact Windows
+PID324 and descendants after independent registers and logs are preserved.
+The warm helper exits24, the auxiliary taskkill exits0, runner QUIT2 completes,
+and wineserver/controller finish with status0. This is deliberate diagnostic
+termination, not a client crash or a login pass. No VM reboot is needed for
+the controller replacement.
+
 ## 2026-11-07 — Workspace recovery and text-control isolation
 
 The final disk logs qualify no further CEF content gate: scheduled probe17 with

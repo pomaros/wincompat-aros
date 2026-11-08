@@ -3,6 +3,15 @@
 
 # LinuxHost regression probes
 
+`process-vm.c` checks process_vm_readv/writev between real parent/child address
+spaces, scatter vectors, byte patterns, page-boundary partial copies, read-only
+and inaccessible pages, invalid flags/counts and absent peers. The child checks
+the written data independently. Pipe readiness and child completion have15second
+bounds. Require PROCESS_VM PASS, child and parent exit0 and controller status0.
+This is a Linux mechanism gate; Windows ReadProcessMemory and actual application
+behavior require their own runs. The [HOST helper checks](process_vm_host)
+exercise the production syscall handler with modeled address spaces.
+
 `random-provider` checks getrandom and both random devices, invalid flags,
 read-only-buffer refusal and distinct parent/child results. Require PASS and
 exit0; these checks do not establish entropy quality by statistical testing.
