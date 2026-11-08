@@ -39,7 +39,14 @@ a starvation lead, not proof of its cause. An independent100-PeekMessage probe
 with a visible window, GetMessage hook and skipped10ms timer takes276ms, with
 23 timer messages; without a timer/hook its cold phase takes308ms. All four
 phases finish and the auxiliary exits0 (w-queue-latency1). Generic message
-retrieval does not reproduce the Qt stall in this run. The embedded
+retrieval does not reproduce the Qt stall in this run. The matched visible fixture
+is controlled stopped after several minutes at READY, with no five-tick marker.
+A target-validated SendMessageTimeout of the internal foreign-loop timer returns
+in149ms, helper exit0, without observed QML completion. taskkill targets only
+diagnostic launcher472 and its tree; primary exit1 and runner QUIT6 are deliberate
+termination, not an application crash. Fresh logs are w-qt-render1/final.log and
+runner-final.log. The inconclusive musl-gate observer removes its breakpoint.
+ The embedded
 CEF probe creates the child and renderer JS context, but context creation occurs
 307186ms after initialization, beyond its300second limit; it closes normally
 with loaded0/input0 and exit6. This is incomplete content evidence, not an
