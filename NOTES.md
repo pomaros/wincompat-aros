@@ -3,6 +3,36 @@
 
 # Journal
 
+## 2026-11-08 — Actual renderer starts; detach observation from console output
+
+Actual client540/Win1548 paints its loading logo and starts renderer Native698,
+Win124/mainTID128. Its loader progresses from an uninitialized PEB loader list
+to loaded modules and increasing syscall counts. A one-shot read watch on the
+verified actual IAT observes cef_do_message_loop_work from Win1548/TID1552;
+the watch is removed on the first access, so repeated debugger traps are not
+counted as calls. All watches are removed and the guest resumes. Evidence:
+w-bnet-memfdcow1/current-cef-imports.json, current-cef-work-watch.json,
+new-renderer-stack.json and w-linux-launch/bnet-renderer-check-1708.png.
+No login fields have painted yet.
+
+A minimal GUI helper verifies monitor1464's basename and terminates only that
+monitor; the auxiliary helper exits0 and its six-word receipt confirms identity,
+termination and wait success. Native client540 and Agent522 remain live. This
+frees the primary lane: its exact current-log collector exits0 after234.839seconds
+and produces49176bytes. The log selects the official account login URL after
+its missing alternate URL fallback; catalog/channel HTTP failures are also
+present. A separate host GET to that public login URL returns200 in0.148seconds;
+this does not establish guest network or login success.
+
+The collector can be built as a quiet GUI program to avoid its final console
+write in detached sessions. Both console and quiet-GUI ARM64 variants compile
+with Wall/Wextra/Werror. The60second auxiliary run of the GUI collector also
+expires, so no speedup or successful GUI-helper exit is claimed. A fresh GUI
+control runner with180second auxiliary bound is launched on the primary lane;
+CreateProcess succeeds for Win280/Native714, but readiness is pending. The older
+control3 process680 is stuck before readiness after its launcher timeout and
+must not be mistaken for this new command lane.
+
 ## 2026-11-08 — Corrected client paints its frame and handles settings input
 
 The same client540/Win1548 creates a Native362x719 window at331,37 after

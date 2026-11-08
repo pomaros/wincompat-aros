@@ -90,3 +90,8 @@ auxiliary lane; require AUX_EXIT code0 and retrieve the snapshot through WineDev
 A file can grow while being read: the snapshot is bounded by the captured size,
 not an atomic application checkpoint. The output may begin within a line when
 truncated. This diagnostic does not edit the application log.
+
+For a detached session without a functioning console, add
+`-DWIN_LOG_TAIL_QUIET -Wl,--subsystem,windows` when compiling the collector.
+The snapshot and exit code supply its result without a final console write.
+Use an exact filename when identifying a particular application launch.

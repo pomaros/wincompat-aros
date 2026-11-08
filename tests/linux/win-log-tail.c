@@ -6,11 +6,17 @@
 #include <string.h>
 #include <wchar.h>
 
+#ifdef WIN_LOG_TAIL_QUIET
+#define report(...) ((void)0)
+#else
+#define report(...) printf(__VA_ARGS__)
+#endif
+
 int wmain(int argc, wchar_t **argv)
 {
     if (argc!=2) {fputs("usage: win-log-tail PATH-OR-GLOB\n",stderr);return 2;}
     WIN32_FIND_DATAW entry;HANDLE search=FindFirstFileW(argv[1],&entry);
-    if (search==INVALID_HANDLE_VALUE) {printf("FIND_FAILED error=%lu\n",GetLastError());return 3;}
+    if (search==INVALID_HANDLE_VALUE) {report("FIND_FAILED error=%lu\n",GetLastError());return 3;}
     wchar_t name[MAX_PATH]={0};FILETIME newest={0};
     do {
         if (!(entry.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY) &&
@@ -28,7 +34,7 @@ int wmain(int argc, wchar_t **argv)
     memcpy(path,argv[1],prefix*sizeof(*path));wcscpy(path+prefix,name);
     HANDLE input=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
         NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-    if (input==INVALID_HANDLE_VALUE) {printf("OPEN_FAILED error=%lu\n",GetLastError());return 5;}
+    if (input==INVALID_HANDLE_VALUE) {report("OPEN_FAILED error=%lu\n",GetLastError());return 5;}
     LARGE_INTEGER size,offset;
     if (!GetFileSizeEx(input,&size)) {CloseHandle(input);return 6;}
     offset.QuadPart=size.QuadPart>65536 ? size.QuadPart-65536 : 0;
@@ -42,7 +48,7 @@ int wmain(int argc, wchar_t **argv)
     if (output==INVALID_HANDLE_VALUE) return 8;
     DWORD wrote;okay=WriteFile(output,bytes,got,&wrote,NULL) && wrote==got;
     if (!CloseHandle(output)) okay=FALSE;
-    printf("LOG_SNAPSHOT bytes=%lu source=%ls offset=%llu okay=%d\n",got,path,
+    report("LOG_SNAPSHOT bytes=%lu source=%ls offset=%llu okay=%d\n",got,path,
         (unsigned long long)offset.QuadPart,okay);
     return okay ? 0 : 9;
 }
