@@ -3,6 +3,49 @@
 
 # Journal
 
+## 2026-11-08 — Actual suspension and FEX locking, with thread-context controls
+
+The alignment-corrected actual client196/Win340/main344 loads its catalog,
+starts CEF and utility processes259/266. No login is displayed. Saved WOW64
+contexts suggest Qt file queries, but they are not live CPU samples: an
+independent kernel-context and Linux stack inspection shows SIGUSR1's
+usr1_handler -> wait_suspend -> server_select. The exact running ntdll.so is
+retrieved (3bb02622160b); its Linux base is3ffeffc06000. The older local
+w-linux-rootfs ntdll.so hash761dc669 is unsuitable for this symbolization.
+The Native PE64 NtQueryAttributesFile entry observer sees no hits; that does
+not establish absence of the direct WoW64 Unix path. Eight independent stat
+entry/return observations show Agent/root paths taking2–7ms including debugger
+overhead. No new filesystem optimization follows that sample.
+
+WineServer's actual ELF0455351fc27c retains DWARF. Its initial auxv proves base
+3ffeffeed000; actual DWARF binds thread field offsets. Read-only inspection of
+104 threads confirms main344 suspend count1, context present, no partial
+request or queued reply. WorkerWin496/Native235 is alive and blocked. Its x18
+is zero during a Unix syscall, so an x18-filtered stack scan missed it; its real
+TEB7fe20000 still validates process340/thread496 and its CPU area. Native PE
+stack inspection identifies WaitOnAddress -> WritePriorityMutex::lock_shared
+-> Arm64JITCore::ExitFunctionLink -> BTCpuSimulateImpl. The main thread's
+native stack includes OvercommitTracker::HandleAccessViolation and
+BTCpuResetToConsistentStateImpl under CompileBlock. This narrows the next
+investigation to suspension during FEX compilation/invalidation; ownership of
+the contested mutex and the original suspension requester are not yet proved.
+No manual resume, code injection or speculative signal/FEX change is performed.
+Evidence: w-align-wine1/{kernel-contexts.json,linux-all-stacks.json,
+server-thread-layout.json,server-threads.json,native-stacks.json,
+worker235-teb.json,linux-modules.json,stat-watch.json}.
+
+The maintained [thread-context control](tests/linux/THREAD-CONTEXT.md) runs
+through the same root8 session without restarting services. ARM64 aux2/Win772
+and i386 aux3/Win784 each complete three suspend/context/resume rounds,
+nonzero PC/SP checks, stopped/resumed counter checks and a joined worker,
+then AUX_EXIT code0. New context-control imports are checked in the corresponding
+Wine kernel32 exports. This does not exercise suspension while a target owns
+FEX's JIT/invalidation locks, arbitrary running translated code or register edits.
+Evidence: w-thread-context1/result.json and w-align-wine1/{runner5.log,host13.log}.
+Root8 auxiliary1 safely refuses TERMINATE32; valid termination remains unqualified.
+QEMU78859/session35509 remains active, with no debugger watches. Login remains
+unproven; no goal completion is claimed.
+
 ## 2026-11-08 — QML startup exposes an inherited Device first-touch fault
 
 The path1 actual cohort starts19:37:43UTC under QEMU44518 with controller

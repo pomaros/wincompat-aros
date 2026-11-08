@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Windows thread context](tests/linux/THREAD-CONTEXT.md): suspend/query/resume
+  controls for ARM64 and translated i386 workers.
+
 - [Reserved-page alignment](tests/linux/RESERVED-DEVICE-ALIGNMENT.md): first-touch
   repair over privileged Device aliases and resident/protection controls.
 

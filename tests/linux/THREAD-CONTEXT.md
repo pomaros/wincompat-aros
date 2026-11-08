@@ -1,0 +1,25 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 John Knipper -->
+
+# Windows thread suspension and context control
+
+`win-thread-context.c` starts a worker that increments a counter between Sleep
+calls. The parent suspends it, reads a full architectural context, verifies a
+nonzero instruction and stack pointer, checks that the counter stays fixed,
+resumes it and requires further progress. Three rounds finish with a joined
+worker and a closed thread handle. Stage messages distinguish a suspend wait,
+context query and failed resume.
+
+Build separate ARM64 and i386 executables using the pinned llvm-mingw compilers,
+with `-std=gnu11 -Wall -Wextra -Werror -O2 -static`. Check the imports against
+the corresponding installed Wine DLLs, including SuspendThread,
+GetThreadContext and ResumeThread. Submit one executable at a time to the
+[persistent runner](WIN-PROBE-RUNNER.md) auxiliary channel. Require its PASS
+and AUX_EXIT code0 for the same job and process; the auxiliary bound limits a
+stuck test. Record architecture and actual context values separately.
+
+The worker exercises suspension around Sleep and ordinary Windows thread
+startup/teardown. It does not qualify arbitrary interrupted translated code,
+SetThreadContext register edits, whole-process suspension, application watchdog
+sampling or Battle.net login. A passing control narrows an application hang;
+it does not establish that every context-control path works.
