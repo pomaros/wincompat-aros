@@ -3,6 +3,68 @@
 
 # Journal
 
+## 2026-11-08 — Namespace-cache iteration and direct Native log evidence
+
+The actual demand3 cohort remains live with client198/Win344/TID348, Agent179,
+storage256 and network264. Its main thread is independently sampled inside
+NtClose with a battle.net.dll727acf caller, rather than the earlier libcef init
+wait. The tray is visible; no login form or renderer is qualified. KUSER_SHARED_DATA
+is the same physical page in root100 and client198 and TickCount advances; no
+clock-freeze claim is supported. Main-log collection through the GUI helper
+aux1/Win692 reaches AUX_START, then AUX_STOP wait258. A no-CRT kernel32-only
+reader aux2/Win716 also times out without a progress-file or completed snapshot.
+That absence does not identify the precise loader/FileAPI stage. Native295 is
+independently observed zombie after the stop. The first minimal-reader compile
+failed a signed comparison; its request was inadvertently submitted before the
+failed build was noticed, then the executable was corrected and delivered before
+any observed START. No missing-file error is attributed to Battle.net.
+Evidence: w-demand-wine1/runner8..21.log, memory5.json and minimal-stack-rsp.txt.
+
+The controller profiler identifies another concrete bottleneck: in one14.767s
+interval,33 readlinkat calls account for10.022s. Readlinkat is AArch64 syscall78;
+getdents64 is61. A bounded hardware observer, with explicit instruction stepping
+between unrelated entry hits, sees Wine server103 walk dosdevices, c:, .. and
+drive_c/ProgramData/Battle.net/Agent prefixes. These brief samples do not measure
+the full worst-case interval. All watches are removed and the VM resumed.
+The namespace cache is emptied globally by every unlink/rename/link mutation.
+Agent activity therefore discards unrelated drive and library prefixes.
+
+Path1 retains unrelated positive entries and invalidates affected names and
+subtrees with native case aliases. An attached open disk handle establishes its
+regular-file kind before a stat lock attempt; orphan/detached handles are excluded.
+The identical Native fixture passes reference and candidate, including moved
+parents, replaced links, open-handle reads, case aliases and cleanup. Its48 deep
+lookups with8 unrelated renames take11990679us on demand4 and793582us on path1.
+Other Wine activity is concurrent: these are component timings, not application
+startup measurements. Candidate collection initially fails transiently; polling
+the same completed stage retrieves its own host log with root exit0 and NTSync0,
+plus its real PASS and benchmark. The matching serial has controller done0.
+Evidence: w-path-cache1/result.json and w-anon-demand1/path-{reference,candidate}*.
+
+A Native diagnostic avoids another Windows process to inspect open logs. The
+first DupLockFromFH approach returns202 on exclusive handles; it is not a pass.
+Reader2 instead guards descriptor retirement, takes the provider's I/O semaphore,
+checks the actual basename, saves the cursor, reads and restores it. Its raw
+Native selftest passes. Actual main-log copy returns rc0 with36675 bytes and
+before/after36675; the CEF copy yields97bytes. The tool's maintained build uses
+private headers from the selected SDK's recorded be6ff43dc667 source. Allocated
+ELF sections and their relocations equal the runtime-tested reader; whole
+semantic() initially differs because that helper also includes debug relocations
+whose source paths changed. No executable-equivalence claim uses those debug
+relocations. Runtime posixc reports0.41,11/04/26. Evidence:
+w-native-log-copy1/{selftest2.log,main2.log,maintained/build.json,
+maintained/equivalence.json,posixc-version.txt} and
+w-demand-wine1/{main-native2.log,cef-native2.log,log-native-fds.json}.
+
+The actual main log starts LocalCAS catalog loading at18:48:43 and later reports
+AgentClient CURL28/connect timeouts through19:20. Its CEF log only has the18:46
+network-change notifier error, with no frame fatal. Thus the older renderer's
+frame-timeout crash is not the demonstrated state of this cohort. The pending
+work is to integrate the measured namespace improvement into an actual launch
+and inspect subsequent client/Agent/browser state. Login remains unproven.
+Quota54percent checked19:20UTC; no handover flag. Other agents' dirty files and
+validated references remain untouched; no pushes.
+
 ## 2026-11-08 — Alternate signal-stack population lets the actual Wine cohort start
 
 Clone registration fixes Wineboot's first stack fault, but its replacement

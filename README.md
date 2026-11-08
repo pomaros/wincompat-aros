@@ -39,6 +39,11 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Disk namespace cache](tests/linux/PATH-CACHE.md): selective invalidation,
+  open-handle identity and Native mutation/lookup checks.
+- [Native open-log snapshots](tests/linux/NATIVE-LOG-COPY.md): SDK-bound reader,
+  descriptor retirement guard and verified cursor restoration.
+
 - [Anonymous memory residency](tests/linux/ANON-DEMAND.md): demand-zero backing,
   explicit population, bootstrap pages and separate application qualification.
 

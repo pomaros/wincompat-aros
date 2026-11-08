@@ -77,6 +77,12 @@ requires exactly64 bytes, deletes the guest file, then mixes it into the native
 resource before starting any guest code. Never retain a seed in a VM reference
 or reuse it after restoring a snapshot. Missing/invalid seeds abort startup.
 
+`path-cache` checks disk namespace invalidation and deep lookups during unrelated
+renames; see [the procedure](PATH-CACHE.md).
+
+The [Native open-log reader](NATIVE-LOG-COPY.md) binds private FD headers to the
+selected SDK and records a live file snapshot with restored cursor.
+
 `sigalt-demand` and `populate` check alternate signal-stack admission and
 nonmutating population/protection of anonymous and private/shared file pages;
 see [the procedure](SIGALT-DEMAND.md).

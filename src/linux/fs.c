@@ -287,16 +287,26 @@ int native_path(const char *lp, char *out, size_t cap)
     return 1;
 }
 
-/* Directories and symbolic links already seen on disk. Each lookup costs
- * DOS packets to the filesystem handler, and every path component is looked
- * up. Only this process changes the tree: any removal, rename or new link
- * empties the cache; new files and directories do not invalidate it. */
+/* Positive directory/link lookups avoid DOS packets for every path component.
+ * Namespace mutations invalidate their affected subtrees, retaining unrelated
+ * library and drive-prefix lookups. Missing paths and regular files are not
+ * cached. As with this controller's directory snapshots, native changes made
+ * outside the controller are not an independently watched namespace. */
 #define KCACHE 4096
 static struct kentry { char *path; int kind; char *target; } kcache[KCACHE];
 static unsigned khash(const char *s) { unsigned h = 2166136261u; while (*s) h = (h ^ (unsigned char)*s++) * 16777619u; return h; }
-static void kcache_clear(void)
+static void kcache_invalidate(const char *lp)
 {
-    for (int i = 0; i < KCACHE; ++i) { free(kcache[i].path); free(kcache[i].target); kcache[i].path = kcache[i].target = NULL; }
+    size_t n = strlen(lp);
+    for (int i = 0; i < KCACHE; ++i) {
+        struct kentry *e = &kcache[i];
+        /* Native disk names are case-insensitive; several Linux spellings
+         * can therefore refer to the same cached native directory or link. */
+        if (e->path && !strncasecmp(e->path, lp, n) &&
+            (!e->path[n] || e->path[n] == '/' || (n == 1 && lp[0] == '/'))) {
+            free(e->path); free(e->target); e->path = e->target = NULL;
+        }
+    }
 }
 static int kcache_get(const char *lp, char *target, size_t tcap)
 {
@@ -328,6 +338,9 @@ static int disk_kind(const char *lp, char *target, size_t tcap)
 }
 static int disk_kind_uncached(const char *lp, char *target, size_t tcap)
 {
+    /* An attached open disk handle proves the current regular-file identity.
+     * Native stat otherwise tries a lock which that same open may refuse. */
+    if (disk_open_at(lp)) return S_REG;
     char *np = kind_path;
     if (!native_path(lp, np, sizeof(kind_path))) return 0;
     DOING(np, 0x5);
@@ -336,7 +349,6 @@ static int disk_kind_uncached(const char *lp, char *target, size_t tcap)
         if (!strcmp(lp, "/")) return S_DIR;
         return S_ISDIR(st.st_mode) ? S_DIR : S_REG;
     }
-    if (disk_open_at(lp)) return S_REG;
     char lnk[MAX_PATH * 2 + 8];
     snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
     int fd = open(lnk, O_RDONLY);
@@ -980,7 +992,6 @@ long fs_mkdirat(struct proc *p, int dirfd, const char *path, int mode)
 
 long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
 {
-    kcache_clear();
     char lp[MAX_PATH];
     long rc = path_resolve(p, dirfd, path, lp, 0);
     if (rc) return rc;
@@ -996,7 +1007,7 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
                 if (!strncmp(m->path, lp, len) && m->path[len] == '/') return -LX_ENOTEMPTY;
         }
         mremove(n);
-        kcache_clear();
+        kcache_invalidate(lp);
         ino_move(lp, NULL);
         return 0;
     }
@@ -1008,21 +1019,21 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
         char lnk[MAX_PATH * 2 + 8];
         snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, np);
         if (unlink(lnk)) return -LX_EACCES;
-        kcache_clear();
+        kcache_invalidate(lp);
         ino_move(lp, NULL);
         return 0;
     }
     if (isdir) {
         if (kind != S_DIR) return -LX_ENOTDIR;
         if (rmdir(np)) return fs_fail(errno == ENOTEMPTY ? -LX_ENOTEMPTY : -LX_EACCES, "rmdir", lp);
-        kcache_clear();
+        kcache_invalidate(lp);
         ino_move(lp, NULL);
         return 0;
     }
     if (kind == S_DIR) return -LX_EISDIR;
     rc = disk_unlink_open(lp, np);
     if (rc) return rc;
-    kcache_clear();
+    kcache_invalidate(lp);
     ino_move(lp, NULL);
     return 0;
 }
@@ -1107,13 +1118,11 @@ static long disk_unlink_open(const char *lp, const char *np)
         if (!f->orphan && f->native == -1 && !strcmp(f->path, lp)) {
             f->orphan = o; f->native = o->fd; ++o->refs;
         }
-    kcache_clear();
     return 0;
 }
 
 long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npth)
 {
-    kcache_clear();
     char a[MAX_PATH], b[MAX_PATH];
     long rc = path_resolve(p, od, op, a, 0);
     if (rc) return rc;
@@ -1133,6 +1142,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
                 snprintf(m->path, sizeof(m->path), "%s", np2);
             }
         snprintf(n->path, sizeof(n->path), "%s", b);
+        kcache_invalidate(a); kcache_invalidate(b);
         ino_move(a, b);
         return 0;
     }
@@ -1149,7 +1159,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
     else if (bk == S_LNK) { char lnk[MAX_PATH * 2 + 8]; snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, nb); unlink(lnk); }
     else if (bk == S_DIR) rmdir(nb);
     int ok = rename(na, nb) == 0;
-    kcache_clear(); /* the lookups above cached the target as absent */
+    kcache_invalidate(a); kcache_invalidate(b);
     if (!ok) LOG("[LX] rename %s -> %s failed: %s\n", na, nb, strerror(errno));
     /* Handles on a replaced target keep the replaced file on Linux. Its data
      * is gone from FAT, so they stay detached (native -1): they must not
@@ -1185,7 +1195,6 @@ long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_
 
 long fs_symlinkat(struct proc *p, const char *target, int dirfd, const char *path)
 {
-    kcache_clear();
     char lp[MAX_PATH];
     long rc = path_resolve(p, dirfd, path, lp, 0);
     if (rc) return rc;
@@ -1204,6 +1213,7 @@ long fs_symlinkat(struct proc *p, const char *target, int dirfd, const char *pat
     if (fd < 0) return errno == ENOENT ? -LX_ENOENT : -LX_EACCES;
     write(fd, target, strlen(target));
     close(fd);
+    kcache_invalidate(lp);
     return 0;
 }
 
