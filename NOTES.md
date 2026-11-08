@@ -5,6 +5,51 @@
 
 
 
+
+## 2026-11-08 — Required-field response returns; account verification handed to John
+
+The empty Continue test returns to the real branded form with the expected
+account-required error. QMP root14-username-error.png is captured before asking
+John to enter his account; main10.log records USERNAME_REQUIRED and a subsequent
+HTTP200 load completion at23:36:26UTC. The safe DOM empty-field check and actual
+physical typed/cleared screenshots are bound in
+Build/w-lazyretry-qt1/login-evidence.json. Its verdict is deliberately limited
+to form rendering, physical input and required-field response. Account-name to
+password/MFA flow and acceptable latency are not proved. John is asked to try
+his own credentials directly in the VM. No screen, field value, command line
+or fresh network payload is inspected while he may enter them.
+
+The monitor-only termination is independently confirmed: client187 and Agent162
+remain live, monitor159 is absent, and QEMU96367 remains live. A scoped GDB
+liveness reader reads only next pointers, numeric PIDs, zombie flags and call
+counts, then resumes. Evidence: runtime-liveness.json. Runner next primary2/
+aux2; the QEMU outer deadline remains00:58:37UTC Nov9. The last serial LinuxHost
+main anchor is now the CLOSED benchmark at4000003a235c; live Root14 main stays
+40000032835c and procs400000344328. Select the live instance explicitly.
+
+Corrected static transport reference2 completes16 batches of4096 real getpid
+calls:65536 calls in47194830us, root exit0 and zero NTSync resources. Per-call
+average is720.14us under the concurrent actual-client load. Dispatch itself
+accounts for about11ms per~14000 calls; take+handle and scheduling boundaries
+account for most elapsed time. This establishes round-trip cost, not exclusive
+kernel CPU consumption or a standalone speed comparison. Evidence:
+Build/w-service-latency1/result.json and reference2-host.log. Native task.resource
+CPUTime samples identify the live controller CLI3 but return zero throughout
+ten seconds, so they cannot establish CPU shares. The initial stdout-based
+reader returns0 without retained output; the explicit DOS-file reader produces
+11 records in samples3.log. No kernel or scheduler change is made from these
+incomplete attribution measurements.
+
+The second bounded trace reaches successful Tracing.start, Tracing.end and
+tracingComplete, then its overall observation deadline expires while reading
+the stream. The earlier chunks are not retained by that observer, so there is
+no valid trace file and no network-event verdict. Attempts to retrieve old
+stream handles1/2 return Invalid stream handle; they capture no new traffic.
+All these host readers are terminal; tracing is stopped, watches removed and
+trace flags restored. Proxy2 is renewed only after its prior bound ended;
+it remains a bounded byte-count-only relay on the existing local19224 forward.
+No account credentials or MFA are entered, and the goal remains active.
+
 ## 2026-11-08 — Actual login form renders and accepts physical input
 
 Root14 keeps controller75bf9b93, System muslbabf19df, ntdll9e7a, WoW64ea37,
