@@ -3,6 +3,25 @@
 
 # Journal
 
+## 2026-11-08 — Actual client loads the Qt timer correction
+
+After identity-checked termination, old Native client204 exits125 and Agent175
+exits0; the unbounded primary-lane stop helper completes0. The version-directory
+Qt5Core.dll readback matches397f45420b92. The same monitor restarts Agent and
+client without changing Wine synchronization, the controller or the kernel.
+New actual client Native540/Win1548/mainTID1552 is independently identified
+through its live TEB and owned domain. Its mapped Qt branches are exactly
+0f846a010000 and0f8422010000, proving it loaded the candidate rather than a
+cached original. Its main stack is in CRT/C++ startup parsing, before the
+event loop; no login form is visible at16:43UTC.
+
+The detached control runner uses its own request/auxiliary files. Its children
+write diagnostic artifacts, but the new monitor's stdout phases are absent
+from the old session log; old PID248 phase lines must not be reused as evidence
+for monitor1464. Evidence: w-qt-control2/runner13.log,
+w-bnet-memfdcow1/new-client-stack.json and the profile's
+bnet-qt-fix-current.png. The real-client result remains pending.
+
 ## 2026-11-08 — Reproduce and repair Qt posted-event starvation
 
 Independent physical page-table observation of the actual client's owned live
