@@ -3,6 +3,39 @@
 
 # Journal
 
+## 2026-11-08 — Deploy untimed service waits and resume the real client
+
+The root10 local CEF control closes with RESULT loaded0/input0/painted0/saved0,
+closed1, two pump notifications and237 work calls; controller process406 exits
+status600. A requested graceful QUIT and the300s page bound were both pending,
+so no unique closure cause is inferred. A renderer only reaches its command-line
+callback after that parent result. This is no content/paint acceptance; it does
+not establish the actual client's frame-handshake fix.
+
+Root10 wineboot shutdown ends root100 and server103 with exit0 and zero NTSync
+objects/contexts/waits (w-chpe-wine1/host13.log). Only afterward is System musl
+replaced by qualifiedbabf19df79c8. Full Native readback matches; rollback366f1638566e
+is retained as w-service-wake1/system-before.so. QEMU78859, API37 alignment kernel,
+controller0606327f, ntdll9e7a32c8 and WoW64ea37c1c1 stay selected. Root11 uses
+fresh entropy and distinct qt-control11 request/log files. No QEMU reboot occurs.
+
+Under the deployed loader, ARM64 aux1/Win220 passes32 JIT suspend/context/resume
+rounds and joins worker228 in2441ms. i386 aux2/Win232 passes with worker240 in
+2759ms. Both AUX_EXIT0; evidence: w-service-wine1/context-result.json. The
+actual monitor primary1/Win244/Linux171 then starts Agent174 and client200/
+Win348/main352. Agent HTTP readiness is observed at12180ms and client creation
+at15269ms; these are observations, not a controlled comparison with root10's
+24440/28858ms. Prefix/catalog state differs, and Explorer177 is also present.
+
+The actual client log begins21:43:11 and loads cached catalog053433e65726 rather
+than the preceding built-in catalog. Native FD239 snapshot copies8164 bytes
+with its position restored. The loaded Qt diagnostic branches match the selected
+397f4542 vendor delta. A startup module snapshot initially tried a second TEB
+before it had a syscall frame; this observer error is corrected by inspecting
+only the validated main TEB, and supplies no application-failure verdict.
+Current evidence is in Build/w-service-wine1; login content/input remains
+unproved. No credentials or MFA are entered.
+
 ## 2026-11-08 — Generation-safe transport parking passes Native controls
 
 The [service-wake fixture](tests/linux/SERVICE-WAKE.md) holds eight pipe readers,
