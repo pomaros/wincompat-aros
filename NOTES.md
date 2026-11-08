@@ -26,8 +26,9 @@ termination; the runner exits0. Remaining Wine services are retired by the
 QEMU shutdown needed to replace the kernel; clean whole-session rundown is
 not claimed. The matching VM bundle tool preserves the10GiB stage-two
 reservation; the Native product's2GiB bundle checker cannot inspect this
-development profile. Windows section-copy checks and the real-client retest
-are pending. No causal fix for the login frame is claimed from the Native pass.
+development profile. Windows anonymous section-copy checks pass16 assertions with exit0 in each
+of ARM64 and x86 (w-win-section-copy1/result.json). The real-client retest is
+running. No causal fix for the login frame is claimed from these component passes.
 
 ## 2026-11-08 — Skip unrelated NTSync retries
 
