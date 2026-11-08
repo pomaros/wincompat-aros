@@ -267,6 +267,7 @@ void file_put(struct file *f)
     case F_DISPLAY: display_release(f->disp); break;
     case F_INET: net_close(f); break;
     case F_NETLINK: net_netlink_close(f); break;
+    case F_NTSYNC: case F_NTOBJ: ntsync_release(f); break;
     default: break;
     }
     for (size_t i = 0; i < f->nnames; ++i) free(f->names[i]);
@@ -276,13 +277,13 @@ void file_put(struct file *f)
     changed();
 }
 
-static int fd_alloc(struct proc *p, int from, struct file *f, int cloexec)
+int fd_alloc(struct proc *p, int from, struct file *f, int cloexec)
 {
     for (int i = from; i < MAX_FDS; ++i)
         if (!p->fds[i].f) { p->fds[i].f = f; p->fds[i].cloexec = cloexec; return i; }
     return -24;
 }
-static struct file *fd_get(struct proc *p, long fd)
+struct file *fd_get(struct proc *p, long fd)
 {
     if (fd < 0 || fd >= MAX_FDS) return NULL;
     return p->fds[fd].f;
@@ -488,7 +489,7 @@ static void cancel_pending_of(struct thread *t, long value, int exit_thread)
             *l = p->next;
             futex_forget(c);
             if (exit_thread) reply_exit_thread(c); else reply(c, value);
-            free(c);
+            ntsync_forget(c); free(c);
             free(p);
         } else l = &(*l)->next;
     }
@@ -976,7 +977,7 @@ static int get_timeout(struct mm *mm, uint64_t addr, uint64_t *us)
     *us = (uint64_t)ts[0] * 1000000ULL + (uint64_t)ts[1] / 1000ULL;
     return 1;
 }
-static uint64_t realtime_us(void) { return epoch_us + now_us(); }
+uint64_t realtime_us(void) { return epoch_us + now_us(); }
 
 static long rw_file(struct call *c, struct file *f, int write, unsigned char *buf, size_t n, uint64_t *pos)
 {
@@ -1009,6 +1010,7 @@ static long rw_file(struct call *c, struct file *f, int write, unsigned char *bu
         f->counter = 0;
         changed();
         return 8;
+    case F_NTSYNC: case F_NTOBJ: return -22;
     case F_CONSOLE:
         if (write) { console_write(buf, n); return (long)n; }
         return 0;
@@ -1429,13 +1431,14 @@ static long deliver_signal(struct proc *target, struct thread *t, int sig)
     /* interrupt a blocked call so the signal arrives now */
     for (struct pending *pp = pending_list; pp; pp = pp->next)
         if (pp->c->t == t) {
+            if (ntsync_completed(pp->c)) break;
             struct pending **l;
             for (l = &pending_list; *l != pp; l = &(*l)->next) ;
             *l = pp->next;
             struct call *bc = pp->c;
             futex_forget(bc);
             reply(bc, -4);
-            free(bc);
+            ntsync_forget(bc); free(bc);
             free(pp);
             break;
         }
@@ -1542,8 +1545,11 @@ long sys_dispatch(struct call *c)
         }
     }
     case 29: { /* ioctl */
+        if (c->nt_wait) return ntsync_ioctl(c, NULL, (uint32_t)a[1], a[2]);
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_NTSYNC || f->type == F_NTOBJ)
+            return ntsync_ioctl(c, f, (uint32_t)a[1], a[2]);
         switch (a[1]) {
         case 0x5421: { int on; if (!mm_read(mm, a[2], &on, 4)) return -14; if (on) f->flags |= 04000; else f->flags &= ~04000; return 0; }
         case 0x541b: {
@@ -2139,10 +2145,10 @@ static void handle(struct AROSRestrictedWork *work)
     if (!c->t || !c->p || w[0] != 1) {
         LOG("[LX] stray request kind %llu channel %llu\n", (unsigned long long)w[0], (unsigned long long)work->channel);
         reply_exit_thread(c);
-        free(c);
+        ntsync_forget(c); free(c);
         return;
     }
-    if (c->p->exiting) { reply_exit_thread(c); free(c); return; }
+    if (c->p->exiting) { reply_exit_thread(c); ntsync_forget(c); free(c); return; }
     DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
     ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
     uint64_t t_call = profile_now();
@@ -2178,7 +2184,7 @@ static void handle(struct AROSRestrictedWork *work)
     }
     if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
     else reply(c, r);
-    free(c);
+    ntsync_forget(c); free(c);
 }
 
 static void retry_pending(int force)
@@ -2221,7 +2227,7 @@ static void retry_pending(int force)
         *l = pp->next;
         if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
         else reply(c, r);
-        free(c);
+        ntsync_forget(c); free(c);
         free(pp);
     }
 }
@@ -2434,6 +2440,7 @@ int main(int argc, char **argv)
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);
     if (wd_started) pthread_join(wd, NULL);
     int status = p->exit_status;
+    ntsync_report();
     bug("[LX] done status=%x\n", status);
     log_flush(1);
     return (status >> 8) & 0xff;

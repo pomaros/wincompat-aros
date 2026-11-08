@@ -17,6 +17,7 @@
 
 extern const struct AROSRestrictedAPI *api;
 extern uint64_t now_us(void);
+extern uint64_t realtime_us(void);
 extern void logf_(const char *fmt, ...);
 #define LOG(...) logf_(__VA_ARGS__)
 /* last native operation of the service loop, for the watchdog */
@@ -71,7 +72,7 @@ long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off);
 long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off);
 
 /* ---- files ------------------------------------------------------------ */
-enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET, F_NETLINK };
+enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET, F_NETLINK, F_NTSYNC, F_NTOBJ };
 struct pipebuf {
     int refs;
     unsigned char *data;
@@ -97,6 +98,7 @@ struct file {
     uint64_t counter;           /* F_EVENTFD */
     void *disp;                 /* F_DISPLAY */
     void *nl;                   /* F_NETLINK: queued route replies */
+    void *nt;                   /* F_NTSYNC/F_NTOBJ: device context or object */
     int inet_type, inet_state;  /* F_INET: SOCK_STREAM/SOCK_DGRAM, connect state; native = bsdsocket descriptor */
     int inet_err;               /* F_INET: failed connect (negative errno), reported once by SO_ERROR or connect */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
@@ -177,6 +179,8 @@ struct proc {
     uint64_t ncalls, last_nr, last_a0, last_a1; /* for the periodic report */
     uint64_t exceptions; /* synchronous exceptions reported by musl */
 };
+struct file *fd_get(struct proc *p, long fd);
+int fd_alloc(struct proc *p, int start, struct file *f, int cloexec);
 extern struct proc *procs;
 extern struct thread *all_threads;
 
@@ -192,12 +196,21 @@ struct call {
     uint64_t deadline;          /* 0: none; absolute microseconds */
     uint64_t domain;            /* to wake the caller after the reply */
     struct fwait *futex;        /* registered wait; owned by the service loop */
+    void *nt_wait;             /* registered ntsync wait, retaining object files */
     int retried;
     struct AROSRestrictedWork work;
 };
 long sys_dispatch(struct call *c);
 extern volatile uint64_t world_changes;
 static inline void changed(void) { ++world_changes; }
+
+/* ntsync.c: Linux's NT synchronization ioctl ABI. */
+long ntsync_open(struct file **out);
+void ntsync_release(struct file *f);
+long ntsync_ioctl(struct call *c, struct file *f, uint32_t request, uint64_t address);
+void ntsync_forget(struct call *c);
+int ntsync_completed(const struct call *c);
+void ntsync_report(void);
 
 /* fs.c */
 int path_resolve(struct proc *p, int dirfd, const char *in, char *out, int follow);

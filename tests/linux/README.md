@@ -3,6 +3,10 @@
 
 # LinuxHost regression probes
 
+The [Linux NTSync bridge](NTSYNC.md) supplies Wine's NT synchronization ioctl
+contract. Its Native parent/child workload and independent sanitized HOST checks
+qualify mechanism behavior separately from Windows/Qt/application integration.
+
 `win-periodic-timer.c` builds for ARM64 or x86 with the pinned llvm-mingw
 compiler (`-std=gnu11 -O2 -static -lwinmm`). Its `mm`, `queue` and `waitable`
 modes each require five16ms notifications within a4second wait bound, followed

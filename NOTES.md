@@ -3,6 +3,33 @@
 
 # Journal
 
+## 2026-11-08 — Foreign-loop timer reproduction and NTSync mechanism
+
+Thread-local GetMessage observers see the visible Qt fixture receive almost
+only its internal timerfffffffe:1968 timer messages over24.2seconds, normal
+unhook and auxiliary exit0. The second observer measures2215 messages and
+4521ms in the next-hook chain over24.2seconds, normal unhook/exit0. A standalone
+Win32 loop following Qt's PeekMessage / zero-time MsgWait pattern fails to drain
+for its3second bound, even after the Qt child is stopped. Without the hook,
+278 empty peeks are each followed by a ready wait; aggregate wait time2348388us
+(w-qt-pump-pattern1/result2-alone.txt). Zero waits without a repeating timer do
+return WAIT_TIMEOUT. These are latency/starvation observations, not proof of
+incorrect readiness semantics. The Qt child228 is terminated directly, its
+wrapper exits1, the reference session QUIT4 and all Wine/controller processes
+then exit0. No login form is qualified.
+
+Wine's fast Linux synchronization code is excluded because
+HAVE_LINUX_NTSYNC_H is undefined. LinuxHost adds the documented v6.14 ioctl
+contract, retaining files during waits and handling grouped acquisition,
+alerts, pulses, recursion/abandonment, deadlines and signal/exit cleanup.
+The production-helper sanitized HOST suite passes323-plus checks with eight
+rejected controls (w-ntsync-host3/result.json). The unchanged Native fixture
+fails ENOENT/exit1 with process-vm2, then passes parent/child0, killed child9,
+20.15ms monotonic timeout and Native status0 with controller944a685923b8.
+Final counts are contexts0/objects0/active_waits0, blocked5/cancelled1
+(w-ntsync-guest1/result.json). Wine has not been rebuilt or run with this
+mechanism yet; no speed improvement or application fix is claimed.
+
 ## 2026-11-08 — Real CEF creation and Qt timing isolation
 
 The process-vm controller allows Windows module enumeration and ReadProcessMemory

@@ -556,6 +556,7 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     }
     long rc = path_resolve(p, dirfd, path, lp, follow);
     if (rc) return rc;
+    if (!strcmp(lp, "/dev/ntsync")) { fill_stat(st, ino_of(lp), S_CHR | 0600, 0, 0, 0); return 0; }
     int dk = dev_kind(lp);
     if (dk == 4) { fill_stat(st, ino_of(lp), S_DIR | 0555, 0, 0, 0); return 0; }
     if (dk) { fill_stat(st, ino_of(lp), S_CHR | 0666, 0, 0, dk == 1 ? 0x103 : dk == 2 ? 0x105 : 0x109); return 0; }
@@ -610,6 +611,8 @@ long fs_fstat(struct file *f, unsigned char st[128])
     case F_DIR: case F_PROCDIR: fill_stat(st, f->ino, S_DIR | 0755, 4096, 0, 0); return 0;
     case F_PIPE: fill_stat(st, (uintptr_t)f->pipe, S_FIFO | 0600, 0, 0, 0); return 0;
     case F_SOCK: fill_stat(st, (uintptr_t)f->sock, S_SOCK | 0777, 0, 0, 0); return 0;
+    case F_NTSYNC: fill_stat(st, (uintptr_t)f->nt, S_CHR | 0600, 0, 0, 0); return 0;
+    case F_NTOBJ: fill_stat(st, (uintptr_t)f->nt, S_REG | 0600, 0, 0, 0); return 0;
     case F_CONSOLE: fill_stat(st, 2, S_CHR | 0620, 0, 0, 0x8800); return 0;
     case F_NULL: fill_stat(st, 3, S_CHR | 0666, 0, 0, 0x103); return 0;
     case F_ZERO: fill_stat(st, 4, S_CHR | 0666, 0, 0, 0x105); return 0;
@@ -783,6 +786,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
         *out = f;
         return 0;
     }
+    if (!strcmp(lp, "/dev/ntsync")) return ntsync_open(out);
     if (!strcmp(lp, "/dev/tty")) return -6; /* ENXIO */
     if (!strcmp(lp, "/dev/aros-display")) {
         void *d = display_new(p->pid);
