@@ -30,7 +30,16 @@ A minimal direct QtCore singleShot16ms diagnostic returns code0 after8391ms,
 registration121ms, failing its5second diagnostic threshold with exit8. This
 includes cold translated event-loop execution and does not establish steady-state
 timer latency. The QtGui comparison returns code0 in695ms (registration472ms) and runner
-exit0; a hidden Qt Quick window comparison follows in the same session. The embedded
+exit0; the hidden Qt Quick comparison delivers five callbacks in1037ms, with
+arrivals709,785,843,907,967ms, binding costs10,0,0,0,0ms and runner exit0.
+The same fixture is relaunched visible for a direct comparison; it reaches
+READY and remains pending. Two read-only samples retain a WM_TIMER113 message
+for the Qt internal timerfffffffe, with different message timestamps; this is
+a starvation lead, not proof of its cause. An independent100-PeekMessage probe
+with a visible window, GetMessage hook and skipped10ms timer takes276ms, with
+23 timer messages; without a timer/hook its cold phase takes308ms. All four
+phases finish and the auxiliary exits0 (w-queue-latency1). Generic message
+retrieval does not reproduce the Qt stall in this run. The embedded
 CEF probe creates the child and renderer JS context, but context creation occurs
 307186ms after initialization, beyond its300second limit; it closes normally
 with loaded0/input0 and exit6. This is incomplete content evidence, not an
