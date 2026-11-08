@@ -3,6 +3,54 @@
 
 # Journal
 
+## 2026-11-08 — QML startup exposes an inherited Device first-touch fault
+
+The path1 actual cohort starts19:37:43UTC under QEMU44518 with controller
+0606327f1eef, libcacee4b2319f3 and API37a kernel2a9acb457dc3. Root7 reaches
+READY60522 and starts monitorWin220/Native159; clientWin316/main320/Native190,
+Agent165, storage244 and network252 follow. Main catalog loading completes
+19:38:57. Its screenshot still shows the tray, with no login or renderer.
+NativeFDLogCopy2 returns rc0 for the main/CEF snapshots and restores both file
+positions. The runtime starts earlier milestones sooner than demand3, but prefix
+and cache state differ: no controlled whole-application speedup is claimed.
+
+Independent inspection finds main320 inside QWaitCondition from the
+QQmlTypeLoader constructor. A fixed high-address TEB scan misses Wine's second
+32-thread block. Walking the actual ntdll TEB list instead identifies QML worker
+Win624 and worker628 in their native initialization. Their original exception
+records contain80000002 at ntdll memcpy+134, an unaligned STP Q pair. Musl's
+per-thread transport records ESR92000061, FAR082dfd24/083dfd24. The page-table
+walk shows an inherited privileged Device identity block. The saved local
+unwind context eventually has PC=LR=0 with unchanged valid SP, explaining the
+repeated exception-unwind activity; this is not an absent QML worker or a proven
+network wait. Evidence: w-path-wine1/{client-threads.json,native-stacks.json,
+kernel-contexts.json,misalignment.json,host-final.log,main-native3.log}.
+
+Core05db8d09c0 admits an alignment abort to page repair only for an owned
+nonresident reservation. FaultIdentity already excludes unrelated mappings and
+binds reservation/page generations. Resident alignment aborts remain exceptions.
+The same static ELF under the same LinuxHost-path1/libc first reproduces the
+reference SIGBUS, then passes with no first-touch SIGBUS on the candidate kernel.
+Both runs verify stored bytes, a resident misaligned exclusive-pair SIGBUS,
+read-only SIGSEGV, inaccessible unowned address, process exit0, zero NTSync state
+and serial done0. The first fixture's single exclusive load was allowed by this
+CPU; it was replaced with an exclusive pair. Its second iteration expected one
+particular unowned abort type; the final control correctly requires denial
+regardless of whether permission or alignment is reported first. Evidence:
+[component contract](tests/linux/RESERVED-DEVICE-ALIGNMENT.md),
+w-reserved-alignment1/result.json and w-anon-demand1/alignment-{reference3,candidate1}*.
+
+Kernel buildw-linux-kernel-align1 proves selected SDK baseline semantic
+equivalence before linking candidatef812b0d380fe. QEMU44518 is deliberately
+stopped after preserving diagnostics and a Native ACTION_FLUSH command rc0;
+no clean Wine teardown or complete dirty-mapping durability is claimed. Root7's
+TERMINATE316 auxiliary request has no receipt before that stop and is unqualified.
+The kernel is installed offline into the same isolated profile. QEMU78859,
+exec35509, starts with the10800second bound and profile lock. Actual root8 starts
+19:56:22UTC through BnetAlign1.script, same controller/libc/Wine/Qt, with fresh
+one-use entropy and distinct request/log paths. Its runner import set equals the
+previous checked root7 imports. Actual login remains unproven.
+
 ## 2026-11-08 — Namespace-cache iteration and direct Native log evidence
 
 The actual demand3 cohort remains live with client198/Win344/TID348, Agent179,

@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Reserved-page alignment](tests/linux/RESERVED-DEVICE-ALIGNMENT.md): first-touch
+  repair over privileged Device aliases and resident/protection controls.
+
 - [Disk namespace cache](tests/linux/PATH-CACHE.md): selective invalidation,
   open-handle identity and Native mutation/lookup checks.
 - [Native open-log snapshots](tests/linux/NATIVE-LOG-COPY.md): SDK-bound reader,
