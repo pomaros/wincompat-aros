@@ -3,6 +3,54 @@
 
 # Journal
 
+
+## 2026-11-08 — Restore the Qt event-loop candidate before Root14
+
+Root13's real client is Win500/main504, Linux238. Its network utility312/
+Win784/main788 has ten live threads and ordinary waits in the independent
+snapshot; the preceding lost-alert mutex signature is absent in that sample.
+The client loads its catalogue and selects the genuine account login URL, but
+QMP captures only the tray window. A bounded45second CDP request receives no
+bytes. No login or browser-network acceptance is established.
+
+The loaded Qt branches unexpectedly match the original vendor DLL, unlike
+Root11/12's candidate branches. Full Native file readback independently confirms
+bb171aea9b12 on disk. The cause of that replacement is not established.
+This reintroduces the already reproduced Qt posted-event starvation defect.
+Evidence: Build/w-lazyretry-wine1/{client-module-paths1.json,
+client-all-stacks1.json,network-all-stacks2.json,qtcore-readback.dll,
+main1.log}; QMP screenshot w-linux-launch/root13-status.png.
+
+AUX3 runs wineboot --kill --shutdown --force. The controller reports root100,
+server103 and all application helpers exited; NTSync resources reach zero.
+Independent Native Status confirms LinuxHost is absent before any DLL write.
+The exact qualified vendor diagnostic397f45420b92 is restored with full Native
+readback. Fresh Root14 runner/session requests are prepared in
+Build/w-lazyretry-qt1, retaining controller75bf9b93, System muslbabf19df,
+ntdll9e7a, WoW64ea37 and kernel API37. Loaded identity, rendering and physical
+input need verification on this fresh run; credentials/MFA stay with John.
+
+## 2026-11-08 — Corrected controller passes the Windows mutex reproduction
+
+Root13 runs LinuxHost75bf9b93bc85 with System muslbabf19df, unchanged ntdll9e7a,
+WoW64ea37, FEX35016bbe and API37 alignment kernel. Its actual ARM64 mutex fixture
+completes all16 rounds of1024 writer handoffs, joining both workers each time;
+primary1/Win220 exits0 after22471ms. Concurrent ARM64 aux1/Win352 and subsequent
+i386 aux2/Win372 each pass32 JIT suspend/context/resume rounds and exit0 in
+2356/2724ms. The initial observer required16 uninterrupted full PASS strings;
+round14's suffix interleaves with concurrent thread-context output. Verification
+instead retains16 full successful state/counter reports,16 PASS prefixes and
+runner exit0. No test is rerun to hide the observer mismatch. This is a Windows
+component pass, not full-client or controlled performance acceptance.
+Evidence: Build/w-lazyretry-wine1/component-result.json, runner3.log/stdout4.log.
+
+Actual primary2/Win384/Native207 starts the real Agent210 and client238.
+Agent HTTP readiness is observed at3605ms, its port rechecked at3624ms and client
+creation returns at5065ms. Prefix/cache/service state differs from the preceding
+run; these timings do not establish a speed ratio. The bounded Native relay is
+renewed for1200s over the existing local-only host forward. Real page rendering,
+physical input and login remain pending; credentials/MFA stay with John.
+
 ## 2026-11-08 — Retry peer-committed anonymous faults
 
 The16-round ARM64 mutex capture passes once (aux7/Win952), then reproduces the
