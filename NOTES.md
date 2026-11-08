@@ -3,6 +3,40 @@
 
 # Journal
 
+## 2026-11-08 — Faster clock cohort reaches actual Windows execution
+
+The old renderer Win124/mainTID128 repeats four frame connection timeouts and
+aborts at6de706d9. Its fresh CEF log and owned-domain stack are captured before
+teardown. The same log also contains network-service restarts, socket errors
+10047 and failed TLS handshakes; they are unresolved observations, not a claim
+that clock interpolation fixes networking. The socket-entry watch has no hits
+in its10second window and is removed normally.
+
+Wineboot --kill --shutdown retires client540, Agent522, renderer698, debugger,
+services, both old control runners and server103 with independent Native exit
+records. NTSync reports zero contexts/objects/waits, and the old controller ends
+7c00, its original root's deadline status. A minimal auxiliary shutdown fallback
+was queued but never produces a receipt; no success is attributed to it. The old
+Native text/data are unmapped. Evidence: w-bnet-memfdcow1/host-teardown-final.log,
+renderer-fatal-current-rsp.txt and final-pre-clock-snapshot2.log, plus serial.
+
+Only after that rundown, the system musl loader is replaced by14d31727ab67 and
+read back. The source controller is ff1b09cf4d58; API37a, classic Wine pair and
+display driver stay unchanged. The actual Qt DLL readback remains397f45420b92.
+New control5 starts with fresh request files and a one-use entropy seed. The
+identical public ARM64 Windows PE completes1000 QPC calls in0.280417ms with no
+frequency/monotonicity errors and exits0. The older loaded-session value was
+5460.5045ms; these numbers exclude startup and are not whole-application timings.
+Evidence: w-clock-wine1/clock-result.json and runner1.log.
+
+The restarted actual client is Native211/Win388/mainTID392, Agent182, monitor168
+(Win236), runner100 (Win32). Its loaded Qt branch bytes are independently
+confirmed. Its Native362x719 window appears, initially gray, at17:52UTC. A heap
+wait diagnostic is transient in the observed snapshots: the identified heap
+critical section has LockCount-1, no owner and no recursion. No heap fix is
+inferred from its earlier timeout message. Its new main log and live thread
+remain under observation; no login form or successful login input is qualified.
+
 ## 2026-11-08 — Counter-backed libc clocks pass Native component checks
 
 The public ARM64 Windows cost probe records1000 QueryPerformanceCounter calls
