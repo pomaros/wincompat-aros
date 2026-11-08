@@ -12,6 +12,13 @@ def receive(s,n):
         if not part:raise EOFError('guest transport closed')
         data.extend(part)
     return bytes(data)
+def guest_path(value):
+    name=value.encode('ascii')
+    if (not 0<len(name)<256 or b'\0' in name or '..' in value or
+        '\n' in value or '\r' in value or
+        not value.startswith(('VMWORK0:', 'RAM:WDev/'))):
+        raise ValueError('guest path must use exact VMWORK0: or RAM:WDev/ prefix without traversal/control characters')
+    return name
 def response(s):
     status,size,crc,result=HEADER.unpack(receive(s,16))
     if status:raise RuntimeError(f'guest status {status:#x}, native error {result}')
@@ -45,7 +52,7 @@ def serve(out):
                 request=json.loads(raw.split(b'\n',1)[0]);op=request['op']
                 if not guest:raise RuntimeError('guest not connected')
                 if op=='put':
-                    source=Path(request['source']).resolve(strict=True);destination=request['destination'];name=destination.encode('ascii');length=source.stat().st_size
+                    source=Path(request['source']).resolve(strict=True);destination=request['destination'];name=guest_path(destination);length=source.stat().st_size
                     if not source.is_file() or not 0<len(name)<256 or length>512*1024*1024:raise ValueError('invalid upload')
                     sha=hashlib.sha256();crc=0
                     with source.open('rb') as f:
@@ -61,7 +68,7 @@ def serve(out):
                     if not 0<len(command)<1024 or b'\0' in command:raise ValueError('invalid command')
                     guest.sendall(HEADER.pack(2,len(command),0,0)+command);result=response(guest)
                 elif op=='get':
-                    name=request['source'].encode('ascii')
+                    name=guest_path(request['source'])
                     guest.sendall(HEADER.pack(5,0,0,len(name))+name)
                     status,size,crc,_=HEADER.unpack(receive(guest,16))
                     if status:raise RuntimeError('guest file unavailable')
@@ -97,9 +104,11 @@ def main():
     request={'op':a.op}
     if a.op=='put':
         if len(a.values)!=2:p.error('put needs SOURCE DESTINATION')
+        guest_path(a.values[1])
         request.update(source=str(Path(a.values[0]).resolve()),destination=a.values[1])
     if a.op=='get':
         if len(a.values)!=2:p.error('get needs GUESTPATH HOSTPATH')
+        guest_path(a.values[0])
         request.update(source=a.values[0],destination=str(Path(a.values[1]).resolve()))
     if a.op=='run':
         if len(a.values)!=1:p.error('run needs one quoted guest command')

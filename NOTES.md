@@ -3,6 +3,43 @@
 
 # Journal
 
+## 2026-11-08 — Root11 reproduces the frame failure; Root12 enables inspection
+
+Actual renderer333/Win860 reaches libcef after its certificate-chain startup.
+CEF reports frame21474836481 [5,1] timeouts at21:53:46,21:53:58,21:54:09 and
+21:54:20, then frame_impl.cc666 FATAL. Wine reports breakpoint80000003 in
+WinTID864 at6DE706D9 and starts winedbg. The window shows only a spinner.
+Independent memory4 records renderer333, replacement renderer363, debugger367
+and conhost373. Main-process Native/kernel stacks are captured in one pause;
+the51 saved Windows thread contexts are observations, not live instruction PCs.
+Evidence: Build/w-service-wine1/{result.json,cef-log3.txt,stdout9.log,
+client-all-stacks3.json,memory4.json,serial-final.log}. No login/input acceptance.
+
+The shutdown request was not delivered: my upload used VMwork0: instead of the
+agent's exact VMWORK0: prefix. The guest rejected the frame and closed its
+transport. Independent QEMU/serial inspection confirms the VM continues; physical
+close dismisses the renderer error dialogue. After preserving failure evidence,
+QMP deliberately stops QEMU78859. No clean Wine rundown is claimed. The same
+locked profile reboots as QEMU96367/exec40209 and the native agent reconnects;
+no kernel, controller, Wine DLL or musl replacement occurs. The host control tool
+validates owned path syntax before opening the client socket and in the broker,
+so this input error is refused locally. Positive/negative HOST path controls
+and the pre-socket CLI check pass; valid Native ping and subsequent uploads pass.
+
+Root12's fresh qt-control12 runner/session and one-use seed are submitted with
+primary1 agent-ipc-debug.exe --battle-debug2700. Its startup is observed in the
+native host log; client readiness and debug-port propagation are pending.
+The existing bounded Native relay660a1f000c93 is staged and started, forwarding
+guest9223 to loopback9222 for1200s. QMP adds only127.0.0.1:19223 host forwarding.
+No browser targets or listening CEF endpoint are claimed from relay submission.
+Evidence: Build/w-service-debug1/{start.json,inputs.json,hostfwd.json,
+path-validation.json}. Credentials and MFA remain with John.
+
+A5s macOS sample of the preceding QEMU shows CPU0 predominantly in HVF guest
+execution, rather than the host GIC emulator. GDB stops may favor VM-exit sites;
+the four-of-ten GIC observations do not establish a40% IPI cost. No speculative
+scheduler patch is applied. Sample: w-service-wine1/qemu-host-sample.txt.
+
 ## 2026-11-08 — Observe Root11 login startup and prepare browser inspection
 
 The same QEMU78859/Root11 actual client200 loads catalog053433e65726,
