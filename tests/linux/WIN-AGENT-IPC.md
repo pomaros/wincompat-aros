@@ -51,6 +51,13 @@ ordering, Qt selection and the software rendering arguments. Compare it with
 `--battle` and inspect actual child arguments; launcher arguments alone do not
 establish propagation or successful browser creation.
 
+The optional `--battle-debug` mode adds `--remote-debugging-port=9222` and
+prints `BATTLE_CEF_DEBUG_PORT_9222` before launch. It retains the normal sandbox,
+Agent ordering and rendering arguments. Verify a listening endpoint and actual
+browser targets before using Chromium diagnostics; the marker only proves the
+launcher selected the argument. Keep any host relay bound to loopback and avoid
+collecting credential or MFA field values.
+
 The client has a45minute wait bound by default. Set Windows
 BATTLE_WARM_RUN_SECONDS to60–3600 to override it; malformed/out-of-range values
 return27 before launch. An optional seconds argument, for example

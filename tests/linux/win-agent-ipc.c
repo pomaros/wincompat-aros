@@ -52,13 +52,17 @@ static unsigned agent_port(void)
 }
 /* Diagnostic ordering experiment: let the actual Agent become responsive
  * before the actual client starts its much shorter retry window. */
-static int warm_battle(int no_sandbox)
+static int warm_battle(int no_sandbox, int debug_browser)
 {
     WCHAR agent_command[]=L"\"C:\\ProgramData\\Battle.net\\Agent\\Agent.9852\\Agent.exe\" --autoclosedelay=1800";
     WCHAR battle_command[1024]=L"\"C:\\Program Files (x86)\\Battle.net-before-alias\\Battle.net.exe\" --in-process-gpu --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-gpu-rasterization --use-gl=disabled --ipc-connection-timeout=600";
     if (no_sandbox) {
         wcscat(battle_command,L" --no-sandbox");
         stamp("BATTLE_CEF_NO_SANDBOX_EXPERIMENT");
+    }
+    if (debug_browser) {
+        wcscat(battle_command,L" --remote-debugging-port=9222");
+        stamp("BATTLE_CEF_DEBUG_PORT_9222");
     }
     STARTUPINFOW startup={0};startup.cb=sizeof(startup);
     PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;unsigned port=0;
@@ -165,14 +169,15 @@ int main(int argc,char **argv)
 {
     origin=GetTickCount64();WSADATA data;
     if (WSAStartup(MAKEWORD(2,2),&data)) return 2;
-    if (argc==3 && (!strcmp(argv[1],"--battle") || !strcmp(argv[1],"--battle-no-sandbox"))) {
+    if (argc==3 && (!strcmp(argv[1],"--battle") || !strcmp(argv[1],"--battle-no-sandbox") || !strcmp(argv[1],"--battle-debug"))) {
         if (!SetEnvironmentVariableA("BATTLE_WARM_RUN_SECONDS",argv[2])) {WSACleanup();return 2;}
         argc=2;
     }
     if (argc==2) {
         int result;
-        if (!strcmp(argv[1],"--battle")) result=warm_battle(0);
-        else if (!strcmp(argv[1],"--battle-no-sandbox")) result=warm_battle(1);
+        if (!strcmp(argv[1],"--battle")) result=warm_battle(0,0);
+        else if (!strcmp(argv[1],"--battle-no-sandbox")) result=warm_battle(1,0);
+        else if (!strcmp(argv[1],"--battle-debug")) result=warm_battle(0,1);
         else {char *tail;unsigned long parent=strtoul(argv[1],&tail,10);
             result=parent && !*tail ? serve((DWORD)parent) : 2;}
         WSACleanup();return result;

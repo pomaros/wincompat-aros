@@ -3,6 +3,32 @@
 
 # Journal
 
+## 2026-11-08 — Observe Root11 login startup and prepare browser inspection
+
+The same QEMU78859/Root11 actual client200 loads catalog053433e65726,
+initializes its Agent and reaches UnifiedAuth at21:48:56, selecting the
+account.battle.net login URL. QMP service-client5.png shows the dark login
+frame and settings button, with no form. Native memory3 identifies renderer333;
+its main thread Win864 is still in launcher WinTrust/crypt32 certificate-store
+work, before loading libcef. This is startup evidence, not a frame-handshake
+failure or login acceptance. The live CEF log snapshot contains only two
+network-change-notifier warnings. Main-log FD239 copies49012 bytes with its
+cursor restored. Evidence is in Build/w-service-wine1.
+
+Ten Native CPU samples show CPU1 idle and four CPU0 samples in GIC wake IPI
+submission from restricted_park_control. This is a possible scheduling cost,
+not a quantified throughput result or a justified kernel change. The previous
+20ms service-wait deadline pattern is absent from these samples.
+
+The [Agent wrapper](tests/linux/WIN-AGENT-IPC.md) gains an opt-in --battle-debug
+mode for a subsequent actual-client run. It appends remote-debugging-port9222
+without changing the normal sandbox or rendering selection. The PE32 build
+passes Wall/Wextra/Werror and import preflight resolves18 modules with zero
+missing/delayed imports. Native staging succeeds; no debug endpoint or argument
+propagation is claimed, and the current primary1 has no new flag. Build receipt:
+Build/w-bnet-debug-launch1/result.json. Login and physical input remain unproved;
+no credentials or MFA are entered.
+
 ## 2026-11-08 — Deploy untimed service waits and resume the real client
 
 The root10 local CEF control closes with RESULT loaded0/input0/painted0/saved0,
