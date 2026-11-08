@@ -3,6 +3,28 @@
 
 # Journal
 
+## 2026-11-08 — Wine uses the NTSync device
+
+The feature build re-links the deployed ntdll3bb02622160b and wineserver0455351fc27c
+byte-for-byte before substituting only the two NTSync-bearing translation units.
+Candidate ntdll161779240acd and wineserver989fb8c8d774 use the pinned v6.14 UAPI;
+no PE DLL changes. The real LinuxHost log records blocked WAIT_ANY ioctls.
+Public Windows synchronization passes on ARM64 and x86: atomic wait-all,
+semaphore consumption, recursion, owner death/abandonment, APC delivery through
+an alertable wait, and waitable timers; both runner exits0. Warm100 timings are
+17ms/1ms using GTC, not a precision speedup benchmark. Native controller exits0
+with contexts0/objects0/active_waits0, blocked1399/cancelled159 after controlled
+Qt-child termination and root QUIT5. Receipt:
+w-wine-ntsync2/windows-component-result.json.
+
+The standalone Qt-pattern loop still fails to drain at3seconds with NTSync, and
+the visible QML fixture again reaches READY without completion before controlled
+stop. This mechanism improves the available synchronization path but does not
+resolve the UI blocker. A separate one-line Wine candidate keeps zero-duration
+MsgWait timeouts as zero instead of converting them to a system-clock deadline.
+Its original win32u re-link is byte-identical; the candidate is staged and its
+runtime test is pending (w-wine-zero-wait1). It is not a validated fix.
+
 ## 2026-11-08 — Foreign-loop timer reproduction and NTSync mechanism
 
 Thread-local GetMessage observers see the visible Qt fixture receive almost

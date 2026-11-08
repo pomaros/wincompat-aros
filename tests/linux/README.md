@@ -7,6 +7,12 @@ The [Linux NTSync bridge](NTSYNC.md) supplies Wine's NT synchronization ioctl
 contract. Its Native parent/child workload and independent sanitized HOST checks
 qualify mechanism behavior separately from Windows/Qt/application integration.
 
+`win-sync-objects.c` checks public Windows wait-all, semaphore consumption,
+recursive and abandoned mutex ownership, APC delivery through an alertable wait,
+and a waitable timer. Build as ARM64 and x86 with llvm-mingw and require the full
+SYNC_OBJECTS PASS marker plus each runner exit0. Its warm100 timing uses GTC;
+separate clock resolution and startup costs from behavior acceptance.
+
 `win-periodic-timer.c` builds for ARM64 or x86 with the pinned llvm-mingw
 compiler (`-std=gnu11 -O2 -static -lwinmm`). Its `mm`, `queue` and `waitable`
 modes each require five16ms notifications within a4second wait bound, followed
