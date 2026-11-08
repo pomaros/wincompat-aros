@@ -40,7 +40,7 @@ next test. A request with command `QUIT` exits after the active child completes.
 
 `C:\cef-probe\aux-request.txt` uses the same frame with an independent increasing
 ID. Clear it before each runner launch. An auxiliary child starts while a primary
-child is active, inherits stdout and has a60second bound after CreateProcess
+child is active, inherits stdout and has a180second bound after CreateProcess
 returns. AUX_START, AUX_EXIT, AUX_START_FAILED and AUX_STOP distinguish its
 lifecycle in runner.log. A newer auxiliary request queues the latest command;
 only one auxiliary child runs at once. Primary QUIT and the overall deadline

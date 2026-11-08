@@ -3,6 +3,29 @@
 
 # Journal
 
+## 2026-11-08 — Corrected client paints its frame and handles settings input
+
+The same client540/Win1548 creates a Native362x719 window at331,37 after
+initialization. The owned-domain observer confirms the previously verified
+Qt branch correction. Successive main-thread captures move through file and
+registry operations, Qt, and libcef; these stops are progress observations,
+not CPU-time samples. The first frame is gray, then the dark client frame and
+settings button paint. Physical QEMU input at671,78 opens the fully painted
+login-region/status/settings menu. No account field or login submission has
+been verified. Evidence: w-linux-launch/bnet-qt-first-window.png,
+bnet-qt-paint-1657.png, bnet-qt-settings-render.png and
+w-bnet-memfdcow1/new-client-painted-samples.json.
+
+The60second auxiliary bound repeatedly interrupts log collectors and the
+monitor-stop helper; their existing output files must not be counted as fresh
+completion. The maintained runner allows180seconds for auxiliary work while
+retaining its overall bound. ARM64 compilation with Wall/Wextra/Werror passes;
+the longer bound is not yet exercised in the live session. Attempts to bootstrap
+a separate control runner also expire before readiness. The existing runner
+and actual client stay alive; there has been no application restart for an
+observer timeout. A minimal GUI helper without CRT is being tried to detach
+only the identity-checked monitor, freeing its primary observation lane.
+
 ## 2026-11-08 — Actual client loads the Qt timer correction
 
 After identity-checked termination, old Native client204 exits125 and Agent175

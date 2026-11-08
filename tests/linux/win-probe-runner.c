@@ -102,7 +102,7 @@ int main(void)
             if (id) {
                 aux_previous=id;STARTUPINFOW startup={0};startup.cb=sizeof(startup);
                 if (CreateProcessW(NULL,command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&aux)) {
-                    aux_deadline=GetTickCount64()+60000;
+                    aux_deadline=GetTickCount64()+180000;
                     report("AUX_START job=%lu pid=%lu\r\n",id,aux.dwProcessId);
                 } else {
                     report("AUX_START_FAILED job=%lu error=%lu\r\n",id,GetLastError());
