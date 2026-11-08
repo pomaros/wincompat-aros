@@ -47,7 +47,11 @@ standard handles. Module preflight resolves22 CEF-probe and13 launcher modules,
 with zero missing imports after correcting the supplied Wine directory; the
 first scan accidentally supplied the Linux root and is not a dependency failure.
 Aux5/Win1084 launches this control with labelchpe2 and a300s post-init bound.
-Its pending execution is not a browser pass. Evidence: Build/w-chpe-cef{1,2},
+Aux5 exits0 after94941ms and reports childWin1116/Linux406, confirming
+CreateProcess and inherited label selection. An independent child snapshot is
+in Wine loader/kernelbase initialization, before libcef appears in the module
+list; no labelled event file is visible yet. This is pending initialization,
+not CEF failure or a browser pass. Evidence: Build/w-chpe-cef{1,2},
 plus actual client snapshots/logs/images in w-chpe-wine1 and w-linux-launch.
 No credentials or MFA are entered; the full login goal remains active.
 
