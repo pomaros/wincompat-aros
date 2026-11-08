@@ -27,3 +27,12 @@ record was active, terminating the process. Registration populates writable
 backing through the controller before publishing the stack. It returns an
 allocation/access error when that admission fails. This is our transport
 requirement, not an upstream musl bug.
+
+Patch0005 fixes our asynchronous signal dispatcher dropping signals received
+while masked. This also lost signals sent by musl's raise(), which temporarily
+masks application signals around its send. A per-thread bitset coalesces ordinary
+pending signals; mask restoration and handler completion drain eligible entries.
+Ignored arrivals are discarded, and private fork clears the child's copied
+pending set. The field occupies transport padding and preserves the dtv tail.
+This is a transport defect, not an upstream musl bug. Cooperative interruption,
+realtime payload queues and shared-TLS spawn signal state have separate limits.

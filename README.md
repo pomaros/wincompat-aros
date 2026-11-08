@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Pending signals](tests/linux/SIGNAL-PENDING.md): masked delivery, ordinary
+  signal coalescing and private-fork controls in the musl transport.
+
 - [Windows thread context](tests/linux/THREAD-CONTEXT.md): suspend/query/resume
   controls for ARM64 and translated i386 workers.
 

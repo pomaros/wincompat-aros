@@ -1,0 +1,113 @@
+--- a/src/internal/pthread_impl.h
++++ b/src/internal/pthread_impl.h
+@@ -31,6 +31,7 @@
+ 	int exc_pending;
+ 	unsigned clock_sequence;
+ 	struct aros_clock_anchor clocks[2];
++	uint64_t pending;
+ };
+ 
+ struct pthread {
+--- a/src/aros/signal.c
++++ b/src/aros/signal.c
+@@ -14,6 +14,8 @@
+ #define NSIG 65
+ static struct k_sigaction actions[NSIG];
+ static volatile int actions_lock[1];
++static void dispatch_pending(void);
++static const unsigned long default_ignore = (1UL << (SIGCHLD - 1)) | (1UL << (SIGWINCH - 1)) | (1UL << (SIGURG - 1)) | (1UL << (SIGCONT - 1));
+ 
+ #define FPSIMD_MAGIC 0x46508001
+ #define ESR_MAGIC 0x45535201
+@@ -44,7 +46,11 @@
+ 		if (sig == SIGKILL || sig == SIGSTOP) return set ? -EINVAL : 0;
+ 		lock();
+ 		if (old) *old = actions[sig];
+-		if (set) actions[sig] = *set;
++		if (set) {
++			actions[sig] = *set;
++			if (set->handler == SIG_IGN || (set->handler == SIG_DFL && (default_ignore & (1UL << (sig - 1)))))
++				t->pending &= ~(1UL << (sig - 1));
++		}
+ 		unlock();
+ 		return 0;
+ 	}
+@@ -61,6 +67,7 @@
+ 			t->mask &= ~((1UL << (SIGKILL - 1)) | (1UL << (SIGSTOP - 1)));
+ 		}
+ 		if (old) *old = previous;
++		if (set) dispatch_pending();
+ 		return 0;
+ 	}
+ 	if (n == SYS_sigaltstack) {
+@@ -201,28 +208,40 @@
+ 
+ /* A signal reported with a syscall reply: run its handler now, in normal
+  * context, as if it had arrived at the syscall's return. */
+-static const unsigned long default_ignore = (1UL << (SIGCHLD - 1)) | (1UL << (SIGWINCH - 1)) | (1UL << (SIGURG - 1)) | (1UL << (SIGCONT - 1));
+ void __aros_async_signal(int sig)
+ {
+ 	struct aros_thread_state *t = __aros_thread();
+ 	if (sig < 1 || sig >= NSIG) return;
+ 	struct k_sigaction act = actions[sig];
+-	if (act.handler == SIG_IGN) return;
+-	if (act.handler == SIG_DFL) {
+-		if (default_ignore & (1UL << (sig - 1))) return;
+-		__aros_syscall6(SYS_exit_group, 128 + sig, 0, 0, 0, 0, 0);
+-		return;
+-	}
+-	if (t->mask & (1UL << (sig - 1))) return; /* blocked: dropped (no queue yet) */
+-	struct { siginfo_t info; ucontext_t uc; } f;
+-	memset(&f, 0, sizeof(f));
+-	f.info.si_signo = sig;
+-	f.info.si_code = SI_TKILL;
+-	memcpy(&f.uc.uc_sigmask, &t->mask, sizeof(t->mask));
+-	f.uc.uc_mcontext.sp = (uintptr_t)__builtin_frame_address(0);
+-	f.uc.uc_mcontext.pc = (uintptr_t)__builtin_return_address(0);
+-	unsigned long saved = t->mask;
+-	t->mask |= act.mask[0] | (act.flags & SA_NODEFER ? 0 : 1UL << (sig - 1));
+-	((void (*)(int, siginfo_t *, void *))act.handler)(sig, &f.info, &f.uc);
+-	t->mask = saved;
+-}
++	if (act.handler == SIG_IGN || (act.handler == SIG_DFL && (default_ignore & (1UL << (sig - 1))))) return;
++	t->pending |= 1UL << (sig - 1);
++	dispatch_pending();
++}
++
++static void dispatch_pending(void)
++{
++	struct aros_thread_state *t = __aros_thread();
++	unsigned long ready;
++	while ((ready = t->pending & ~t->mask)) {
++		int sig = __builtin_ctzl(ready) + 1;
++		t->pending &= ~(1UL << (sig - 1));
++		struct k_sigaction act = actions[sig];
++		if (act.handler == SIG_IGN) continue;
++		if (act.handler == SIG_DFL) {
++			if (default_ignore & (1UL << (sig - 1))) continue;
++			__aros_syscall6(SYS_exit_group, 128 + sig, 0, 0, 0, 0, 0);
++			return;
++		}
++		struct { siginfo_t info; ucontext_t uc; } f;
++		memset(&f, 0, sizeof(f));
++		f.info.si_signo = sig;
++		f.info.si_code = SI_TKILL;
++		memcpy(&f.uc.uc_sigmask, &t->mask, sizeof(t->mask));
++		f.uc.uc_mcontext.sp = (uintptr_t)__builtin_frame_address(0);
++		f.uc.uc_mcontext.pc = (uintptr_t)__builtin_return_address(0);
++		unsigned long saved = t->mask;
++		t->mask |= act.mask[0] | (act.flags & SA_NODEFER ? 0 : 1UL << (sig - 1));
++		((void (*)(int, siginfo_t *, void *))act.handler)(sig, &f.info, &f.uc);
++		t->mask = saved;
++	}
++}
+--- a/src/aros/transport.c
++++ b/src/aros/transport.c
+@@ -61,6 +61,7 @@
+ hidden void __aros_after_fork(void)
+ {
+ 	__aros_thread()->registered = 0;
++	__aros_thread()->pending = 0;
+ 	__aros_register_exceptions();
+ }
+ 

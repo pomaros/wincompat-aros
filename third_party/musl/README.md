@@ -11,6 +11,10 @@ Patch0003 registers callbacks on every fresh clone context before entering its
 C function, including a child sharing the parent's TLS. Patch0004 populates an
 alternate signal stack through the matching controller before registering it;
 signal-frame construction cannot repair nested faults.
+Patch0005 retains ordinary asynchronous signals while masked, drains eligible
+signals after mask changes and handler return, and clears private-fork pending
+state. This uses the cooperative transport's syscall-return delivery points;
+it does not provide arbitrary-instruction preemption or realtime signal queues.
 The upstream license applies to musl; originated transport code is MIT.
 
 Clock replies optionally carry the controller's Native microsecond value,
@@ -33,3 +37,5 @@ first stack fault before a child's first syscall.
 The [signal-stack procedure](../../tests/linux/SIGALT-DEMAND.md) covers the
 matching controller's MADV_POPULATE_WRITE admission.
 See [ownership and upstream defects](docs/BUGS.md).
+The [pending-signal procedure](../../tests/linux/SIGNAL-PENDING.md) covers masks,
+coalescing, ignored delivery and private-fork isolation.

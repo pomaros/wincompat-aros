@@ -18,7 +18,12 @@ GetThreadContext and ResumeThread. Submit one executable at a time to the
 and AUX_EXIT code0 for the same job and process; the auxiliary bound limits a
 stuck test. Record architecture and actual context values separately.
 
-The worker exercises suspension around Sleep and ordinary Windows thread
+Option `--jit` replaces Sleep with repeated VirtualAlloc, code emission,
+VirtualProtect, FlushInstructionCache, execution and VirtualFree, and performs
+32 suspension rounds. Preflight those four additional exports. This stresses
+the memory/translation critical sections separately from the Sleep control.
+
+The default worker exercises suspension around Sleep and ordinary Windows thread
 startup/teardown. It does not qualify arbitrary interrupted translated code,
 SetThreadContext register edits, whole-process suspension, application watchdog
 sampling or Battle.net login. A passing control narrows an application hang;

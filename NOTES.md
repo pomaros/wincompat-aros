@@ -3,6 +3,46 @@
 
 # Journal
 
+## 2026-11-08 — Retain masked cooperative signals; reproduce x86 invalidation deadlock
+
+The JIT mode of the [thread-context fixture](tests/linux/THREAD-CONTEXT.md)
+repeatedly allocates, protects, executes and frees generated code during32
+suspend/context/resume rounds. Root8 with loaderacee4b2319f3 stalls both the
+ARM64 and i386 variants at their first context query. WineServer's worker
+context is pending, not ready: the context pointer alone did not prove delivery.
+
+The transport discarded masked signals. The independent
+[pending-signal fixture](tests/linux/SIGNAL-PENDING.md) fails with that loader
+and passes with musl patch0005: ordinary coalescing, delivery on unmask,
+handler masks, ignored arrivals and private-fork pending isolation. Static and
+private-interpreter runs exit0 with full controller rundown; dynamic clock
+(30 checks), fork/exec and four joined GnuTLS workers also pass. Patch replay
+matches all15 affected source files. Final loader366f1638566e is independently
+read back from the live System after root8 wineboot shutdown and WineServer
+exit0. Evidence: Build/w-signal-pending1/result.json, replay.json and the
+pending-{static2,dynamic2,clock2,tls2} Native receipts in w-anon-demand1.
+An earlier candidate1 submission referenced an absent executable; its exec -2
+and observer timeout are an orchestration failure, not a passing test.
+
+With the final loader, root9 ARM64 JIT aux1/Win220 exits0 in3.1s after32
+rounds and worker join. i386 aux2/Win236 stalls at round4; aux3/Win248 stalls
+at round9. Both reach the180s auxiliary stop. The independent snapshot of
+aux3 finds worker256 suspended in usr1_handler -> wait_suspend during
+BTCpuNotifyMemoryFree -> InvalidateThreadCachedCodeRange -> NtFreeVirtualMemory.
+Its CHPE InSimulation is0 and doorbell0. Parent252 waits on a futex through
+FEX CompileBlock/WritePriorityMutex::lock_shared. WineServer is servicing its
+normal poll, worker suspend count1, and the parent suspend request is complete.
+The parent cannot return to translated code while the worker retains the code
+invalidation lock. Native syscall-frame stack words, kernel contexts, CHPE
+areas and exact Linux modules are retained in Build/w-pending-wine1/*3.json.
+This requires emulator-aware suspension plus protection of memory callbacks;
+deferring only InSimulation would miss this observed case.
+
+Root9 ends through wineboot aux4: root100 and server103 exit0, NTSync has zero
+contexts/objects/waits. A Wine candidate is being tested separately in root10;
+these musl/component results do not establish Battle.net login or arbitrary
+instruction-level signal delivery. No credentials are entered.
+
 ## 2026-11-08 — Actual suspension and FEX locking, with thread-context controls
 
 The alignment-corrected actual client196/Win340/main344 loads its catalog,
