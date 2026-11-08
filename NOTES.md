@@ -3,6 +3,47 @@
 
 # Journal
 
+## 2026-11-08 — Reproduce and repair Qt posted-event starvation
+
+Independent physical page-table observation of the actual client's owned live
+domain confirms WinPID360/mainTID364 and a stack through NtUserPeekMessage,
+QWindowsGuiEventDispatcher and QCoreApplication::exec. The removed native
+message is WM_TIMER0x113, ID0xfffffffe, matching Qt's foreign-loop timer.
+No guest memory is changed by this observation; the debugger resumes and
+restores virtual-memory mode in finally. Zombie processes are refused before
+following their mm pointer; two exploratory child lookups are discarded.
+
+The public-API delayed precise-timer fixture uses the identical PE under both
+DLLs. Original Qt removes237 messages but reaches its120second guard without
+delivering quit (exit124); the candidate delivers it and exits0. Loaded branch
+displacements identify each DLL independently. The candidate's52second elapsed
+value includes first-window initialization; it is not timer latency. The
+shorter20second prototype can expire before any message dispatch and is not a
+valid negative control. Evidence: w-qt-event-loop1/result.json and both runner
+receipts. A simple public single-shot also exits0 with the candidate.
+
+The private local qt-aros queue pins Qt Base e4961b35deb2 and carries the source
+change plus an exact-hash vendor binary diagnostic. Two timer-skip branches
+exit the inner drain through the saved-retVal reload, allowing the next outer
+iteration to deliver posted events. This changes eight bytes in vendor
+Qt5Core.dll bb171aea9b12 to397f45420b92; it is not a source-built Qt release.
+The first unexecuted binary candidate is discarded after control-flow review
+finds it skipped the retVal reload. The final diagnostic rejects a wrong input
+hash and the source patch replays on the pinned upstream file.
+
+The old actual client is terminated with identity checking; Native process204
+exits125. Its installed version-directory Qt5Core.dll is replaced only after
+that termination, with verified readback. Agent termination is requested on
+the primary control lane after the60second auxiliary attempt times out; it is
+pending verification. Actual-client restart and login acceptance are pending.
+A detached bounded control runner WinPID1164 provides a separate command lane
+until about17:18UTC; the original runner's deadline is16:38UTC. The original
+VM/controller/Wine cohort stays in place.
+
+Kernel debugger stop samples are biased toward HVF exit boundaries and do not
+measure CPU-time shares. Neither the apparent rendezvous share nor the fault
+mailbox's busy collect loop justifies a performance patch from these samples.
+
 ## 2026-11-08 — Separate WinMM callbacks from the Qt pump
 
 The maintained WinMM probe passes both architectures in the memory-copy

@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Qt posted-event timer diagnostic](tests/linux/QT-POSTED-TIMER.md): precise
+  event delivery during slow Win32 message draining with the installed DLL.
+
 - [Windows multimedia timer diagnostic](tests/linux/WIN-MM-TIMER.md): periodic
   callbacks, bounded event wait and synchronous cancellation without Qt.
 
