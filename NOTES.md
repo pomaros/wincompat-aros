@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-11-08 — Skip unrelated NTSync retries
+
+Live controller profiling on the embedded CEF workload records309358–352256
+ioctl retries per10seconds, with2.3–2.6seconds in the whole retry phase.
+Registered NTSync waits already receive awarded results synchronously on object
+transitions. The service loop therefore skips them until an award or their
+deadline, preserving signal cancellation and already awarded wakes. The HOST
+suite rejects ten semantic controls, including suppressed notification/deadline
+eligibility. Native NTSync passes53 checks, child0/killed9, timeout20.325ms and
+zero retained resources with candidateaed4ba7705b9. Evidence:
+w-ntsync-host-retry1 and w-linux-host-ntretry1/result.json. Windows/CEF latency
+comparison is pending; no end-to-end speedup is claimed.
+
+The baseline embedded CEF19 fixture reaches JavaScript context creation and
+MAIN_LOAD_END200 with valid font/control geometry, then closes at its bounded
+page run before physical input is verified. It is not a paint/input pass.
+The real client and Agent are stopped through a quiet identity-checked helper;
+Native exit lines confirm the main client, Agent and crashed renderer have
+ended. The old debugger dialogue is closed separately. The owned VM remains
+running with the baseline Wine controller until session cleanup is verified.
+
 ## 2026-11-08 — Actual renderer aborts during the frame IPC handshake
 
 The actual renderer reports four frame connection timeouts, then

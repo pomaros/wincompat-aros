@@ -20,7 +20,10 @@ regular objects take priority when both are ready. Mutex owner identifiers are
 opaque nonzero values; Wine communicates owner death explicitly.
 
 Absolute nanosecond deadlines use the controller's existing global monotonic or
-realtime clock. Signals and process death release registered wait resources.
+realtime clock. Object transitions award queued results synchronously. The
+service loop reexamines a registered wait only after an award or at its deadline;
+unrelated file/socket traffic does not redispatch its ioctl. Signals and process
+death release registered wait resources.
 There is no separate per-process timebase or approximate clock. Final controller
 logging reports remaining contexts, objects and active waits, plus blocked and
 cancelled wait counts.

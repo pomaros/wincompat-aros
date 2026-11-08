@@ -2195,6 +2195,10 @@ static void retry_pending(int force)
     for (struct pending **l = &pending_list; *l;) {
         struct pending *pp = *l;
         struct call *c = pp->c;
+        if (!ntsync_retry_needed(c, t)) {
+            l = &pp->next;
+            continue;
+        }
         /* Unrelated pipe/socket traffic cannot complete a registered futex
          * wait. Requeue preserves this record; wake marks it, and signal/exit
          * cancellation removes both the record and the pending call. */

@@ -218,6 +218,7 @@ void ntsync_release(struct file *f);
 long ntsync_ioctl(struct call *c, struct file *f, uint32_t request, uint64_t address);
 void ntsync_forget(struct call *c);
 int ntsync_completed(const struct call *c);
+int ntsync_retry_needed(const struct call *c, uint64_t now);
 void ntsync_report(void);
 
 /* fs.c */

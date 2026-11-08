@@ -73,5 +73,21 @@ int main(void) {
  CHECK(begin(0,device,one,1,0,0,7,UINT64_MAX,0)==BLOCK);int alias=fd_alloc(&process,0,file_get(process.fds[auto_event]),1);close_fd(auto_event);set_event(alias,1);CHECK(resume(0)==0);CHECK(!event_state(alias));
  one[0]=alias;CHECK(begin(0,device,one,1,0,0,7,UINT64_MAX,0)==BLOCK);cancel(0);set_event(alias,1);CHECK(event_state(alias));
  memory.readonly=128;uint32_t previous=0;CHECK(ntsync_ioctl(&operation,process.fds[alias],NTSYNC_IOC_EVENT_RESET,128)==-14);memory.readonly=0;CHECK(event_state(alias));CHECK(ntsync_ioctl(&operation,process.fds[alias],NTSYNC_IOC_EVENT_READ,UINT64_MAX)==-14);(void)previous;
+ /* The service loop skips registered waits until notification or deadline.
+  * Other object traffic and canceled waits must preserve that decision. */
+ CHECK(ntsync_retry_needed(&operation,clock_us));
+ set_event(alias,0);one[0]=alias;
+ CHECK(begin(11,device,one,1,0,0,7,UINT64_MAX,0)==BLOCK);
+ for(unsigned i=0;i<100;++i) CHECK(!ntsync_retry_needed(&calls[11],clock_us+i));
+ set_event(manual,1);CHECK(!ntsync_retry_needed(&calls[11],clock_us));
+ set_event(alias,1);CHECK(ntsync_retry_needed(&calls[11],clock_us));
+ set_event(alias,0);CHECK(ntsync_retry_needed(&calls[11],clock_us));
+ CHECK(resume(11)==0);CHECK(ntsync_retry_needed(&calls[11],clock_us));
+ CHECK(begin(11,device,one,1,0,0,7,(clock_us+100)*1000,0)==BLOCK);
+ CHECK(!ntsync_retry_needed(&calls[11],clock_us+99));
+ CHECK(ntsync_retry_needed(&calls[11],clock_us+100));clock_us+=100;
+ CHECK(resume(11)==-110);
+ CHECK(begin(11,device,one,1,0,0,7,UINT64_MAX,0)==BLOCK);
+ cancel(11);CHECK(ntsync_retry_needed(&calls[11],clock_us));
  for(unsigned i=0;i<12;i++)cancel(i);for(int fd=0;fd<256;fd++)if(process.fds[fd])close_fd(fd);CHECK(live_files==0&&waiters==NULL);printf("NTSYNC_HOST PASS checks=%u changes=%llu\n",checks,(unsigned long long)changes);return 0;
 }

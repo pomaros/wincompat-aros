@@ -21,6 +21,8 @@ controls={
  'retained-file':('w->objects[w->count++] = file_get(f);','w->objects[w->count++] = f;'),
  'expired-wait':('if (w->queued && w->call->deadline','if (0 && w->queued && w->call->deadline'),
  'duplicate-all':('if (w->all) for (unsigned j = 0; j < i; ++j)','if (0) for (unsigned j = 0; j < i; ++j)'),
+ 'retry-notification':('return !w || w->complete || (c->deadline && now >= c->deadline);','return !w || (c->deadline && now >= c->deadline);'),
+ 'retry-deadline':('return !w || w->complete || (c->deadline && now >= c->deadline);','(void)now; return !w || w->complete;'),
 }
 results={}
 for name,edit in controls.items():

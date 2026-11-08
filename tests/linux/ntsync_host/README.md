@@ -15,7 +15,9 @@ memory, file descriptions and clocks. Requests and argument layouts come from
 the independent pinned Linux UAPI. It checks acquisition, atomic wait-all,
 alerts, auto/manual reset and pulse, recursion and abandonment, overflow,
 instance isolation, deadlines, duplicate rules, cancelled waits and retained
-files. Eight deliberately broken production variants must be rejected.
+files. Retry eligibility covers unrelated traffic, awarded notifications,
+expiration and cancellation. Ten deliberately broken production variants must
+be rejected.
 
 Require HOST_PASS in result.json and actual exit0. This does not qualify Native
 process copies, scheduling, Wine integration, Qt timing or Battle.net login.

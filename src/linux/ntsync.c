@@ -90,6 +90,13 @@ int ntsync_completed(const struct call *c)
     const struct nt_wait *w = c->nt_wait;
     return w && w->complete;
 }
+/* Object changes award a result in wake_waiters(). Unrelated controller
+ * traffic cannot change a registered wait; only its deadline needs polling. */
+int ntsync_retry_needed(const struct call *c, uint64_t now)
+{
+    const struct nt_wait *w = c->nt_wait;
+    return !w || w->complete || (c->deadline && now >= c->deadline);
+}
 static int available(const struct nt_object *o, uint32_t owner)
 {
     if (o->kind == NT_MUTEX) return !o->owner || o->owner == owner;
