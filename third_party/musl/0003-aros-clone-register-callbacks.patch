@@ -1,0 +1,29 @@
+--- a/src/thread/aarch64/clone.s
++++ b/src/thread/aarch64/clone.s
+@@ -13,9 +13,25 @@
+ __aros_clone_child:
+ 	msr tpidr_el0,x2
+ 	mov x19,x0
+-	mov x0,x1
++	mov x20,x1
++	// A clone child has a fresh kernel context, even with inherited TLS.
++	// Register without touching the new stack or the parent's TLS flags.
++	.hidden __aros_exception_entry
++	adrp x0,__aros_exception_entry
++	add x0,x0,:lo12:__aros_exception_entry
++	svc #0xa551
++	cbz x0,1f
++	.hidden __aros_fault_entry
++	adrp x0,__aros_fault_entry
++	add x0,x0,:lo12:__aros_fault_entry
++	svc #0xa545
++	cbz x0,1f
++	mov x0,x20
+ 	blr x19
+ 	mov x1,x0
+ 	mov x0,#93 // SYS_exit
+ 	.hidden __aros_syscall1_noreturn
+ 	b __aros_syscall1_noreturn
++1:	mov x0,#127
++	svc #0xa541
++	b 1b

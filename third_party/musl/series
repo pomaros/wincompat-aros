@@ -1,2 +1,4 @@
 0001-aros-restricted-domain-transport.patch
 0002-aros-clock-counter.patch
+0003-aros-clone-register-callbacks.patch
+0004-aros-populate-alternate-stack.patch

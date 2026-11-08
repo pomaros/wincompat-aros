@@ -54,6 +54,7 @@ int mm_string(struct mm *mm, uint64_t addr, char *buf, size_t cap);
 long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, struct memfile *shared, uint64_t offset);
 long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len);
 long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot);
+long mm_populate(struct mm *mm, uint64_t addr, uint64_t len, int write);
 long mm_brk(struct mm *mm, uint64_t addr);
 int mm_fork(struct mm *parent, struct mm *child);
 int mm_is_mapped(struct mm *mm, uint64_t addr, uint64_t len);

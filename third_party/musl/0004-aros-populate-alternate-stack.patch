@@ -1,0 +1,18 @@
+--- a/src/aros/signal.c
++++ b/src/aros/signal.c
+@@ -71,6 +71,15 @@
+ 			if (set->ss_flags & SS_DISABLE) { t->alt_sp = 0; t->alt_size = 0; t->alt_flags = SS_DISABLE; }
+ 			else {
+ 				if (set->ss_size < MINSIGSTKSZ) return -ENOMEM;
++				/* Signal-frame construction cannot repair a nested fault while
++				 * the kernel exception record is active. Prepare writable
++				 * backing in ordinary context before publishing this stack. */
++				uintptr_t start = (uintptr_t)set->ss_sp;
++				if (set->ss_size > UINTPTR_MAX-start) return -ENOMEM;
++				uintptr_t base = start & ~(uintptr_t)4095;
++				long rc = __aros_syscall6(SYS_madvise, base,
++					start + set->ss_size - base, 23, 0, 0, 0);
++				if (rc < 0) return rc;
+ 				t->alt_sp = set->ss_sp; t->alt_size = set->ss_size; t->alt_flags = 0;
+ 			}
+ 		}

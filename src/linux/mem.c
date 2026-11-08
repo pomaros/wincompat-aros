@@ -182,11 +182,11 @@ int mm_string(struct mm *mm, uint64_t addr, char *buf, size_t cap)
     while (got < cap) {
         size_t k = PAGE - ((addr + got) & (PAGE - 1));
         if (k > cap - got) k = cap - got;
-        if (!api->read_domain(mm->domain, addr + got, buf + got, k)) {
+        if (!mm_read(mm, addr + got, buf + got, k)) {
             /* the string may end before an unreadable page: read bytewise */
             size_t i;
             for (i = 0; i < k; ++i)
-                if (!api->read_domain(mm->domain, addr + got + i, buf + got + i, 1)) return 0;
+                if (!mm_read(mm, addr + got + i, buf + got + i, 1)) return 0;
                 else if (!buf[got + i]) return 1;
             return 0;
         }
@@ -338,7 +338,11 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
     if (!r) { api->release_memory(mm->domain, a); return -ENOMEM_; }
     r->start = a; r->len = len;
     region_insert(mm, r);
-    if ((flags & 0x4000) || len >= (64ULL << 20)) { r->lazy = 1; r->lazy_prot = prot & 7; return (long)a; }
+    /* Anonymous reservations are zero-filled on first access, including small
+     * thread stacks and heaps. Committing every sub-64-MiB mapping eagerly
+     * consumes the page arena with pages the process never touches. Explicit
+     * MAP_POPULATE retains the eager path. */
+    if (!(flags & 0x8000)) { r->lazy = 1; r->lazy_prot = prot & 7; return (long)a; }
     if (prot & 7) {
         /* commit everything first, then one protection change for the range */
         unsigned k = kprot(prot), first = k == 5 ? 1 : k;
@@ -572,7 +576,15 @@ long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)
                 continue;
             }
             unsigned sk = (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
-            for (; a < hi; a += PAGE) api->protect_memory(mm->domain, a, sk);
+            for (; a < hi; a += PAGE) {
+                uint64_t pg = (a - r->start) / PAGE;
+                unsigned char previous = page_state(r, pg);
+                if (!set_state(r, pg, ST_COMMITTED | (prot & 7))) return -ENOMEM_;
+                if (!api->protect_memory(mm->domain, a, sk)) {
+                    set_state(r, pg, previous);
+                    return -ENOMEM_;
+                }
+            }
             continue;
         }
         if (r->lazy && a == r->start && hi == r->start + r->len) {
@@ -630,6 +642,36 @@ long mm_brk(struct mm *mm, uint64_t addr)
     return (long)mm->brk_end;
 }
 
+/* MADV_POPULATE_READ/WRITE establish accessible backing without changing its
+ * bytes. In particular a signal frame cannot take a nested demand fault while
+ * the kernel's exception context is active. Populate its alternate stack when
+ * libc registers that stack, while ordinary service requests are permitted. */
+long mm_populate(struct mm *mm, uint64_t addr, uint64_t len, int write)
+{
+    if ((addr & (PAGE - 1)) || len > UINT64_MAX - (PAGE - 1)) return -EINVAL_;
+    len = (len + PAGE - 1) & ~(PAGE - 1);
+    if (addr > UINT64_MAX - len) return -EINVAL_;
+    for (uint64_t a = addr; a < addr + len; a += PAGE) {
+        struct region *r = find(mm, a);
+        if (!r) return -ENOMEM_;
+        /* A private file's write population must also detach its COW page. */
+        mm_fault(mm, a, write);
+        unsigned char state = page_state(r, (a - r->start) / PAGE);
+        unsigned prot;
+        if (r->mf) {
+            /* Shared views already have backing. A private write must have
+             * detached above; the untouched private view remains read-only. */
+            if (write && r->private_file) return -EFAULT_;
+            prot = state ? (state & 7) : (unsigned)r->shared_prot;
+        } else {
+            if (!(state & ST_COMMITTED)) return -EFAULT_;
+            prot = state & 7;
+        }
+        if (write ? !(prot & 2) : !(prot & 5)) return -EFAULT_;
+    }
+    return 0;
+}
+
 /* Duplicate an address space for fork: same reservations, same bytes. */
 int mm_fork(struct mm *parent, struct mm *child)
 {
@@ -645,6 +687,17 @@ int mm_fork(struct mm *parent, struct mm *child)
         if (r->mf) {
             long rc = map_shared(child, r->start, r->len, r->shared_prot, r->mf, r->mf_off, r->private_file);
             if (rc < 0) { free(buf); return 0; }
+            /* Preserve per-page protection changes within a shared chunk. */
+            struct state_blocks *shared_states = blocks_of(r);
+            for (size_t bi = 0; shared_states && bi < shared_states->n; ++bi) {
+                if (!shared_states->block[bi]) continue;
+                for (uint64_t i = 0; i < STATE_CHUNK; ++i) {
+                    unsigned char state = shared_states->block[bi][i];
+                    if (!state) continue;
+                    uint64_t a = r->start + (bi * STATE_CHUNK + i) * PAGE;
+                    if (mm_mprotect(child, a, PAGE, state & 7)) { free(buf); return 0; }
+                }
+            }
             continue;
         }
         if (!api->reserve_memory(child->domain, r->start, r->len)) {

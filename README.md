@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Anonymous memory residency](tests/linux/ANON-DEMAND.md): demand-zero backing,
+  explicit population, bootstrap pages and separate application qualification.
+
 - [Controller-backed clock reads](tests/linux/CLOCK-COUNTER.md): Native time bounds,
   signals, dynamic TLS and separate Wine/application qualification.
 

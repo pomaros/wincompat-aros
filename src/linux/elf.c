@@ -50,7 +50,9 @@ static long load_image(struct mm *mm, const unsigned char *data, size_t size, st
         if (ph[i].type != PT_LOAD) continue;
         uint64_t s = (ph[i].vaddr & ~(PAGE - 1)) + base;
         uint64_t en = ((ph[i].vaddr + ph[i].memsz + PAGE - 1) & ~(PAGE - 1)) + base;
-        long r = mm_mmap(mm, s, en - s, 3, 0x22 | 0x10, NULL, 0);
+        /* The initial image must run before libc installs demand-fault
+         * callbacks. Include zero-filled BSS in that bootstrap guarantee. */
+        long r = mm_mmap(mm, s, en - s, 3, 0x22 | 0x10 | 0x8000, NULL, 0);
         if (r < 0) return r;
         if (ph[i].filesz) {
             if (ph[i].offset + ph[i].filesz > size) return -8;
@@ -93,7 +95,7 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
     p->mm->brk_start = p->mm->brk_end = exe.end;
     /* stack */
     const uint64_t stack_size = 2 << 20;
-    long st = mm_mmap(p->mm, 0, stack_size, 3, 0x22, NULL, 0);
+    long st = mm_mmap(p->mm, 0, stack_size, 3, 0x22 | 0x8000, NULL, 0);
     if (st < 0) return st;
     uint64_t top = (uint64_t)st + stack_size;
     /* strings and auxv built in a native image of the top of the stack */

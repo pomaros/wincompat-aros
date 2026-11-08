@@ -77,6 +77,17 @@ requires exactly64 bytes, deletes the guest file, then mixes it into the native
 resource before starting any guest code. Never retain a seed in a VM reference
 or reuse it after restoring a snapshot. Missing/invalid seeds abort startup.
 
+`sigalt-demand` and `populate` check alternate signal-stack admission and
+nonmutating population/protection of anonymous and private/shared file pages;
+see [the procedure](SIGALT-DEMAND.md).
+
+`clone-demand` checks first-use demand faults before a fresh clone child's first
+syscall, inherited TLS and posix_spawn; see [the procedure](CLONE-DEMAND.md).
+
+`anon-demand` checks small anonymous demand-zero mappings, syscall buffer copies,
+protection, fork isolation and partial unmap. Its `--populate` control and initial
+hold support independent residency measurements; see [the procedure](ANON-DEMAND.md).
+
 `fork-protection` checks inherited private bytes, independent child writes,
 read-only pages across state-block boundaries and a writable hole, and execution
 of an inherited RX page. Parent and child must both catch forbidden writes.

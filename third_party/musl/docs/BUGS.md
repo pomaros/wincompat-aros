@@ -13,3 +13,17 @@ an upstream submission.
 Patch0001 also preserves musl's dynamic-TLS invariant: dtv is the final word of
 struct pthread. Transport fields precede explicit alignment padding, with a
 compile-time assertion protecting the thread-pointer-relative lookup.
+
+Patch0003 fixes our clone entry: a new restricted kernel context did not inherit
+the parent's registered exception/fault callbacks. A CLONE_VM child with shared
+TLS could fault on an untouched stack before its first syscall and exit139.
+The assembly trampoline installs both handlers without using that stack or
+changing the parent's TLS flag. This is an AROS transport defect, not an
+upstream musl defect.
+
+Patch0004 fixes an AROS signal-delivery integration defect: building a signal
+frame on an untouched alternate stack faulted while the kernel's exception
+record was active, terminating the process. Registration populates writable
+backing through the controller before publishing the stack. It returns an
+allocation/access error when that admission fails. This is our transport
+requirement, not an upstream musl bug.

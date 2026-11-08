@@ -3,6 +3,129 @@
 
 # Journal
 
+## 2026-11-08 — Alternate signal-stack population lets the actual Wine cohort start
+
+Clone registration fixes Wineboot's first stack fault, but its replacement
+process106 and the parent then stop in libc memset while constructing a signal
+frame at7ffcea90. Their registered alternate stacks are not backed. A synchronous
+exception cannot take another repair while its kernel record is active.
+The small sigalt-demand reproduces exit8b with the reference transport. Patch0004
+prepares the alternate stack through MADV_POPULATE_WRITE before publishing it.
+The fixture explicitly backs its read-only trigger page so its expected
+SEGV_ACCERR tests a permission fault. An earlier candidate run reached the
+handler but reported5 because the untouched trigger caused a translation fault;
+it is not counted as a pass.
+
+Static and private-interpreter dynamic alternate-stack checks pass, together
+with30 dynamic clock/signal/fork/exec checks and four joined GnuTLS workers.
+The reference built from the identical corrected C source still exits8b.
+The controller's population fixture verifies preserved bytes, zero fill,
+read-only write refusal, holes/alignment and private-file COW detachment.
+Final demand4 validates tracked permissions without modifying any byte, avoiding
+a read/rewrite race with another thread. It tracks per-page shared protections
+and preserves them across fork; the extended population fixture checks that
+fork boundary. Demand4 also passes the dynamic alternate-stack and35 private
+memory-file checks while the actual demand3 application remains live.
+Evidence: w-signal-populate1/{result.json,replay.json} and the bound
+w-anon-demand1/{sigalt-reference2,sigalt-candidate2,sigalt-dynamic,signal-clock,
+signal-tls,populate-api2,sigalt-host4,memfd-host4}-serial.log and host receipts.
+
+After consumers retire, the loader is replaced by acee4b2319f3 and independently
+read back; d314f79f451c is saved. BnetDemand3 runs controller c195f1e610ad
+(demand3), this loader, unchanged API37a/clock interpolation/classic Wine and the
+previously unstarted control6. READY Win32/Native100 and primary1 Win228/Native161
+are real receipts. The monitor starts Agent179 and actual client198. Independent
+owned-domain inspection identifies the client Win344/mainTID348, verifies both
+installed Qt branch bytes, and finds the main thread inside libcef waiting.
+There are no renderer processes in that snapshot and no login form is accepted.
+Its captured memory pages include metadata; this earlier application phase
+must not be compared as a controlled saving against the old terminal cohort.
+See w-demand-wine1/{start3.json,runner3.log,memory3.json,client-stack.json,
+client-stack-rsp.txt,host3.log,live3.log} and the QMP screenshot under
+w-linux-launch/bnet-demand3-agent-start.png.
+
+The latest source/controller demand4 is7309aecef2b6, separately qualified as a
+component and not swapped into the running demand3 process. No application
+restart is justified solely by an observation deadline. The full login goal
+remains active. Quota check18:42UTC reports54percent remaining, no handover flag.
+
+## 2026-11-08 — Clone children register fault callbacks before entering C
+
+The first demand2 Wine session exits8b during Wineboot rather than reaching
+control6. Its vfork child105 first faults on an untouched stack at libc fcntl,
+ESR92000047/FAR3ffeff8dff80/PC3ffefff55c6c. Native clock and ordinary-thread tests
+had passed, but did not cover a shared-TLS child faulting before its first
+syscall. The musl __aros_clone_child trampoline had no callback installation;
+the parent's TLS flag cannot establish registration in a fresh kernel context.
+This is our transport issue, not an upstream musl bug. Evidence:
+w-demand-wine1/{host1.log,live1.log}; full Native rundown ends8b with NTSync0.
+
+The new clone-demand fixture reproduces the missing first-stack-fault repair
+with old musl: child8b, shared result0, root100. Patch0003 registers both handlers
+in assembly before the first C function, without using the new stack or changing
+the parent's shared TLS flag. Same source with the candidate passes static and
+private-interpreter dynamic runs, including joined clone/vfork and posix_spawn
+children. The dynamic clock fixture passes30checks, fork/exec and signal checks;
+GnuTLS passes with four joined dynamic-TLS workers. Each controller ends0.
+All15 patched source files match a replay of the full queue on the pinned
+musl1.2.5 tarball. Evidence: w-clone-bootstrap1/{result.json,replay.json} and
+w-anon-demand1/clone-{reference,candidate,dynamic,clock,tls}-serial.log.
+
+After the failed Wine cohort and diagnostic consumers retire, the system loader
+is read back as14d31727ab67, saved, replaced by d314f79f451c, and independently
+read back byte-for-byte. The actual Wine/client relaunch uses a fresh script
+BnetDemand2 and the same previously unstarted control6 runner/request1. No
+receipt is attributed to the earlier failed launch. Application startup and
+login remain unproven; see w-demand-wine1/start2.json.
+
+## 2026-11-08 — Actual client exhausts the page arena; small anonymous mappings become lazy
+
+The clock1 actual renderer repeats four frame connection timeouts and aborts at
+6de706d9. Its full offline CEF log independently confirms frame_impl.cc666 at
+18:02:32; the login form never appears. The actual renderer command already
+contains --no-sandbox, so the probe's sandbox setting does not distinguish it
+from this run. No security setting is changed. Under actual application load,
+1000 public Windows QPC calls take0.861667ms with zero failures; this is separate
+from application progress. The one-shot CEF IAT read establishes one access,
+not a pumping cadence. Artifacts: w-clock-wine1/{cef-offline.log,main-offline.log,
+renderer-command.json,clock-under-load.json,cef-work-watch.json}.
+
+Auxiliary jobs4 and5 both fail CreateProcess with error31; the renderer-stop
+helper never starts and produces no receipt. Native Avail reports4.6GB general
+heap free, but the kernel serial independently reports all1304404 page-arena
+pages occupied and no free run. The read-only debugger domain snapshot binds
+all17 live domains to actual controller processes. Its memory_pages includes
+metadata: it must not be added to memory_metadata again. QEMU72985 is stopped
+through QMP after preserving the failed process state and logs, not because an
+observer expired. Offline retrieval preserves both current application logs and
+the final runner receipt. Artifacts: w-clock-wine1/{domain-memory.json,
+serial-final.log,host-final.log,runner-offline.log,avail1.txt}.
+
+The controller made anonymous mappings smaller than64MiB eager, including
+untouched stacks/heaps. Demand2 makes those reservations lazy and honors explicit
+MAP_POPULATE. Pathname reads use the demand-aware copy path. The first diagnostic
+candidate fails before main: the independent debugger captures ESR92000047,
+FAR23a448, PC211824, the __init_libc store into BSS before fault registration.
+Initial ELF segments and the initial stack therefore retain explicit population;
+that failed candidate is not deployed for the application. Its exact capture
+and candidate hash are preserved under w-anon-demand1.
+
+Same-ELF Native before/after snapshots during an untouched32MiB reservation give
+memory_pages/metadata8833/115 and545/19. Explicit --populate gives8833/115.
+The data-backing difference is exactly8192pages,32MiB. All three functional
+runs exit0. Candidate2 also passes copied-byte/RX fork protection,35 private
+memory-file checks,32 clock/signal/fork/exec checks, and dynamic GnuTLS with four
+joined workers. Each controller has an independent done status0 before the next
+starts. Verdict NATIVE_COMPONENT_PASS; actual client savings and login remain
+unproven. Evidence: w-anon-demand1/{result.json,reference-memory.json,
+candidate2-memory.json,populate2-memory.json,*-host.log,*-serial.log}.
+
+QEMU38263 starts at18:27UTC using the same API37a and15360MiB profile. The actual
+application session is relaunching through LinuxHost-demand2 (3393dfaade55),
+unchanged clock-enabled system libc, a fresh control6 GUI runner and one-use
+entropy. Sources and binaries are bound by w-demand-wine1/inputs.json. No product
+pins, validated references, other agents' files or upstreams are changed.
+
 ## 2026-11-08 — Faster clock cohort reaches actual Windows execution
 
 The old renderer Win124/mainTID128 repeats four frame connection timeouts and

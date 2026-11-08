@@ -2034,7 +2034,10 @@ long sys_dispatch(struct call *c)
     }
     case 226: return mm_mprotect(mm, a[0], a[1], (int)a[2]);
     case 227: return shmap_sync(mm, a[0], a[0] + a[1], 0) ? 0 : -5; /* msync */
-    case 232: case 233: return 0; /* mincore, madvise */
+    case 232: return 0; /* mincore */
+    case 233: /* MADV_POPULATE_READ / MADV_POPULATE_WRITE */
+        if (a[2] == 22 || a[2] == 23) return mm_populate(mm, a[0], a[1], a[2] == 23);
+        return 0;
     case 260: return sys_wait4(c);
     case 270: case 271: return sys_process_vm(c, nr == 271);
     case 278: { /* getrandom */
