@@ -23,6 +23,12 @@ static cef_browser_t *open_browser;
 static int closed, loaded, input_ok, load_error;
 static int software_only,stay_open;
 static int windowless,osr_painted,osr_saved;
+static int scheduled_pump,pump_running,pump_again,pump_ready;
+static volatile LONG pump_failed;
+static HWND pump_window;
+static volatile LONG pump_requests;
+static unsigned pump_calls,pump_timers,pump_fallbacks;
+static int pump_timer_pending;
 static DWORD navigation_id;
 static unsigned run_seconds=300;
 static wchar_t ipc_timeout[16];
@@ -62,6 +68,56 @@ static void report(const char *format,...)
         FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
     if (f!=INVALID_HANDLE_VALUE) { WriteFile(f,text,n,&wrote,NULL);CloseHandle(f); }
     WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),text,n,&wrote,NULL);
+}
+#define PUMP_MESSAGE (WM_APP+35)
+/* CEF's branch5359 external-pump example bounds idle work at 30 Hz.
+ * Notifications alone do not guarantee another callback after each work call. */
+#define PUMP_MAX_DELAY 33
+static void arm_pump_timer(UINT delay)
+{
+    pump_timer_pending=SetTimer(pump_window,1,delay,NULL)!=0;
+    if (!pump_timer_pending) {InterlockedExchange(&pump_failed,1);report("PUMP_TIMER_FAILED error=%lu",GetLastError());}
+}
+static void scheduled_work(void)
+{
+    if (!pump_ready) {pump_again=1;return;}
+    if (pump_running) {pump_again=1;return;}
+    pump_running=1;++pump_calls;loop_work();pump_running=0;
+    if (pump_again) {
+        pump_again=0;
+        if (!PostMessageW(pump_window,PUMP_MESSAGE,0,0)) InterlockedExchange(&pump_failed,1);
+    } else if (!pump_timer_pending) {++pump_fallbacks;arm_pump_timer(PUMP_MAX_DELAY);}
+}
+static LRESULT CALLBACK pump_procedure(HWND hwnd,UINT message,WPARAM w,LPARAM l)
+{
+    if (message==PUMP_MESSAGE) {
+        KillTimer(hwnd,1);pump_timer_pending=0;
+        if (!w) scheduled_work();
+        else arm_pump_timer(w>PUMP_MAX_DELAY?PUMP_MAX_DELAY:(UINT)w);
+        return 0;
+    }
+    if (message==WM_TIMER && w==1) {KillTimer(hwnd,1);pump_timer_pending=0;++pump_timers;scheduled_work();return 0;}
+    return DefWindowProcW(hwnd,message,w,l);
+}
+static void CEF_CALLBACK schedule_work(cef_browser_process_handler_t *self,int64 delay)
+{
+    (void)self;
+    LONG count=InterlockedIncrement(&pump_requests);
+    if (count==1) report("PUMP_SCHEDULE_FIRST delay=%lld tid=%lu",(long long)delay,GetCurrentThreadId());
+    DWORD ms=delay<=0 ? 0 : delay>0x7fffffff ? 0x7fffffff : (DWORD)delay;
+    if (!PostMessageW(pump_window,PUMP_MESSAGE,ms,0)) {InterlockedExchange(&pump_failed,1);report("PUMP_POST_FAILED error=%lu",GetLastError());}
+}
+static int pump_error(void)
+{return InterlockedCompareExchange(&pump_failed,0,0)!=0;}
+static void pump_once(void)
+{
+    if (!scheduled_pump) {loop_work();Sleep(10);return;}
+    DWORD wait=MsgWaitForMultipleObjectsEx(0,NULL,50,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+    if (wait==WAIT_FAILED && !pump_error()) {InterlockedExchange(&pump_failed,1);report("PUMP_WAIT_FAILED error=%lu",GetLastError());}
+    MSG message;
+    for (unsigned i=0;i<64 && PeekMessageW(&message,NULL,0,0,PM_REMOVE);++i) {
+        TranslateMessage(&message);DispatchMessageW(&message);
+    }
 }
 static LONG CALLBACK exception_context(EXCEPTION_POINTERS *e)
 {
@@ -316,6 +372,7 @@ int wmain(int argc,wchar_t **argv)
     }
     if (argc>1 && wcsncmp(argv[1],L"--",2)) target=argv[1];
     for (int i=1;i<argc;++i) if (!wcscmp(argv[i],L"--windowless")) windowless=1;
+    for (int i=1;i<argc;++i) if (!wcscmp(argv[i],L"--scheduled-pump")) scheduled_pump=1;
     if (windowless && run_seconds>300) run_seconds=300;
     report("LOAD_LIBRARY pid=%lu tick=%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());
     HMODULE dll=LoadLibraryW(L"libcef.dll");
@@ -341,6 +398,7 @@ int wmain(int argc,wchar_t **argv)
     render_handler.c.on_web_kit_initialized=webkit_ready;
     render_handler.c.on_context_created=js_context;
     process_handler.c.on_context_initialized=context_ready;
+    if (scheduled_pump) process_handler.c.on_schedule_message_pump_work=schedule_work;
     client.c.get_life_span_handler=get_life;client.c.get_load_handler=get_load;
     client.c.get_display_handler=get_display;
     if (windowless) client.c.get_render_handler=get_paint;
@@ -351,26 +409,52 @@ int wmain(int argc,wchar_t **argv)
     cef_main_args_t args={GetModuleHandleW(NULL)};
     int child=execute_process(&args,&app.c,NULL);
     if (child>=0) { report("CHILD_EXIT pid=%lu code=%d",GetCurrentProcessId(),child);return child; }
+    if (scheduled_pump) {
+        WNDCLASSW cls={0};cls.lpfnWndProc=pump_procedure;cls.hInstance=GetModuleHandleW(NULL);
+        cls.lpszClassName=L"AROS CEF external pump";
+        if (!RegisterClassW(&cls)) {report("PUMP_CLASS_FAILED error=%lu",GetLastError());return 10;}
+        pump_window=CreateWindowW(cls.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,NULL,cls.hInstance,NULL);
+        if (!pump_window) {report("PUMP_WINDOW_FAILED error=%lu",GetLastError());return 10;}
+        report("PUMP_MODE scheduled=1 settings_offset=%u handler_offset=%u",
+            (unsigned)offsetof(cef_settings_t,external_message_pump),
+            (unsigned)offsetof(cef_browser_process_handler_t,on_schedule_message_pump_work));
+    }
     union fork_settings settings={0};
     settings.common.size=sizeof(settings);settings.common.no_sandbox=1;
     settings.common.windowless_rendering_enabled=windowless;
+    settings.common.external_message_pump=scheduled_pump;
     if (windowless) {DeleteFileW(L"C:\\cef-probe\\osr.bmp");report("OSR_MODE enabled=1");}
     if (!initialize(&args,&settings.common,&app.c,NULL)) { report("INITIALIZE_FAILED");return 4; }
+    pump_ready=1;
+    if (scheduled_pump && pump_again) {
+        pump_again=0;
+        if (!PostMessageW(pump_window,PUMP_MESSAGE,0,0)) InterlockedExchange(&pump_failed,1);
+    }
     report("INITIALIZED tick=%llu run_seconds=%u",(unsigned long long)GetTickCount64(),run_seconds);
     ULONGLONG end=GetTickCount64()+1000ULL*run_seconds;
-    while (!closed && (windowless ? !(loaded && osr_painted) : (!input_ok || stay_open)) && GetTickCount64()<end) {
-        loop_work();poll_navigation();Sleep(10);
+    ULONGLONG progress=0;
+    while (!closed && !pump_error() && (windowless ? !(loaded && osr_painted) : (!input_ok || stay_open)) && GetTickCount64()<end) {
+        pump_once();poll_navigation();
+        if (scheduled_pump && GetTickCount64()>=progress) {
+            report("PUMP_PROGRESS requests=%ld calls=%u timers=%u fallbacks=%u pending=%d failed=%d",pump_requests,pump_calls,pump_timers,pump_fallbacks,pump_again,pump_error());
+            progress=GetTickCount64()+5000;
+        }
     }
     if (!closed && open_browser) {
         cef_browser_host_t *host=open_browser->get_host(open_browser);
         host->close_browser(host,1);host->base.release(&host->base);
         end=GetTickCount64()+30000;
-        while (!closed && GetTickCount64()<end) { loop_work();Sleep(10); }
+        while (!closed && GetTickCount64()<end) {pump_once();}
     }
-    if (!closed) { report("CLOSE_TIMEOUT");return 5; }
+    if (!closed) { report("CLOSE_TIMEOUT requests=%ld calls=%u timers=%u pending=%d failed=%d",pump_requests,pump_calls,pump_timers,pump_again,pump_error());return 5; }
     if (open_browser) open_browser->base.release(&open_browser->base);
     shutdown_cef();
+    if (scheduled_pump) {
+        DestroyWindow(pump_window);
+        report("PUMP_SUMMARY requests=%ld calls=%u timers=%u fallbacks=%u failed=%d",pump_requests,pump_calls,pump_timers,pump_fallbacks,pump_error());
+    }
     report("RESULT loaded=%d input=%d error=%d closed=%d osr=%d painted=%d saved=%d",
         loaded,input_ok,load_error,closed,windowless,osr_painted,osr_saved);
-    return loaded && !load_error && (!windowless || (osr_painted && osr_saved)) ? 0 : 6;
+    return loaded && !load_error && !pump_error() && (!scheduled_pump || (pump_requests>0 && pump_calls>0)) &&
+        (!windowless || (osr_painted && osr_saved)) ? 0 : 6;
 }

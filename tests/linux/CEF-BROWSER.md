@@ -78,6 +78,20 @@ diagnostic. LOAD_LIBRARY/INITIALIZED timestamps separate startup phases;
 WEBKIT_READY and JS_CONTEXT_READY report actual renderer callbacks. Initialization
 and subprocess startup still require an outer bounded VM run.
 
+`--scheduled-pump` replaces continuous CEF polling with its external-message-pump
+callback. The callback posts work to a message-only Windows window, and requested
+delays use Windows timers, capped at33ms. After work, a33ms fallback timer
+keeps CEF progressing when it requests no further notification, following the
+branch5359 external-pump example. CEF work is called only by those messages/timers;
+the main wait checks the diagnostic deadline and navigation controls without
+periodically calling CEF. PUMP_SCHEDULE_FIRST and PUMP_SUMMARY separate callback
+registration, dispatched work, timer work, fallback scheduling and failures.
+PUMP_PROGRESS retains counters during a stall. Initialization defers reentrant
+work until cef_initialize returns. Require real content and
+normal closure as well as nonzero callback/work counts. This isolates Windows
+message-loop integration; it is not the application's Qt integration itself.
+It can be combined with `--windowless` for a bounded local content/closure gate.
+
 For the separate offscreen-rendering diagnostic, append `--windowless` to the
 command line. CEF receives an800×600 view rectangle and delivers BGRA pixels
 through its render handler. The probe requires at least1% of the pixels to match
