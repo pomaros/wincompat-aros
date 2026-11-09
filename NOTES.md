@@ -3,6 +3,43 @@
 
 # Journal
 
+## 2026-11-09 — Preserve replaced open-file data and mapped writeback
+
+The small open-stat workload exposes a remaining filesystem defect before any
+actual-client restart: replacing an open target marks its handle native-2 and
+destroys the original data. The identical maintained fixture fails fstat on
+that retained descriptor with EIO under reference controller7620cf0e, after
+successful rename and path metadata checks. This is a component reproduction;
+no new actual Battle.net failure is attributed to it.
+
+fs_renameat uses the existing owned unlink backing for an open replacement
+target before moving the source. Retired descriptors keep their inode, data
+and zero link count; shared writeback reaches that backing instead of the new
+name. Source/target kind checks precede release, same-name rename returns0,
+directory/file type conflicts are refused, and the symbolic-link suffix is
+applied to the destination after removing its prior entry. Path stat also
+queries an attached descriptor directly rather than first trying the lock
+that a writable open can itself prevent.
+
+Candidatea79d55f9 passes the identical open-stat2 ELF: truncation, rename,
+replacement with both files open, retained4096-byte mapped writeback and
+independent new5-byte contents, original inode/link-count checks, metadata
+after close and owned-directory removal. Maintained path-cache and mapped
+source rename regressions also pass, each root0 and controller rundown.
+Evidence and all input hashes: Build/w-open-stat1/result.json. The reference
+exit100 is an expected negative control, not a successful run. Atomic recovery
+from native rename/storage failure is outside these checks. The timed512-query
+samples vary with live load (reference1184267us, candidate2325940us); no speedup
+is established by them. Real Root14 remains on75bf9b93 to retain John's session.
+
+The post-gate instrumented65536-call transport run completes in38617340us,
+root0. Three complete intervals spend about85–86% of elapsed time in KrnSwitch;
+take/complete/wake wall boundaries are retained separately. This directs further
+work toward scheduling/round trips rather than assuming dispatch CPU cost.
+The kernel cleanup hint remains0. Numeric-only actual-client counter snapshots
+are retained without payload, arguments, screens or credential values. No
+account transition or full login has been observed; the goal stays active.
+
 ## 2026-11-09 — Native cleanup refresh admitted; repeated scans removed
 
 The real Native SVC admission range ended at R_COPY although the cleanup

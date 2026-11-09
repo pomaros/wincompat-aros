@@ -33,3 +33,27 @@ Native filesystem changes. Changing a cached native directory/link behind the
 controller requires a new controller; writing bytes into an existing regular
 file does not change its cached ancestor kinds. This diagnostic does not extend
 madvise, shared-map or native filesystem acceptance.
+
+## Open-file metadata and replacement
+
+`open-stat.c` checks path metadata against a retained descriptor, truncation,
+rename, replacement with both files open, and independent mapped writeback to
+the replaced file. The replacement keeps its size and contents; the retired
+descriptor keeps its original inode with link count zero. The test also checks
+path metadata after closing descriptors and removes its fresh owned directory.
+
+```sh
+musl-clang -O2 -Wall -Wextra -Werror -static \
+  tests/linux/open-stat.c -o open-stat
+```
+
+Pass a fresh disk directory under `/home/aros`. Require `OPEN_STAT PASS`, root
+exit0 and controller rundown. Keep the identical ELF for reference and candidate
+runs. The 512-query elapsed report is observational under concurrent workloads;
+it does not establish an application speedup.
+
+Path metadata uses an attached descriptor directly when one identifies that
+name. Open replacement targets use the unlink backing until their final file
+reference closes, so old mappings cannot write into the replacement. These
+checks cover successful replacement and ownership, not atomic recovery from
+native rename or storage failure.

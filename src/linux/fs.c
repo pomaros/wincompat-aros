@@ -603,8 +603,11 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     char np[MAX_PATH * 2];
     native_path(lp, np, sizeof(np));
     struct stat ns;
-    struct file *held = NULL;
-    if (stat(np, &ns) && (!(held = disk_open_at(lp)) || fstat(held->native, &ns))) return -LX_ENOENT;
+    /* The attached handle already identifies this name. Query it directly:
+     * a native path stat may first wait for a lock that our writable open
+     * itself prevents. Detached/replaced handles are excluded by disk_open_at. */
+    struct file *held = disk_open_at(lp);
+    if (held ? fstat(held->native, &ns) : stat(np, &ns)) return -LX_ENOENT;
     fill_stat(st, ino_of(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
     return 0;
 }
@@ -1149,26 +1152,28 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
     char na[MAX_PATH * 2], nb[MAX_PATH * 2], target[MAX_PATH];
     native_path(a, na, sizeof(na));
     native_path(b, nb, sizeof(nb));
-    disk_release_handles(a);
-    disk_release_handles(b);
     int kind = disk_kind(a, target, sizeof(target));
-    if (!kind) { disk_reacquire_handles(a, NULL); disk_reacquire_handles(b, NULL); return -LX_ENOENT; }
-    if (kind == S_LNK) { strcat(na, SYMSUFFIX); strcat(nb, SYMSUFFIX); }
+    if (!kind) return -LX_ENOENT;
+    if (!strcmp(a, b)) return 0;
+    if (kind == S_LNK) strcat(na, SYMSUFFIX);
     int bk = disk_kind(b, NULL, 0);
-    if (bk == S_REG) unlink(nb);
+    if (kind == S_DIR && bk && bk != S_DIR) return -LX_ENOTDIR;
+    if (kind != S_DIR && bk == S_DIR) return -LX_EISDIR;
+    /* Preserve an open target through the same owned backing used by unlink.
+     * Its handles keep their data/inode while the source takes its name. */
+    if (bk == S_REG) {
+        rc = disk_unlink_open(b, nb);
+        if (rc) return rc;
+    }
     else if (bk == S_LNK) { char lnk[MAX_PATH * 2 + 8]; snprintf(lnk, sizeof(lnk), "%s" SYMSUFFIX, nb); unlink(lnk); }
     else if (bk == S_DIR) rmdir(nb);
+    if (kind == S_LNK) strcat(nb, SYMSUFFIX);
+    disk_release_handles(a);
+    disk_release_handles(b);
     int ok = rename(na, nb) == 0;
     kcache_invalidate(a); kcache_invalidate(b);
     if (!ok) LOG("[LX] rename %s -> %s failed: %s\n", na, nb, strerror(errno));
-    /* Handles on a replaced target keep the replaced file on Linux. Its data
-     * is gone from FAT, so they stay detached (native -1): they must not
-     * follow the name, or a stale shared view of the old file would be
-     * written back over the new one (CASC replaces mapped index files). */
-    if (!ok || bk != S_REG) disk_reacquire_handles(b, NULL);
-    else
-        for (struct file *f = disk_files; f; f = f->disk_next)
-            if (f->native == -1 && under(f->path, b)) f->native = -2; /* detached for good */
+    disk_reacquire_handles(b, NULL);
     disk_reacquire_handles(a, ok ? b : NULL);
     if (ok) ino_move(a, b);
     return ok ? 0 : fs_fail(-LX_EACCES, "rename", a);
