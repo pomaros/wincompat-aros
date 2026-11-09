@@ -3,6 +3,66 @@
 
 # Journal
 
+## 2026-11-09 — Cold corrected client reaches enabled login fields
+
+QEMU96367 ends at its existing supervisor bound; no clean Wine shutdown is
+claimed. The stopped-image installer acquires the profile lock, confirms no
+image consumer, inspects the boot directory and accepted slot0, then installs
+slot1/sequence2 with readback. Slot0 remains byte-identical. Qt's vendor file
+is again bb171aea; the exact guarded397f4542 diagnostic is reapplied offline
+and reread. Neither operation reads account configuration or credentials.
+
+QEMU16062 starts with a43200second bound. The loader selects sequence2/slot1,
+fallback0/degraded0. Kernel_Init anchors text independently; the compiled Native
+admission words match09ae9412/1f450031 and the cleanup hint is0. This boot needs
+no runtime kernel patch. Native control reconnects after one transient broken
+pipe. Evidence: w-linux-kernel-reapgate1/offline-install/result.json and
+w-bnet-root15/kernel-cold-boot.json.
+
+Root15 uses controllera79d55f9 with the same installed Wine/musl/FEX cohort.
+RunnerWin32 reaches READY; ARM64 job1/Win220 and translated x86 job2/Win228
+each report SECTION_COPY16/16 with exit0. Runner, monitor and service-control
+imports resolve14,18 and19 modules respectively; services.exe resolves22.
+Qt readback immediately before primary3 remains397f4542. Actual clientLinux201/
+Win352/main356 loads battle.net.dll, Qt5Gui/Quick and libcef. A narrowly scoped
+module reader confirms both corrected Qt branches without reading process
+parameters, full paths, registers, stacks or account fields. AUX1 terminates
+only monitorWin236 with verified agent-ipc-debug.exe identity; client201 and
+Agent172 remain live, retaining the session beyond the monitor's45minute bound.
+
+The first15second structural observer times out without a page verdict. The
+second returns in4.84seconds: account login hostname/path booleans are true,
+document ready is complete, an enabled visible text input is317x40, and visible
+buttons are enabled in a348x323 viewport. Only type/visibility/enable/geometry
+metadata is requested. No values, labels, URLs, cookies, input injection,
+screenshots or network-event subscriptions are captured. Generic DevTools
+events are discarded. This refines the earlier blanket DOM restriction into
+a value-free structural check, explained to John before execution. These are
+fresh login-readiness observations, not fresh pixel/input or account-authentication
+acceptance. Root14's physical typing/clear/error-response proof remains distinct.
+John is asked to try the corrected session directly. The goal is not complete.
+
+Independent library controls further narrow the first-prefix startup problem.
+The generated Wine11.0 WIDL ARM64 ncalrpc consumer passes a288-byte array and
+checksum35184 between two processes, then closes the client/server normally;
+21 imports resolve, parent/child/server exit0 and NTSync drains. The selected
+MinGW RPC headers misclassify ARM64 as Win32; a compile-only shim selects the
+actual Win64 ABI. No production Wine DLL is changed. Source/IDL/shim and the
+procedure are maintained under tests/linux/rpc-probe; generated stubs remain
+in Build/w-rpc-loopback1 with hashes and its limited component receipt.
+
+The first SCM-only bootstrap attempt omits the service manager and returns1722;
+it is an incomplete fixture, not a backend failure. The corrected standalone
+control explicitly starts genuine services.exe, opens SCM, creates/queries/
+deletes a demand-start Win32 service without starting it, and closes handles.
+Its guarded cleanup terminates only the known private service-manager process;
+parent/manager/server exit0 and NTSync drains. Both that scope marker and the
+Wine controller/prefix are separate from the account session. Evidence:
+w-scm-create2/result.json. Basic named pipes, NDR and SCM calls therefore pass;
+the earlier normal wineboot/INF initialization stall remains more specific
+than a general RPC failure. Kernel-driver startup and COM registration are
+not established by these controls.
+
 ## 2026-11-09 — Isolate prefix initialization from real named-pipe completion
 
 The scheduling observer checks only numeric kernel/controller metadata. One

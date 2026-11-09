@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Local RPC marshalling](tests/linux/rpc-probe/README.md): an NDR array/checksum
+  call between two Windows processes and normal server closure.
+
 - [Windows named pipes](tests/linux/WIN-NAMED-PIPE.md): pending message reads,
   fragmented request/reply payloads and a separate client process.
 

@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 John Knipper */
+[uuid(4e815b72-2043-4693-af08-e5144a648b6d), version(1.0), pointer_default(unique)]
+interface aros_rpc_probe
+{
+ unsigned long Check([in] handle_t binding, [in] unsigned long count,
+                     [in, size_is(count)] byte *data);
+}
