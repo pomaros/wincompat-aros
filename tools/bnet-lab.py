@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+"""One entry point for the Battle.net lab VM: boot, session, client, observation, verdict.
+
+  up [SECONDS]        boot the profile, start the control server, wait for the guest agent.
+                      A detached watchdog stops QEMU after SECONDS (default 14400), or as
+                      soon as the build volume disappears.
+  down                flush the guest volume, quit QEMU, stop the control server
+  status              what is running
+  session NAME [CONTROLLER [SWITCHES]]
+                      start LinuxHost + Wine + the job runner. SWITCHES are extra Chromium
+                      switches for Battle.net, separated by ';'
+  client [SECONDS]    start Agent + Battle.net with the DevTools port (job 1 of the runner)
+  proxy               start the guest DevTools relay and forward it to 127.0.0.1:19224
+  aux COMMAND         run a Windows command line beside the client
+  winget WINPATH HOST copy a file the client holds open (through cmd.exe copy)
+  eval FILE.js|EXPR   evaluate in the login page, print the JSON value
+  cdp METHOD [JSON]   raw DevTools call (Browser.*, Target.*, SystemInfo.* go to the browser target)
+  frames [SECONDS]    count requestAnimationFrame callbacks over SECONDS (default 3)
+  shot NAME           screenshot into the run directory
+  click X Y           left click at framebuffer pixel
+  type TEXT           type through the QEMU USB keyboard
+  accept              the acceptance check: frames advance and typed text reaches the field
+  run COMMAND         run an AROS shell command through the guest agent
+  put SRC DEST / get SRC DEST
+
+Each run writes into Build/w-bnet-lab/<session>/; journal.jsonl there has one line per step.
+"""
+import base64, json, os, signal, socket, struct, subprocess, sys, time, urllib.request
+from pathlib import Path
+from urllib.parse import urlsplit
+
+BASE = Path('/Users/jkn/Source/aros-project')
+VOLUME = Path('/Volumes/AROSWORK')
+PROFILE = BASE / 'Build/w-linux-launch'
+LAB = BASE / 'Build/w-bnet-lab'
+CONTROL = Path(__file__).with_name('wine-vm-control.py')
+CEF = 'VMWORK0:linux/home/aros/.wine/drive_c/cef-probe/'
+RUNNER = 'qt-control15'
+DEFAULT_CONTROLLER = 'LinuxHost-heldstat3'
+KEYS = {' ': 'spc', '.': 'dot', '-': 'minus', '@': 'shift-2', '\n': 'ret', '\t': 'tab'}
+
+
+def alive(name):
+    try:
+        pid = int((PROFILE / name).read_text())
+        os.kill(pid, 0)
+        return pid
+    except (OSError, ValueError):
+        return None
+
+
+def state():
+    f = LAB / 'state.json'
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def save(**changes):
+    LAB.mkdir(exist_ok=True)
+    s = {**state(), **changes}
+    (LAB / 'state.json').write_text(json.dumps(s, indent=1) + '\n')
+    return s
+
+
+def rundir():
+    d = LAB / state().get('session', 'boot')
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def journal(step, **data):
+    with (rundir() / 'journal.jsonl').open('a') as f:
+        f.write(json.dumps({'t': round(time.time(), 1), 'step': step, **data}) + '\n')
+
+
+def control(*args, timeout=120):
+    sock = state().get('control')
+    if not sock:
+        sys.exit('no control server; run `up` first')
+    r = subprocess.run([sys.executable, str(CONTROL), '--control', sock, *args],
+                       capture_output=True, text=True, timeout=timeout)
+    if r.returncode:
+        sys.exit(f'control {args[0]} failed: {r.stderr.strip()[-300:]}')
+    return r.stdout
+
+
+def put_text(text, dest):
+    tmp = LAB / 'transfer.tmp'
+    tmp.write_bytes(text.encode())
+    control('put', str(tmp), dest)
+
+
+def qmp(*messages):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(15)
+        s.connect(str(PROFILE / 'qmp.sock'))
+        f = s.makefile('rw')
+        f.readline()
+        out = []
+        for m in [{'execute': 'qmp_capabilities'}, *messages]:
+            f.write(json.dumps(m) + '\n'); f.flush()
+            while True:
+                r = json.loads(f.readline())
+                if 'event' not in r:
+                    break
+            out.append(r)
+        return out[1:]
+
+
+def serial_has(text):
+    try:
+        return text.encode() in (PROFILE / 'runtime/serial.log').read_bytes()
+    except OSError:
+        return False
+
+
+QT_GUEST = '::/linux/home/aros/.wine/drive_c/Program Files (x86)/Battle.net-before-alias/Battle.net.17986/Qt5Core.dll'
+QT_PATCHED = BASE / 'Build/w-bnet-root15/qt-candidate/Qt5Core.dll'
+
+
+def ensure_qt():
+    """The Battle.net self-update restores the vendor Qt5Core.dll about once an hour.
+    Put the patched one back while the image is stopped (LAB_VENDOR_QT=1 keeps the vendor file)."""
+    import hashlib
+    work = f'{PROFILE}/runtime/System.img@@67108864'
+    env = {**os.environ, 'MTOOLS_SKIP_CHECK': '1'}
+    tmp = LAB / 'qt-readback.tmp'
+    LAB.mkdir(exist_ok=True)
+    subprocess.run(['/opt/homebrew/bin/mcopy', '-n', '-o', '-i', work, QT_GUEST, str(tmp)], check=True, env=env)
+    have = hashlib.sha256(tmp.read_bytes()).hexdigest()
+    want = hashlib.sha256(QT_PATCHED.read_bytes()).hexdigest()
+    tmp.unlink()
+    if have != want and not os.environ.get('LAB_VENDOR_QT'):
+        subprocess.run(['/opt/homebrew/bin/mcopy', '-o', '-i', work, str(QT_PATCHED), QT_GUEST], check=True, env=env)
+        print('Qt5Core: vendor file found, patched file reinstalled')
+    else:
+        print('Qt5Core:', have[:8])
+
+
+def up(seconds=14400):
+    if not VOLUME.is_dir() or not (PROFILE / 'runtime/System.img').exists():
+        sys.exit('build volume or image missing')
+    if alive('qemu.pid'):
+        sys.exit('already running')
+    ensure_qt()
+    cmd = json.loads((PROFILE / 'command.json').read_text())
+    serial = PROFILE / 'runtime/serial.log'
+    if serial.exists():
+        serial.rename(PROFILE / f'runtime/serial-{int(time.time())}.log')
+    (PROFILE / 'qmp.sock').unlink(missing_ok=True)
+    q = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=open(PROFILE / 'qemu.log', 'wb'),
+                         stderr=subprocess.STDOUT, start_new_session=True)
+    (PROFILE / 'qemu.pid').write_text(str(q.pid))
+    # The watchdog depends on nothing but /bin/sh: it outlives this tool and any agent session.
+    watchdog = (f'end=$(( $(date +%s) + {int(seconds)} )); '
+                f'while kill -0 {q.pid} 2>/dev/null; do '
+                f'if [ $(date +%s) -ge $end ] || [ ! -d {VOLUME} ]; then kill {q.pid}; sleep 5; kill -9 {q.pid} 2>/dev/null; fi; '
+                f'sleep 5; done')
+    w = subprocess.Popen(['/bin/sh', '-c', watchdog], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    out = LAB / f'control-{int(time.time())}'
+    LAB.mkdir(exist_ok=True)
+    c = subprocess.Popen([sys.executable, str(CONTROL), '--out', str(out), 'serve'], stdin=subprocess.DEVNULL,
+                         stdout=open(LAB / 'control.log', 'ab'), stderr=subprocess.STDOUT, start_new_session=True)
+    save(qemu=q.pid, watchdog=w.pid, control_pid=c.pid, control=str(out / 'control.sock'),
+         deadline=time.time() + seconds, session='boot', job=0, proxy=False)
+    for _ in range(120):
+        if serial_has('WDEV] ready') and (out / 'connected.json').exists():
+            print(f'up: qemu {q.pid}, agent connected, bound {seconds}s')
+            journal('up', qemu=q.pid, seconds=seconds)
+            return
+        if q.poll() is not None:
+            sys.exit('QEMU exited during boot; see qemu.log')
+        time.sleep(2)
+    sys.exit('guest agent did not connect in 240 s (VM left running; inspect serial.log)')
+
+
+def down():
+    s = state()
+    if alive('qemu.pid'):
+        try:
+            put_text('flush\n', 'VMWORK0:flush.txt')
+        except (SystemExit, subprocess.TimeoutExpired):
+            print('flush failed; quitting anyway')
+        try:
+            qmp({'execute': 'quit'})
+        except OSError:
+            os.kill(alive('qemu.pid'), signal.SIGTERM)
+        for _ in range(50):
+            if not alive('qemu.pid'):
+                break
+            time.sleep(0.2)
+    for key in ('control_pid',):
+        try:
+            os.kill(s.get(key, -1), signal.SIGTERM)
+        except (OSError, TypeError):
+            pass
+    print('down')
+
+
+def session(name, controller=DEFAULT_CONTROLLER, switches=''):
+    """switches: extra Chromium switches for Battle.net, separated by ';'."""
+    save(session=name, job=0, aux=0, proxy=False)
+    extra = f'--env BATTLE_EXTRA_ARGS={switches} ' if switches else ''
+    seed = LAB / 'seed.tmp'
+    seed.write_bytes(os.urandom(64))
+    control('put', str(seed), f'VMWORK0:{name}.seed')
+    seed.unlink()
+    # A stale request from an earlier session would be executed by the new runner.
+    put_text('0\nNONE\nEND\n', CEF + RUNNER + '-request.txt')
+    put_text('0\nNONE\nEND\n', CEF + RUNNER + '-aux-request.txt')
+    script = (f'Stack 262144\nVMWORK0:System/C/{controller} --entropy-seed VMWORK0:{name}.seed --file-faults '
+              f'--host-log VMWORK0:{name}-host.log --log VMWORK0:{name}.log {extra}-- /home/aros/cef-session-root15 --quick\n')
+    put_text(script, f'VMWORK0:{name}.script')
+    control('run', f'Run >VMWORK0:{name}-native.log Execute VMWORK0:{name}.script')
+    journal('session', controller=controller, switches=switches)
+    print('session', name, 'submitted; the runner is ready when its log says READY')
+
+
+def client(seconds=2700):
+    s = save(job=state().get('job', 0) + 1)
+    put_text(f'{s["job"]}\nC:\\cef-probe\\agent-ipc-lab.exe --battle-debug {int(seconds)}\nEND\n',
+             CEF + RUNNER + '-request.txt')
+    journal('client', job=s['job'], seconds=seconds)
+    print('client requested as job', s['job'])
+
+
+def aux(command):
+    """Run one Windows command line beside the client (runner auxiliary slot, 180 s bound)."""
+    s = save(aux=state().get('aux', 0) + 1)
+    put_text(f'{s["aux"]}\n{command}\nEND\n', CEF + RUNNER + '-aux-request.txt')
+    print('aux', s['aux'])
+
+
+def winget(windows_path, host_path):
+    """Copy a file the client holds open: Windows share modes allow what a native open refuses."""
+    name = f'lab-copy-{int(time.time())}.bin'
+    aux(f'C:\\windows\\system32\\cmd.exe /c copy /y "{windows_path}" C:\\cef-probe\\{name}')
+    for _ in range(40):
+        time.sleep(5)
+        r = subprocess.run([sys.executable, str(CONTROL), '--control', state()['control'], 'get', CEF + name, host_path],
+                           capture_output=True, text=True)
+        if not r.returncode and Path(host_path).exists() and Path(host_path).stat().st_size:
+            print('copied', Path(host_path).stat().st_size, 'bytes'); return
+    sys.exit('copy did not appear in 200 s')
+
+
+def proxy():
+    control('run', f'Run >VMWORK0:{state()["session"]}-proxy.log VMWORK0:System/C/CefDebugProxy2')
+    r = qmp({'execute': 'human-monitor-command',
+             'arguments': {'command-line': 'hostfwd_add net tcp:127.0.0.1:19224-:9224'}})
+    save(proxy=True)
+    print('proxy', r)
+
+
+def cdp(method, params, timeout=60, browser=False):
+    """One DevTools call on the first page target, or on the browser target (answered by
+    the browser process alone, so it separates a stuck browser from a stuck renderer)."""
+    if browser:
+        with urllib.request.urlopen('http://127.0.0.1:19224/json/version', timeout=20) as response:
+            u = urlsplit(json.load(response)['webSocketDebuggerUrl'])
+    else:
+        with urllib.request.urlopen('http://127.0.0.1:19224/json/list', timeout=20) as response:
+            pages = [t for t in json.load(response) if t.get('type') == 'page' and t.get('webSocketDebuggerUrl')]
+        if not pages:
+            raise RuntimeError('no page target')
+        u = urlsplit(pages[0]['webSocketDebuggerUrl'])
+    s = socket.create_connection(('127.0.0.1', 19224), timeout=20)
+    s.settimeout(timeout)
+    key = base64.b64encode(os.urandom(16)).decode()
+    s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: 127.0.0.1:19224\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+               f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
+    buf = b''
+    while b'\r\n\r\n' not in buf:
+        part = s.recv(4096)
+        if not part:
+            raise EOFError('handshake')
+        buf += part
+    head, buf = buf.split(b'\r\n\r\n', 1)
+    if not head.startswith(b'HTTP/1.1 101'):
+        raise RuntimeError('WebSocket handshake refused')
+
+    def read(n):
+        nonlocal buf
+        while len(buf) < n:
+            part = s.recv(65536)
+            if not part:
+                raise EOFError()
+            buf += part
+        r, buf = buf[:n], buf[n:]
+        return r
+
+    def send(data, opcode=1):
+        mask = os.urandom(4); n = len(data); h = bytes([0x80 | opcode])
+        h += bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack('!H', n) if n < 65536 \
+            else bytes([0x80 | 127]) + struct.pack('!Q', n)
+        s.sendall(h + mask + bytes(x ^ mask[i % 4] for i, x in enumerate(data)))
+
+    send(json.dumps({'id': 1, 'method': method, 'params': params}).encode())
+    try:
+        while True:
+            data = b''
+            while True:
+                h = read(2); n = h[1] & 127
+                if n == 126: n = struct.unpack('!H', read(2))[0]
+                if n == 127: n = struct.unpack('!Q', read(8))[0]
+                p = read(n)
+                op = h[0] & 15
+                if op == 9: send(p, 10); continue
+                if op == 8: raise EOFError('websocket closed')
+                data += p
+                if h[0] & 128: break
+            reply = json.loads(data)
+            if reply.get('id') == 1:
+                return reply
+    finally:
+        s.close()
+
+
+def evaluate(expression, timeout=60):
+    reply = cdp('Runtime.evaluate', {'expression': expression, 'returnByValue': True}, timeout)
+    result = reply.get('result', {})
+    if 'error' in reply or 'exceptionDetails' in result:
+        raise RuntimeError('evaluation failed: ' + json.dumps(reply)[:300])
+    return result.get('result', {}).get('value')
+
+
+def frames(seconds=3):
+    started = time.time()
+    evaluate('(()=>{const p=window.__lab={raf:0,timer:0};const f=()=>{p.raf++;requestAnimationFrame(f)};'
+             'requestAnimationFrame(f);setInterval(()=>p.timer++,100);return 1})()')
+    installed = time.time()
+    time.sleep(seconds)
+    value = evaluate('({raf:window.__lab.raf,timer:window.__lab.timer,visible:document.visibilityState})')
+    value.update(seconds=seconds, install_latency=round(installed - started, 2),
+                 read_latency=round(time.time() - installed - seconds, 2))
+    return value
+
+
+def shot(name):
+    ppm = rundir() / (name + '.ppm')
+    qmp({'execute': 'screendump', 'arguments': {'filename': str(ppm)}})
+    png = ppm.with_suffix('.png')
+    subprocess.run(['sips', '-s', 'format', 'png', str(ppm), '--out', str(png)], capture_output=True)
+    ppm.unlink(missing_ok=True)
+    return png
+
+
+def click(x, y):
+    pos = [{'type': 'abs', 'data': {'axis': 'x', 'value': x * 32767 // 1023}},
+           {'type': 'abs', 'data': {'axis': 'y', 'value': y * 32767 // 767}}]
+    ev = lambda events: {'execute': 'input-send-event', 'arguments': {'events': events}}
+    qmp(ev(pos)); time.sleep(0.3)
+    qmp(ev([{'type': 'btn', 'data': {'down': True, 'button': 'left'}}])); time.sleep(0.15)
+    qmp(ev([{'type': 'btn', 'data': {'down': False, 'button': 'left'}}]))
+
+
+def type_text(text):
+    for ch in text:
+        keys = KEYS.get(ch, ch.lower()).split('-')
+        if ch.isupper():
+            keys = ['shift', ch.lower()]
+        qmp({'execute': 'send-key', 'arguments': {'keys': [{'type': 'qcode', 'data': k} for k in keys]}})
+        time.sleep(0.25)
+
+
+FIELD = "(document.getElementById('accountName')||document.querySelector('input:not([type=hidden]):not([type=password])'))"
+
+
+def accept():
+    """Frames advance, and text typed on the keyboard reaches the first visible text field.
+    Only our own test text is typed; only its length is read back; the field is cleared after."""
+    result = {'frames': frames(3)}
+    rect = evaluate(f"(()=>{{const e={FIELD};if(!e)return null;const r=e.getBoundingClientRect();"
+                    "return {x:r.x+r.width/2,y:r.y+r.height/2,before:e.value.length,"
+                    "sx:window.screenX,sy:window.screenY}})()")
+    result['field'] = rect
+    if rect and rect['before'] == 0:
+        origin = state().get('page_origin', [337, 95])
+        click(int(origin[0] + rect['x']), int(origin[1] + rect['y']))
+        time.sleep(1)
+        type_text('aros')
+        time.sleep(3)
+        result['typed_length'] = evaluate(f'{FIELD}.value.length')
+        result['shot'] = str(shot('accept-' + time.strftime('%H%M%S')))
+        if result['typed_length']:
+            qmp({'execute': 'send-key', 'arguments': {'keys': [{'type': 'qcode', 'data': 'ctrl'}, {'type': 'qcode', 'data': 'a'}]}})
+            time.sleep(0.3)
+            qmp({'execute': 'send-key', 'arguments': {'keys': [{'type': 'qcode', 'data': 'backspace'}]}})
+    f = result['frames']
+    result['verdict'] = 'PASS' if f['raf'] >= 10 * f['seconds'] and result.get('typed_length') == 4 else 'FAIL'
+    journal('accept', **result)
+    print(json.dumps(result, indent=1))
+    return result['verdict'] == 'PASS'
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    op, a = sys.argv[1], sys.argv[2:]
+    if op == 'up': up(int(a[0]) if a else 14400)
+    elif op == 'down': down()
+    elif op == 'status':
+        s = state()
+        print(json.dumps({'qemu': alive('qemu.pid'), 'volume': VOLUME.is_dir(), 'session': s.get('session'),
+                          'job': s.get('job'), 'minutes_left': round((s.get('deadline', 0) - time.time()) / 60)}, indent=1))
+    elif op == 'session': session(*a)
+    elif op == 'client': client(*a)
+    elif op == 'proxy': proxy()
+    elif op == 'aux': aux(a[0])
+    elif op == 'winget': winget(a[0], a[1])
+    elif op == 'eval':
+        print(json.dumps(evaluate(Path(a[0]).read_text() if a[0].endswith('.js') else a[0]), indent=1))
+    elif op == 'cdp':
+        print(json.dumps(cdp(a[0], json.loads(a[1]) if len(a) > 1 else {}, browser=a[0].split('.')[0] in ('Browser', 'Target', 'SystemInfo')), indent=1)[:3000])
+    elif op == 'frames':
+        v = frames(int(a[0]) if a else 3); journal('frames', **v); print(json.dumps(v))
+    elif op == 'shot': print(shot(a[0]))
+    elif op == 'click': click(int(a[0]), int(a[1]))
+    elif op == 'type': type_text(a[0])
+    elif op == 'accept': sys.exit(0 if accept() else 1)
+    elif op == 'run': print(control('run', a[0]))
+    elif op in ('put', 'get'): print(control(op, a[0], a[1]))
+    else: sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    main()
