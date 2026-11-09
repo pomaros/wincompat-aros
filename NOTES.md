@@ -3,6 +3,21 @@
 
 # Journal
 
+## 2026-11-09 — Actual corrected client window is visible
+
+AUX2 executes a read-only ARM64 window-presence helper in Root15's Wine server.
+It enumerates only clientWin352 windows and records IDs, visibility, minimization
+and rectangles, never titles, text or input values. One of nine windows is a
+visible non-minimized362x631 frame at331,37; the helper exits0. No focus, show,
+move or other window state is changed. This complements the value-free ready
+login document/field metadata; it does not supply fresh pixel or typed-input
+acceptance. Evidence: Build/w-bnet-root15/window-presence1.log, runner7.log and
+result.json. Agent172 independently identifies as Agent.exe/Win244 through
+module metadata. Latest numeric liveness retains client201, Agent172 and browser
+children268/273/329 after isolated SCM cleanup. All host observers are terminal;
+there is no active CDP subscription, trace or keyboard automation. John is asked
+to test his own account in the corrected session. Authentication is unverified.
+
 ## 2026-11-09 — Cold corrected client reaches enabled login fields
 
 QEMU96367 ends at its existing supervisor bound; no clean Wine shutdown is
