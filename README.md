@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Windows named pipes](tests/linux/WIN-NAMED-PIPE.md): pending message reads,
+  fragmented request/reply payloads and a separate client process.
+
 - [Windows asynchronous sockets](tests/linux/WIN-SOCKET-IOCP.md): overlapped
   AcceptEx, IOCP payload delivery and peer-close completion on ARM64 and i386.
 

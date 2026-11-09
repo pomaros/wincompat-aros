@@ -3,6 +3,59 @@
 
 # Journal
 
+## 2026-11-09 — Isolate prefix initialization from real named-pipe completion
+
+The scheduling observer checks only numeric kernel/controller metadata. One
+snapshot finds148 parked contexts, but repeated controller-bound snapshots
+find141 blocked threads and two runnable ones: Agent162/main162 and Wine
+server103/main103. A blanket idle delay is not applied from the first snapshot.
+Twenty Native timer requests of1000us complete in1059–1734us under live load,
+but that does not establish a useful application idle policy. SDK offset
+assertions and observations live in Build/w-scheduler-meta1. QMP independently
+confirms the debugger's queried stop is paused. A failed exploratory process
+pointer read is incomplete, not a corruption diagnosis.
+
+A local scheduled-pump/windowless CEF control uses controllera79d55f9 and a
+fresh .wine-cef-isolated1 prefix, separate from the account session. Its probe
+imports resolve22/0 missing and source/input hashes are retained. It never
+reaches its first CEF event: Wine's five-minute wineboot event wait times out,
+then the partially initialized prefix cannot load wow64.dll. This is
+FAIL_PREFIX_INITIALIZATION_NO_BROWSER_VERDICT, not a browser regression.
+Independent owned-domain stacks place rundll32 setupapi add_service/CreateServiceW
+inside rpcrt4 named-pipe receive; services has an RPC reader waiting for another
+header. These can be different connections. Old IOSB values in a pending read
+do not prove lost data or a lost wake. Evidence: Build/w-cef-isolated-gate1.
+
+The maintained Windows named-pipe fixture separates this lower layer. An
+ARM64 control passes pending16-byte message reads, remaining fragments272/8,
+exact288/24-byte request/reply contents and manual-event completion. The final
+cross-process version additionally launches and joins a separate Windows client,
+uses shared named-event barriers and checks both exits0. ParentWin32 and
+childWin48/Linux109 logs, all six transfers, both pending reads and zero NTSync
+rundown are bound in Build/w-npipe-bootstrap2/result.json. Its13 module imports
+resolve without missing dependencies. This narrows the investigation above basic
+named-pipe transfer; it does not qualify RPC marshaling or service installation.
+
+These small pipe controls explicitly use a separate prefix, standard Wine
+bootstrap DLL search and a disabled wineboot module. That removes service
+initialization from the component test only; actual applications retain normal
+startup. The full fresh-prefix CEF attempt uses normal initialization and fails
+before CEF. Its own Wine server receives a debugger-queued SIGTERM for cleanup
+after failure; no success is inferred from that action. An initial transient
+E14 is re-polled, and the same controller is confirmed live before any write.
+stop-server.json binds the exact owned process/thread and signal word. Three
+owned service/boot processes remain blocked afterward; do not claim controller
+rundown for that failed attempt. The existing QEMU bound covers these tasks.
+
+The source-bound slot1/sequence2 boot package has an offline installer prepared
+in Build/w-linux-kernel-reapgate1/install-offline.py. Its live-profile guard
+refuses before disk access. It requires QEMU closure, an unlocked/unopened
+image, absent inactive slot, verified package hashes, readback and an unchanged
+accepted rollback slot. No boot files have been changed while QEMU is running.
+Real Root14 remains on its original controller with the validated live kernel
+gate; no actual screen, DOM, field, command line or account payload is inspected.
+Account verification remains pending and the goal is not complete.
+
 ## 2026-11-09 — Preserve replaced open-file data and mapped writeback
 
 The small open-stat workload exposes a remaining filesystem defect before any
