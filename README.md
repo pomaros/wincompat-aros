@@ -43,7 +43,8 @@ same rule. This keeps each change in one authoritative home.
   AcceptEx, IOCP payload delivery and peer-close completion on ARM64 and i386.
 
 - [Service wakes](tests/linux/SERVICE-WAKE.md): generation-checked parking,
-  completion races and Linux process/signal/deadline controls.
+  completion races, syscall transport timing and Linux process/signal/deadline
+  controls.
 
 - [Pending signals](tests/linux/SIGNAL-PENDING.md): masked delivery, ordinary
   signal coalescing and private-fork controls in the musl transport.

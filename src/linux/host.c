@@ -35,6 +35,38 @@ static void unpin(void)
     if (all_cpus && use_all_cpus) SetTaskAffinity(NULL, all_cpus);
 }
 const struct AROSRestrictedAPI *api;
+/* Elapsed API boundaries include scheduling, not only kernel CPU time. */
+static uint64_t profile_now(void);
+enum { API_TAKE, API_COMPLETE, API_WAKE, API_COUNT };
+static uint64_t prof_api_us[API_COUNT], prof_api_n[API_COUNT];
+static void profile_api(unsigned operation, uint64_t start)
+{
+    if (start) {
+        prof_api_us[operation] += now_us() - start;
+        ++prof_api_n[operation];
+    }
+}
+static int profile_take_domain(uint64_t domain, struct AROSRestrictedWork *work)
+{
+    uint64_t start = profile_now();
+    int result = api->take_domain(domain, work);
+    profile_api(API_TAKE, start);
+    return result;
+}
+static int profile_complete(const struct AROSRestrictedWork *work)
+{
+    uint64_t start = profile_now();
+    int result = api->complete(work);
+    profile_api(API_COMPLETE, start);
+    return result;
+}
+static int profile_wake(uint64_t domain, uint64_t channel)
+{
+    uint64_t start = profile_now();
+    int result = api->wake_thread(domain, channel);
+    profile_api(API_WAKE, start);
+    return result;
+}
 struct proc *procs;
 struct thread *all_threads;
 volatile uint64_t world_changes;
@@ -454,8 +486,8 @@ static void reply(struct call *c, long value)
     } else c->w[31] = 0;
     memcpy(c->work.bytes, c->w, 256);
     c->work.length = 256;
-    if (!api->complete(&c->work)) LOG("[LX] complete failed channel %llu\n", (unsigned long long)c->work.channel);
-    else if (c->domain) api->wake_thread(c->domain, c->work.channel);
+    if (!profile_complete(&c->work)) LOG("[LX] complete failed channel %llu\n", (unsigned long long)c->work.channel);
+    else if (c->domain) profile_wake(c->domain, c->work.channel);
 }
 static void reply_exit_thread(struct call *c)
 {
@@ -2099,6 +2131,11 @@ static void profile_report(uint64_t interval_us)
     for (int i = 0; i < PH_COUNT; ++i)
         n += snprintf(line + n, sizeof(line) - n, " %s %llu", phase_name[i], (unsigned long long)(prof_phase_us[i] / 1000));
     LOG("%s\n", line);
+    LOG("[LX] API wall ms(count): take %llu(%llu) complete %llu(%llu) wake %llu(%llu)\n",
+        (unsigned long long)(prof_api_us[API_TAKE] / 1000), (unsigned long long)prof_api_n[API_TAKE],
+        (unsigned long long)(prof_api_us[API_COMPLETE] / 1000), (unsigned long long)prof_api_n[API_COMPLETE],
+        (unsigned long long)(prof_api_us[API_WAKE] / 1000), (unsigned long long)prof_api_n[API_WAKE]);
+    memset(prof_api_us, 0, sizeof(prof_api_us)); memset(prof_api_n, 0, sizeof(prof_api_n));
     n = snprintf(line, sizeof(line), "[LX] syscalls ms(count):");
     for (int k = 0; k < 8; ++k) {
         int best = -1;
@@ -2141,7 +2178,7 @@ static void handle(struct AROSRestrictedWork *work)
         }
         memcpy(work->bytes, r, 256);
         work->length = 256;
-        api->complete(work);
+        profile_complete(work);
         return;
     }
     if (w[0] == 3) { /* demand commit: far, esr, elr */
@@ -2157,7 +2194,7 @@ static void handle(struct AROSRestrictedWork *work)
         uint64_t r[32] = {ok ? 0u : 1u};
         memcpy(work->bytes, r, 256);
         work->length = 256;
-        api->complete(work);
+        profile_complete(work);
         if (profile_enabled) { prof_fault_us += now_us() - fault_started; ++prof_fault_n; }
         return;
     }
@@ -2311,11 +2348,11 @@ static void serve(void)
         uint64_t t0 = profile_now(), t1;
         for (struct proc *p = procs; p; p = p->next) {
             if (p->zombie || !p->mm || !p->mm_owner || !mm_can_request(p->mm)) continue;
-            for (int k = 0; k < 64 && api->take_domain(p->mm->domain, &work); ++k) { handle(&work); did = 1; }
+            for (int k = 0; k < 64 && profile_take_domain(p->mm->domain, &work); ++k) { handle(&work); did = 1; }
         }
         /* domains whose owner exec'd away still finish their requests */
         for (struct dying_mm *d = dying_mms; d; d = d->next)
-            while (api->take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
+            while (profile_take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
         t1 = profile_now(); prof_phase_us[PH_TAKE] += t1 - t0; t0 = t1;
         if (display_pump()) did = 1;
         net_tick();

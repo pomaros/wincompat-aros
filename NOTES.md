@@ -3,6 +3,51 @@
 
 # Journal
 
+## 2026-11-09 — Native cleanup refresh admitted; repeated scans removed
+
+The real Native SVC admission range ended at R_COPY although the cleanup
+wrapper uses the following R_REAP_REFRESH operation. Refresh was rejected
+before its handler: orphan_reap_pending stayed set with no orphan resources,
+and every take/complete rescanned the live records. Core commit5ba7617161
+extends only that Native upper bound. Guest restricted admission is unchanged.
+The sanitized HOST gate covers actual outer admission and refresh dispatch,
+including old-range and too-wide negative controls; the domain-work gate also
+passes after updating its stale admission fixture. Evidence lives in
+Build/w-reap-admission-host1 and Build/w-reap-domain-host1.
+
+Build/w-linux-kernel-reapgate1 binds the rebuilt kernel to source and reproduces
+the baseline ELF. Only two text words differ; all other allocated sections and
+relocations match. A stopped debugger checks the old contiguous12 bytes,
+writes the compiled replacement, reads it back and resumes. Ordinary executable
+mapping supplies instruction-cache maintenance, and subsequent Native API
+execution clears the hint itself. No hint, application state or network response
+is manually changed. Disk boot kernel remains f812b0d3; live text is equivalent
+to candidate28717080. The prepared slot1/sequence2 boot bundle is NOT installed
+or cold-boot qualified. Preserve the current login session; offline installation
+requires authoritative QEMU termination and inspection of existing boot slots.
+
+Identical Native no-work take_domain calls fall from919173–1058601us per16384
+calls to3104–4648us. The65536-call Linux transport workload completes in20004378us,
+root0 and zero NTSync resources, versus47194830us reference and54788947us with
+profiling disabled. Concurrent client load varies: these totals do not establish
+a controlled Battle.net speed ratio. The profile-only controller7620cf0e adds
+elapsed take/complete/wake boundaries; the real client retains75bf9b93.
+API wall time includes scheduling and is already inside the enclosing phases.
+
+The first hint observer incorrectly applied the text relocation to BSS and is
+marked INVALID_OBSERVER. The corrected reader derives the actual BSS address
+from relocated MOVZ/MOVK instructions; it observes hint1 before and0 after the
+fix. Native ReapOwner1 creates an owned4096-byte shared object and deliberately
+exits without close_shared. Independent metadata snapshots show the live owned
+object before exit and its absence afterward, with hint0. Its source, binary,
+snapshots and limited NATIVE_COMPONENT_PASS receipt are retained in
+Build/w-reap-owner-native1. This is component cleanup evidence, not full login.
+
+At00:16UTC the numeric-only process reader confirms client187 and Agent162
+remain live after runner100 disappears. No screen, field, command-line or fresh
+application payload is read while John may enter credentials. Full account
+sign-in and acceptable interaction latency remain unverified; goal active.
+
 
 
 

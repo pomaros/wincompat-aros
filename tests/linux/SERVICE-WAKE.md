@@ -38,3 +38,29 @@ interpreter before replacing the System loader. Keep the active Wine session
 on its original loader until full controller rundown, then run the public
 Windows ARM64/i386 context controls and actual client with the candidate.
 Those Windows/application checks remain distinct from Native component success.
+
+## Syscall transport timing
+
+`service-latency.c` makes 65,536 explicit `syscall(SYS_getpid)` calls in sixteen
+batches. It verifies that every result matches the initial positive process ID
+and reports monotonic elapsed time for each batch and the whole workload. It
+does not start Wine or load application libraries.
+
+Build it statically with the selected patched musl toolchain:
+
+```sh
+musl-clang -O2 -Wall -Wextra -Werror -static service-latency.c -o service-latency
+```
+
+Run the identical binary with distinct script, log and one-use seed names.
+Require all sixteen batch reports, the final 65,536-call PASS, root exit0 and
+controller rundown. A pass establishes completed transport, not a latency
+threshold. Retain the concurrent workload and controller/kernel identities;
+changing background load prevents a controlled speed comparison.
+
+LinuxHost's `API wall ms(count)` report separates `take_domain`, `complete` and
+`wake_thread` boundaries. These measurements are included in the enclosing
+`take+handle` or `retry` phase, so they must not be added to those phase totals.
+They include time spent scheduling other tasks and do not establish kernel CPU
+shares. `--no-profile` disables profiling records and their clock reads for an
+explicit overhead control; ordinary syscall deadlines retain their clocks.
