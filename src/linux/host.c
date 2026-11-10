@@ -19,6 +19,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "host.h"
+#include "hostio.h"
 
 APTR KernelBase, TaskResBase;
 /* The service loop keeps large buffers on its stack; Run gives 4 KiB by default. */
@@ -91,6 +92,78 @@ struct proc *procs;
 struct thread *all_threads;
 volatile uint64_t world_changes;
 extern const unsigned char LinuxStub[], LinuxStubEnd[];
+extern const unsigned char LinuxServedStub[], LinuxServedStubEnd[];
+
+/* ---- served mode -------------------------------------------------------------------
+ * API 38: a Linux thread's call is handled by its own native task, on the CPU
+ * the thread runs on, instead of being queued for the service loop. Every
+ * handler runs under one lock, so the code below this point still sees one
+ * thread at a time; what goes away is the queue, the poll of every address
+ * space, the completion and wake calls, and the cross-CPU round trip for
+ * each call. A call that cannot finish stays on the pending list, as before,
+ * and its thread sleeps; whoever changes the world runs the retry scan and
+ * hands the sleeper its answer. The main thread keeps the clockwork going:
+ * display, sockets, deadlines, reaping, the report. */
+static int served_mode;
+static volatile int big_lock_word;
+static struct thread *serving;      /* the thread whose handler holds the lock */
+static void big_lock(void)
+{
+    for (unsigned spins = 0;; ++spins) {
+        if (!__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
+            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) return;
+        if (spins > 400) KrnSwitch();
+    }
+}
+static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELEASE); }
+
+/* Jobs for the first task (hostio.h, net.c): the caller holds the lock and
+ * waits, so there is one job at a time and the job sees the state it would
+ * have seen in the service loop. The first task takes them while it sleeps
+ * between two rounds of its clockwork and while it waits for the lock. */
+static struct Task *first_task;
+static void (*host_job)(void *);
+static void *host_job_argument;
+static int host_job_state;          /* 0 none, 1 posted, 2 done */
+static pthread_mutex_t host_job_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t host_job_posted = PTHREAD_COND_INITIALIZER, host_job_finished = PTHREAD_COND_INITIALIZER;
+void host_run(void (*job)(void *), void *argument)
+{
+    if (!served_mode || !first_task || FindTask(NULL) == first_task) { job(argument); return; }
+    pthread_mutex_lock(&host_job_lock);
+    host_job = job; host_job_argument = argument; host_job_state = 1;
+    pthread_cond_signal(&host_job_posted);
+    while (host_job_state != 2) pthread_cond_wait(&host_job_finished, &host_job_lock);
+    host_job_state = 0;
+    pthread_mutex_unlock(&host_job_lock);
+}
+/* First task only. Runs a posted job; sleeps up to wait_us for one when there is none. */
+static void host_jobs(unsigned wait_us)
+{
+    pthread_mutex_lock(&host_job_lock);
+    if (host_job_state != 1 && wait_us) {
+        struct timespec t = {0, (long)wait_us * 1000};
+        pthread_cond_timedwait_relative_np(&host_job_posted, &host_job_lock, &t);
+    }
+    if (host_job_state == 1) {
+        host_job(host_job_argument);
+        host_job_state = 2;
+        pthread_cond_signal(&host_job_finished);
+    }
+    pthread_mutex_unlock(&host_job_lock);
+}
+/* The first task's way to the lock: a handler that holds it may be waiting for this task. */
+static void big_lock_first(void)
+{
+    for (unsigned spins = 0;; ++spins) {
+        if (!__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
+            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) return;
+        host_jobs(0);
+        if (spins > 400) KrnSwitch();
+    }
+}
+static int complete_work(struct thread *t, const struct AROSRestrictedWork *work);
+static struct thread *thread_by_channel(uint64_t channel);
 
 #define EXIT_THREAD 0x7e7e
 #define KSTACK 16384
@@ -261,11 +334,16 @@ static uint64_t probe_addr;
 
 /* ---- utilities -------------------------------------------------------------------- */
 void yield_cpu(void) { KrnSwitch(); }
+/* Monotonic microseconds from the CPU's counter. The C library's clock goes
+ * through timer.device, which from any CPU but the first interrupts the first
+ * one; the controller reads the time several times per call. */
 uint64_t now_us(void)
 {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000000ULL + (uint64_t)ts.tv_nsec / 1000ULL;
+    static uint64_t frequency;
+    uint64_t ticks;
+    if (!frequency) __asm__ volatile("mrs %0,cntfrq_el0" : "=r"(frequency));
+    __asm__ volatile("isb; mrs %0,cntvct_el0" : "=r"(ticks) :: "memory");
+    return ticks / frequency * 1000000ULL + ticks % frequency * 1000000ULL / frequency;
 }
 static uint64_t clock_counter(void)
 {
@@ -454,7 +532,8 @@ static struct mm *mm_create(void)
 {
     struct mm *mm = calloc(1, sizeof(*mm));
     if (!mm) return NULL;
-    uint64_t d = api->create_domain(LinuxStub, (size_t)(LinuxStubEnd - LinuxStub), 0);
+    uint64_t d = served_mode ? api->create_domain(LinuxServedStub, (size_t)(LinuxServedStubEnd - LinuxServedStub), 0) :
+        api->create_domain(LinuxStub, (size_t)(LinuxStubEnd - LinuxStub), 0);
     if (!d) { free(mm); LOG("[LX] create_domain failed\n"); return NULL; }
     mm_init(mm, d);
     return mm;
@@ -473,6 +552,7 @@ struct worker {
 static struct worker *idle_workers;
 static pthread_mutex_t pool_lock = PTHREAD_MUTEX_INITIALIZER;
 
+static int serve_call(void *context, unsigned char bytes[256]);
 static void *worker_main(void *opaque)
 {
     struct worker *w = opaque;
@@ -482,7 +562,9 @@ static void *worker_main(void *opaque)
         while (!w->job) pthread_cond_wait(&w->wake, &w->lock);
         struct thread *t = w->job;
         pthread_mutex_unlock(&w->lock);
-        t->ran = api->run_domain_stacks(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result);
+        t->ran = served_mode ?
+            api->run_served(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result, serve_call, t) :
+            api->run_domain_stacks(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result);
         pthread_mutex_lock(&w->lock);
         w->job = NULL;
         pthread_mutex_unlock(&w->lock);
@@ -521,6 +603,14 @@ static struct thread *thread_new(struct proc *p, int tid, const uint64_t start[6
     t->tid = tid;
     t->seed = next_seed++;
     memcpy(t->start, start, sizeof(t->start));
+    if (served_mode) {
+        pthread_mutex_t *lock = malloc(sizeof(*lock));
+        pthread_cond_t *wake = malloc(sizeof(*wake));
+        if (!lock || !wake) { free(lock); free(wake); free(t); return NULL; }
+        pthread_mutex_init(lock, NULL);
+        pthread_cond_init(wake, NULL);
+        t->reply_lock = lock; t->reply_wake = wake;
+    }
     t->next = p->threads;
     p->threads = t;
     ++p->nthreads;
@@ -535,6 +625,37 @@ static struct thread *thread_new(struct proc *p, int tid, const uint64_t start[6
 
 /* ---- pending calls ---------------------------------------------------------------------- */
 struct pending { struct pending *next; struct call *c; };
+/* One call record per request and one pending record per blocked call,
+ * recycled: the C library's allocator takes a native lock on every trip, and
+ * a native lock from a program is three supervisor calls. */
+static struct call *call_pool;
+static struct pending *pending_pool;
+static struct call *call_new(void)
+{
+    struct call *c = call_pool;
+    if (!c) return calloc(1, sizeof(*c));
+    call_pool = (struct call *)c->t;
+    memset(c, 0, sizeof(*c));
+    return c;
+}
+static void call_free(struct call *c)
+{
+    c->t = (struct thread *)call_pool;
+    call_pool = c;
+}
+static struct pending *pending_new(void)
+{
+    struct pending *pp = pending_pool;
+    if (!pp) return calloc(1, sizeof(*pp));
+    pending_pool = pp->next;
+    memset(pp, 0, sizeof(*pp));
+    return pp;
+}
+static void pending_free(struct pending *pp)
+{
+    pp->next = pending_pool;
+    pending_pool = pp;
+}
 static struct pending *pending_list;
 struct fwait { struct fwait *next; struct call *c; struct mm *mm; uint64_t addr; uint32_t bitset; int woken; };
 static struct fwait *futex_waiters;
@@ -551,6 +672,12 @@ static void reply(struct call *c, long value)
     } else c->w[31] = 0;
     memcpy(c->work.bytes, c->w, 256);
     c->work.length = 256;
+    if (served_mode) {
+        /* an exit reply has dropped c->t; the channel still names the thread */
+        if (!complete_work(t ? t : thread_by_channel(c->work.channel), &c->work))
+            LOG("[LX] reply without a thread, channel %llu\n", (unsigned long long)c->work.channel);
+        return;
+    }
     if (!profile_complete(&c->work)) LOG("[LX] complete failed channel %llu\n", (unsigned long long)c->work.channel);
     else if (c->domain) profile_wake(c->domain, c->work.channel);
 }
@@ -579,8 +706,8 @@ static void cancel_pending_of(struct thread *t, long value, int exit_thread)
             *l = p->next;
             futex_forget(c);
             if (exit_thread) reply_exit_thread(c); else reply(c, value);
-            ntsync_forget(c); free(c);
-            free(p);
+            ntsync_forget(c); call_free(c);
+            pending_free(p);
         } else l = &(*l)->next;
     }
 }
@@ -1549,7 +1676,7 @@ static long deliver_signal(struct proc *target, struct thread *t, int sig)
             futex_forget(bc);
             reply(bc, -4);
             ntsync_forget(bc); free(bc);
-            free(pp);
+            pending_free(pp);
             break;
         }
     changed();
@@ -1557,6 +1684,53 @@ static long deliver_signal(struct proc *target, struct thread *t, int sig)
 }
 
 /* ---- the system-call table ------------------------------------------------------------ */
+/* A program is about to be examined by the Wine debugger: it crashed. Write
+ * down what only this side knows, between two marker lines that
+ * tools/bnet-lab.py crash collects: for every process its last exceptions
+ * (fault address, page state, the file mapped at the pc and at the address),
+ * and for the one that started the debugger the native stack of each thread
+ * that waits in a call. Wine's own report (backtrace, registers, modules)
+ * goes to the session log. */
+static void crash_record(struct proc *starter, char **argv)
+{
+    static unsigned serial;
+    char line[400]; int o = 0;
+    for (char **v = argv; v && *v && o < (int)sizeof(line) - 2; ++v) o += snprintf(line + o, sizeof(line) - o, " %s", *v);
+    LOG("[LX] CRASH BEGIN %u at %llu us: pid %d, child of %d, runs%s\n", ++serial, (unsigned long long)now_us(),
+        starter->pid, starter->ppid, line);
+    for (struct proc *q = procs; q; q = q->next) {
+        if (q->zombie || !q->exceptions) continue;
+        int crashed = q->pid == starter->ppid || q == starter->vfork_parent;
+        LOG("[LX] CRASH process %d%s, %llu exceptions, %d threads: %s\n", q->pid, crashed ? " (started the debugger)" : "",
+            (unsigned long long)q->exceptions, q->nthreads, q->cmd);
+        uint64_t count = q->exceptions < 16 ? q->exceptions : 16;
+        for (uint64_t i = q->exceptions - count; i < q->exceptions; ++i) {
+            char at[96], on[96];
+            maplog_name(q->mm, q->recent[i % 16].pc, at, sizeof(at));
+            maplog_name(q->mm, q->recent[i % 16].far, on, sizeof(on));
+            LOG("[LX] CRASH   tid %d esr %llx pc %s address %s %s\n", q->recent[i % 16].tid,
+                (unsigned long long)q->recent[i % 16].esr, at, on, q->recent[i % 16].why);
+        }
+        if (!crashed) continue;
+        for (struct pending *pp = pending_list; pp; pp = pp->next) {
+            if (pp->c->p != q) continue;
+            LOG("[LX] CRASH   tid %d waits in call %llu (%llx, %llx, %llx)\n", pp->c->t ? pp->c->t->tid : 0,
+                (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2], (unsigned long long)pp->c->w[3],
+                (unsigned long long)pp->c->w[4]);
+            log_call_stack(pp->c);
+        }
+    }
+    LOG("[LX] CRASH END %u\n", serial);
+}
+/* CLONE_CHILD_CLEARTID: a thread that ends clears the word and wakes one waiter. */
+static void thread_clear_tid(struct mm *mm, struct thread *t)
+{
+    if (!t || !t->clear_tid) return;
+    int zero = 0;
+    mm_write(mm, t->clear_tid, &zero, 4);
+    futex_wake(mm, t->clear_tid, 1, 0xffffffffu);
+    t->clear_tid = 0;
+}
 long sys_dispatch(struct call *c)
 {
     struct proc *p = c->p;
@@ -1712,7 +1886,17 @@ long sys_dispatch(struct call *c)
         return 0;
     }
     case 50: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type != F_DIR && f->type != F_PROCDIR) return -20; strcpy(p->cwd, f->path); return 0; }
-    case 52: case 53: case 54: case 55: case 88: return 0; /* chmod/chown/utimensat */
+    case 52: case 53: case 54: case 55: return 0; /* chmod/chown */
+    case 88: { /* utimensat(dirfd, path or NULL for the descriptor itself, times, flags) */
+        int64_t times[4];
+        if (a[2] && !mm_read(mm, a[2], times, sizeof(times))) return -14;
+        if (!a[1]) {
+            struct file *f = fd_get(p, (long)(int)a[0]);
+            return f ? fs_utimens(p, 0, NULL, f, a[2] ? times : NULL) : -9;
+        }
+        if ((rc = read_path(c, a[1], path))) return rc;
+        return fs_utimens(p, (int)a[0], path, NULL, a[2] ? times : NULL);
+    }
     case 56: { /* openat */
         if ((rc = read_path(c, a[1], path))) return rc;
         struct file *f;
@@ -1801,11 +1985,7 @@ long sys_dispatch(struct call *c)
     }
     case 93: { /* exit */
         struct thread *t = c->t;
-        if (t->clear_tid) {
-            int zero = 0;
-            mm_write(mm, t->clear_tid, &zero, 4);
-            futex_wake(mm, t->clear_tid, 1, 0xffffffffu);
-        }
+        thread_clear_tid(mm, t);
         int live = 0;
         for (struct thread *x = p->threads; x; x = x->next) if (x != t && !x->finished) ++live;
         if (!live) proc_exit(p, ((int)a[0] & 0xff) << 8);
@@ -2090,12 +2270,21 @@ long sys_dispatch(struct call *c)
     case 211: return sys_sendmsg(c, (long)a[0], a[1], (int)a[2]);
     case 212: return sys_recvmsg(c, (long)a[0], a[1], (int)a[2]);
     case 214: return mm_brk(mm, a[0]);
-    case 215: shmap_sync(mm, a[0], a[0] + a[1], 1); rc = mm_munmap(mm, a[0], a[1]); if (c->w[8] == 1) c->w[1] = EXIT_THREAD; return rc;
+    case 215:
+        shmap_sync(mm, a[0], a[0] + a[1], 1);
+        rc = mm_munmap(mm, a[0], a[1]);
+        /* Word 8: a detached thread unmaps its own stack and ends here. It is
+         * as dead as one that calls exit: the C library's thread-list lock is
+         * its clear-tid word, and the next thread to start or end waits on it. */
+        if (c->w[8] == 1) { thread_clear_tid(mm, c->t); c->w[1] = EXIT_THREAD; }
+        return rc;
     case 216: return -12; /* mremap */
     case 220: return do_clone(c);
     case 221: { /* execve */
         if ((rc = read_path(c, a[0], path))) return rc;
         char **argv = read_vector(mm, a[1]), **envp = read_vector(mm, a[2]);
+        for (char **v = argv; v && *v; ++v)
+            if (strstr(*v, "winedbg")) { crash_record(p, argv); break; }
         rc = do_execve(c, path, argv, envp);
         free_vector(argv);
         free_vector(envp);
@@ -2197,10 +2386,13 @@ long sys_dispatch(struct call *c)
     case 283: return 0; /* membarrier */
     case 291: case 293: case 435: return -38; /* statx, rseq, clone3 */
     case 0x10001: { /* a synchronous exception this thread took (esr, far, pc) */
+        char why[160] = "";
+        uint64_t far = a[1];
+        if (((a[0] >> 26) & 0x38) == 0x20 && p->mm) mm_describe(p->mm, far, why, sizeof(why));
+        unsigned slot = (unsigned)(p->exceptions % 16);
+        p->recent[slot].esr = a[0]; p->recent[slot].far = far; p->recent[slot].pc = a[2]; p->recent[slot].tid = c->t->tid;
+        snprintf(p->recent[slot].why, sizeof(p->recent[slot].why), "%s", why);
         if (p->exceptions++ < 64) {
-            char why[160] = "";
-            uint64_t far = a[1];
-            if (((a[0] >> 26) & 0x38) == 0x20 && p->mm) mm_describe(p->mm, far, why, sizeof(why));
             LOG("[LX] pid %d tid %d exception esr %llx far %llx pc %llx %s\n", p->pid, c->t->tid,
                 (unsigned long long)a[0], (unsigned long long)far, (unsigned long long)a[2], why);
         }
@@ -2286,10 +2478,11 @@ static void profile_report(uint64_t interval_us)
             total += k;
             if (k > most) { most = k; most_pid = q->pid; }
         }
-        LOG("[LX] mmap ms: choose address %llu, replace %llu, reserve %llu; %llu remapped in place (%llu pages, %llu decommitted); %llu regions, %llu in pid %d\n",
+        LOG("[LX] mmap ms: choose address %llu, replace %llu, reserve %llu; %llu remapped in place (%llu pages), %llu holes punched, %llu pages decommitted; %llu regions, %llu in pid %d\n",
             (unsigned long long)(mm_stat[MS_PICK_US] / 1000), (unsigned long long)(mm_stat[MS_REPLACE_US] / 1000),
             (unsigned long long)(mm_stat[MS_RESERVE_US] / 1000), (unsigned long long)mm_stat[MS_IN_PLACE],
-            (unsigned long long)mm_stat[MS_IN_PLACE_PAGES], (unsigned long long)mm_stat[MS_DECOMMITTED], (unsigned long long)total, (unsigned long long)most, most_pid);
+            (unsigned long long)mm_stat[MS_IN_PLACE_PAGES], (unsigned long long)mm_stat[MS_HOLES],
+            (unsigned long long)mm_stat[MS_DECOMMITTED], (unsigned long long)total, (unsigned long long)most, most_pid);
     }
     memset(mm_stat, 0, sizeof(mm_stat));
     LOG("[LX] slowest: %llu us, nr %ld, pid %d, %s\n", (unsigned long long)prof_slowest.us, prof_slowest.nr,
@@ -2317,12 +2510,12 @@ static void handle(struct AROSRestrictedWork *work)
         }
         memcpy(work->bytes, r, 256);
         work->length = 256;
-        profile_complete(work);
+        if (served_mode) complete_work(serving, work); else profile_complete(work);
         return;
     }
     if (w[0] == 3) { /* demand commit: far, esr, elr */
         uint64_t fault_started = profile_now();
-        struct thread *t = thread_by_channel(work->channel);
+        struct thread *t = serving ? serving : thread_by_channel(work->channel);
         int ok = t && t->p && mm_fault(t->p->mm, w[1], (w[2] >> 6) & 1);
         if (!ok && t) {
             char why[160] = "no process";
@@ -2333,23 +2526,23 @@ static void handle(struct AROSRestrictedWork *work)
         uint64_t r[32] = {ok ? 0u : 1u};
         memcpy(work->bytes, r, 256);
         work->length = 256;
-        profile_complete(work);
+        if (served_mode) complete_work(serving, work); else profile_complete(work);
         if (profile_enabled) { prof_fault_us += now_us() - fault_started; ++prof_fault_n; }
         return;
     }
-    struct call *c = calloc(1, sizeof(*c));
+    struct call *c = call_new();
     memcpy(c->w, w, 256);
     c->work = *work;
-    c->t = thread_by_channel(work->channel);
+    c->t = serving ? serving : thread_by_channel(work->channel);
     c->p = c->t ? c->t->p : NULL;
     c->domain = c->p && c->p->mm ? c->p->mm->domain : 0;
     if (!c->t || !c->p || w[0] != 1) {
         LOG("[LX] stray request kind %llu channel %llu\n", (unsigned long long)w[0], (unsigned long long)work->channel);
         reply_exit_thread(c);
-        ntsync_forget(c); free(c);
+        ntsync_forget(c); call_free(c);
         return;
     }
-    if (c->p->exiting) { reply_exit_thread(c); ntsync_forget(c); free(c); return; }
+    if (c->p->exiting) { reply_exit_thread(c); ntsync_forget(c); call_free(c); return; }
     DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
     ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
     if (w[1] < 512) ++c->p->nr_n[w[1]];
@@ -2377,7 +2570,7 @@ static void handle(struct AROSRestrictedWork *work)
             (unsigned long long)w[2], (unsigned long long)w[3], (unsigned long long)w[4], (unsigned long long)w[5], r, name);
     }
     if (r == BLOCK) {
-        struct pending *pp = calloc(1, sizeof(*pp));
+        struct pending *pp = pending_new();
         c->t->waiting = 1;
         pp->c = c;
         pp->next = pending_list;
@@ -2386,7 +2579,7 @@ static void handle(struct AROSRestrictedWork *work)
     }
     if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
     else reply(c, r);
-    ntsync_forget(c); free(c);
+    ntsync_forget(c); call_free(c);
 }
 
 static int audit_enabled = 0; /* --audit */
@@ -2449,8 +2642,8 @@ static void retry_pending(int force)
         *l = pp->next;
         if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
         else reply(c, r);
-        ntsync_forget(c); free(c);
-        free(pp);
+        ntsync_forget(c); call_free(c);
+        pending_free(pp);
     }
 }
 
@@ -2471,6 +2664,10 @@ static void reap_threads(void)
             if (!p->nthreads && !p->exiting && p->pid != -1) proc_exit(p, t->result.status < 0 ? 0x80 | 11 : 0);
         }
         *l = t->all_next;
+        if (t->reply_lock) {
+            pthread_mutex_destroy(t->reply_lock); pthread_cond_destroy(t->reply_wake);
+            free(t->reply_lock); free(t->reply_wake);
+        }
         free(t);
         changed();
     }
@@ -2491,6 +2688,138 @@ static unsigned request_epoch;
 static int mm_can_request(struct mm *mm)
 {
     return mm->request_epoch == request_epoch;
+}
+
+/* Hand a thread the answer to its call. Its own handler picks it up when it
+ * returns; a thread that sleeps on a blocked call is woken. */
+static int complete_work(struct thread *t, const struct AROSRestrictedWork *work)
+{
+    if (!t) return 0;
+    memcpy(t->reply, work->bytes, 256);
+    if (t == serving) { t->reply_ready = 1; return 1; }
+    pthread_mutex_lock(t->reply_lock);
+    t->reply_ready = 1;
+    pthread_cond_signal(t->reply_wake);
+    pthread_mutex_unlock(t->reply_lock);
+    return 1;
+}
+static void retry_pending(int audit);
+/* The kernel returned this thread's call to its own task. */
+static int serve_call(void *context, unsigned char bytes[256])
+{
+    struct thread *t = context;
+    struct AROSRestrictedWork work;
+    uint64_t kind, channel;
+    memcpy(&kind, bytes, 8);
+    memcpy(&channel, bytes + 16, 8);
+    memcpy(work.bytes, bytes, 256);
+    work.length = 256; work.token = 0;
+    work.channel = kind == 2 ? channel : t->channel;
+    uint64_t waited = profile_now();
+    big_lock();
+    if (waited) { prof_api_us[API_TAKE] += now_us() - waited; ++prof_api_n[API_TAKE]; }
+    ++loop_count;
+    serving = kind == 2 ? NULL : t;     /* a start request names its thread by seed */
+    t->reply_ready = 0;
+    uint64_t before = world_changes;
+    handle(&work);
+    if (kind == 2 && !t->reply_ready) {
+        /* handle() completed the start request through the seed lookup */
+        memcpy(t->reply, work.bytes, 256);
+        t->reply_ready = 1;
+    }
+    /* Whoever changed something gives the blocked calls their chance. */
+    if (world_changes != before) retry_pending(0);
+    serving = NULL;
+    int ready = t->reply_ready;
+    big_unlock();
+    if (!ready) {
+        pthread_mutex_lock(t->reply_lock);
+        while (!t->reply_ready) pthread_cond_wait(t->reply_wake, t->reply_lock);
+        pthread_mutex_unlock(t->reply_lock);
+    }
+    memcpy(bytes, t->reply, 256);
+    return 1;
+}
+
+/* The periodic report: rates, the profile, sockets, blocked calls, processes. */
+static void serve_report(uint64_t *last_report, uint64_t *profile_started)
+{
+        *last_report = now_us();
+        int pend = 0;
+        for (struct pending *pp = pending_list; pp; pp = pp->next) ++pend;
+        {
+            static uint64_t prev_calls, prev_loops, prev_t;
+            uint64_t calls = 0, t = now_us();
+            for (struct proc *q = procs; q; q = q->next) calls += q->ncalls;
+            if (prev_t && t > prev_t)
+                LOG("[LX] rate: %llu calls/s, %llu loops/s\n", (unsigned long long)((calls - prev_calls) * 1000000 / (t - prev_t)),
+                    (unsigned long long)((loop_count - prev_loops) * 1000000 / (t - prev_t)));
+            if (profile_enabled && t > *profile_started) {
+                profile_report(t - *profile_started);
+                *profile_started = t;
+            }
+            prev_calls = calls; prev_loops = loop_count; prev_t = t;
+        }
+        LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
+        net_report();
+        LOG("[LX] rescued calls: %llu\n", (unsigned long long)rescued_calls);
+        for (struct proc *q = procs; probe_addr && q; q = q->next)
+            if (!q->zombie && q->pid == trace_pid && q->mm) {
+                char why[160]; unsigned char data[16];
+                mm_describe(q->mm, probe_addr, why, sizeof(why));
+                int ok = api->read_domain(q->mm->domain, probe_addr, data, sizeof(data));
+                LOG("[LX] probe %d %llx: %s; kernel read %s %02x%02x%02x%02x\n", q->pid, (unsigned long long)probe_addr, why,
+                    ok ? "ok" : "refused", data[0], data[1], data[2], data[3]);
+            }
+        for (struct pending *pp = pending_list; pp; pp = pp->next) {
+            LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,
+                pp->c->t ? pp->c->t->tid : 0, (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2],
+                (unsigned long long)pp->c->w[3], (unsigned long long)pp->c->w[4], (unsigned long long)pp->c->w[5]);
+            log_call_stack(pp->c);
+        }
+        for (struct proc *q = procs; q; q = q->next)
+            if (!q->zombie) {
+                /* The busiest calls of each process in this interval name a spinning loop. */
+                char top[120]; int n = 0; top[0] = 0;
+                for (int k = 0; k < 4; ++k) {
+                    int best = -1;
+                    for (int i = 0; i < 512; ++i) if (q->nr_n[i] && (best < 0 || q->nr_n[i] > q->nr_n[best])) best = i;
+                    if (best < 0) break;
+                    n += snprintf(top + n, sizeof(top) - n, " %d:%u", best, q->nr_n[best]);
+                    q->nr_n[best] = 0;
+                }
+                memset(q->nr_n, 0, sizeof(q->nr_n));
+                /* Threads outside a system call are running or waiting for the CPU. */
+                int outside = 0;
+                for (struct thread *th = q->threads; th; th = th->next) if (!th->waiting) ++outside;
+                LOG("[LX]   process %d: %d of %d threads outside calls\n", q->pid, outside, q->nthreads);
+                LOG("[LX]   process %d: %llu calls, top%s, last %llu(%llx, %llx) %s\n", q->pid, (unsigned long long)q->ncalls, top,
+                    (unsigned long long)q->last_nr, (unsigned long long)q->last_a0, (unsigned long long)q->last_a1, q->cmd);
+            }
+    }
+
+/* Served mode: no request reaches this thread. It runs what has no caller. */
+static void serve_clockwork(void)
+{
+    uint64_t last_report = now_us(), profile_started = last_report;
+    for (;;) {
+        big_lock_first();
+        ++loop_count;
+        display_pump();
+        net_tick();
+        log_flush(0);
+        retry_pending(0);
+        reap_threads();
+        reap_mms();
+        int done = !live_processes() && !dying_mms && !pending_list;
+        if (!done && now_us() - last_report > 10000000) serve_report(&last_report, &profile_started);
+        big_unlock();
+        if (done) break;
+        /* a millisecond between rounds, cut short by every job */
+        uint64_t until = now_us() + 1000;
+        for (uint64_t t = now_us(); t < until; t = now_us()) host_jobs((unsigned)(until - t));
+    }
 }
 
 static void serve(void)
@@ -2528,60 +2857,7 @@ static void serve(void)
         t1 = profile_now(); prof_phase_us[PH_REAP] += t1 - t0; t0 = t1;
         DOING("loop", 1);
         if (!live_processes() && !dying_mms && !pending_list) break;
-        if (now_us() - last_report > 10000000) {
-            last_report = now_us();
-            int pend = 0;
-            for (struct pending *pp = pending_list; pp; pp = pp->next) ++pend;
-            {
-                static uint64_t prev_calls, prev_loops, prev_t;
-                uint64_t calls = 0, t = now_us();
-                for (struct proc *q = procs; q; q = q->next) calls += q->ncalls;
-                if (prev_t && t > prev_t)
-                    LOG("[LX] rate: %llu calls/s, %llu loops/s\n", (unsigned long long)((calls - prev_calls) * 1000000 / (t - prev_t)),
-                        (unsigned long long)((loop_count - prev_loops) * 1000000 / (t - prev_t)));
-                if (profile_enabled && t > profile_started) {
-                    profile_report(t - profile_started);
-                    profile_started = t;
-                }
-                prev_calls = calls; prev_loops = loop_count; prev_t = t;
-            }
-            LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
-            net_report();
-            LOG("[LX] rescued calls: %llu\n", (unsigned long long)rescued_calls);
-            for (struct proc *q = procs; probe_addr && q; q = q->next)
-                if (!q->zombie && q->pid == trace_pid && q->mm) {
-                    char why[160]; unsigned char data[16];
-                    mm_describe(q->mm, probe_addr, why, sizeof(why));
-                    int ok = api->read_domain(q->mm->domain, probe_addr, data, sizeof(data));
-                    LOG("[LX] probe %d %llx: %s; kernel read %s %02x%02x%02x%02x\n", q->pid, (unsigned long long)probe_addr, why,
-                        ok ? "ok" : "refused", data[0], data[1], data[2], data[3]);
-                }
-            for (struct pending *pp = pending_list; pp; pp = pp->next) {
-                LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,
-                    pp->c->t ? pp->c->t->tid : 0, (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2],
-                    (unsigned long long)pp->c->w[3], (unsigned long long)pp->c->w[4], (unsigned long long)pp->c->w[5]);
-                log_call_stack(pp->c);
-            }
-            for (struct proc *q = procs; q; q = q->next)
-                if (!q->zombie) {
-                    /* The busiest calls of each process in this interval name a spinning loop. */
-                    char top[120]; int n = 0; top[0] = 0;
-                    for (int k = 0; k < 4; ++k) {
-                        int best = -1;
-                        for (int i = 0; i < 512; ++i) if (q->nr_n[i] && (best < 0 || q->nr_n[i] > q->nr_n[best])) best = i;
-                        if (best < 0) break;
-                        n += snprintf(top + n, sizeof(top) - n, " %d:%u", best, q->nr_n[best]);
-                        q->nr_n[best] = 0;
-                    }
-                    memset(q->nr_n, 0, sizeof(q->nr_n));
-                    /* Threads outside a system call are running or waiting for the CPU. */
-                    int outside = 0;
-                    for (struct thread *th = q->threads; th; th = th->next) if (!th->waiting) ++outside;
-                    LOG("[LX]   process %d: %d of %d threads outside calls\n", q->pid, outside, q->nthreads);
-                    LOG("[LX]   process %d: %llu calls, top%s, last %llu(%llx, %llx) %s\n", q->pid, (unsigned long long)q->ncalls, top,
-                        (unsigned long long)q->last_nr, (unsigned long long)q->last_a0, (unsigned long long)q->last_a1, q->cmd);
-                }
-        }
+        if (now_us() - last_report > 10000000) serve_report(&last_report, &profile_started);
         if (!did) { t0 = profile_now(); KrnSwitch(); prof_phase_us[PH_SWITCH] += profile_now() - t0; }
     }
 }
@@ -2609,7 +2885,7 @@ int main(int argc, char **argv)
     if (!pointer || pointer == -1) { bug("[LX] no restricted API\n"); return 20; }
     api = (const void *)pointer;
     if (api->version < 37 || api->size < sizeof(*api)) { bug("[LX] restricted API %u lacks private shared-page copies (need 37)\n", api->version); return 20; }
-    epoch_us = (uint64_t)time(NULL) * 1000000ULL;
+    epoch_us = (uint64_t)time(NULL) * 1000000ULL - now_us();
     epoch_us -= now_us();
     __asm__ volatile("mrs %0,cntfrq_el0" : "=r"(clock_counter_frequency));
     char *envv[128];
@@ -2626,6 +2902,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--no-clock-counter")) clock_counter_enabled = 0;
         else if (!strcmp(argv[i], "--file-faults")) file_faults = 1;
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
+        else if (!strcmp(argv[i], "--served")) served_mode = net_one_task = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
@@ -2660,6 +2937,10 @@ int main(int argc, char **argv)
     for (int e = 0; e < envc; ++e) if (!strncmp(envv[e], "LXRUN=", 6)) LOG("[LX] run %s\n", envv[e] + 6);
     /* the debugger's anchor: every LinuxHost symbol is main + (symbol - main) */
     LOG("[LX] run text main %p\n", (void *)main);
+    if (served_mode && api->version < 38) { bug("[LX] --served needs restricted API 38\n"); return 20; }
+    /* The first thread may call before this one has finished setting up. */
+    first_task = FindTask(NULL);
+    if (served_mode) big_lock();
     struct proc *p = proc_new(1);
     if (!p) return 20;
     p->mm = mm_create();
@@ -2684,8 +2965,8 @@ int main(int argc, char **argv)
     pthread_t wd;
     main_task = FindTask(NULL);
     int wd_started = pthread_create(&wd, NULL, watchdog, NULL) == 0;
-    bug("[LX] ready api=%u pid=%d\n", api->version, p->pid);
-    serve();
+    bug("[LX] ready api=%u pid=%d%s\n", api->version, p->pid, served_mode ? " served" : "");
+    if (served_mode) { big_unlock(); serve_clockwork(); } else serve();
     /* The controller's text must remain loaded until its observer exits. */
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);
     if (wd_started) pthread_join(wd, NULL);

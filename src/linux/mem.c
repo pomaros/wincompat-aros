@@ -22,8 +22,15 @@
 
 #define ST_COMMITTED 0x80
 #define ST_LAZY 0x40 /* uncommitted, demand commit with the low bits */
+/* An unmapped piece of an anonymous region. The kernel reservation cannot be
+ * cut, and rebuilding it around the piece means holding every thread of the
+ * process and copying each page that stays; so the reservation stays whole,
+ * the piece gives its pages back, and nothing sees it as mapped any more. A
+ * later anonymous mapping there takes the pages over in place. */
+#define ST_HOLE 0x20
 #define FAULT_AROUND 8
 uint64_t mm_stat[MS_COUNT];
+static long munmap_rebuild(struct mm *mm, uint64_t addr, uint64_t len);
 #define STATE_CHUNK 512ULL /* pages per lazily allocated state block */
 
 #define EFAULT_ 14
@@ -218,14 +225,28 @@ static struct region *find(struct mm *mm, uint64_t a)
 }
 int mm_is_mapped(struct mm *mm, uint64_t addr, uint64_t len)
 {
-    for (uint64_t a = addr & ~(PAGE - 1); a < addr + len; a += PAGE)
-        if (!find(mm, a)) return 0;
+    for (uint64_t a = addr & ~(PAGE - 1); a < addr + len; a += PAGE) {
+        struct region *r = find(mm, a);
+        if (!r || page_state(r, (a - r->start) / PAGE) == ST_HOLE) return 0;
+    }
     return 1;
 }
-static int overlaps(struct mm *mm, uint64_t a, uint64_t len)
+static int overlaps_any(struct mm *mm, uint64_t a, uint64_t len)
 {
     for (struct region *r = mm->regions; r; r = r->next)
         if (a < r->start + r->len && r->start < a + len) return 1;
+    return 0;
+}
+/* 1 when [a, a + len) holds a mapped page; holes do not count. */
+static int overlaps(struct mm *mm, uint64_t a, uint64_t len)
+{
+    for (struct region *r = mm->regions; r && r->start < a + len; r = r->next) {
+        if (a >= r->start + r->len) continue;
+        uint64_t lo = a > r->start ? a : r->start, hi = a + len < r->start + r->len ? a + len : r->start + r->len;
+        if (!blocks_of(r)) return 1;
+        for (uint64_t pg = (lo - r->start) / PAGE; pg < (hi - r->start) / PAGE; ++pg)
+            if (page_state(r, pg) != ST_HOLE) return 1;
+    }
     return 0;
 }
 
@@ -318,6 +339,38 @@ static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct
     return (long)a;
 }
 
+/* Unmap [addr, end) by giving its pages back inside reservations that stay.
+ * Returns 0, having changed nothing, when a region cut by the range is not
+ * plain anonymous memory. */
+static int punch_holes(struct mm *mm, uint64_t addr, uint64_t end)
+{
+    for (struct region *r = mm->regions; r && r->start < end; r = r->next) {
+        if (addr >= r->start + r->len) continue;
+        int whole = addr <= r->start && end >= r->start + r->len;
+        if (!whole && (!r->lazy || r->mf || r->private_file)) return 0;
+    }
+    for (struct region *r = mm->regions, *next; r && r->start < end; r = next) {
+        next = r->next;
+        if (addr >= r->start + r->len) continue;
+        if (addr <= r->start && end >= r->start + r->len) {
+            region_unlink(mm, r);
+            release_region(mm, r);
+            free(r);
+            continue;
+        }
+        uint64_t lo = addr > r->start ? addr : r->start, hi = end < r->start + r->len ? end : r->start + r->len;
+        for (uint64_t pg = (lo - r->start) / PAGE; pg < (hi - r->start) / PAGE; ++pg) {
+            unsigned char s = page_state(r, pg);
+            if ((s & ST_COMMITTED) && !api->decommit_memory(mm->domain, r->start + pg * PAGE))
+                LOG("[LX] decommit failed at %llx\n", (unsigned long long)(r->start + pg * PAGE));
+            if (s & ST_COMMITTED) ++mm_stat[MS_DECOMMITTED];
+            if (s != ST_HOLE) set_state(r, pg, ST_HOLE);
+        }
+        ++mm_stat[MS_HOLES];
+    }
+    return 1;
+}
+
 /* MAP_FIXED of fresh anonymous memory over part of one anonymous region:
  * Wine commits, resets and re-protects pieces of its reserved areas this
  * way. The kernel reservation stays as it is; the pages go back to
@@ -357,18 +410,17 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
         if (a < host_refused_hi && host_refused_lo < a + len) return (flags & NOREPLACE) ? -EEXIST_ : -ENOMEM_;
         if (!window_of(a, len, NULL, NULL)) return -ENOMEM_;
         uint64_t t0 = now_us();
-        if ((flags & FIXED) && !shared && !(flags & 0x8000) && remap_in_place(mm, a, len, prot)) {
+        if ((flags & NOREPLACE) && overlaps(mm, a, len)) return -EEXIST_;
+        if (!shared && !(flags & 0x8000) && remap_in_place(mm, a, len, prot)) {
             mm_stat[MS_REPLACE_US] += now_us() - t0;
             return (long)a;
         }
-        if (overlaps(mm, a, len)) {
-            if (flags & NOREPLACE) return -EEXIST_;
-            mm_munmap(mm, a, len);
-        }
+        /* a real reservation is needed here: holes go with what covers them */
+        if (overlaps_any(mm, a, len)) munmap_rebuild(mm, a, len);
         mm_stat[MS_REPLACE_US] += now_us() - t0;
     } else {
         a = 0;
-        if (addr && !(addr & (align - 1)) && window_of(addr, len, NULL, NULL) && !overlaps(mm, addr, len)) a = addr;
+        if (addr && !(addr & (align - 1)) && window_of(addr, len, NULL, NULL) && !overlaps_any(mm, addr, len)) a = addr;
         uint64_t t0 = now_us();
         if (!a) a = pick(mm, len, align);
         mm_stat[MS_PICK_US] += now_us() - t0;
@@ -600,6 +652,19 @@ long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
         if (addr < r->start + r->len && r->start < end &&
             (addr > r->start || end < r->start + r->len)) { partial = 1; break; }
     if (!partial) return munmap_held(mm, addr, len);
+    if (punch_holes(mm, addr, end)) return 0;
+    return munmap_rebuild(mm, addr, len);
+}
+
+/* Unmap for good, rebuilding the kernel reservations around the range. */
+static long munmap_rebuild(struct mm *mm, uint64_t addr, uint64_t len)
+{
+    uint64_t end = addr + len;
+    int partial = 0;
+    for (struct region *r = mm->regions; r; r = r->next)
+        if (addr < r->start + r->len && r->start < end &&
+            (addr > r->start || end < r->start + r->len)) { partial = 1; break; }
+    if (!partial) return munmap_held(mm, addr, len);
     uint64_t *held; size_t count;
     uint64_t started = now_us();
     long rc = hold_peers(mm, &held, &count);
@@ -659,6 +724,7 @@ long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)
             if (block_end > hi) block_end = hi;
             if (empty_block && (r->lazy ? (r->lazy_prot == (prot & 7)) : !(prot & 7))) { a = block_end; continue; }
             unsigned char st = page_state(r, pg);
+            if (st == ST_HOLE) return -ENOMEM_;
             if (r->lazy && !(st & ST_COMMITTED)) {
                 if ((st ? (st & 7) : r->lazy_prot) != (prot & 7)) set_state(r, pg, ST_LAZY | (prot & 7));
                 a += PAGE;
@@ -1001,6 +1067,7 @@ int mm_fault(struct mm *mm, uint64_t addr, int write)
      * FAULT_RESUME still validates the kernel's reservation/generation ticket;
      * a current protection refusal must remain a real fault. */
     if (s & ST_COMMITTED) return write ? !!(s & 2) : !!(s & 5);
+    if (s == ST_HOLE) return 0;
     int prot = (s & ST_LAZY) ? (s & 7) : r->lazy_prot;
     if (write ? !(prot & 2) : !(prot & 5)) return 0;
     if (!commit_page(mm, r, a, prot)) return 0;
@@ -1008,7 +1075,9 @@ int mm_fault(struct mm *mm, uint64_t addr, int write)
      * memory is touched in runs: commit the untouched pages that follow with
      * the same protection. A page with a state of its own (protected, guard,
      * already committed) ends the run. */
-    for (uint64_t next = pg + 1; next < r->len / PAGE && next - pg < FAULT_AROUND; ++next) {
+    /* An untouched page takes the region's protection, which the faulting
+     * page shares only when it had no state of its own either. */
+    for (uint64_t next = pg + 1; !s && next < r->len / PAGE && next - pg < FAULT_AROUND; ++next) {
         if (page_state(r, next)) break;
         if (!commit_page(mm, r, r->start + next * PAGE, prot)) break;
         ++mm_stat[MS_AROUND];

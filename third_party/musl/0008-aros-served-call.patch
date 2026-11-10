@@ -1,0 +1,48 @@
+--- a/src/aros/transport.c	2026-11-10 10:43:58
++++ b/src/aros/transport.c	2026-11-10 23:29:23
+@@ -65,6 +65,18 @@
+ 	__aros_register_exceptions();
+ }
+ 
++/* The kernel's served call: this thread leaves the domain, its own native
++ * task answers in the mailbox on the same CPU, and the thread continues.
++ * 1 when answered; anything else means this thread is not served that way
++ * (an older controller), which is true of every thread of the process. */
++static int served = -1;
++static inline uint64_t svc_call(uint64_t *mb)
++{
++	register uint64_t x0 __asm__("x0") = (uint64_t)(uintptr_t)mb;
++	__asm__ __volatile__("svc #0xa553" : "+r"(x0) : : "memory", "cc");
++	return x0;
++}
++
+ /* Demand commit: the kernel enters here on the fault stack for a data abort
+  * on an owned reserved page. The controller commits it if the mapping allows
+  * the access; otherwise the fault becomes an exception (a signal). */
+@@ -72,8 +84,12 @@
+ {
+ 	uint64_t *mb = __get_tp() ? (uint64_t *)__pthread_self()->aros_fault_mailbox : early_fault_mailbox;
+ 	mb[0] = AROS_REQUEST_FAULT; mb[1] = far; mb[2] = esr; mb[3] = elr;
+-	uint64_t token = svc_submit(mb);
+-	if (token) while (!svc_collect(token)) ;
++	uint64_t token = 0;
++	if (served && svc_call(mb) == 1) { served = 1; token = 1; }
++	else {
++		token = svc_submit(mb);
++		if (token) while (!svc_collect(token)) ;
++	}
+ 	register uint64_t x0 __asm__("x0") = elr;
+ 	register uint64_t x1 __asm__("x1") = gen;
+ 	if (token && mb[0] == 0) __asm__ __volatile__("svc #0xa547" : "+r"(x0) : "r"(x1) : "memory", "cc");
+@@ -109,6 +125,11 @@
+ long __aros_transact(uint64_t *mb)
+ {
+ 	__aros_register_exceptions();
++	if (served) {
++		if (svc_call(mb) == 1) { served = 1; return (long)mb[0]; }
++		if (served > 0) return -ENOSYS;
++		served = 0;
++	}
+ 	uint64_t generation = svc_generation();
+ 	uint64_t token = svc_submit(mb);
+ 	if (!token) return -ENOSYS;

@@ -15,7 +15,7 @@
  * partial unmaps (each one holds the process's threads and rebuilds the
  * kernel reservation), threads held, time spent, pages copied to rebuild,
  * and pages committed ahead of a fault. */
-enum { MS_PARTIAL, MS_HELD, MS_PARTIAL_US, MS_COPIED, MS_AROUND, MS_PICK_US, MS_REPLACE_US, MS_RESERVE_US, MS_IN_PLACE, MS_IN_PLACE_PAGES, MS_DECOMMITTED, MS_COUNT };
+enum { MS_PARTIAL, MS_HELD, MS_PARTIAL_US, MS_COPIED, MS_AROUND, MS_PICK_US, MS_REPLACE_US, MS_RESERVE_US, MS_IN_PLACE, MS_IN_PLACE_PAGES, MS_DECOMMITTED, MS_HOLES, MS_COUNT };
 extern uint64_t mm_stat[MS_COUNT];
 #define CHUNK 65536ULL
 #define MAX_FDS (1U << 20)
@@ -132,6 +132,7 @@ int file_readable(struct file *f);   /* poll readiness bits, Linux POLL* */
 
 /* ---- AF_INET sockets (net.c, bsdsocket.library) -------------------------- */
 extern int net_trace_http;
+extern int net_one_task;      /* served mode: every socket call runs on the network task */
 int net_init(void);
 int net_http_forward(const char *endpoint);
 void net_tick(void);
@@ -173,6 +174,11 @@ struct thread {
     uint64_t pending_signals;
     void *native;               /* pthread_t */
     struct AROSRestrictedResult result;
+    /* Served mode: the answer to the call this thread waits for, written by
+     * whichever thread completes it, and what the thread sleeps on. */
+    unsigned char reply[256];
+    volatile int reply_ready;
+    void *reply_lock, *reply_wake; /* pthread_mutex_t *, pthread_cond_t * */
 };
 struct child_wait { struct child_wait *next; int pid, status; };
 struct proc {
@@ -198,6 +204,9 @@ struct proc {
     uint64_t ncalls, last_nr, last_a0, last_a1; /* for the periodic report */
     uint32_t nr_n[512];  /* calls per syscall number since the last report */
     uint64_t exceptions; /* synchronous exceptions reported by musl */
+    /* The last of them, kept when the log has stopped listing them: written
+     * out when a debugger is started, which is what a crash does next. */
+    struct { uint64_t esr, far, pc; int tid; char why[100]; } recent[16];
 };
 struct file *fd_get(struct proc *p, long fd);
 int fd_alloc(struct proc *p, int start, struct file *f, int cloexec);
@@ -251,6 +260,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *np)
 long fs_readlinkat(struct proc *p, int dirfd, const char *path, char *out, size_t cap);
 long fs_symlinkat(struct proc *p, const char *target, int dirfd, const char *path);
 long fs_faccessat(struct proc *p, int dirfd, const char *path, int mode);
+long fs_utimens(struct proc *p, int dirfd, const char *path, struct file *f, const int64_t *times);
 long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos);
 /* shared file mappings (host.c): reads and writes through a descriptor see
  * and update the mapped bytes of the same file */

@@ -20,6 +20,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
+#include <pthread.h>
+static void net_run(void (*job)(void *), void *argument);
 
 /* Linux poll bits */
 #define P_IN 1
@@ -54,7 +56,7 @@ int net_http_forward(const char *endpoint)
     return 1;
 }
 
-int net_init(void)
+static int net_init_here(void)
 {
     SocketBase = OpenLibrary((CONST_STRPTR)"bsdsocket.library", 4);
     if (!SocketBase) LOG("[LX] no bsdsocket.library: AF_INET sockets unavailable\n");
@@ -122,7 +124,7 @@ static void untrack(struct file *f)
     for (int i = 0; i < MAX_INET; ++i) if (inet_files[i] == f) inet_files[i] = NULL;
 }
 
-long net_socket(int domain, int type, int proto, struct file **out)
+static long net_socket_here(int domain, int type, int proto, struct file **out)
 {
     int base = type & 0xf;
     if (domain != 2) return -97;
@@ -144,7 +146,7 @@ long net_socket(int domain, int type, int proto, struct file **out)
     return 0;
 }
 
-void net_close(struct file *f)
+static void net_close_here(struct file *f)
 {
     untrack(f);
     if (SocketBase && f->native >= 0) CloseSocket(f->native);
@@ -201,7 +203,7 @@ static unsigned native_ready(int s, unsigned want)
     return ready;
 }
 
-long net_bind(struct file *f, const unsigned char *sa, size_t len)
+static long net_bind_here(struct file *f, const unsigned char *sa, size_t len)
 {
     struct sockaddr_in b;
     long rc = to_bsd(sa, len, &b);
@@ -212,7 +214,7 @@ long net_bind(struct file *f, const unsigned char *sa, size_t len)
     return rc;
 }
 
-long net_listen(struct file *f, int backlog)
+static long net_listen_here(struct file *f, int backlog)
 {
     if (listen(f->native, backlog) < 0) {
         long rc = lerr();
@@ -243,7 +245,7 @@ static void connect_finish(struct file *f)
     changed();
 }
 
-long net_connect(struct file *f, const unsigned char *sa, size_t len)
+static long net_connect_here(struct file *f, const unsigned char *sa, size_t len)
 {
     if (f->inet_state == N_CONNECTING) {
         unsigned r = native_ready(f->native, P_OUT);
@@ -273,7 +275,7 @@ long net_connect(struct file *f, const unsigned char *sa, size_t len)
     return rc;
 }
 
-long net_accept(struct file *f, struct file **out, unsigned char *peer, uint32_t *peerlen)
+static long net_accept_here(struct file *f, struct file **out, unsigned char *peer, uint32_t *peerlen)
 {
     struct sockaddr_in b;
     socklen_t bl = sizeof(b);
@@ -314,7 +316,7 @@ static void trace_http(struct file *f, const void *data, size_t n, LONG sent)
         (unsigned)ntohs(peer.sin_port), (long)sent, (unsigned long)n, (int)count, s);
 }
 
-long net_send(struct file *f, const void *data, size_t n, int lflags, const unsigned char *sa, size_t salen)
+static long net_send_here(struct file *f, const void *data, size_t n, int lflags, const unsigned char *sa, size_t salen)
 {
     LONG flags = (lflags & 1) ? MSG_OOB : 0;
     LONG r;
@@ -331,7 +333,7 @@ long net_send(struct file *f, const void *data, size_t n, int lflags, const unsi
     return rc;
 }
 
-long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *from, uint32_t *fromlen)
+static long net_recv_here(struct file *f, void *data, size_t n, int lflags, unsigned char *from, uint32_t *fromlen)
 {
     LONG flags = ((lflags & 2) ? MSG_PEEK : 0) | ((lflags & 1) ? MSG_OOB : 0);
     struct sockaddr_in b;
@@ -348,14 +350,14 @@ long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *f
     return rc;
 }
 
-long net_shutdown(struct file *f, int how)
+static long net_shutdown_here(struct file *f, int how)
 {
     if (shutdown(f->native, how) < 0) return lerr();
     if (how == 1 || how == 2) f->inet_shut_wr = 1;
     return 0;
 }
 
-long net_name(struct file *f, int peer, unsigned char *out, uint32_t *len)
+static long net_name_here(struct file *f, int peer, unsigned char *out, uint32_t *len)
 {
     struct sockaddr_in b;
     socklen_t bl = sizeof(b);
@@ -387,7 +389,7 @@ static int map_opt(int level, int opt, LONG *bl, LONG *bo)
     return 0;
 }
 
-long net_setsockopt(struct file *f, int level, int opt, const void *val, uint32_t len)
+static long net_setsockopt_here(struct file *f, int level, int opt, const void *val, uint32_t len)
 {
     LONG bl, bo;
     if (!map_opt(level, opt, &bl, &bo)) return 0; /* accepted, no effect */
@@ -395,7 +397,7 @@ long net_setsockopt(struct file *f, int level, int opt, const void *val, uint32_
     return setsockopt(f->native, bl, bo, (APTR)val, (LONG)len) < 0 ? 0 : 0;
 }
 
-long net_getsockopt(struct file *f, int level, int opt, void *val, uint32_t *len)
+static long net_getsockopt_here(struct file *f, int level, int opt, void *val, uint32_t *len)
 {
     LONG bl, bo, v = 0; socklen_t vl = sizeof(v);
     if (level == 1 && opt == 3) { v = f->inet_type; memcpy(val, &v, 4); *len = 4; return 0; }
@@ -414,14 +416,14 @@ long net_getsockopt(struct file *f, int level, int opt, void *val, uint32_t *len
     return 0;
 }
 
-long net_fionread(struct file *f)
+static long net_fionread_here(struct file *f)
 {
     LONG n = 0;
     if (IoctlSocket(f->native, FIONREAD, (char *)&n) < 0) return lerr();
     return n;
 }
 
-unsigned net_poll(struct file *f)
+static unsigned net_poll_here(struct file *f)
 {
     if (f->native < 0) return P_ERR;
     if (f->inet_type == 1 && f->inet_state == N_NEW) return P_OUT;
@@ -451,7 +453,7 @@ unsigned net_poll(struct file *f)
 
 /* Called from the service loop: report native readiness changes as world
  * changes, at most every 2 ms, so blocked calls on sockets are retried. */
-void net_tick(void)
+static void net_tick_here(void)
 {
     if (!SocketBase) return;
     uint64_t t = now_us();
@@ -486,7 +488,7 @@ void net_tick(void)
 
 /* Periodic report: every socket with its connect state and the readiness the
  * last tick saw, so a request that never completes can be matched to its socket. */
-void net_report(void)
+static void net_report_here(void)
 {
     int n = 0;
     for (int i = 0; i < MAX_INET; ++i) {
@@ -604,7 +606,7 @@ void net_netlink_close(struct file *f)
     if (q) { free(q->data); free(q); }
     f->nl = NULL;
 }
-long net_netlink_send(struct file *f, const unsigned char *data, size_t n, uint32_t pid)
+static long net_netlink_send_here(struct file *f, const unsigned char *data, size_t n, uint32_t pid)
 {
     struct nlq *q = f->nl;
     size_t off = 0;
@@ -688,7 +690,7 @@ unsigned net_netlink_poll(struct file *f)
 }
 
 /* SIOCGIF* on a socket, Linux struct ifreq (40 bytes) in and out */
-long net_if_ioctl(unsigned long req, unsigned char ifr[40])
+static long net_if_ioctl_here(unsigned long req, unsigned char ifr[40])
 {
     load_interfaces();
     const struct lx_if *i = NULL;
@@ -716,7 +718,7 @@ long net_if_ioctl(unsigned long req, unsigned char ifr[40])
 }
 
 /* /proc/net text */
-char *net_proc_text(const char *p, size_t *len)
+static char * net_proc_text_here(const char *p, size_t *len)
 {
     load_interfaces();
     char *b = malloc(2048);
@@ -736,4 +738,193 @@ char *net_proc_text(const char *p, size_t *len)
     } else { free(b); return NULL; }
     *len = strlen(b);
     return b;
+}
+
+/* ---- one task for the socket library -------------------------------------------------
+ * bsdsocket.library belongs to the task that opened it: its descriptors and
+ * its waits exist for that task only. In served mode every Linux thread's own
+ * task handles its calls, so the functions above are handed to the
+ * controller's first task (host_run), which opened the library. */
+int net_one_task;
+void host_run(void (*job)(void *), void *argument);
+static void net_run(void (*job)(void *), void *argument)
+{
+    if (net_one_task) host_run(job, argument); else job(argument);
+}
+
+struct net_init_args {  int result; };
+static void net_init_thunk(void *p) { struct net_init_args *a = p; (void)a; a->result = net_init_here(); }
+int net_init(void)
+{
+    struct net_init_args a = {0};
+    net_run(net_init_thunk, &a);
+    return a.result;
+}
+
+struct net_socket_args { int domain; int type; int proto; struct file **out; long result; };
+static void net_socket_thunk(void *p) { struct net_socket_args *a = p; (void)a; a->result = net_socket_here(a->domain, a->type, a->proto, a->out); }
+long net_socket(int domain, int type, int proto, struct file **out)
+{
+    struct net_socket_args a = {domain, type, proto, out};
+    net_run(net_socket_thunk, &a);
+    return a.result;
+}
+
+struct net_close_args { struct file *f; };
+static void net_close_thunk(void *p) { struct net_close_args *a = p; (void)a; net_close_here(a->f); }
+void net_close(struct file *f)
+{
+    struct net_close_args a = {f};
+    net_run(net_close_thunk, &a);
+}
+
+struct net_bind_args { struct file *f; const unsigned char *sa; size_t len; long result; };
+static void net_bind_thunk(void *p) { struct net_bind_args *a = p; (void)a; a->result = net_bind_here(a->f, a->sa, a->len); }
+long net_bind(struct file *f, const unsigned char *sa, size_t len)
+{
+    struct net_bind_args a = {f, sa, len};
+    net_run(net_bind_thunk, &a);
+    return a.result;
+}
+
+struct net_listen_args { struct file *f; int backlog; long result; };
+static void net_listen_thunk(void *p) { struct net_listen_args *a = p; (void)a; a->result = net_listen_here(a->f, a->backlog); }
+long net_listen(struct file *f, int backlog)
+{
+    struct net_listen_args a = {f, backlog};
+    net_run(net_listen_thunk, &a);
+    return a.result;
+}
+
+struct net_connect_args { struct file *f; const unsigned char *sa; size_t len; long result; };
+static void net_connect_thunk(void *p) { struct net_connect_args *a = p; (void)a; a->result = net_connect_here(a->f, a->sa, a->len); }
+long net_connect(struct file *f, const unsigned char *sa, size_t len)
+{
+    struct net_connect_args a = {f, sa, len};
+    net_run(net_connect_thunk, &a);
+    return a.result;
+}
+
+struct net_accept_args { struct file *f; struct file **out; unsigned char *peer; uint32_t *peerlen; long result; };
+static void net_accept_thunk(void *p) { struct net_accept_args *a = p; (void)a; a->result = net_accept_here(a->f, a->out, a->peer, a->peerlen); }
+long net_accept(struct file *f, struct file **out, unsigned char *peer, uint32_t *peerlen)
+{
+    struct net_accept_args a = {f, out, peer, peerlen};
+    net_run(net_accept_thunk, &a);
+    return a.result;
+}
+
+struct net_send_args { struct file *f; const void *data; size_t n; int lflags; const unsigned char *sa; size_t salen; long result; };
+static void net_send_thunk(void *p) { struct net_send_args *a = p; (void)a; a->result = net_send_here(a->f, a->data, a->n, a->lflags, a->sa, a->salen); }
+long net_send(struct file *f, const void *data, size_t n, int lflags, const unsigned char *sa, size_t salen)
+{
+    struct net_send_args a = {f, data, n, lflags, sa, salen};
+    net_run(net_send_thunk, &a);
+    return a.result;
+}
+
+struct net_recv_args { struct file *f; void *data; size_t n; int lflags; unsigned char *from; uint32_t *fromlen; long result; };
+static void net_recv_thunk(void *p) { struct net_recv_args *a = p; (void)a; a->result = net_recv_here(a->f, a->data, a->n, a->lflags, a->from, a->fromlen); }
+long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *from, uint32_t *fromlen)
+{
+    struct net_recv_args a = {f, data, n, lflags, from, fromlen};
+    net_run(net_recv_thunk, &a);
+    return a.result;
+}
+
+struct net_shutdown_args { struct file *f; int how; long result; };
+static void net_shutdown_thunk(void *p) { struct net_shutdown_args *a = p; (void)a; a->result = net_shutdown_here(a->f, a->how); }
+long net_shutdown(struct file *f, int how)
+{
+    struct net_shutdown_args a = {f, how};
+    net_run(net_shutdown_thunk, &a);
+    return a.result;
+}
+
+struct net_name_args { struct file *f; int peer; unsigned char *out; uint32_t *len; long result; };
+static void net_name_thunk(void *p) { struct net_name_args *a = p; (void)a; a->result = net_name_here(a->f, a->peer, a->out, a->len); }
+long net_name(struct file *f, int peer, unsigned char *out, uint32_t *len)
+{
+    struct net_name_args a = {f, peer, out, len};
+    net_run(net_name_thunk, &a);
+    return a.result;
+}
+
+struct net_setsockopt_args { struct file *f; int level; int opt; const void *val; uint32_t len; long result; };
+static void net_setsockopt_thunk(void *p) { struct net_setsockopt_args *a = p; (void)a; a->result = net_setsockopt_here(a->f, a->level, a->opt, a->val, a->len); }
+long net_setsockopt(struct file *f, int level, int opt, const void *val, uint32_t len)
+{
+    struct net_setsockopt_args a = {f, level, opt, val, len};
+    net_run(net_setsockopt_thunk, &a);
+    return a.result;
+}
+
+struct net_getsockopt_args { struct file *f; int level; int opt; void *val; uint32_t *len; long result; };
+static void net_getsockopt_thunk(void *p) { struct net_getsockopt_args *a = p; (void)a; a->result = net_getsockopt_here(a->f, a->level, a->opt, a->val, a->len); }
+long net_getsockopt(struct file *f, int level, int opt, void *val, uint32_t *len)
+{
+    struct net_getsockopt_args a = {f, level, opt, val, len};
+    net_run(net_getsockopt_thunk, &a);
+    return a.result;
+}
+
+struct net_fionread_args { struct file *f; long result; };
+static void net_fionread_thunk(void *p) { struct net_fionread_args *a = p; (void)a; a->result = net_fionread_here(a->f); }
+long net_fionread(struct file *f)
+{
+    struct net_fionread_args a = {f};
+    net_run(net_fionread_thunk, &a);
+    return a.result;
+}
+
+struct net_poll_args { struct file *f; unsigned result; };
+static void net_poll_thunk(void *p) { struct net_poll_args *a = p; (void)a; a->result = net_poll_here(a->f); }
+unsigned net_poll(struct file *f)
+{
+    struct net_poll_args a = {f};
+    net_run(net_poll_thunk, &a);
+    return a.result;
+}
+
+struct net_tick_args { int unused; };
+static void net_tick_thunk(void *p) { struct net_tick_args *a = p; (void)a; net_tick_here(); }
+void net_tick(void)
+{
+    struct net_tick_args a;
+    net_run(net_tick_thunk, &a);
+}
+
+struct net_if_ioctl_args { unsigned long req; unsigned char *ifr; long result; };
+static void net_if_ioctl_thunk(void *p) { struct net_if_ioctl_args *a = p; (void)a; a->result = net_if_ioctl_here(a->req, a->ifr); }
+long net_if_ioctl(unsigned long req, unsigned char ifr[40])
+{
+    struct net_if_ioctl_args a = {req, ifr};
+    net_run(net_if_ioctl_thunk, &a);
+    return a.result;
+}
+
+struct net_report_args { int unused; };
+static void net_report_thunk(void *p) { struct net_report_args *a = p; (void)a; net_report_here(); }
+void net_report(void)
+{
+    struct net_report_args a = {0};
+    net_run(net_report_thunk, &a);
+}
+
+struct net_netlink_send_args { struct file *f; const unsigned char *data; size_t n; uint32_t pid; long result; };
+static void net_netlink_send_thunk(void *p) { struct net_netlink_send_args *a = p; (void)a; a->result = net_netlink_send_here(a->f, a->data, a->n, a->pid); }
+long net_netlink_send(struct file *f, const unsigned char *data, size_t n, uint32_t pid)
+{
+    struct net_netlink_send_args a = {f, data, n, pid};
+    net_run(net_netlink_send_thunk, &a);
+    return a.result;
+}
+
+struct net_proc_text_args { const char *p; size_t *len; char * result; };
+static void net_proc_text_thunk(void *p) { struct net_proc_text_args *a = p; (void)a; a->result = net_proc_text_here(a->p, a->len); }
+char * net_proc_text(const char *p, size_t *len)
+{
+    struct net_proc_text_args a = {p, len};
+    net_run(net_proc_text_thunk, &a);
+    return a.result;
 }

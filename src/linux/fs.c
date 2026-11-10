@@ -16,11 +16,13 @@
 #include <dirent.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include <utime.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
 #include <proto/entropy.h>
 #include <dos/exall.h>
 #include "host.h"
+#include "hostio.h"
 struct Library *EntropyBase;
 /* Optional one-use seed from the launcher's OS CSPRNG. The VM's firmware
  * does not currently deliver a hardware seed to entropy.resource. */
@@ -45,6 +47,7 @@ int fs_seed_random(const char *path)
 struct disk_orphan { int refs, fd; char path[MAX_PATH * 2]; };
 static long disk_unlink_open(const char *lp, const char *np);
 static struct file *disk_files; /* every open F_DISK file (fs_renameat) */
+static void timeset_report(const char *lp, unsigned char st[128]);
 /* Every refused disk operation returns through here: one debugger breakpoint
  * (tools/lxsym.py fs_fail) sees the error (x0), the operation (x1) and the
  * path (x2) with the caller's stack. */
@@ -609,6 +612,78 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     struct file *held = disk_open_at(lp);
     if (held ? fstat(held->native, &ns) : stat(np, &ns)) return -LX_ENOENT;
     fill_stat(st, ino_of(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
+    timeset_report(lp, st);
+    return 0;
+}
+
+/* ---- file times ------------------------------------------------------------------
+ * A program that installs or updates files sets their times and later
+ * compares them with what it recorded; an updater that finds another time
+ * takes the file for damaged and installs it again, at every start. The
+ * native file system stamps a written file when it is closed, and refuses to
+ * date a file that is open, so a time set meanwhile is kept here, reported by
+ * stat, and written to the file once nothing holds it open. */
+struct timeset { struct timeset *next; char path[MAX_PATH]; int64_t mtime; };
+static struct timeset *timesets;
+static struct timeset **timeset_find(const char *lp)
+{
+    struct timeset **l = &timesets;
+    while (*l && strcmp((*l)->path, lp)) l = &(*l)->next;
+    return l;
+}
+static void timeset_report(const char *lp, unsigned char st[128])
+{
+    struct timeset *t = *timeset_find(lp);
+    if (t) { put64(st, 72, (uint64_t)t->mtime); put64(st, 88, (uint64_t)t->mtime); put64(st, 104, (uint64_t)t->mtime); }
+}
+static void timeset_apply(const char *lp)
+{
+    struct timeset **l = timeset_find(lp), *t = *l;
+    if (!t || disk_open_at(lp)) return;
+    char np[MAX_PATH * 2];
+    if (!native_path(lp, np, sizeof(np))) return;
+    struct utimbuf times = {(time_t)t->mtime, (time_t)t->mtime};
+    if (utime(np, &times)) return; /* kept, and reported, until it can be written */
+    *l = t->next;
+    free(t);
+}
+static void timeset_moved(const char *from, const char *to)
+{
+    size_t n = strlen(from);
+    for (struct timeset *t = timesets; t; t = t->next) {
+        if (strncmp(t->path, from, n) || (t->path[n] && t->path[n] != '/')) continue;
+        char moved[MAX_PATH];
+        snprintf(moved, sizeof(moved), "%s%s", to, t->path + n);
+        snprintf(t->path, sizeof(t->path), "%s", moved);
+    }
+}
+/* utimensat and futimens: times is {atime s, atime ns, mtime s, mtime ns} or
+ * NULL for now. Only the modification time exists natively. */
+long fs_utimens(struct proc *p, int dirfd, const char *path, struct file *f, const int64_t *times)
+{
+    char lp[MAX_PATH];
+    if (f) {
+        if (f->type != F_DISK || f->orphan) return 0;
+        snprintf(lp, sizeof(lp), "%s", f->path);
+    } else {
+        long rc = path_resolve(p, dirfd, path, lp, 1);
+        if (rc) return rc;
+        if (is_mem_path(lp) || dev_kind(lp)) return 0;
+        int kind = disk_kind(lp, NULL, 0);
+        if (!kind) return -LX_ENOENT;
+        if (kind != S_REG) return 0;
+    }
+    int64_t now = (int64_t)(realtime_us() / 1000000);
+    if (times && times[3] == 0x3ffffffe) return 0; /* UTIME_OMIT */
+    int64_t mtime = !times || times[3] == 0x3fffffff ? now : times[2];
+    struct timeset **l = timeset_find(lp);
+    if (!*l) {
+        *l = calloc(1, sizeof(**l));
+        if (!*l) return -12;
+        snprintf((*l)->path, sizeof((*l)->path), "%s", lp);
+    }
+    (*l)->mtime = mtime;
+    timeset_apply(lp);
     return 0;
 }
 
@@ -620,6 +695,7 @@ long fs_fstat(struct file *f, unsigned char st[128])
         if (fstat(f->native, &ns)) return -LX_EIO;
         fill_stat(st, f->ino, S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
         if (f->orphan) put32(st, 20, 0);
+        else timeset_report(f->path, st);
         return 0;
     }
     case F_MEM: fill_stat(st, f->ino, S_REG | 0600, f->mf->size, 0, 0); return 0;
@@ -650,7 +726,17 @@ static void dir_add(struct file *f, const char *name, unsigned char type)
 /* Fetch names and types together, without a posixc descriptor lookup and
  * directory-stream transition for every entry. ExAll also provides DOS's
  * fallback for handlers without a native bulk enumeration packet. */
+static long disk_dir_snapshot_here(struct file *f, const char *np);
+struct dir_snapshot_job { struct file *f; const char *np; long result; };
+static void dir_snapshot_do(void *p) { struct dir_snapshot_job *j = p; j->result = disk_dir_snapshot_here(j->f, j->np); }
+/* DOS locks by name, like the C library's calls, on the first task (hostio.h). */
 static long disk_dir_snapshot(struct file *f, const char *np)
+{
+    struct dir_snapshot_job j = {f, np, 0};
+    host_run(dir_snapshot_do, &j);
+    return j.result;
+}
+static long disk_dir_snapshot_here(struct file *f, const char *np)
 {
     enum { BYTES = 16384 };
     BPTR lock = Lock((CONST_STRPTR)np, ACCESS_READ);
@@ -1060,7 +1146,11 @@ void disk_untrack(struct file *f)
     if (f->orphan) {
         struct disk_orphan *o = f->orphan;
         if (!--o->refs) { close(o->fd); unlink(o->path); free(o); }
-    } else if (f->native >= 0) close(f->native);
+    } else if (f->native >= 0) {
+        close(f->native);
+        f->native = -1;
+        timeset_apply(f->path);
+    }
 }
 static int under(const char *path, const char *top)
 {
@@ -1183,7 +1273,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
     if (!ok) LOG("[LX] rename %s -> %s failed: %s\n", na, nb, strerror(errno));
     disk_reacquire_handles(b, NULL);
     disk_reacquire_handles(a, ok ? b : NULL);
-    if (ok) ino_move(a, b);
+    if (ok) { ino_move(a, b); timeset_moved(a, b); }
     return ok ? 0 : fs_fail(-LX_EACCES, "rename", a);
 }
 

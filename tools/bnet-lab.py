@@ -22,6 +22,11 @@
   click X Y           left click at framebuffer pixel
   type TEXT           type through the QEMU USB keyboard
   accept              the acceptance check: frames advance and typed text reaches the field
+  crash               collect every crash of the session: Wine's report (backtrace, registers,
+                      modules; `up` turns the debugger's dialog off so that it is written
+                      out) and the controller's record (last exceptions of each process with
+                      the page state and the mapped file, native stacks of the crashed
+                      process). One crash-N.txt per crash in the run directory.
   run COMMAND         run an AROS shell command through the guest agent
   put SRC DEST / get SRC DEST
 
@@ -138,6 +143,69 @@ def ensure_qt():
         print('Qt5Core:', have[:8])
 
 
+REG_GUEST = '::/linux/home/aros/.wine/user.reg'
+
+
+def ensure_crash_reports():
+    """Wine's debugger shows a dialog and keeps its report for whoever clicks. With
+    ShowCrashDialog=0 it writes the report to the program's output, which the session logs."""
+    work = f'{PROFILE}/runtime/System.img@@67108864'
+    env = {**os.environ, 'MTOOLS_SKIP_CHECK': '1'}
+    tmp = LAB / 'user-reg.tmp'
+    LAB.mkdir(exist_ok=True)
+    subprocess.run(['/opt/homebrew/bin/mcopy', '-n', '-o', '-i', work, REG_GUEST, str(tmp)], check=True, env=env)
+    text = tmp.read_bytes()
+    if b'"ShowCrashDialog"=dword:00000000' not in text:
+        text = text.rstrip(b'\n') + b'\n\n[Software\\\\Wine\\\\WineDbg] %d\n"ShowCrashDialog"=dword:00000000\n' % int(time.time())
+        tmp.write_bytes(text)
+        subprocess.run(['/opt/homebrew/bin/mcopy', '-o', '-i', work, str(tmp), REG_GUEST], check=True, env=env)
+        print('Wine debugger: crash dialog turned off, reports go to the session log')
+    tmp.unlink()
+
+
+def crash():
+    """One file per crash: the controller's record and Wine's report, in the order they happened."""
+    name = state().get('session')
+    d = rundir()
+    control('get', f'VMWORK0:{name}-host.log', str(d / 'host.log'))
+    control('get', f'VMWORK0:{name}.log', str(d / 'session.log'))
+    host = (d / 'host.log').read_bytes().decode('latin1').splitlines()
+    wine = (d / 'session.log').read_bytes().decode('latin1').splitlines()
+    records, current = [], None
+    for line in host:
+        if line.startswith('[LX] CRASH BEGIN'):
+            current = [line]
+        elif current is not None:
+            current.append(line)
+            if line.startswith('[LX] CRASH END'):
+                records.append(current); current = None
+    reports, i = [], 0
+    while i < len(wine):
+        if 'Unhandled' in wine[i] and ('starting debugger' in wine[i] or wine[i].startswith('Unhandled exception')):
+            j = i + 1
+            while j < len(wine) and j - i < 400 and not ('Unhandled' in wine[j] and 'starting debugger' in wine[j]):
+                j += 1
+            # What the program said last is usually the reason: Chromium logs FATAL, then stops itself.
+            before = [l for l in wine[max(0, i - 40):i] if 'tcp_socket_win.cc' not in l][-10:]
+            reports.append(before + [l for l in wine[i:j] if 'tcp_socket_win.cc' not in l]); i = j
+        else:
+            i += 1
+    count = max(len(records), len(reports))
+    if not count:
+        print('no crash in session', name); return
+    for n in range(count):
+        out = d / f'crash-{n + 1}.txt'
+        text = [f'Session {name}, crash {n + 1} of {count}', '', '== Wine ==']
+        text += reports[n] if n < len(reports) else ['(no report in the session log)']
+        text += ['', '== Controller ==']
+        text += records[n] if n < len(records) else ['(no record in the host log: controller older than the crash record)']
+        out.write_text('\n'.join(text) + '\n')
+        head = reports[n][0] if n < len(reports) else records[n][0]
+        crashed = next((l for l in (records[n] if n < len(records) else []) if 'started the debugger' in l), '')
+        print(f'{out}\n  {head[:160]}\n  {crashed[:200]}')
+    journal('crash', count=count)
+
+
 def up(seconds=14400):
     if not VOLUME.is_dir() or not (PROFILE / 'runtime/System.img').exists():
         sys.exit('build volume or image missing')
@@ -158,6 +226,7 @@ def up(seconds=14400):
     finally:
         probe.close()
     ensure_qt()
+    ensure_crash_reports()
     cmd = json.loads((PROFILE / 'command.json').read_text())
     serial = PROFILE / 'runtime/serial.log'
     if serial.exists():
@@ -233,6 +302,9 @@ def session(name, controller=DEFAULT_CONTROLLER, switches=''):
 
 
 def client(seconds=2700):
+    # The job runner refuses a longer run (limit_ms in its READY line) and the client never starts.
+    if int(seconds) > 3600:
+        sys.exit('the job runner accepts at most 3600 seconds')
     s = save(job=state().get('job', 0) + 1)
     put_text(f'{s["job"]}\nC:\\cef-probe\\agent-ipc-lab.exe --battle-debug {int(seconds)}\nEND\n',
              CEF + RUNNER + '-request.txt')
@@ -434,6 +506,7 @@ def main():
     elif op == 'click': click(int(a[0]), int(a[1]))
     elif op == 'type': type_text(a[0])
     elif op == 'accept': sys.exit(0 if accept() else 1)
+    elif op == 'crash': crash()
     elif op == 'run': print(control('run', a[0]))
     elif op in ('put', 'get'): print(control(op, a[0], a[1]))
     else: sys.exit(__doc__)
