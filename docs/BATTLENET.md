@@ -65,10 +65,9 @@ launch (vendor `bb171aea`, patched `397f4542`).
    just before (self-update, idle time, a window event)?
 2. Why does the page load take from 2 to more than 12 minutes from one launch
    to the next (E1)?
-3. Is the stall a lost wake-up in LinuxHost? Blocked calls are retried only
-   when `world_changes` moves or a deadline passes, so any state change that
-   forgets `changed()` leaves its waiter asleep. E1 stalled with every thread
-   of the renderer and of the network service asleep.
+3. What does each renderer thread wait for when the page freezes? E3 makes a
+   lost wake-up in LinuxHost's retry gates unlikely; the wait chain is above
+   it (Wine server requests, NTSync objects, or FEX).
 4. Is the monotonic clock identical across processes?
 5. What does the Qt timer patch hide in our message-queue or timer layer?
 6. Does Chromium's native window occlusion tracking hide the compositor
@@ -90,4 +89,5 @@ passes it), so cross-process drawing is not involved.
 |---|---|---|---|---|
 | E0 | 11-10 | Read `cef-input-component3.log` from the stopped image | harness reaches CEF? | No: x86 child dies before CEF with a Wine stack overflow, same as Component2. Harness abandoned. |
 | E1 | 11-10 | Fresh Root15 cohort, session `lab1` | acceptance check within minutes of launch | Not reached: navigation to the login URL never committed in 12 min (Root15 took 2 min). Browser process answers DevTools at once; renderer and network service fully asleep; client log silent after its self-update. Stalls are not deterministic. |
-| E2 | 11-10 | Same cohort, session `lab2`, controller with per-process call histogram and socket table | acceptance check 4 min after launch | **PASS**: 48 frames in the sample, 4 typed characters arrive. A fresh Root15 cohort works; the failure comes with time or with an event. Frame watch running to find when. |
+| E2 | 11-10 | Same cohort, session `lab2`, controller with per-process call histogram and socket table | acceptance check 4 min after launch, then frames every 45 s | **PASS** at 00:45 (48 frames in the sample, 4 typed characters arrive). Then frames fall to 1/s at 00:45:42 and the page stops answering at 00:52; the browser process still answers in 0.7 s. Renderer: 4 calls in 10 s, every thread blocked, main thread in a futex wait without deadline. The decline starts right after the typing sequence and during a client self-update. |
+| E3 | 11-10 | Session `lab3`, audit controller (retries every blocked call 4 times a second, re-reads futex words) | lost wake-ups rescued; page loads | Page never loads in 8 min. No pipe, socket or NTSync call was rescued. 158 futex rescues are musl lock words whose waiter count changed, which needs no wake: the audit is too broad there, not evidence of a lost wake. Every Chromium child has 0 threads outside a call. A controller-level lost wake-up is unlikely; next is reading the renderer's thread stacks to see what each one waits for. |
