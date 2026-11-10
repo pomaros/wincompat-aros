@@ -67,11 +67,14 @@ launch (vendor `bb171aea`, patched `397f4542`).
    just before (self-update, idle time, a window event)?
 2. Why does the page load take from 2 to more than 12 minutes from one launch
    to the next (E1)?
-3. With two CPUs the client no longer crashes (E7), but the login page still
-   does not load in 15 min: the controller's single service loop is the
-   limit (8.2 s of every 10 s in take+handle at about 3,000 calls/s). Make
-   each controller call cheaper (file calls cost 1 to 3 ms each: `openat`,
-   `newfstatat`, `fstat`) or serve calls on more than one thread.
+3. Two CPUs work (E7, E8): the page loads in about 3 min and passes the
+   acceptance check. What remains slow, by `tools/vcpu-sample.py`: CPU 0 is
+   busy all the time (controller plus kernel service), CPU 1 is two thirds
+   idle. Per call the controller still pays one interrupt to CPU 1 (three
+   hypervisor exits under QEMU/HVF), four service SVCs and three SVCs per
+   native spin lock (`IsSuper`, `Cli`, `Sti`). The Agent spins on
+   `getrusage` + `sched_yield` (about half of all calls). Unexplained: `lab11`
+   never loaded the page with the same binaries as `lab12`.
 4. Is the monotonic clock identical across processes?
 5. What does the Qt timer patch hide in our message-queue or timer layer?
 6. Does Chromium's native window occlusion tracking hide the compositor
@@ -100,3 +103,4 @@ passes it), so cross-process drawing is not involved.
 | — | 11-10 | Finding while reading E4 | which Wine is deployed | The deployed `ntdll.so` (`b0fef0dc`, `w-wine-chpe1`) was linked from the pre-NTSync reference, and the deployed wineserver is that reference (`442c5d1c`): NTSync was lost on 11-08 evening without anyone noticing, so every wait is a wineserver round trip. `Build/w-wine-chpe-ntsync1` re-links CHPE `ntdll.so` with the NTSync `sync.o` (loaded sections otherwise identical to the deployed file). |
 | E6 | 11-10 | Session `lab6`: E4 plus NTSync (`ntdll` `9874a5ef`, wineserver `8bb2c691`), one CPU | page loads | Throughput rises (3,250 calls/s against 1,850; kernel wake time 2.4 s against 6.3 s per 10 s), DevTools in 4 min and the "Battle.net Login" target exists, but the renderer dies: four "frame connection timeout" then `FATAL frame_impl.cc(666) connection retry failed` (the 10 s FrameAttachedAck handshake, already seen 11-08). The browser process does not answer within 10 s on one shared CPU. |
 | E7 | 11-10 | Sessions `lab7` to `lab11`, E6 plus `--smp`, kernel deltas from aros-core `47dbe515a8` and `b43ce91e6c` (`Build/w-linux-kernel-resumecpu1`, `-xfdiag1`, `-sfdiag1`, `-spurious1`) | why two CPUs crash the client | Found and fixed. Wine exception tracing (`lab9`, session root with `WINEDEBUG=+seh`) shows execute access violations inside FEX code buffers; a kernel report of instruction aborts (`lab10`) shows permission faults on CPU 1 (`esr 8200000f`) on pages whose leaf already grants execution. The kernel had no retry for a fault the page tables no longer explain and delivered it to Wine. With the retry (`lab11`): no crash handler, no `c00000bb`, DevTools in 2 min 14 s (4 min on one CPU); 154 retries in the first minutes (141 write translation faults on pages another CPU was installing, 11 execute permission faults). The page still does not load in 15 min and DevTools stops answering: see open question 3. The first delta alone (a task preempted inside per-CPU Exec state resumes on the same CPU) did not change E5 (`lab7`). |
+| E8 | 11-10 | Sessions `lab12` to `lab14`, `--smp`, kernels `-spurious1`, `-wakeipi1` (aros-core `a4d76c5d3f`), `-takehint1` (`56d2d8d5ff`); `tools/vcpu-sample.py` samples both vCPUs through QMP and names kernel functions | where the time goes on two CPUs | `lab12` (E7 kernel): page ready 4 min 16 s after the runner, acceptance **PASS**, manual use works but is slow. Sampling: the hottest kernel addresses are interrupt-controller accesses (`ICC_SGI1R`, `IAR`, `EOIR`): every wake of a restricted thread interrupted both CPUs and forced a task switch on each; a wake cost the controller 133 us. With the interrupt sent to one idle CPU only (`lab13`): 5 us per wake, 22,000 calls/s served instead of 4,400, page ready in 3 min 53 s. With empty polls answered without scanning every channel (`lab14`): page ready in 2 min 52 s, 65 frames/s, DevTools round trip 0.2 to 0.5 s (0.5 to 0.9 s before). |
