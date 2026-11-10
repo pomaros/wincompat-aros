@@ -79,8 +79,7 @@ launch (vendor `bb171aea`, patched `397f4542`).
    per call and three SVCs per native spin lock; the Agent's file calls run on
    the single service thread (`stat` 0.8 ms, disk `read` and `write` 1 to
    3 ms). Unexplained: `lab11` never loaded the page with the same binaries
-   as `lab12` (the Wine server spin of E10 is one candidate, not checked in
-   that log's sockets).
+   as `lab12`; the Wine server spin of E10 does not appear in its log.
 4. Is the monotonic clock identical across processes?
 5. What does the Qt timer patch hide in our message-queue or timer layer?
 6. Does Chromium's native window occlusion tracking hide the compositor
