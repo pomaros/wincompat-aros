@@ -59,6 +59,7 @@ launch (vendor `bb171aea`, patched `397f4542`).
 | Root14 (2026-11-08) | `75bf9b93` (`LinuxHost-lazyretry1`) | API37 `f812b0d3` | same | typed text accepted once, rendering slow and intermittently white |
 | Root15 (2026-11-09) | `a79d55f9` (`LinuxHost-heldstat3`) | `28717080` (reap gate) | same | no input, `requestAnimationFrame` never fires; never tested fresh |
 | Lab6 (2026-11-10) | `LinuxHost-stack1` (da55233) | `28717080` | musl + patch 0007 (`750b0bf8`), NTSync `ntdll` `9874a5ef` and wineserver `8bb2c691`; previous files kept in the guest as `ntdll-chpe1.so`, `wineserver-ref442c`, `ld-musl-0006.so.1` | E6 |
+| Lab11 (2026-11-10) | `LinuxHost-stack1 --no-audit --smp` | `91a2124b` (`Build/w-linux-kernel-spurious1`, aros-core `b43ce91e6c`; installed with `tools/install-lab-kernel.py`, run on its diagnostic twin `-sfdiag1`) | as Lab6 | E7 |
 
 ## Open questions, in order
 
@@ -66,10 +67,11 @@ launch (vendor `bb171aea`, patched `397f4542`).
    just before (self-update, idle time, a window event)?
 2. Why does the page load take from 2 to more than 12 minutes from one launch
    to the next (E1)?
-3. The client is CPU-starved on one CPU (E4, E6): the browser misses CEF's
-   10 s frame handshake. Two levers: make `--smp` reliable (E5: the kernel
-   loses contexts across CPUs) and make each controller call cheaper (file
-   calls cost 1 to 3 ms each: `openat`, `newfstatat`, `fstat`).
+3. With two CPUs the client no longer crashes (E7), but the login page still
+   does not load in 15 min: the controller's single service loop is the
+   limit (8.2 s of every 10 s in take+handle at about 3,000 calls/s). Make
+   each controller call cheaper (file calls cost 1 to 3 ms each: `openat`,
+   `newfstatat`, `fstat`) or serve calls on more than one thread.
 4. Is the monotonic clock identical across processes?
 5. What does the Qt timer patch hide in our message-queue or timer layer?
 6. Does Chromium's native window occlusion tracking hide the compositor
@@ -97,3 +99,4 @@ passes it), so cross-process drawing is not involved.
 | E5 | 11-10 | Session `lab5`, same as E4 plus `--smp` | page loads with two CPUs | No: Agent and Battle.net start, then the Agent's crash handler runs (dbghelp), a critical section times out and a process fails to load `ntdll.dll` (`c00000bb`); no DevTools in 5 min. Matches the kernel defect noted in `unpin()`. SMP needs a kernel fix first. |
 | — | 11-10 | Finding while reading E4 | which Wine is deployed | The deployed `ntdll.so` (`b0fef0dc`, `w-wine-chpe1`) was linked from the pre-NTSync reference, and the deployed wineserver is that reference (`442c5d1c`): NTSync was lost on 11-08 evening without anyone noticing, so every wait is a wineserver round trip. `Build/w-wine-chpe-ntsync1` re-links CHPE `ntdll.so` with the NTSync `sync.o` (loaded sections otherwise identical to the deployed file). |
 | E6 | 11-10 | Session `lab6`: E4 plus NTSync (`ntdll` `9874a5ef`, wineserver `8bb2c691`), one CPU | page loads | Throughput rises (3,250 calls/s against 1,850; kernel wake time 2.4 s against 6.3 s per 10 s), DevTools in 4 min and the "Battle.net Login" target exists, but the renderer dies: four "frame connection timeout" then `FATAL frame_impl.cc(666) connection retry failed` (the 10 s FrameAttachedAck handshake, already seen 11-08). The browser process does not answer within 10 s on one shared CPU. |
+| E7 | 11-10 | Sessions `lab7` to `lab11`, E6 plus `--smp`, kernel deltas from aros-core `47dbe515a8` and `b43ce91e6c` (`Build/w-linux-kernel-resumecpu1`, `-xfdiag1`, `-sfdiag1`, `-spurious1`) | why two CPUs crash the client | Found and fixed. Wine exception tracing (`lab9`, session root with `WINEDEBUG=+seh`) shows execute access violations inside FEX code buffers; a kernel report of instruction aborts (`lab10`) shows permission faults on CPU 1 (`esr 8200000f`) on pages whose leaf already grants execution. The kernel had no retry for a fault the page tables no longer explain and delivered it to Wine. With the retry (`lab11`): no crash handler, no `c00000bb`, DevTools in 2 min 14 s (4 min on one CPU); 154 retries in the first minutes (141 write translation faults on pages another CPU was installing, 11 execute permission faults). The page still does not load in 15 min and DevTools stops answering: see open question 3. The first delta alone (a task preempted inside per-CPU Exec state resumes on the same CPU) did not change E5 (`lab7`). |
