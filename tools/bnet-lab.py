@@ -143,12 +143,30 @@ def up(seconds=14400):
         sys.exit('build volume or image missing')
     if alive('qemu.pid'):
         sys.exit('already running')
+    # A control server left from an earlier VM keeps port 18861 and the new
+    # guest connects to it; stop it, then check the port is free.
+    try:
+        os.kill(state().get('control_pid', -1), signal.SIGTERM)
+        time.sleep(1)
+    except (OSError, TypeError):
+        pass
+    probe = socket.socket()
+    try:
+        probe.bind(('127.0.0.1', 18861))
+    except OSError:
+        sys.exit('port 18861 is held by another process (lsof -nP -iTCP:18861)')
+    finally:
+        probe.close()
     ensure_qt()
     cmd = json.loads((PROFILE / 'command.json').read_text())
     serial = PROFILE / 'runtime/serial.log'
     if serial.exists():
         serial.rename(PROFILE / f'runtime/serial-{int(time.time())}.log')
     (PROFILE / 'qmp.sock').unlink(missing_ok=True)
+    out = LAB / f'control-{int(time.time())}'
+    LAB.mkdir(exist_ok=True)
+    c = subprocess.Popen([sys.executable, str(CONTROL), '--out', str(out), 'serve'], stdin=subprocess.DEVNULL,
+                         stdout=open(LAB / 'control.log', 'ab'), stderr=subprocess.STDOUT, start_new_session=True)
     q = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=open(PROFILE / 'qemu.log', 'wb'),
                          stderr=subprocess.STDOUT, start_new_session=True)
     (PROFILE / 'qemu.pid').write_text(str(q.pid))
@@ -156,13 +174,9 @@ def up(seconds=14400):
     watchdog = (f'end=$(( $(date +%s) + {int(seconds)} )); '
                 f'while kill -0 {q.pid} 2>/dev/null; do '
                 f'if [ $(date +%s) -ge $end ] || [ ! -d {VOLUME} ]; then kill {q.pid}; sleep 5; kill -9 {q.pid} 2>/dev/null; fi; '
-                f'sleep 5; done')
+                f'sleep 5; done; kill {c.pid} 2>/dev/null')
     w = subprocess.Popen(['/bin/sh', '-c', watchdog], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
-    out = LAB / f'control-{int(time.time())}'
-    LAB.mkdir(exist_ok=True)
-    c = subprocess.Popen([sys.executable, str(CONTROL), '--out', str(out), 'serve'], stdin=subprocess.DEVNULL,
-                         stdout=open(LAB / 'control.log', 'ab'), stderr=subprocess.STDOUT, start_new_session=True)
     save(qemu=q.pid, watchdog=w.pid, control_pid=c.pid, control=str(out / 'control.sock'),
          deadline=time.time() + seconds, session='boot', job=0, proxy=False)
     for _ in range(120):
