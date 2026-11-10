@@ -22,6 +22,9 @@
 #include <utime.h>
 
 void host_run(void (*job)(void *), void *argument);
+/* Counts every call below that can change what a path names or what stat
+ * says of it. fs.c keeps answers about paths only as long as it stands. */
+extern unsigned host_fs_generation;
 
 enum { IO_OPEN, IO_CLOSE, IO_READ, IO_WRITE, IO_LSEEK, IO_FSTAT, IO_STAT, IO_FTRUNCATE, IO_FSYNC,
        IO_MKDIR, IO_RMDIR, IO_UNLINK, IO_RENAME, IO_DUP, IO_UTIME };
@@ -68,13 +71,14 @@ static inline int io_open(const char *path, int flags, ...)
 {
     struct io_job j = {.op = IO_OPEN, .path = path, .flags = flags};
     if (flags & O_CREAT) { va_list a; va_start(a, flags); j.mode = va_arg(a, int); va_end(a); }
+    if (flags & (O_CREAT | O_TRUNC | O_WRONLY | O_RDWR)) ++host_fs_generation;
     return (int)io_call(&j);
 }
 static inline int io_close(int fd) { struct io_job j = {.op = IO_CLOSE, .fd = fd}; return (int)io_call(&j); }
 static inline ssize_t io_read(int fd, void *buffer, size_t size)
 { struct io_job j = {.op = IO_READ, .fd = fd, .buffer = buffer, .size = size}; return (ssize_t)io_call(&j); }
 static inline ssize_t io_write(int fd, const void *buffer, size_t size)
-{ struct io_job j = {.op = IO_WRITE, .fd = fd, .buffer = (void *)buffer, .size = size}; return (ssize_t)io_call(&j); }
+{ struct io_job j = {.op = IO_WRITE, .fd = fd, .buffer = (void *)buffer, .size = size}; ++host_fs_generation; return (ssize_t)io_call(&j); }
 static inline off_t io_lseek(int fd, off_t offset, int whence)
 { struct io_job j = {.op = IO_LSEEK, .fd = fd, .offset = offset, .flags = whence}; return (off_t)io_call(&j); }
 static inline int io_fstat(int fd, struct stat *status)
@@ -82,17 +86,17 @@ static inline int io_fstat(int fd, struct stat *status)
 static inline int io_stat(const char *path, struct stat *status)
 { struct io_job j = {.op = IO_STAT, .path = path, .status = status}; return (int)io_call(&j); }
 static inline int io_ftruncate(int fd, off_t size)
-{ struct io_job j = {.op = IO_FTRUNCATE, .fd = fd, .offset = size}; return (int)io_call(&j); }
+{ struct io_job j = {.op = IO_FTRUNCATE, .fd = fd, .offset = size}; ++host_fs_generation; return (int)io_call(&j); }
 static inline int io_fsync(int fd) { struct io_job j = {.op = IO_FSYNC, .fd = fd}; return (int)io_call(&j); }
 static inline int io_mkdir(const char *path, mode_t mode)
-{ struct io_job j = {.op = IO_MKDIR, .path = path, .mode = (int)mode}; return (int)io_call(&j); }
-static inline int io_rmdir(const char *path) { struct io_job j = {.op = IO_RMDIR, .path = path}; return (int)io_call(&j); }
-static inline int io_unlink(const char *path) { struct io_job j = {.op = IO_UNLINK, .path = path}; return (int)io_call(&j); }
+{ struct io_job j = {.op = IO_MKDIR, .path = path, .mode = (int)mode}; ++host_fs_generation; return (int)io_call(&j); }
+static inline int io_rmdir(const char *path) { struct io_job j = {.op = IO_RMDIR, .path = path}; ++host_fs_generation; return (int)io_call(&j); }
+static inline int io_unlink(const char *path) { struct io_job j = {.op = IO_UNLINK, .path = path}; ++host_fs_generation; return (int)io_call(&j); }
 static inline int io_rename(const char *from, const char *to)
-{ struct io_job j = {.op = IO_RENAME, .path = from, .other = to}; return (int)io_call(&j); }
+{ struct io_job j = {.op = IO_RENAME, .path = from, .other = to}; ++host_fs_generation; return (int)io_call(&j); }
 static inline int io_dup(int fd) { struct io_job j = {.op = IO_DUP, .fd = fd}; return (int)io_call(&j); }
 static inline int io_utime(const char *path, const struct utimbuf *times)
-{ struct io_job j = {.op = IO_UTIME, .path = path, .times = times}; return (int)io_call(&j); }
+{ struct io_job j = {.op = IO_UTIME, .path = path, .times = times}; ++host_fs_generation; return (int)io_call(&j); }
 
 #define open io_open
 #define close io_close

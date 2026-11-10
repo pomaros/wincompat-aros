@@ -22,6 +22,9 @@
 #include "host.h"
 #include <pthread.h>
 static void net_run(void (*job)(void *), void *argument);
+static unsigned net_poll_here(struct file *f);
+static void net_polled_refresh(struct file *f);
+extern int net_one_task;
 
 /* Linux poll bits */
 #define P_IN 1
@@ -114,6 +117,11 @@ static void track(struct file *f)
 {
     for (int i = 0; i < MAX_INET; ++i) if (!inet_files[i]) { inet_files[i] = f; inet_ready[i] = inet_waiting[i] = 0; return; }
 }
+/* What poll would say of each socket, as last asked of the socket library.
+ * In served mode poll and epoll run on any task and read this; the first
+ * task refreshes it after each operation on a socket and every tick. */
+static unsigned inet_polled[MAX_INET];
+static unsigned char inet_polled_valid[MAX_INET];
 static void await_native(int fd, unsigned events)
 {
     for (int i = 0; i < MAX_INET; ++i)
@@ -121,7 +129,7 @@ static void await_native(int fd, unsigned events)
 }
 static void untrack(struct file *f)
 {
-    for (int i = 0; i < MAX_INET; ++i) if (inet_files[i] == f) inet_files[i] = NULL;
+    for (int i = 0; i < MAX_INET; ++i) if (inet_files[i] == f) { inet_files[i] = NULL; inet_polled_valid[i] = 0; }
 }
 
 static long net_socket_here(int domain, int type, int proto, struct file **out)
@@ -459,6 +467,17 @@ static void net_tick_here(void)
     uint64_t t = now_us();
     if (t - last_tick < 2000) return;
     last_tick = t;
+    /* First, and whatever the combined select below says: each socket's own answer. */
+    if (net_one_task) {
+        int moved = 0;
+        for (int i = 0; i < MAX_INET; ++i) {
+            struct file *f = inet_files[i];
+            if (!f) continue;
+            unsigned polled = net_poll_here(f);
+            if (!inet_polled_valid[i] || polled != inet_polled[i]) { inet_polled[i] = polled; inet_polled_valid[i] = 1; moved = 1; }
+        }
+        if (moved) changed();
+    }
     int maxfd = -1;
     for (int i = 0; i < MAX_INET; ++i) {
         struct file *f = inet_files[i];
@@ -517,7 +536,10 @@ struct lx_if { char name[16]; int index; uint32_t addr, mask; uint8_t mac[6]; in
 static struct lx_if ifs[2];
 static int nifs;
 
-static void load_interfaces(void)
+static void load_interfaces_here(void);
+static void load_interfaces_thunk(void *unused) { (void)unused; load_interfaces_here(); }
+static void load_interfaces(void) { net_run(load_interfaces_thunk, NULL); }
+static void load_interfaces_here(void)
 {
     if (nifs) return;
     memset(ifs, 0, sizeof(ifs));
@@ -762,7 +784,7 @@ int net_init(void)
 }
 
 struct net_socket_args { int domain; int type; int proto; struct file **out; long result; };
-static void net_socket_thunk(void *p) { struct net_socket_args *a = p; (void)a; a->result = net_socket_here(a->domain, a->type, a->proto, a->out); }
+static void net_socket_thunk(void *p) { struct net_socket_args *a = p; (void)a; a->result = net_socket_here(a->domain, a->type, a->proto, a->out); if (net_one_task && !a->result && a->out && *a->out) net_polled_refresh(*a->out); }
 long net_socket(int domain, int type, int proto, struct file **out)
 {
     struct net_socket_args a = {domain, type, proto, out};
@@ -779,7 +801,7 @@ void net_close(struct file *f)
 }
 
 struct net_bind_args { struct file *f; const unsigned char *sa; size_t len; long result; };
-static void net_bind_thunk(void *p) { struct net_bind_args *a = p; (void)a; a->result = net_bind_here(a->f, a->sa, a->len); }
+static void net_bind_thunk(void *p) { struct net_bind_args *a = p; (void)a; a->result = net_bind_here(a->f, a->sa, a->len); if (net_one_task && a->f) net_polled_refresh(a->f); }
 long net_bind(struct file *f, const unsigned char *sa, size_t len)
 {
     struct net_bind_args a = {f, sa, len};
@@ -788,7 +810,7 @@ long net_bind(struct file *f, const unsigned char *sa, size_t len)
 }
 
 struct net_listen_args { struct file *f; int backlog; long result; };
-static void net_listen_thunk(void *p) { struct net_listen_args *a = p; (void)a; a->result = net_listen_here(a->f, a->backlog); }
+static void net_listen_thunk(void *p) { struct net_listen_args *a = p; (void)a; a->result = net_listen_here(a->f, a->backlog); if (net_one_task && a->f) net_polled_refresh(a->f); }
 long net_listen(struct file *f, int backlog)
 {
     struct net_listen_args a = {f, backlog};
@@ -797,7 +819,7 @@ long net_listen(struct file *f, int backlog)
 }
 
 struct net_connect_args { struct file *f; const unsigned char *sa; size_t len; long result; };
-static void net_connect_thunk(void *p) { struct net_connect_args *a = p; (void)a; a->result = net_connect_here(a->f, a->sa, a->len); }
+static void net_connect_thunk(void *p) { struct net_connect_args *a = p; (void)a; a->result = net_connect_here(a->f, a->sa, a->len); if (net_one_task && a->f) net_polled_refresh(a->f); }
 long net_connect(struct file *f, const unsigned char *sa, size_t len)
 {
     struct net_connect_args a = {f, sa, len};
@@ -806,7 +828,7 @@ long net_connect(struct file *f, const unsigned char *sa, size_t len)
 }
 
 struct net_accept_args { struct file *f; struct file **out; unsigned char *peer; uint32_t *peerlen; long result; };
-static void net_accept_thunk(void *p) { struct net_accept_args *a = p; (void)a; a->result = net_accept_here(a->f, a->out, a->peer, a->peerlen); }
+static void net_accept_thunk(void *p) { struct net_accept_args *a = p; (void)a; a->result = net_accept_here(a->f, a->out, a->peer, a->peerlen); if (net_one_task && a->f) net_polled_refresh(a->f); if (net_one_task && a->out && a->result >= 0 && *a->out) net_polled_refresh(*a->out); }
 long net_accept(struct file *f, struct file **out, unsigned char *peer, uint32_t *peerlen)
 {
     struct net_accept_args a = {f, out, peer, peerlen};
@@ -815,7 +837,7 @@ long net_accept(struct file *f, struct file **out, unsigned char *peer, uint32_t
 }
 
 struct net_send_args { struct file *f; const void *data; size_t n; int lflags; const unsigned char *sa; size_t salen; long result; };
-static void net_send_thunk(void *p) { struct net_send_args *a = p; (void)a; a->result = net_send_here(a->f, a->data, a->n, a->lflags, a->sa, a->salen); }
+static void net_send_thunk(void *p) { struct net_send_args *a = p; (void)a; a->result = net_send_here(a->f, a->data, a->n, a->lflags, a->sa, a->salen); if (net_one_task && a->f) net_polled_refresh(a->f); }
 long net_send(struct file *f, const void *data, size_t n, int lflags, const unsigned char *sa, size_t salen)
 {
     struct net_send_args a = {f, data, n, lflags, sa, salen};
@@ -824,7 +846,7 @@ long net_send(struct file *f, const void *data, size_t n, int lflags, const unsi
 }
 
 struct net_recv_args { struct file *f; void *data; size_t n; int lflags; unsigned char *from; uint32_t *fromlen; long result; };
-static void net_recv_thunk(void *p) { struct net_recv_args *a = p; (void)a; a->result = net_recv_here(a->f, a->data, a->n, a->lflags, a->from, a->fromlen); }
+static void net_recv_thunk(void *p) { struct net_recv_args *a = p; (void)a; a->result = net_recv_here(a->f, a->data, a->n, a->lflags, a->from, a->fromlen); if (net_one_task && a->f) net_polled_refresh(a->f); }
 long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *from, uint32_t *fromlen)
 {
     struct net_recv_args a = {f, data, n, lflags, from, fromlen};
@@ -833,7 +855,7 @@ long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *f
 }
 
 struct net_shutdown_args { struct file *f; int how; long result; };
-static void net_shutdown_thunk(void *p) { struct net_shutdown_args *a = p; (void)a; a->result = net_shutdown_here(a->f, a->how); }
+static void net_shutdown_thunk(void *p) { struct net_shutdown_args *a = p; (void)a; a->result = net_shutdown_here(a->f, a->how); if (net_one_task && a->f) net_polled_refresh(a->f); }
 long net_shutdown(struct file *f, int how)
 {
     struct net_shutdown_args a = {f, how};
@@ -860,7 +882,7 @@ long net_setsockopt(struct file *f, int level, int opt, const void *val, uint32_
 }
 
 struct net_getsockopt_args { struct file *f; int level; int opt; void *val; uint32_t *len; long result; };
-static void net_getsockopt_thunk(void *p) { struct net_getsockopt_args *a = p; (void)a; a->result = net_getsockopt_here(a->f, a->level, a->opt, a->val, a->len); }
+static void net_getsockopt_thunk(void *p) { struct net_getsockopt_args *a = p; (void)a; a->result = net_getsockopt_here(a->f, a->level, a->opt, a->val, a->len); if (net_one_task && a->f) net_polled_refresh(a->f); }
 long net_getsockopt(struct file *f, int level, int opt, void *val, uint32_t *len)
 {
     struct net_getsockopt_args a = {f, level, opt, val, len};
@@ -879,8 +901,22 @@ long net_fionread(struct file *f)
 
 struct net_poll_args { struct file *f; unsigned result; };
 static void net_poll_thunk(void *p) { struct net_poll_args *a = p; (void)a; a->result = net_poll_here(a->f); }
+static void net_polled_refresh(struct file *f)
+{
+    for (int i = 0; i < MAX_INET; ++i)
+        if (inet_files[i] == f) {
+            unsigned polled = net_poll_here(f);
+            /* a blocked poll or epoll learns of readiness only through changed() */
+            if (!inet_polled_valid[i] || polled != inet_polled[i]) changed();
+            inet_polled[i] = polled; inet_polled_valid[i] = 1;
+            return;
+        }
+}
 unsigned net_poll(struct file *f)
 {
+    if (net_one_task)
+        for (int i = 0; i < MAX_INET; ++i)
+            if (inet_files[i] == f && inet_polled_valid[i]) return inet_polled[i];
     struct net_poll_args a = {f};
     net_run(net_poll_thunk, &a);
     return a.result;

@@ -328,12 +328,40 @@ static void kcache_put(const char *lp, int kind, const char *target)
 /* Native existence: 0 none, S_DIR, S_REG, S_LNK (via the link file). */
 static char kind_path[MAX_PATH * 2];
 static int disk_kind_uncached(const char *lp, char *target, size_t tcap);
+/* What the native file system said of a path that is a regular file or does
+ * not exist. Wine asks about the same paths again and again while it looks
+ * for a module, and each question is a millisecond. An answer stands while
+ * no call that changes the file system has gone through the controller
+ * (hostio.h) and for a second at most, since files also arrive from outside. */
+struct sentry { char *path; int kind; uint64_t size, mtime, when; unsigned generation; };
+#define SCACHE 4096
+static struct sentry scache[SCACHE];
+static struct stat kind_stat;
+static int kind_stat_valid;
+static struct sentry *scache_find(const char *lp)
+{
+    struct sentry *e = &scache[khash(lp) % SCACHE];
+    if (!e->path || e->generation != host_fs_generation || strcmp(e->path, lp) ||
+        now_us() - e->when > 1000000) return NULL;
+    return e;
+}
+static void scache_put(const char *lp, int kind, uint64_t size, uint64_t mtime)
+{
+    struct sentry *e = &scache[khash(lp) % SCACHE];
+    if (!e->path || strcmp(e->path, lp)) { free(e->path); e->path = strdup(lp); }
+    e->kind = kind; e->size = size; e->mtime = mtime; e->when = now_us(); e->generation = host_fs_generation;
+}
 static int disk_kind(const char *lp, char *target, size_t tcap)
 {
     int kind = kcache_get(lp, target, tcap);
     if (kind) return kind;
+    struct sentry *known = scache_find(lp);
+    if (known && !disk_open_at(lp)) return known->kind;
     char t[MAX_PATH];
+    kind_stat_valid = 0;
     kind = disk_kind_uncached(lp, t, sizeof(t));
+    if (!kind) scache_put(lp, 0, 0, 0);
+    else if (kind == S_REG && kind_stat_valid) scache_put(lp, S_REG, (uint64_t)kind_stat.st_size, (uint64_t)kind_stat.st_mtime);
     if (kind == S_DIR) kcache_put(lp, kind, NULL);
     else if (kind == S_LNK) kcache_put(lp, kind, t);
     if (target && kind == S_LNK) snprintf(target, tcap, "%s", t);
@@ -350,6 +378,7 @@ static int disk_kind_uncached(const char *lp, char *target, size_t tcap)
     struct stat st;
     if (!strcmp(lp, "/") || !stat(np, &st)) {
         if (!strcmp(lp, "/")) return S_DIR;
+        kind_stat = st; kind_stat_valid = 1;
         return S_ISDIR(st.st_mode) ? S_DIR : S_REG;
     }
     char lnk[MAX_PATH * 2 + 8];
@@ -610,6 +639,12 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
      * a native path stat may first wait for a lock that our writable open
      * itself prevents. Detached/replaced handles are excluded by disk_open_at. */
     struct file *held = disk_open_at(lp);
+    struct sentry *known = held ? NULL : scache_find(lp);
+    if (known && known->kind == S_REG) {
+        fill_stat(st, ino_of(lp), S_REG | 0755, known->size, known->mtime, 0);
+        timeset_report(lp, st);
+        return 0;
+    }
     if (held ? fstat(held->native, &ns) : stat(np, &ns)) return -LX_ENOENT;
     fill_stat(st, ino_of(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
     timeset_report(lp, st);

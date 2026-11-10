@@ -6,6 +6,16 @@ from pathlib import Path
 out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 wire=Path(__file__).with_name('inspect-wgui-pair.py');tree=ast.parse(wire.read_text())
 exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {'receive','send','cmd','xml','memory'}],type_ignores=[]),str(wire),'exec'))
+# A previous RSP client can leave an asynchronous stop notification queued.
+# Consume it before the actual command reply; it is not an Hg response.
+def cmd(value):
+ send(value)
+ while True:
+  answer=receive()
+  if answer.startswith('T') and value not in ('c','s'):continue
+  if answer.startswith('T') and 'thread:' in answer:
+   assert cmd('Hg'+answer.split('thread:',1)[1].split(';',1)[0])=='OK'
+  return answer
 addresses=[int(x,16) for x in os.environ['AROS_BREAK_ADDRESSES'].split(',')];limit=int(os.environ.get('AROS_BREAK_LIMIT','4'))
 hits=[];error=None;active=set(addresses);counts={a:0 for a in addresses};per_address=int(os.environ.get('AROS_BREAK_PER_ADDRESS','1000000'))
 cmd('qSupported:multiprocess+;qXfer:features:read+')
@@ -79,6 +89,13 @@ try:
   if breakpoint and arg2 is not None and reg('x2')!=int(arg2,0):
    assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
    continue
+  object_match=os.environ.get('AROS_BREAK_OBJECT_NAME')
+  if breakpoint and object_match:
+   oa=reg('x2');us=u64(oa+16);length=int.from_bytes(memory(us,2),'little');buffer=u64(us+8)
+   name=memory(buffer,length).decode('utf-16-le') if length else ''
+   if name.casefold()!=object_match.casefold():
+    assert cmd(f'z1,{pc:x},4')=='OK';assert cmd('s').startswith('T');assert cmd(f'Z1,{pc:x},4')=='OK'
+    continue
   hit={'syscall':hex(reg('x8')),'teb':hex(reg('x18')),'pc':hex(pc),'lr':hex(reg('x30')),'args':[hex(reg(f'x{i}')) for i in range(8)],'frames':[]}
   fp=reg('x29')
   for _ in range(24):
@@ -118,7 +135,16 @@ try:
     if int.from_bytes(raw[:4],'little')!=48:raise ValueError('not OBJECT_ATTRIBUTES64')
     us=u64(oa+16);name=memory(us,16);length=int.from_bytes(name[:2],'little');buffer=int.from_bytes(name[8:16],'little')
     if length>1024 or length%2:raise ValueError('invalid counted UTF16 length')
-    hit['object_attributes']={'address':hex(oa),'root':hex(u64(oa+8)),'attributes':hex(int.from_bytes(raw[24:28],'little')),'unicode_string':hex(us),'length':length,'buffer':hex(buffer),'name':memory(buffer,length).decode('utf-16-le') if length else ''}
+    hit['object_attributes']={'address':hex(oa),'root':hex(u64(oa+8)),'attributes':hex(int.from_bytes(raw[24:28],'little')),'security_descriptor':hex(u64(oa+32)),'unicode_string':hex(us),'length':length,'buffer':hex(buffer),'name':memory(buffer,length).decode('utf-16-le') if length else ''}
+    if u64(oa+32):
+     sd=u64(oa+32);descriptor=memory(sd,40);control=int.from_bytes(descriptor[2:4],'little')
+     hit['security_descriptor_bytes']=descriptor.hex()
+     dacl=int.from_bytes(descriptor[16:20],'little')+sd if control&0x8000 else int.from_bytes(descriptor[32:40],'little')
+     if dacl and control&4:
+      acl=memory(dacl,8);size=int.from_bytes(acl[2:4],'little')
+      if not 8<=size<=4096:raise ValueError('invalid captured ACL size')
+      hit['dacl']={'address':hex(dacl),'hex':memory(dacl,size).hex()}
+
    except Exception as failure:hit['object_attributes_error']=repr(failure)
   if breakpoint and os.environ.get('AROS_BREAK_PROCESS_PARAMS')=='1':
    try:
@@ -164,5 +190,8 @@ finally:
   try:cmd(f'z1,{address:x},4')
   except Exception:pass
  (out/'call-stacks.json').write_text(json.dumps({'addresses':[hex(a) for a in addresses],'hits':hits,'error':error,'scope':'Exploratory debugger capture; no application acceptance verdict'},indent=1)+'\n')
- try:send('c')
+ # QEMU negotiated multiprocess mode: detach process1 explicitly and wait
+ # for its acknowledgement before closing, so the guest resumes reliably.
+ try:cmd('D;1')
  except Exception:pass
+ s.close()

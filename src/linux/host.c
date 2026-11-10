@@ -121,6 +121,7 @@ static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELE
  * waits, so there is one job at a time and the job sees the state it would
  * have seen in the service loop. The first task takes them while it sleeps
  * between two rounds of its clockwork and while it waits for the lock. */
+unsigned host_fs_generation;
 static struct Task *first_task;
 static void (*host_job)(void *);
 static void *host_job_argument;
