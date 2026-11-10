@@ -350,7 +350,9 @@ long net_recv(struct file *f, void *data, size_t n, int lflags, unsigned char *f
 
 long net_shutdown(struct file *f, int how)
 {
-    return shutdown(f->native, how) < 0 ? lerr() : 0;
+    if (shutdown(f->native, how) < 0) return lerr();
+    if (how == 1 || how == 2) f->inet_shut_wr = 1;
+    return 0;
 }
 
 long net_name(struct file *f, int peer, unsigned char *out, uint32_t *len)
@@ -435,7 +437,12 @@ unsigned net_poll(struct file *f)
         if (IoctlSocket(f->native, FIONREAD, (char *)&n) == 0 && n == 0) {
             char c;
             LONG got = recv(f->native, &c, 1, MSG_PEEK);
-            if (got == 0) r |= P_HUP | P_RDHUP;
+            /* Linux reports POLLHUP once both directions are closed. A peer
+             * that closed first is end of file: readable, and POLLRDHUP for
+             * whoever asked. POLLHUP cannot be masked, so reporting it here
+             * made the Wine server, which stops asking for POLLIN after the
+             * end of file, return from epoll_wait forever. */
+            if (got == 0) r |= P_RDHUP | (f->inet_shut_wr ? P_HUP : 0);
         }
     }
     if (r & P_ERR) r |= P_IN | P_OUT;

@@ -11,6 +11,12 @@
 #include <aros/apple/restricted.h>
 
 #define PAGE 4096ULL
+/* Counters of the memory layer, reported and cleared with the profile:
+ * partial unmaps (each one holds the process's threads and rebuilds the
+ * kernel reservation), threads held, time spent, pages copied to rebuild,
+ * and pages committed ahead of a fault. */
+enum { MS_PARTIAL, MS_HELD, MS_PARTIAL_US, MS_COPIED, MS_AROUND, MS_PICK_US, MS_REPLACE_US, MS_RESERVE_US, MS_IN_PLACE, MS_IN_PLACE_PAGES, MS_DECOMMITTED, MS_COUNT };
+extern uint64_t mm_stat[MS_COUNT];
 #define CHUNK 65536ULL
 #define MAX_FDS (1U << 20)
 #define DEFAULT_FDS 4096
@@ -18,6 +24,7 @@
 
 extern const struct AROSRestrictedAPI *api;
 extern uint64_t now_us(void);
+void yield_cpu(void);        /* let another ready task run on this CPU */
 extern uint64_t realtime_us(void);
 extern void logf_(const char *fmt, ...);
 #define LOG(...) logf_(__VA_ARGS__)
@@ -41,10 +48,13 @@ struct region {
 struct mm {
     uint64_t domain;
     struct region *regions;
+    struct region *hit;        /* the region the last lookup found: faults and copies come in runs */
+    unsigned request_epoch;    /* service loop pass that last saw a thread of this space outside a call */
     uint64_t brk_start, brk_end;
     uint64_t next_dynamic;     /* top-down cursor for mmap(NULL) */
 };
 int mm_init(struct mm *mm, uint64_t domain);
+size_t mm_region_count(struct mm *mm);
 void mm_destroy(struct mm *mm);
 void mm_forget(struct mm *mm);
 char *mm_maps_text(struct mm *mm, size_t *len);
@@ -104,9 +114,11 @@ struct file {
     void *nl;                   /* F_NETLINK: queued route replies */
     void *nt;                   /* F_NTSYNC/F_NTOBJ: device context or object */
     int inet_type, inet_state;  /* F_INET: SOCK_STREAM/SOCK_DGRAM, connect state; native = bsdsocket descriptor */
+    int inet_shut_wr;           /* F_INET: this end has shut its sending side down */
     int inet_err;               /* F_INET: failed connect (negative errno), reported once by SO_ERROR or connect */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
+    int dir_pending;            /* F_DIR on disk: the entries are read at the first getdents */
     uint64_t ino;
     struct file *disk_next;     /* F_DISK: every open disk file, for renames */
     int native_mode;            /* F_DISK: open(2) flags to reopen it (no create/truncate) */

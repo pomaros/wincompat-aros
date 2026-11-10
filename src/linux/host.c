@@ -46,6 +46,26 @@ static void profile_api(unsigned operation, uint64_t start)
         ++prof_api_n[operation];
     }
 }
+/* Below the call number: the kind of file a read or write worked on, the
+ * copies to and from the guest, the kind of mapping, and the slowest call. */
+enum { PD_COPY_IN, PD_COPY_OUT, PD_MAP_ANON, PD_MAP_MEMFILE, PD_MAP_SHARED, PD_MAP_PRIVATE, PD_COUNT };
+static const char *const prof_detail_name[PD_COUNT] = {"copy-in", "copy-out", "map-anon", "map-memfile", "map-shared", "map-private"};
+static const char *const prof_type_name[] = {"disk", "dir", "mem", "pipe", "sock", "epoll", "eventfd", "null", "zero", "random",
+    "console", "procdir", "display", "inet", "netlink", "ntsync", "ntobj"};
+enum { PROF_TYPES = sizeof(prof_type_name) / sizeof(prof_type_name[0]) };
+static uint64_t prof_detail_us[PD_COUNT], prof_detail_n[PD_COUNT];
+static uint64_t prof_rw_us[2][PROF_TYPES], prof_rw_n[2][PROF_TYPES];
+static struct { uint64_t us; long nr; int pid; char what[96]; } prof_slowest;
+static void profile_detail(unsigned kind, uint64_t start)
+{
+    if (start) { prof_detail_us[kind] += now_us() - start; ++prof_detail_n[kind]; }
+}
+static void profile_slow(uint64_t us, long nr, int pid, const char *what)
+{
+    if (us <= prof_slowest.us) return;
+    prof_slowest.us = us; prof_slowest.nr = nr; prof_slowest.pid = pid;
+    snprintf(prof_slowest.what, sizeof(prof_slowest.what), "%s", what ? what : "");
+}
 static int profile_take_domain(uint64_t domain, struct AROSRestrictedWork *work)
 {
     uint64_t start = profile_now();
@@ -240,6 +260,7 @@ static int trace_syscalls, trace_from_pid, trace_pid, trace_net;
 static uint64_t probe_addr;
 
 /* ---- utilities -------------------------------------------------------------------- */
+void yield_cpu(void) { KrnSwitch(); }
 uint64_t now_us(void)
 {
     struct timespec ts;
@@ -1097,6 +1118,17 @@ static long rw_file(struct call *c, struct file *f, int write, unsigned char *bu
     }
 }
 
+static long profile_rw(struct call *c, struct file *f, int write, unsigned char *buf, size_t n, uint64_t *pos)
+{
+    uint64_t start = profile_now();
+    long r = rw_file(c, f, write, buf, n, pos);
+    if (start && (unsigned)f->type < PROF_TYPES) {
+        uint64_t us = now_us() - start;
+        prof_rw_us[write][f->type] += us; ++prof_rw_n[write][f->type];
+        profile_slow(us, write ? 64 : 63, c->p->pid, f->path);
+    }
+    return r;
+}
 /* read(2)/write(2)/pread/pwrite with guest buffers */
 static long sys_rw(struct call *c, long fd, uint64_t addr, size_t n, int write, uint64_t *pos)
 {
@@ -1121,9 +1153,13 @@ static long sys_rw(struct call *c, long fd, uint64_t addr, size_t n, int write, 
     if (n > (8u << 20)) n = 8u << 20;
     unsigned char *buf = scratch(SCR_IO, n);
     if (!buf) return -12;
+    uint64_t t0 = profile_now();
     if (write && n && !mm_read(c->p->mm, addr, buf, n)) return -14;
-    long r = rw_file(c, f, write, buf, n, pos);
+    if (write) profile_detail(PD_COPY_IN, t0);
+    long r = profile_rw(c, f, write, buf, n, pos);
+    t0 = profile_now();
     if (!write && r > 0 && !mm_write(c->p->mm, addr, buf, (size_t)r)) r = -14;
+    if (!write) profile_detail(PD_COPY_OUT, t0);
     return r;
 }
 static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, uint64_t *pos)
@@ -1145,7 +1181,7 @@ static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, 
             if (k && !mm_read(c->p->mm, v[2 * i], buf + o, k)) {  return -14; }
             o += k;
         }
-    long r = rw_file(c, f, write, buf, total, pos);
+    long r = profile_rw(c, f, write, buf, total, pos);
     if (!write && r > 0) {
         o = 0;
         for (long i = 0; i < cnt && o < (size_t)r; ++i) {
@@ -1680,7 +1716,9 @@ long sys_dispatch(struct call *c)
     case 56: { /* openat */
         if ((rc = read_path(c, a[1], path))) return rc;
         struct file *f;
+        uint64_t t0 = profile_now();
         rc = fs_openat(p, (int)a[0], path, (int)a[2], (int)a[3], &f);
+        if (t0) profile_slow(now_us() - t0, 56, p->pid, path);
         if (rc) return rc;
         int fd = fd_alloc(p, 0, f, (a[2] & 02000000) != 0);
         if (fd < 0) file_put(f);
@@ -2076,8 +2114,12 @@ long sys_dispatch(struct call *c)
                 memfile_put(m);
                 return rc;
             }
-            return mm_mmap(mm, addr, len, prot, flags, NULL, 0);
+            uint64_t t0 = profile_now();
+            rc = mm_mmap(mm, addr, len, prot, flags, NULL, 0);
+            profile_detail(PD_MAP_ANON, t0);
+            return rc;
         }
+        uint64_t t0 = profile_now();
         struct file *f = fd_get(p, fd);
         if (!f) return -9;
         /* Linux keeps an unwritten MAP_PRIVATE page coherent with its file, and
@@ -2086,12 +2128,15 @@ long sys_dispatch(struct call *c)
         if (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1))) {
             rc = mm_mmap(mm, addr, len, prot, flags, f->mf, off);
             if (rc >= 0) maplog_add(mm, (uint64_t)rc, len, off, f->path);
+            profile_detail(PD_MAP_MEMFILE, t0);
             return rc;
         }
         if (f->type != F_MEM && f->type != F_DISK && f->type != F_ZERO) return -19;
         if (f->type == F_DISK && (flags & 1) && !(prot & 4)) {
             rc = shmap_map(mm, addr, len, prot, flags, f, off);
             if (rc >= 0) maplog_add(mm, (uint64_t)rc, len, off, f->path);
+            profile_detail(PD_MAP_SHARED, t0);
+            if (t0) profile_slow(now_us() - t0, 222, p->pid, f->path);
             return rc;
         }
         if (flags & 0x10) shmap_sync(mm, addr, addr + len, 1); /* MAP_FIXED replaces older views */
@@ -2118,6 +2163,8 @@ long sys_dispatch(struct call *c)
          * registering earlier makes this view's zero pages hide the disk data. */
         if ((flags & 1) && f->type == F_DISK) shmap_add(mm, base, len, off, f, prot, f->path);
         maplog_add(mm, base, len, off, f->path);
+        profile_detail(PD_MAP_PRIVATE, t0);
+        if (t0) profile_slow(now_us() - t0, 222, p->pid, f->path);
         return (long)base;
     }
     case 226: return mm_mprotect(mm, a[0], a[1], (int)a[2]);
@@ -2214,6 +2261,42 @@ static void profile_report(uint64_t interval_us)
     }
     LOG("%s\n", line);
     memset(prof_retry_us, 0, sizeof(prof_retry_us)); memset(prof_retry_n, 0, sizeof(prof_retry_n));
+    for (int w = 0; w < 2; ++w) {
+        n = snprintf(line, sizeof(line), "[LX] %s ms(count):", w ? "write" : "read");
+        for (int i = 0; i < PROF_TYPES; ++i)
+            if (prof_rw_n[w][i])
+                n += snprintf(line + n, sizeof(line) - n, " %s:%llu(%llu)", prof_type_name[i],
+                              (unsigned long long)(prof_rw_us[w][i] / 1000), (unsigned long long)prof_rw_n[w][i]);
+        LOG("%s\n", line);
+    }
+    n = snprintf(line, sizeof(line), "[LX] detail ms(count):");
+    for (int i = 0; i < PD_COUNT; ++i)
+        n += snprintf(line + n, sizeof(line) - n, " %s:%llu(%llu)", prof_detail_name[i],
+                      (unsigned long long)(prof_detail_us[i] / 1000), (unsigned long long)prof_detail_n[i]);
+    LOG("%s\n", line);
+    LOG("[LX] memory: %llu partial unmaps, %llu threads held, %llu ms, %llu pages copied; %llu pages committed ahead\n",
+        (unsigned long long)mm_stat[MS_PARTIAL], (unsigned long long)mm_stat[MS_HELD],
+        (unsigned long long)(mm_stat[MS_PARTIAL_US] / 1000), (unsigned long long)mm_stat[MS_COPIED],
+        (unsigned long long)mm_stat[MS_AROUND]);
+    {
+        size_t total = 0, most = 0; int most_pid = 0;
+        for (struct proc *q = procs; q; q = q->next) {
+            if (q->zombie || !q->mm || !q->mm_owner) continue;
+            size_t k = mm_region_count(q->mm);
+            total += k;
+            if (k > most) { most = k; most_pid = q->pid; }
+        }
+        LOG("[LX] mmap ms: choose address %llu, replace %llu, reserve %llu; %llu remapped in place (%llu pages, %llu decommitted); %llu regions, %llu in pid %d\n",
+            (unsigned long long)(mm_stat[MS_PICK_US] / 1000), (unsigned long long)(mm_stat[MS_REPLACE_US] / 1000),
+            (unsigned long long)(mm_stat[MS_RESERVE_US] / 1000), (unsigned long long)mm_stat[MS_IN_PLACE],
+            (unsigned long long)mm_stat[MS_IN_PLACE_PAGES], (unsigned long long)mm_stat[MS_DECOMMITTED], (unsigned long long)total, (unsigned long long)most, most_pid);
+    }
+    memset(mm_stat, 0, sizeof(mm_stat));
+    LOG("[LX] slowest: %llu us, nr %ld, pid %d, %s\n", (unsigned long long)prof_slowest.us, prof_slowest.nr,
+        prof_slowest.pid, prof_slowest.what);
+    memset(prof_rw_us, 0, sizeof(prof_rw_us)); memset(prof_rw_n, 0, sizeof(prof_rw_n));
+    memset(prof_detail_us, 0, sizeof(prof_detail_us)); memset(prof_detail_n, 0, sizeof(prof_detail_n));
+    memset(&prof_slowest, 0, sizeof(prof_slowest));
     LOG("[LX] faults ms(count): %llu(%llu)\n",
         (unsigned long long)(prof_fault_us / 1000), (unsigned long long)prof_fault_n);
     prof_fault_us = prof_fault_n = 0;
@@ -2400,14 +2483,14 @@ static int live_processes(void)
     return n;
 }
 
+/* A thread with an unanswered request cannot submit another: a space is
+ * polled only when one of its threads is outside a call. That includes vfork
+ * children borrowing the domain; they are not in its owner's list. Dying
+ * domains are drained separately without this optimization. */
+static unsigned request_epoch;
 static int mm_can_request(struct mm *mm)
 {
-    /* A thread with an unanswered request cannot submit another. Include
-     * vfork children borrowing this domain; they are not in its owner's list.
-     * Dying domains are drained separately without this optimization. */
-    for (struct thread *t = all_threads; t; t = t->all_next)
-        if (t->p && t->p->mm == mm && !t->waiting) return 1;
-    return 0;
+    return mm->request_epoch == request_epoch;
 }
 
 static void serve(void)
@@ -2419,6 +2502,10 @@ static void serve(void)
         ++loop_count;
         DOING("loop", 0);
         uint64_t t0 = profile_now(), t1;
+        /* one pass over the threads, not one per process */
+        ++request_epoch;
+        for (struct thread *t = all_threads; t; t = t->all_next)
+            if (t->p && t->p->mm && !t->waiting) t->p->mm->request_epoch = request_epoch;
         for (struct proc *p = procs; p; p = p->next) {
             if (p->zombie || !p->mm || !p->mm_owner || !mm_can_request(p->mm)) continue;
             for (int k = 0; k < 64 && profile_take_domain(p->mm->domain, &work); ++k) { handle(&work); did = 1; }

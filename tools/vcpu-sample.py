@@ -3,7 +3,10 @@
 # Copyright (c) 2026 John Knipper
 """Sample every vCPU of the lab VM through QMP and say where the time goes.
 
-usage: vcpu-sample.py KERNEL [SAMPLES [INTERVAL_MS]]   (default 200 samples, 25 ms apart)
+usage: vcpu-sample.py KERNEL [SAMPLES [INTERVAL_MS [exact [CONTROLLER]]]]   (default 200 samples, 25 ms apart;
+       "exact" names kernel samples as function+offset, to read against a disassembly;
+       CONTROLLER is the LinuxHost binary the session runs: its functions are named
+       too, from the "[LX] run text main" line of the serial log)
 
 KERNEL is the kernel.resource the VM booted (a build-restricted-domain-kernel.py
 kernel-candidate.resource). Its load address is found from the idle loop: the EL1
@@ -23,6 +26,19 @@ WINDOW = 0x400000000000
 kernel = sys.argv[1]
 n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 gap = (int(sys.argv[3]) if len(sys.argv) > 3 else 25) / 1000
+exact = len(sys.argv) > 4 and sys.argv[4] == 'exact'
+lx, lx_starts, lx_delta = [], [], 0
+if len(sys.argv) > 5:
+    out = subprocess.run([BASE + 'aros-crosstools/bin/llvm-nm', '-n', sys.argv[5]], capture_output=True, text=True).stdout
+    lx = [(int(f[0], 16), f[2]) for f in (l.split() for l in out.splitlines()) if len(f) == 3 and f[1] in 'tT']
+    lx_starts = [a for a, _ in lx]
+    serial = open(BASE + 'Build/w-linux-launch/runtime/serial.log', 'rb').read().decode('latin1')
+    lx_delta = int(re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)[-1], 16) - dict((n, a) for a, n in lx)['main']
+def lx_name(pc):
+    off = pc - lx_delta
+    if not lx or not lx_starts[0] <= off < lx_starts[-1] + 0x4000:
+        return None
+    return lx[bisect.bisect_right(lx_starts, off) - 1][1]
 nm = subprocess.run([BASE + 'aros-crosstools/bin/llvm-nm', '-n', kernel], capture_output=True, text=True).stdout
 syms = [(int(f[0], 16), f[2]) for f in (l.split() for l in nm.splitlines()) if len(f) == 3 and f[1] in 'tT']
 starts = [a for a, _ in syms]
@@ -50,7 +66,7 @@ def name(pc):
     if base is None or not base <= pc < base + starts[-1] + 0x10000:
         return f'{pc:x}'
     i = bisect.bisect_right(starts, pc - base) - 1
-    return syms[i][1]
+    return f'{syms[i][1]}+{pc - base - syms[i][0]:x}' if exact else syms[i][1]
 print(f'kernel text at {base:x}' if base is not None else 'kernel text not located (no idle sample)')
 for cpu in sorted(samples):
     cls = collections.Counter(); top = collections.defaultdict(collections.Counter)
@@ -59,9 +75,9 @@ for cpu in sorted(samples):
         rom = base is not None and base - 0x100000 <= pc < base + 0x1000000  # resident modules follow the kernel
         c = ('idle' if idle else 'kernel') if el else ('native' if pc >= WINDOW or rom else 'guest')
         cls[c] += 1
-        top[c][name(pc) if c == 'kernel' or rom else f'{pc >> 16 << 16:x}'] += 1
+        top[c][name(pc) if c == 'kernel' or rom else lx_name(pc) or f'{pc >> 16 << 16:x}'] += 1
     total = len(samples[cpu])
     print(f'CPU{cpu}: ' + '  '.join(f'{c} {100 * cls[c] // total}%' for c in ('idle', 'kernel', 'native', 'guest')))
     for c in ('kernel', 'native', 'guest'):
         if cls[c]:
-            print(f'   {c:7s}' + ' '.join(f'{k}:{v}' for k, v in top[c].most_common(8)))
+            print(f'   {c:7s}' + ' '.join(f'{k}:{v}' for k, v in top[c].most_common(24 if exact else 8)))

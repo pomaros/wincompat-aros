@@ -22,6 +22,8 @@
 
 #define ST_COMMITTED 0x80
 #define ST_LAZY 0x40 /* uncommitted, demand commit with the low bits */
+#define FAULT_AROUND 8
+uint64_t mm_stat[MS_COUNT];
 #define STATE_CHUNK 512ULL /* pages per lazily allocated state block */
 
 #define EFAULT_ 14
@@ -101,11 +103,13 @@ int mm_init(struct mm *mm, uint64_t domain)
     memset(mm, 0, sizeof(*mm));
     mm->domain = domain;
     mm->next_dynamic = DYN_END;
+    mm->hit = NULL;
     return 1;
 }
 
 static void region_unlink(struct mm *mm, struct region *r)
 {
+    if (mm->hit == r) mm->hit = NULL;
     for (struct region **l = &mm->regions; *l; l = &(*l)->next)
         if (*l == r) { *l = r->next; return; }
 }
@@ -133,6 +137,7 @@ void mm_destroy(struct mm *mm)
     while (mm->regions) {
         struct region *r = mm->regions;
         mm->regions = r->next;
+        mm->hit = NULL;
         release_region(mm, r);
         free(r);
     }
@@ -196,10 +201,19 @@ int mm_string(struct mm *mm, uint64_t addr, char *buf, size_t cap)
     return 0;
 }
 
+size_t mm_region_count(struct mm *mm)
+{
+    size_t n = 0;
+    for (struct region *r = mm->regions; r; r = r->next) ++n;
+    return n;
+}
 static struct region *find(struct mm *mm, uint64_t a)
 {
-    for (struct region *r = mm->regions; r; r = r->next)
-        if (a >= r->start && a - r->start < r->len) return r;
+    struct region *r = mm->hit;
+    if (r && a >= r->start && a - r->start < r->len) return r;
+    /* the list is sorted by address */
+    for (r = mm->regions; r && r->start <= a; r = r->next)
+        if (a - r->start < r->len) return mm->hit = r;
     return NULL;
 }
 int mm_is_mapped(struct mm *mm, uint64_t addr, uint64_t len)
@@ -304,6 +318,31 @@ static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct
     return (long)a;
 }
 
+/* MAP_FIXED of fresh anonymous memory over part of one anonymous region:
+ * Wine commits, resets and re-protects pieces of its reserved areas this
+ * way. The kernel reservation stays as it is; the pages go back to
+ * untouched with the new protection. Replacing the reservation instead means
+ * holding every thread of the process and copying each page that stays.
+ * Returns 0 when the range is not of that kind. */
+static int remap_in_place(struct mm *mm, uint64_t a, uint64_t len, int prot)
+{
+    struct region *r = find(mm, a);
+    if (!r || !r->lazy || r->mf || r->private_file || a + len > r->start + r->len) return 0;
+    if (a == r->start && len == r->len) return 0; /* the whole region: plain replacement holds nobody */
+    unsigned char fresh = (prot & 7) == r->lazy_prot ? 0 : ST_LAZY | (prot & 7);
+    for (uint64_t pg = (a - r->start) / PAGE, end = pg + len / PAGE; pg < end; ++pg) {
+        unsigned char s = page_state(r, pg);
+        if ((s & ST_COMMITTED) && !api->decommit_memory(mm->domain, r->start + pg * PAGE)) {
+            LOG("[LX] decommit failed at %llx\n", (unsigned long long)(r->start + pg * PAGE));
+            return 0;
+        }
+        if (s & ST_COMMITTED) ++mm_stat[MS_DECOMMITTED];
+        if (s != fresh && !set_state(r, pg, fresh)) return 0;
+    }
+    ++mm_stat[MS_IN_PLACE]; mm_stat[MS_IN_PLACE_PAGES] += len / PAGE;
+    return 1;
+}
+
 long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, struct memfile *shared, uint64_t offset)
 {
     const int FIXED = 0x10, NOREPLACE = 0x100000;
@@ -317,18 +356,29 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
         /* the kernel's own range is taken, as if mapped; beyond the windows is beyond the address space */
         if (a < host_refused_hi && host_refused_lo < a + len) return (flags & NOREPLACE) ? -EEXIST_ : -ENOMEM_;
         if (!window_of(a, len, NULL, NULL)) return -ENOMEM_;
+        uint64_t t0 = now_us();
+        if ((flags & FIXED) && !shared && !(flags & 0x8000) && remap_in_place(mm, a, len, prot)) {
+            mm_stat[MS_REPLACE_US] += now_us() - t0;
+            return (long)a;
+        }
         if (overlaps(mm, a, len)) {
             if (flags & NOREPLACE) return -EEXIST_;
             mm_munmap(mm, a, len);
         }
+        mm_stat[MS_REPLACE_US] += now_us() - t0;
     } else {
         a = 0;
         if (addr && !(addr & (align - 1)) && window_of(addr, len, NULL, NULL) && !overlaps(mm, addr, len)) a = addr;
+        uint64_t t0 = now_us();
         if (!a) a = pick(mm, len, align);
+        mm_stat[MS_PICK_US] += now_us() - t0;
         if (!a) return -ENOMEM_;
     }
     if (shared) return map_shared(mm, a, len, prot, shared, offset, !!(flags & 2));
-    if (!api->reserve_memory(mm->domain, a, len)) {
+    uint64_t t_reserve = now_us();
+    int reserved = api->reserve_memory(mm->domain, a, len);
+    mm_stat[MS_RESERVE_US] += now_us() - t_reserve;
+    if (!reserved) {
         if (!(reserve_failures++ % 256))
             LOG("[LX] reservation %llu refused at %llx+%llx flags %x\n", (unsigned long long)reserve_failures,
                 (unsigned long long)a, (unsigned long long)len, flags);
@@ -395,6 +445,7 @@ static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t
             }
             saved[count].addr = a; saved[count].state = st; saved[count].data = NULL;
             if ((st & ST_COMMITTED) && (st & 1)) {
+                ++mm_stat[MS_COPIED];
                 saved[count].data = malloc(PAGE);
                 if (!saved[count].data || !api->read_domain(mm->domain, a, saved[count].data, PAGE)) {
                     free(saved[count].data);
@@ -510,13 +561,19 @@ static long hold_peers(struct mm *mm, uint64_t **held_out, size_t *count_out)
     }
     /* Suspend requests a remote scheduling IPI; PARKED is its acknowledgement. */
     uint64_t deadline = now_us() + 1000000;
+    unsigned spins = 0;
     for (size_t i = 0; !rc && i < count; ++i) {
         for (;;) {
             unsigned state = api->thread_state(mm->domain, held[i]);
             if (!(state & AROS_RESTRICTED_THREAD_ACTIVE) ||
                 (state & AROS_RESTRICTED_THREAD_PARKED)) break;
             if (now_us() >= deadline) { rc = -11; break; }
-            usleep(1000);
+            /* A thread running on another CPU parks within microseconds. */
+            if (++spins < 64) continue;
+            /* The thread parks as soon as its CPU takes the interrupt, or as
+             * soon as it runs again on this one: give the CPU away, do not
+             * sleep a timer tick. */
+            yield_cpu();
         }
     }
     if (rc) {
@@ -544,10 +601,12 @@ long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
             (addr > r->start || end < r->start + r->len)) { partial = 1; break; }
     if (!partial) return munmap_held(mm, addr, len);
     uint64_t *held; size_t count;
+    uint64_t started = now_us();
     long rc = hold_peers(mm, &held, &count);
     if (rc) return rc;
     rc = munmap_held(mm, addr, len);
     release_peers(mm, held, count);
+    ++mm_stat[MS_PARTIAL]; mm_stat[MS_HELD] += count; mm_stat[MS_PARTIAL_US] += now_us() - started;
     return rc;
 }
 
@@ -842,6 +901,7 @@ void mm_forget(struct mm *mm)
     while (mm->regions) {
         struct region *r = mm->regions;
         mm->regions = r->next;
+        mm->hit = NULL;
         if (r->mf) memfile_put(r->mf);
         free_state(r);
         free(r);
@@ -943,5 +1003,15 @@ int mm_fault(struct mm *mm, uint64_t addr, int write)
     if (s & ST_COMMITTED) return write ? !!(s & 2) : !!(s & 5);
     int prot = (s & ST_LAZY) ? (s & 7) : r->lazy_prot;
     if (write ? !(prot & 2) : !(prot & 5)) return 0;
-    return commit_page(mm, r, a, prot);
+    if (!commit_page(mm, r, a, prot)) return 0;
+    /* A fault costs the thread a round trip through the service loop, and
+     * memory is touched in runs: commit the untouched pages that follow with
+     * the same protection. A page with a state of its own (protected, guard,
+     * already committed) ends the run. */
+    for (uint64_t next = pg + 1; next < r->len / PAGE && next - pg < FAULT_AROUND; ++next) {
+        if (page_state(r, next)) break;
+        if (!commit_page(mm, r, r->start + next * PAGE, prot)) break;
+        ++mm_stat[MS_AROUND];
+    }
+    return 1;
 }

@@ -738,6 +738,11 @@ long fs_getdents(struct proc *p, struct file *f, uint64_t buf, size_t n)
 {
     (void)p;
     if (f->type != F_DIR && f->type != F_PROCDIR) return -LX_ENOTDIR;
+    if (f->dir_pending) {
+        f->dir_pending = 0;
+        long rc = dir_snapshot(p, f, f->path);
+        if (rc) return rc;
+    }
     unsigned char *out = malloc(n);
     if (!out) return -12;
     size_t o = 0;
@@ -906,10 +911,13 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     if (kind == S_DIR || (!kind && (flags & LO_DIRECTORY))) {
         if (!kind) return -LX_ENOENT;
         if ((flags & O_ACC) != 0) return -LX_EISDIR;
+        /* Wine opens a directory for every file it looks up or watches and
+         * rarely lists it; reading a large one takes milliseconds. The
+         * entries are read when they are first asked for. */
         struct file *f = file_new(F_DIR);
         snprintf(f->path, sizeof(f->path), "%s", lp);
         f->ino = ino_of(lp);
-        if ((rc = dir_snapshot(p, f, lp))) { file_put(f); return rc; }
+        f->dir_pending = 1;
         *out = f;
         return 0;
     }
