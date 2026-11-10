@@ -67,14 +67,20 @@ launch (vendor `bb171aea`, patched `397f4542`).
    just before (self-update, idle time, a window event)?
 2. Why does the page load take from 2 to more than 12 minutes from one launch
    to the next (E1)?
-3. Two CPUs work (E7, E8): the page loads in about 3 min and passes the
-   acceptance check. What remains slow, by `tools/vcpu-sample.py`: CPU 0 is
-   busy all the time (controller plus kernel service), CPU 1 is two thirds
-   idle. Per call the controller still pays one interrupt to CPU 1 (three
-   hypervisor exits under QEMU/HVF), four service SVCs and three SVCs per
-   native spin lock (`IsSuper`, `Cli`, `Sti`). The Agent spins on
-   `getrusage` + `sched_yield` (about half of all calls). Unexplained: `lab11`
-   never loaded the page with the same binaries as `lab12`.
+3. Two CPUs work (E7, E8, E10). What remains slow, by `tools/vcpu-sample.py`
+   and the controller's interval report: CPU 0 is busy all the time
+   (controller 40%, kernel on its behalf 60%), guest code gets under 10% of
+   CPU 1. Known costs, largest first: every entry into the kernel from a
+   restricted domain switches the table root and empties the local TLB, and
+   again on the way back (the kernel uses no ASIDs); freeing a page and
+   changing a protection each stop the other CPU (memory rendezvous), about
+   80 us per decommitted page; the service take scans every channel of every
+   space and the kernel walks linear lists of reservations; four service SVCs
+   per call and three SVCs per native spin lock; the Agent's file calls run on
+   the single service thread (`stat` 0.8 ms, disk `read` and `write` 1 to
+   3 ms). Unexplained: `lab11` never loaded the page with the same binaries
+   as `lab12` (the Wine server spin of E10 is one candidate, not checked in
+   that log's sockets).
 4. Is the monotonic clock identical across processes?
 5. What does the Qt timer patch hide in our message-queue or timer layer?
 6. Does Chromium's native window occlusion tracking hide the compositor
@@ -105,3 +111,4 @@ passes it), so cross-process drawing is not involved.
 | E7 | 11-10 | Sessions `lab7` to `lab11`, E6 plus `--smp`, kernel deltas from aros-core `47dbe515a8` and `b43ce91e6c` (`Build/w-linux-kernel-resumecpu1`, `-xfdiag1`, `-sfdiag1`, `-spurious1`) | why two CPUs crash the client | Found and fixed. Wine exception tracing (`lab9`, session root with `WINEDEBUG=+seh`) shows execute access violations inside FEX code buffers; a kernel report of instruction aborts (`lab10`) shows permission faults on CPU 1 (`esr 8200000f`) on pages whose leaf already grants execution. The kernel had no retry for a fault the page tables no longer explain and delivered it to Wine. With the retry (`lab11`): no crash handler, no `c00000bb`, DevTools in 2 min 14 s (4 min on one CPU); 154 retries in the first minutes (141 write translation faults on pages another CPU was installing, 11 execute permission faults). The page still does not load in 15 min and DevTools stops answering: see open question 3. The first delta alone (a task preempted inside per-CPU Exec state resumes on the same CPU) did not change E5 (`lab7`). |
 | E8 | 11-10 | Sessions `lab12` to `lab14`, `--smp`, kernels `-spurious1`, `-wakeipi1` (aros-core `a4d76c5d3f`), `-takehint1` (`56d2d8d5ff`); `tools/vcpu-sample.py` samples both vCPUs through QMP and names kernel functions | where the time goes on two CPUs | `lab12` (E7 kernel): page ready 4 min 16 s after the runner, acceptance **PASS**, manual use works but is slow. Sampling: the hottest kernel addresses are interrupt-controller accesses (`ICC_SGI1R`, `IAR`, `EOIR`): every wake of a restricted thread interrupted both CPUs and forced a task switch on each; a wake cost the controller 133 us. With the interrupt sent to one idle CPU only (`lab13`): 5 us per wake, 22,000 calls/s served instead of 4,400, page ready in 3 min 53 s. With empty polls answered without scanning every channel (`lab14`): page ready in 2 min 52 s, 65 frames/s, DevTools round trip 0.2 to 0.5 s (0.5 to 0.9 s before). |
 | E9 | 11-10 | `lab15`: kernel `-waitspin1` (a restricted wait watches for its wake for 100 us before parking). `lab16`: back on `-takehint1`, then a click and 16 typed characters through QEMU | fewer wake interrupts; does typing still degrade the page | The spin is a regression and is reverted (aros-core `1b3614ad05`): CPU 1 spends 80% in the trap handler, 6,300 calls/s. `lab16` reproduces the decline of E2: page ready 7 min 40 s after the runner (2 min 52 s in `lab14`, same kernel: load times of single runs do not compare), then after the click and the typing no character arrives, frames fall from about 60/s to under 2/s and DevTools times out. In that state the controller spends its time in file calls of the Agent, one at a time on its single service thread: `write` 2.1 s per 10 s (280 us each), `read` 0.8 s, `openat` 0.6 s, `mmap` 0.6 s (2.6 ms each). While one of them runs no other process is served. |
+| E10 | 11-10 | Sessions `lab17` to `lab22`, `--smp`. Controller with a finer interval report (reads and writes by file type, mmap by kind, slowest call), then `3c96d4a`. Kernels `-idlepoll1` (aros-core `810f8bf327`) and `-pageflush2` (`810a6cda44`). `tools/vcpu-sample.py` names controller functions | what blocks the controller, one cause at a time | **Wine server spin** (`lab17`, page never loads): a TCP peer that closed first reported POLLHUP, which cannot be masked; the server returned from `epoll_wait` forever, 125,000 `getsockopt` per 10 s. Also present in a third of the `lab12` intervals. Fixed (`lab18`: no spin). **Directory opens**: 2 ms each because the directory was read at open; read at the first `getdents` now, 0.4 ms. **Partial replacement of a mapping**: 8 to 40 ms per call with every thread of the process held; done in place now. **Idle CPU**: during the load CPU 1 was idle 55 to 60% and guest code ran 3 to 4% of the time, every wake paying a halted virtual CPU; with the idle loop watching for work 200 us before it halts, DevTools is up in 1 min 38 s (2 min 45 s) and the page ready in 8 min 28 s (16 min, `lab19`, same controller). **TLB**: every page committed, protected or removed emptied every TLB on both CPUs; with one page invalidated instead (`lab22`) DevTools is up in 31 s. Page-ready time stays between 8 and 12 min in these sessions because the Agent verifies and extracts the client at every launch. Typing works (`lab21`: the 16 characters arrive); after it the frame rate falls to 2/s while a process resets and touches its memory again in a loop (24,800 page faults per 10 s). The ISO key reaches Wine and gives `\`: Wine applies its own US layout. |
