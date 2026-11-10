@@ -65,9 +65,10 @@ launch (vendor `bb171aea`, patched `397f4542`).
    just before (self-update, idle time, a window event)?
 2. Why does the page load take from 2 to more than 12 minutes from one launch
    to the next (E1)?
-3. What does each renderer thread wait for when the page freezes? E3 makes a
-   lost wake-up in LinuxHost's retry gates unlikely; the wait chain is above
-   it (Wine server requests, NTSync objects, or FEX).
+3. Does the client load and stay responsive with both CPUs (`--smp`)? E4
+   shows the stall is CPU starvation on vCPU 0, not a lost wake-up. The 11-08
+   SMP comparison measured one round trip's latency, which a second CPU cannot
+   improve; the client's load is many processes at once.
 4. Is the monotonic clock identical across processes?
 5. What does the Qt timer patch hide in our message-queue or timer layer?
 6. Does Chromium's native window occlusion tracking hide the compositor
@@ -91,3 +92,4 @@ passes it), so cross-process drawing is not involved.
 | E1 | 11-10 | Fresh Root15 cohort, session `lab1` | acceptance check within minutes of launch | Not reached: navigation to the login URL never committed in 12 min (Root15 took 2 min). Browser process answers DevTools at once; renderer and network service fully asleep; client log silent after its self-update. Stalls are not deterministic. |
 | E2 | 11-10 | Same cohort, session `lab2`, controller with per-process call histogram and socket table | acceptance check 4 min after launch, then frames every 45 s | **PASS** at 00:45 (48 frames in the sample, 4 typed characters arrive). Then frames fall to 1/s at 00:45:42 and the page stops answering at 00:52; the browser process still answers in 0.7 s. Renderer: 4 calls in 10 s, every thread blocked, main thread in a futex wait without deadline. The decline starts right after the typing sequence and during a client self-update. |
 | E3 | 11-10 | Session `lab3`, audit controller (retries every blocked call 4 times a second, re-reads futex words) | lost wake-ups rescued; page loads | Page never loads in 8 min. No pipe, socket or NTSync call was rescued. 158 futex rescues are musl lock words whose waiter count changed, which needs no wake: the audit is too broad there, not evidence of a lost wake. Every Chromium child has 0 threads outside a call. A controller-level lost wake-up is unlikely; next is reading the renderer's thread stacks to see what each one waits for. |
+| E4 | 11-10 | Session `lab4`: musl sends the caller frame with each request (diagnostic patch, `Build/w-unix-musl-fp`), `LinuxHost-stack1` walks it, `tools/lx-stacks.py` names it | what the frozen renderer waits for | Page not loaded after 15 min. The renderer is not deadlocked: about 45 calls/s, every wait in `server_select` (Wine server, not NTSync), `NtReadFile`/`NtWriteFile` server calls completing one after another. The system is starved: the controller serves about 1,850 calls/s, and the GDB stub shows vCPU 1 idle in all six samples while vCPU 0 runs controller, wineserver and every Chromium process. LinuxHost pins everything to CPU 0 unless `--smp` (since `413e3ca`, 11-06). |

@@ -477,6 +477,26 @@ void net_tick(void)
     if (change) changed();
 }
 
+/* Periodic report: every socket with its connect state and the readiness the
+ * last tick saw, so a request that never completes can be matched to its socket. */
+void net_report(void)
+{
+    int n = 0;
+    for (int i = 0; i < MAX_INET; ++i) {
+        struct file *f = inet_files[i];
+        if (!f) continue;
+        ++n;
+        struct sockaddr_in peer; socklen_t pl = sizeof(peer);
+        LONG pending = -1;
+        memset(&peer, 0, sizeof(peer));
+        if (f->native >= 0) { getpeername(f->native, (struct sockaddr *)&peer, &pl); IoctlSocket(f->native, FIONREAD, (char *)&pending); }
+        LOG("[LX]   socket %d native %d type %d state %d err %d ready %x waiting %x unread %ld peer %08x:%u refs %d\n", i, f->native,
+            f->inet_type, f->inet_state, f->inet_err, inet_ready[i], inet_waiting[i], (long)pending,
+            (unsigned)ntohl(peer.sin_addr.s_addr), (unsigned)ntohs(peer.sin_port), f->refs);
+    }
+    LOG("[LX] sockets: %d of %d slots\n", n, MAX_INET);
+}
+
 /* ---- interfaces: netlink route dumps, SIOCGIF* and /proc/net ---------------
  * Linux programs list interfaces through NETLINK_ROUTE (musl's getifaddrs and
  * if_nameindex) and the SIOCGIF* ioctls; Wine's nsiproxy dereferences a NULL

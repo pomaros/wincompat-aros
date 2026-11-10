@@ -49,6 +49,7 @@ void mm_destroy(struct mm *mm);
 void mm_forget(struct mm *mm);
 char *mm_maps_text(struct mm *mm, size_t *len);
 int mm_read(struct mm *mm, uint64_t addr, void *buf, size_t n);
+void maplog_add(struct mm *mm, uint64_t start, uint64_t len, uint64_t off, const char *path); /* diagnostic */
 int mm_write(struct mm *mm, uint64_t addr, const void *buf, size_t n);
 int mm_string(struct mm *mm, uint64_t addr, char *buf, size_t cap);
 long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, struct memfile *shared, uint64_t offset);
@@ -122,6 +123,7 @@ extern int net_trace_http;
 int net_init(void);
 int net_http_forward(const char *endpoint);
 void net_tick(void);
+void net_report(void);
 long net_socket(int domain, int type, int proto, struct file **out);
 void net_close(struct file *f);
 long net_bind(struct file *f, const unsigned char *sa, size_t len);
@@ -182,6 +184,7 @@ struct proc {
     unsigned umask;
     uint64_t sig_ignored;       /* signals the process ignores (for kill) */
     uint64_t ncalls, last_nr, last_a0, last_a1; /* for the periodic report */
+    uint32_t nr_n[512];  /* calls per syscall number since the last report */
     uint64_t exceptions; /* synchronous exceptions reported by musl */
 };
 struct file *fd_get(struct proc *p, long fd);

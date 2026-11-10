@@ -1,0 +1,11 @@
+--- a/src/aros/transport.c	2026-11-10 10:43:58
++++ b/src/aros/transport.c	2026-11-10 10:43:58
+@@ -142,6 +142,8 @@
+ 	mb[0] = AROS_REQUEST_LINUX; mb[1] = n;
+ 	mb[2] = a; mb[3] = b; mb[4] = c; mb[5] = d; mb[6] = e; mb[7] = f;
+ 	mb[8] = 0; mb[9] = 0; mb[10] = 0;
++	/* AROS: caller frame and return address, for the controller's blocked-call stacks */
++	mb[14] = (uint64_t)__builtin_frame_address(0); mb[15] = (uint64_t)__builtin_return_address(0);
+ 	long r = __aros_transact(mb);
+ 	if (mb[1] == AROS_EXIT_THREAD || n == SYS_exit || n == SYS_exit_group) svc_exit();
+ 	if (n == SYS_clock_gettime) __aros_clock_reply(a, r, mb);

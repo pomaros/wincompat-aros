@@ -64,6 +64,14 @@ static int warm_battle(int no_sandbox, int debug_browser)
         wcscat(battle_command,L" --remote-debugging-port=9222");
         stamp("BATTLE_CEF_DEBUG_PORT_9222");
     }
+    /* Extra Chromium switches for one experiment; ';' separates them so the
+     * value survives the native shell and the controller's --env option. */
+    WCHAR extra[512];DWORD extra_length=GetEnvironmentVariableW(L"BATTLE_EXTRA_ARGS",extra,512);
+    if (extra_length && extra_length<512 && wcslen(battle_command)+extra_length+2<1024) {
+        for (WCHAR *c=extra;*c;++c) if (*c==L';') *c=L' ';
+        wcscat(battle_command,L" ");wcscat(battle_command,extra);
+        stamp("BATTLE_EXTRA_ARGS_APPLIED");
+    }
     STARTUPINFOW startup={0};startup.cb=sizeof(startup);
     PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;unsigned port=0;
     DWORD run_ms=45*60*1000;char duration[16];

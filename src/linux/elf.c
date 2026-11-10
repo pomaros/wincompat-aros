@@ -15,7 +15,7 @@ struct phdr { uint32_t type, flags; uint64_t offset, vaddr, paddr, filesz, memsz
 #define PT_INTERP 3
 #define PT_PHDR 6
 
-struct loaded { uint64_t base, entry, phdr, phnum, end; char interp[MAX_PATH]; };
+struct loaded { uint64_t base, entry, phdr, phnum, end, lo; char interp[MAX_PATH]; };
 
 static long load_image(struct mm *mm, const unsigned char *data, size_t size, struct loaded *out)
 {
@@ -70,6 +70,7 @@ static long load_image(struct mm *mm, const unsigned char *data, size_t size, st
     out->entry = e->entry + base;
     out->base = base;
     out->end = hi + base;
+    out->lo = lo;
     return 0;
 }
 
@@ -83,6 +84,7 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
     long rc = load_image(p->mm, data, size, &exe);
     free(data);
     if (rc) return rc;
+    maplog_add(p->mm, exe.lo + exe.base, exe.end - exe.lo - exe.base, exe.lo, path);
     if (exe.interp[0]) {
         char lp[MAX_PATH];
         rc = path_resolve(p, -100, exe.interp, lp, 1);
@@ -91,6 +93,7 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
         rc = load_image(p->mm, data, size, &interp);
         free(data);
         if (rc) return rc;
+        maplog_add(p->mm, interp.lo + interp.base, interp.end - interp.lo - interp.base, interp.lo, lp);
     }
     p->mm->brk_start = p->mm->brk_end = exe.end;
     /* stack */

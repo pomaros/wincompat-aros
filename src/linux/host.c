@@ -95,6 +95,50 @@ static void where(uint64_t a, char *out, size_t cap)
         snprintf(out, cap, "%s:%s+%llx", mod ? mod : "?", sym ? sym : "?", (unsigned long long)(a - (uint64_t)(uintptr_t)start));
     else snprintf(out, cap, "%llx", (unsigned long long)a);
 }
+/* Diagnostic: file mappings per address space, newest first on lookup, so a
+ * blocked call's return addresses can be named as file+offset. */
+struct maplog { struct mm *mm; uint64_t start, len, off; char name[40]; };
+static struct maplog maplogs[4096];
+static unsigned maplog_next;
+void maplog_add(struct mm *mm, uint64_t start, uint64_t len, uint64_t off, const char *path)
+{
+    struct maplog *m = &maplogs[maplog_next++ % 4096];
+    const char *b = strrchr(path, '/');
+    m->mm = mm; m->start = start; m->len = len; m->off = off;
+    snprintf(m->name, sizeof(m->name), "%s", b ? b + 1 : path);
+}
+static void maplog_name(struct mm *mm, uint64_t a, char *out, size_t cap)
+{
+    for (unsigned i = 0; i < 4096; ++i) {
+        struct maplog *m = &maplogs[(maplog_next - 1 - i) % 4096];
+        if (m->mm == mm && a >= m->start && a < m->start + m->len) {
+            snprintf(out, cap, "%s+%llx", m->name, (unsigned long long)(a - m->start + m->off));
+            return;
+        }
+    }
+    snprintf(out, cap, "%llx", (unsigned long long)a);
+}
+/* The caller frame (w[14]) and return address (w[15]) musl sends with each
+ * request; walk the frame-pointer chain in the caller's memory. */
+static void log_call_stack(struct call *c)
+{
+    if (!c->p || !c->p->mm || !c->w[15]) return;
+    char line[1024], w[96];
+    int o = snprintf(line, sizeof(line), "[LX]     stack pid %d tid %d:", c->p->pid, c->t ? c->t->tid : 0);
+    maplog_name(c->p->mm, c->w[15], w, sizeof(w));
+    o += snprintf(line + o, sizeof(line) - o, " %s", w);
+    uint64_t fp = c->w[14];
+    for (int i = 0; i < 24 && fp && !(fp & 7) && o < (int)sizeof(line) - 100; ++i) {
+        uint64_t pair[2];
+        if (!mm_read(c->p->mm, fp, pair, 16)) break;
+        if (!pair[1]) break;
+        maplog_name(c->p->mm, pair[1], w, sizeof(w));
+        o += snprintf(line + o, sizeof(line) - o, " %s", w);
+        if (pair[0] <= fp) break;
+        fp = pair[0];
+    }
+    LOG("%s\n", line);
+}
 /* Print where the stuck main Process waits: its saved context and the
  * frame-pointer chain of its stack (return addresses to symbolize). */
 static void dump_main_stack(void)
@@ -1368,6 +1412,7 @@ static long sys_pselect(struct call *c, uint64_t nfds, uint64_t ra, uint64_t wa,
     return ready;
 }
 
+static int auditing;
 static long sys_futex(struct call *c)
 {
     struct mm *mm = c->p->mm;
@@ -1380,6 +1425,10 @@ static long sys_futex(struct call *c)
             if (w) {
                 if (w->woken) { futex_forget(c); return 0; }
                 if (c->deadline && now_us() >= c->deadline) { futex_forget(c); return -110; }
+                /* Audit: a word that no longer holds the awaited value means its
+                 * writer's wake never reached this waiter. EAGAIN is a legal answer. */
+                uint32_t now_value;
+                if (auditing && mm_read(mm, addr, &now_value, 4) && now_value != val) { futex_forget(c); return -11; }
                 return BLOCK;
             }
             return 0;
@@ -2034,11 +2083,17 @@ long sys_dispatch(struct call *c)
         /* Linux keeps an unwritten MAP_PRIVATE page coherent with its file, and
          * Wine's read-only section views rely on it: memory files are mapped
          * as views of the same pages, private or shared. */
-        if (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1)))
-            return mm_mmap(mm, addr, len, prot, flags, f->mf, off);
+        if (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1))) {
+            rc = mm_mmap(mm, addr, len, prot, flags, f->mf, off);
+            if (rc >= 0) maplog_add(mm, (uint64_t)rc, len, off, f->path);
+            return rc;
+        }
         if (f->type != F_MEM && f->type != F_DISK && f->type != F_ZERO) return -19;
-        if (f->type == F_DISK && (flags & 1) && !(prot & 4))
-            return shmap_map(mm, addr, len, prot, flags, f, off);
+        if (f->type == F_DISK && (flags & 1) && !(prot & 4)) {
+            rc = shmap_map(mm, addr, len, prot, flags, f, off);
+            if (rc >= 0) maplog_add(mm, (uint64_t)rc, len, off, f->path);
+            return rc;
+        }
         if (flags & 0x10) shmap_sync(mm, addr, addr + len, 1); /* MAP_FIXED replaces older views */
         rc = mm_mmap(mm, addr, len, 3, flags & ~1, NULL, 0);
         if (rc < 0) return rc;
@@ -2062,6 +2117,7 @@ long sys_dispatch(struct call *c)
         /* Publish only initialized views. fs_read overlays registered views;
          * registering earlier makes this view's zero pages hide the disk data. */
         if ((flags & 1) && f->type == F_DISK) shmap_add(mm, base, len, off, f, prot, f->path);
+        maplog_add(mm, base, len, off, f->path);
         return (long)base;
     }
     case 226: return mm_mprotect(mm, a[0], a[1], (int)a[2]);
@@ -2213,6 +2269,7 @@ static void handle(struct AROSRestrictedWork *work)
     if (c->p->exiting) { reply_exit_thread(c); ntsync_forget(c); free(c); return; }
     DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
     ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
+    if (w[1] < 512) ++c->p->nr_n[w[1]];
     uint64_t t_call = profile_now();
     long r = sys_dispatch(c);
     if (profile_enabled && w[1] < 512) { prof_nr_us[w[1]] += now_us() - t_call; ++prof_nr_n[w[1]]; }
@@ -2249,6 +2306,8 @@ static void handle(struct AROSRestrictedWork *work)
     ntsync_forget(c); free(c);
 }
 
+static int audit_enabled = 0; /* --audit */
+static uint64_t rescued_calls;
 static void retry_pending(int force)
 {
     static uint64_t seen;
@@ -2257,39 +2316,53 @@ static void retry_pending(int force)
     if (!due)
         for (struct pending *pp = pending_list; pp; pp = pp->next)
             if (pp->c->deadline && t >= pp->c->deadline) { due = 1; break; }
-    if (!due) return;
+    /* Audit pass: four times a second every blocked call is retried whatever
+     * the gates below say. A call that completes only because of the audit
+     * was left asleep by a state change that did not reach it; it is logged
+     * as rescued, with its syscall number, so the missing wake can be found. */
+    static uint64_t last_audit;
+    static unsigned rescued_logged;
+    int audit = audit_enabled && t - last_audit > 250000;
+    if (audit) last_audit = t;
+    if (!due && !audit) return;
+    int gate_due = due;
     seen = world_changes;
     for (struct pending **l = &pending_list; *l;) {
         struct pending *pp = *l;
         struct call *c = pp->c;
-        if (!ntsync_retry_needed(c, t)) {
-            l = &pp->next;
-            continue;
-        }
+        int skipped = 0;
+        if (!ntsync_retry_needed(c, t)) skipped = 1;
         /* Unrelated pipe/socket traffic cannot complete a registered futex
          * wait. Requeue preserves this record; wake marks it, and signal/exit
          * cancellation removes both the record and the pending call. */
-        if (c->futex && !c->futex->woken && (!c->deadline || t < c->deadline)) {
-            l = &pp->next;
-            continue;
-        }
+        if (c->futex && !c->futex->woken && (!c->deadline || t < c->deadline)) skipped = 2;
         /* Unrelated Wine traffic cannot satisfy an empty blocking pipe read.
          * Check the live descriptor each time: close/replacement, O_NONBLOCK,
          * incoming bytes and the last writer closing must still be retried. */
         if (c->w[1] == 63) {
             struct file *f = fd_get(c->p, (long)c->w[2]);
             if (f && f->type == F_PIPE && !f->pipe_write && !(f->flags & 0x800) &&
-                !f->pipe->count && f->pipe->writers) {
-                l = &pp->next;
-                continue;
-            }
+                !f->pipe->count && f->pipe->writers) skipped = 3;
         }
+        if ((skipped || !gate_due) && !audit) { l = &pp->next; continue; }
+        int timed = c->deadline && t >= c->deadline;
         c->retried = 1;
+        auditing = audit;
         DOING("retry", c->w[1] | ((uint64_t)c->p->pid << 32));
         uint64_t t_call = profile_now(), nr = c->w[1];
         long r = sys_dispatch(c);
         if (profile_enabled && nr < 512) { prof_retry_us[nr] += now_us() - t_call; ++prof_retry_n[nr]; }
+        auditing = 0;
         if (r == BLOCK) { l = &pp->next; continue; }
+        if (audit && (skipped || !gate_due) && !timed) {
+            ++rescued_calls;
+            if (rescued_logged < 400) {
+                ++rescued_logged;
+                LOG("[LX] rescued pid %d tid %d nr %llu (%llx, %llx, %llx) gate %d result %ld\n", c->p ? c->p->pid : 0,
+                    c->t ? c->t->tid : 0, (unsigned long long)nr, (unsigned long long)c->w[2], (unsigned long long)c->w[3],
+                    (unsigned long long)c->w[4], skipped, r);
+            }
+        }
         *l = pp->next;
         if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
         else reply(c, r);
@@ -2386,6 +2459,8 @@ static void serve(void)
                 prev_calls = calls; prev_loops = loop_count; prev_t = t;
             }
             LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
+            net_report();
+            LOG("[LX] rescued calls: %llu\n", (unsigned long long)rescued_calls);
             for (struct proc *q = procs; probe_addr && q; q = q->next)
                 if (!q->zombie && q->pid == trace_pid && q->mm) {
                     char why[160]; unsigned char data[16];
@@ -2394,14 +2469,31 @@ static void serve(void)
                     LOG("[LX] probe %d %llx: %s; kernel read %s %02x%02x%02x%02x\n", q->pid, (unsigned long long)probe_addr, why,
                         ok ? "ok" : "refused", data[0], data[1], data[2], data[3]);
                 }
-            for (struct pending *pp = pending_list; pp; pp = pp->next)
+            for (struct pending *pp = pending_list; pp; pp = pp->next) {
                 LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,
                     pp->c->t ? pp->c->t->tid : 0, (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2],
                     (unsigned long long)pp->c->w[3], (unsigned long long)pp->c->w[4], (unsigned long long)pp->c->w[5]);
+                log_call_stack(pp->c);
+            }
             for (struct proc *q = procs; q; q = q->next)
-                if (!q->zombie)
-                    LOG("[LX]   process %d: %llu calls, last %llu(%llx, %llx) %s\n", q->pid, (unsigned long long)q->ncalls,
+                if (!q->zombie) {
+                    /* The busiest calls of each process in this interval name a spinning loop. */
+                    char top[120]; int n = 0; top[0] = 0;
+                    for (int k = 0; k < 4; ++k) {
+                        int best = -1;
+                        for (int i = 0; i < 512; ++i) if (q->nr_n[i] && (best < 0 || q->nr_n[i] > q->nr_n[best])) best = i;
+                        if (best < 0) break;
+                        n += snprintf(top + n, sizeof(top) - n, " %d:%u", best, q->nr_n[best]);
+                        q->nr_n[best] = 0;
+                    }
+                    memset(q->nr_n, 0, sizeof(q->nr_n));
+                    /* Threads outside a system call are running or waiting for the CPU. */
+                    int outside = 0;
+                    for (struct thread *th = q->threads; th; th = th->next) if (!th->waiting) ++outside;
+                    LOG("[LX]   process %d: %d of %d threads outside calls\n", q->pid, outside, q->nthreads);
+                    LOG("[LX]   process %d: %llu calls, top%s, last %llu(%llx, %llx) %s\n", q->pid, (unsigned long long)q->ncalls, top,
                         (unsigned long long)q->last_nr, (unsigned long long)q->last_a0, (unsigned long long)q->last_a1, q->cmd);
+                }
         }
         if (!did) { t0 = profile_now(); KrnSwitch(); prof_phase_us[PH_SWITCH] += profile_now() - t0; }
     }
@@ -2442,6 +2534,8 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
         else if (!strcmp(argv[i], "--no-profile")) profile_enabled = 0;
+        else if (!strcmp(argv[i], "--no-audit")) audit_enabled = 0;
+        else if (!strcmp(argv[i], "--audit")) audit_enabled = 1;
         else if (!strcmp(argv[i], "--no-clock-counter")) clock_counter_enabled = 0;
         else if (!strcmp(argv[i], "--file-faults")) file_faults = 1;
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;

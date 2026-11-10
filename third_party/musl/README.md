@@ -47,3 +47,7 @@ coalescing, ignored delivery and private-fork isolation.
 
 The [service-wake procedure](../../tests/linux/SERVICE-WAKE.md) verifies held
 untimed waits, roundtrip races and independent process/signal/deadline controls.
+
+Diagnostic patches live in `diagnostic/` and are not part of `series`. Patch0007
+there sends the caller frame and return address in request words14-15 so that
+LinuxHost can print blocked-call stacks (`tools/lx-stacks.py`).
