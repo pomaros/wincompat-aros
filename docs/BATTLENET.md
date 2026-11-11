@@ -194,3 +194,28 @@ lifetimes first, probes each CEF target, captures QMP screenshots independently,
 and retains host/Wine/serial evidence on a transition. It stops on a failed
 thread run and leaves the VM available for inspection. Its completion state
 is an observation result, not a displayed-FPS or game acceptance verdict.
+
+Follow-up `thread-reject1` booted the diagnostic kernel (slot 1, sequence 24)
+and recorded `served rejected masked ... id=-1 td=0 irq=0`: task switching
+was forbidden at the served continuation boundary. This identifies the failed
+admission check, not where the unmatched scheduling state originated. Do not
+bypass that check. The longer standalone probe (`-DLOOPS=100000`, eight workers,
+directory and memory operations) reported `FAIL stalled owner progress=28377
+done=0`. It ran concurrently with Battle.net, so this is not yet an isolated
+reproduction or proof that the rejection belonged to that probe.
+
+Guest control then timed out reading `lock-long-host.log`; subsequent reads
+also timed out. The serial log and QMP remain accessible. The observer was
+stopped after 514.335 seconds, and its result is `OBSERVER_ERROR`, not a pass.
+The current screenshot shows `Logging in...`. Evidence is retained in
+`Build/w-bnet-agent-diff/lab/thread-reject1/serial-stalled.log` and
+`stalled-current.png`. The observer now stops at its first capture failure:
+the transport has no request IDs, so retrying after a timeout could mistake
+a late reply for the next response. A failure fetching the secondary Wine log
+also no longer erases an already captured failed thread run.
+
+Next diagnostic: locate the transition of TDNestCnt around the native syscall
+handler, then repeat the long probe alone. The current guest control agent
+does not reconnect after a broken connection; restarting its host service
+alone cannot restore collection. Preserve the live VM for independent
+inspection before choosing a recovery procedure.

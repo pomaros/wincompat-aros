@@ -31,6 +31,7 @@ result = {'state': 'RUNNING', 'scope': 'CEF responsiveness and thread exits; not
 (out / 'result.json').write_text(json.dumps(result, indent=2))
 seen_exits = set()
 previous_errors = set()
+capture_failures = 0
 try:
     while time.monotonic() - started < args.seconds:
         tick = time.monotonic()
@@ -63,6 +64,7 @@ try:
             errors.add('transport')
         # QMP screenshots work independently of CEF and the guest control agent.
         row['screenshot'] = str(lab.shot('observe-' + str(int(tick - started))))
+        lost = []
         try:
             lab.control('get', f'VMWORK0:{session}-host.log', str(out / 'host.log'), timeout=15)
             log = (out / 'host.log').read_text(errors='replace')
@@ -76,9 +78,10 @@ try:
                 (out / ('host-event-' + stamp + '.log')).write_text(log)
                 shutil.copy2(lab.PROFILE / 'runtime/serial.log', out / ('serial-event-' + stamp + '.log'))
                 lab.control('get', f'VMWORK0:{session}.log', str(out / ('wine-event-' + stamp + '.log')), timeout=15)
+            capture_failures = 0
         except (Exception, SystemExit) as e:
             row['capture_error'] = str(e)
-            lost = []
+            capture_failures += 1
         with (out / 'samples.jsonl').open('a') as f:
             f.write(json.dumps(row) + '\n')
         result.update(elapsed=round(time.monotonic() - started, 3), heartbeat_unix=time.time())
@@ -88,6 +91,13 @@ try:
         previous_errors = errors
         if lost:
             result['state'] = 'CAPTURED_FAILED_THREAD_RUN'
+            break
+        if capture_failures:
+            # The guest protocol has no request IDs. After a timeout, another
+            # request could consume a late response from the preceding one.
+            # Preserve independent serial evidence and stop adding requests.
+            shutil.copy2(lab.PROFILE / 'runtime/serial.log', out / 'serial-capture-failure.log')
+            result['state'] = 'CAPTURE_TRANSPORT_FAILED'
             break
         time.sleep(max(0, min(30 - (time.monotonic() - tick), args.seconds - (time.monotonic() - started))))
     else:

@@ -13,7 +13,9 @@
 #include <fcntl.h>
 
 #define THREADS 8
+#ifndef LOOPS
 #define LOOPS 10000
+#endif
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static atomic_uint progress[THREADS], done, failed;
 static void *worker(void *arg)
