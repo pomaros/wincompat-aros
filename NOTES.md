@@ -3,6 +3,28 @@
 
 # Journal
 
+## 2026-11-11 — Local CEF resources delayed despite successful responses
+
+`msgdiag1` uses LinuxHost-sigmask1, the corrected musl signal mask, NTSync,
+vendor Qt and the message3 win32u counters. Its900-second observer completes
+without a captured CEF FATAL or Wine client protocol error, but includes
+DevTools timeouts and an Oops content pane. No stability or speed acceptance.
+The client main thread regularly empties its message queue; a permanent timer
+loop is not established. Inclusive PeekMessage maxima reach2179ms.
+
+The90-second Network.enable capture acknowledges both initial targets and
+retains61 metadata events. Small local resources take roughly3–14seconds
+from request to loadingFinished; the108043-byte Diablo background takes10.5s.
+Observed responses are200 without loadingFailed. This local delay cannot be
+explained solely by Internet latency, but does not isolate disk time from
+application/CEF scheduling. Target recreation is not covered automatically.
+
+The client closes through its window button with helper exit0 at tick7777483,
+after a visible shutdown delay. No dump helper suspends this session. No game
+installation starts. Artifacts: Build/w-bnet-tdstate/lab/msgdiag1, especially
+network-1794420153625552000 and observe-1794419493. The next diagnostic splits
+PeekMessage into driver, queue and return phases without changing its result.
+
 ## 2026-11-11 — Bound diagnostic interference and preserve vendor Qt
 
 `sigmask1` loads the vendor Qt branches in clientWin336. No Wine protocol

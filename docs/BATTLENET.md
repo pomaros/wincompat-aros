@@ -386,3 +386,15 @@ writers, with controller status 0. Application performance remains a separate
 gate. No xattr implementation was added:
 the pinned Wine server's file security code reconstructs descriptors from Unix
 modes, so absent xattrs alone does not establish the cause of error 2123.
+
+## Bounded resource latency capture
+
+`tools/observe-bnet-network.py --seconds 90` attaches to the initial page and
+webview targets through the lab DevTools relay. It requires the VM, relay,
+runner and client lifetimes to cover the capture. Start navigation after the
+`network_enabled` acknowledgments. Output includes request/finish timestamps,
+status, cache flags, timing phases and byte counts. Headers, bodies, URL query
+strings, fragments and credentials are excluded. Recreated targets require a
+separate capture. Completion means collection finished, not that requests or
+the application succeeded. `resources://` timings include application and CEF
+scheduling; they do not measure disk latency in isolation.

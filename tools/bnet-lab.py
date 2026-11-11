@@ -412,9 +412,11 @@ def proxy(seconds=3600):
     print('proxy', r)
 
 
-def cdp(method, params, timeout=60, browser=False, target=None):
+def cdp(method, params, timeout=60, browser=False, target=None, event_handler=None, after_reply=0):
     """One DevTools call on the first page target, or on the browser target (answered by
-    the browser process alone, so it separates a stuck browser from a stuck renderer)."""
+    the browser process alone, so it separates a stuck browser from a stuck renderer).
+    An event_handler receives decoded notifications and the command reply;
+    after_reply keeps the acknowledged connection open within the total timeout."""
     deadline = time.monotonic() + timeout
     def remaining():
         left = deadline - time.monotonic()
@@ -434,6 +436,7 @@ def cdp(method, params, timeout=60, browser=False, target=None):
         u = urlsplit(pages[0]['webSocketDebuggerUrl'])
     s = socket.create_connection(('127.0.0.1', 19224), timeout=remaining())
     s.settimeout(remaining())
+    acknowledged = None
     try:
         key = base64.b64encode(os.urandom(16)).decode()
         s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: 127.0.0.1:19224\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
@@ -482,8 +485,17 @@ def cdp(method, params, timeout=60, browser=False, target=None):
                 data += p
                 if h[0] & 128: break
             reply = json.loads(data)
+            if event_handler is not None:
+                event_handler(reply)
             if reply.get('id') == 1:
-                return reply
+                if not after_reply or 'error' in reply:
+                    return reply
+                acknowledged = reply
+                deadline = min(deadline, time.monotonic() + after_reply)
+    except TimeoutError:
+        if acknowledged is not None:
+            return acknowledged
+        raise
     finally:
         s.close()
 
