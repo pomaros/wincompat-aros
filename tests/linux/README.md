@@ -51,7 +51,11 @@ exit. Qualify each architecture and mode separately. It tests Windows delivery,
 not Qt or CEF scheduling. See the [Qt diagnostic](QT-QUICK-INPUT.md) for QML
 periodic delivery and the independent Qt elapsed-clock check.
 
-`win-client-modules.c` inspects a supplied Windows PID, enumerates the actual
+`win-thread-sample.c` captures i386 thread contexts and module-relative stack
+address candidates; see [thread inspection](THREAD-CONTEXT.md) for suspension,
+completion and interpretation limits.
+
+`win-client-modules.c` locates the running Battle.net process, enumerates the actual
 Battle.net/CEF modules and uses ReadProcessMemory to verify the client’s MZ
 header. Require successful module/read fields and runner exit0; this is an
 inspection capability check, not client UI acceptance.

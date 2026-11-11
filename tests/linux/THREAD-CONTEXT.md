@@ -3,6 +3,19 @@
 
 # Windows thread suspension and context control
 
+`win-thread-sample.c` is a separate i386 diagnostic. Build with the same compiler
+and flags below, then pass `PID TID ROUNDS`; TID0 enumerates the process's threads
+(maximum256), and ROUNDS is1–32. It checks thread ownership, suspends one thread,
+reads its control context and256 stack bytes, and resumes it before formatting
+output. It preserves any preexisting suspension count. Module-relative stack
+words are address candidates, not an unwound call chain. Require matching begin/
+end records, successful context/resume fields, DONE and runner exit0. Inspect
+unavailable-thread records separately; DONE does not guarantee every thread was
+available. Capture changes scheduling and is unsuitable for startup performance
+acceptance. A stalled API or interrupted inspector requires independent inspection
+and recovery of the affected target; the runner deadline alone does not undo a
+thread suspension. Use after preserving the unperturbed failure evidence.
+
 `win-thread-context.c` starts a worker that increments a counter between Sleep
 calls. The parent suspends it, reads a full architectural context, verifies a
 nonzero instruction and stack pointer, checks that the counter stays fixed,

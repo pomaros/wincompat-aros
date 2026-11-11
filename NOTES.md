@@ -13,6 +13,43 @@ app nonresponse. A later direct HTTP query still timed out; screenshot was
 viewed and shows gray Workbench/tiny client window. Observer1800s and auth
 probe300s remain active; see current handover for live handles and bounds.
 
+
+## 2026-11-11 — Capture actual Windows threads after the CEF timeout
+
+cut-client1 observer ends CAPTURED_CEF_FATAL at245.665s: frame21474836481
+connection timeouts21:06:59.976,21:07:11.116,21:07:22.192,21:07:33.259UTC,
+then FATAL21:07:33.296. Auth probe ends NO_CONTENT_TARGET, so no actual auth
+bridge duration is measured. API39/cut removes the mapping-copy cost but does
+not fix this application failure. The first discovery interval had the separately
+recorded proxy-port error; it is not application latency evidence.
+
+Pinned CEF a98cd4c source confirms renderer FrameAttached waits for browser
+FrameAttachedAck,10s timeout, three retries delayed1s. Browser FrameAttached
+runs on CEF_UIT and sends ACK before queued renderer actions and client frame
+notifications; detached browser_info returns without ACK. This narrows the
+exchange, not the reason it fails in the vendor binary. The launch argument
+ipc-connection-timeout=600 is not this fixed frame timer. Both main and child
+processes use Battle.net-before-alias, the explicitly selected diagnostic install;
+the directory name alone is not evidence of mismatched binaries.
+
+A new i386 thread sampler compiles with warnings-as-errors. Actual mainWin340/
+TID344 has12 successful suspend/context/read/resume samples,4–24ms each,
+aux2/Win1196 exit0. PCs include NtUserPeekMessage, NtUserMsgWaitForMultipleObjectsEx
+and NtUserSetTimer, resolved against the actual fetched win32u DLL exports;
+stack candidates point to Qt's dispatcher. The all-thread variant captures55
+threads,6–57ms per capture, every suspension0→1→0, aux3/Win1264 exit0.
+These are intrusive POST-fatal captures, not a deadlock proof or throughput
+measurement. Stack words are candidates, not unwound frames. No suspended
+thread is left by either completed inspection.
+
+Artifacts: Build/w-thread-sample1 and lab/cut-client1/{thread-sample-result.json,
+thread-sample-wine.log,sample-pending-wine.log,sample-pending-host.log,
+thread-sample-final-runner.log,sample-win32u.dll,crash-1.txt}. Current VM70093,
+controller70092 and client remain live under their existing deadlines; no game
+installation. Next: correlate CEF browser/UI dispatch before ACK expiry rather
+than assuming the Qt main thread is the CEF UI thread. The previously tested Qt
+binary diagnostic failed whole-client acceptance, so it is not blindly reapplied.
+
 ## 2026-11-11 — API39 slicing executes in AROS and removes overlay copy cost
 
 Coreab5defea30 adds versioned cut_memory, root-owned chunk storage with separate
