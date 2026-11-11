@@ -1,3 +1,39 @@
+## 2026-11-11 — Qt diagnostic does not prevent the actual CEF frame failure
+
+Warm trial cef-qt-handshake1 retains API39/LinuxHost-cut1/NTSync and the frame
+vmodule switches. Native readback verifies the vendor referencebb171aea, then
+candidate397f4542; live Win312 confirms both corrected timer branch bytes.
+Agent HTTP ready6350ms, client creation7051ms. CEF starts but the first page
+fails3s Runtime.evaluate probes from180s onward. Viewed180s screenshot is blank.
+First frame request21:25:22.559UTC; later requests21:27:53.469 and21:29:14–19.
+Frames5,6 and5,7 time out;5,6 fails fatally21:30:09.036. Observer600s ends
+CAPTURED_CEF_FATAL at487.741s. This rejects Qt patch alone as a sufficient fix;
+it does not isolate a performance regression because warm state and capture
+schedules differ from the vendor trial.
+
+After >300s unresponsive startup, twelve intrusive main samples (Win312/TID316,
+CrBrowserMain) all capture/resume successfully, aux2/Win1012 exit0. Besides
+PeekMessage/hook waits, candidates include Qt event/timer dispatch, WINMM and
+Battle.net callback paths. The corrected loop does not make the client usable.
+No installation is attempted. Final exact main termination aux3 succeeds;
+helper220 exit24 and QUIT2 submitted. Verify final-host cleanup and vendor DLL
+restoration record before the next trial.
+
+Artifacts: Build/w-qt-handshake1/{deployment.json,vendor.dll,installed.dll},
+lab/cef-qt-handshake1/{qt-comparison-result.json,main-sample.log,closing-runner.log,
+final-wine.log,final-host.log,observe-*}. Both observation tools are terminal.
+One transient runner-log read returns guest-file-unavailable during closure;
+re-reading the same live session confirms termination rather than restarting it.
+
+Next evidence-led change: replace ordinary served-controller lock waiters'
+spin/KrnSwitch loop with sleeping admission, while preserving first-task priority
+and host_jobs servicing (an owner may depend on the first task). Blindly blocking
+that first task on the ownership mutex would deadlock native I/O. Current AROS
+pthread mutex uses Exec sleeping semaphores; cond signal can coalesce on an
+already notified waiter, so any gate must recheck predicates under its mutex.
+Test ownership, prioritized admission, native-job progress and repeated contention
+before actual service-wake/memfd/Wine checks. No lock implementation changed yet.
+
 ## 2026-11-11 — CEF connection traces correlate failure with the Qt browser pump
 
 cut-client1 is retired: verified Win340 termination, helper exit24, QUIT2,
