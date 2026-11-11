@@ -350,6 +350,7 @@ long epoll_ctl_(struct epoll *ep, int op, int fd, struct file *f, uint32_t event
 long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t *datas, int max)
 {
     int n = 0;
+    struct watch *last = NULL;
     for (struct watch *w = ep->list; w && n < max; w = w->next) {
         if (w->disabled) continue;
         unsigned r = file_poll(w->f) & (w->events | P_ERR | P_HUP);
@@ -361,8 +362,30 @@ long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t 
         events[n] = r;
         datas[n] = w->data;
         ++n;
+        last = w;
+    }
+    /* Linux moves reported watches behind the others. Without that, a caller
+     * that takes max events at a time (the Wine server takes 128) is served
+     * the same ready watches forever and never sees the ones further down. */
+    if (p && n == max && last && last->next) {
+        struct watch *head = ep->list, *tail = last->next;
+        while (tail->next) tail = tail->next;
+        ep->list = last->next;
+        last->next = NULL;
+        tail->next = head;
     }
     return n;
+}
+/* For reports: every epoll watch on f, as " ep<epoll>:fd<fd>/ev<events>[/off]". */
+void epoll_watch_text(struct file *f, char *out, size_t size)
+{
+    size_t n = 0;
+    out[0] = 0;
+    int e = 0;
+    for (struct epoll *ep = epolls; ep; ep = ep->next, ++e)
+        for (struct watch *w = ep->list; w; w = w->next)
+            if (w->f == f && n + 40 < size)
+                n += (size_t)snprintf(out + n, size - n, " ep%d:fd%d/ev%x%s", e, w->fd, w->events, w->disabled ? "/off" : "");
 }
 /* Watches belong to the open file description, surviving dup/fork and the
  * original descriptor's close. Drop them before its final reference is freed;
