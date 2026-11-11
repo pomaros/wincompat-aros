@@ -73,6 +73,24 @@ int main(int argc, char **argv)
                (unsigned long long)(mapped-start), (unsigned long long)(micros()-mapped));
     }
     if (close(fd)) return 8;
+    for (unsigned round = 0; round < 3; ++round) {
+        start = micros();
+        volatile unsigned char *view = mmap(NULL, bytes, PROT_READ | PROT_WRITE,
+                                            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        if (view == MAP_FAILED) return 16;
+        for (size_t i = 0; i < bytes; i += 4096) view[i] = 0xa5;
+        uint64_t touched = micros();
+        if (mprotect((void *)view, bytes, PROT_READ | PROT_EXEC)) return 19;
+        uint64_t executable = micros();
+        if (mprotect((void *)view, bytes, PROT_READ | PROT_WRITE)) return 21;
+        uint64_t writable = micros();
+        for (size_t i = 0; i < bytes; i += 4096) if (view[i] != 0xa5) return 17;
+        if (munmap((void *)view, bytes)) return 18;
+        printf("ALLOC_BENCH round=%u pages=%zu touch_us=%llu unmap_us=%llu\n", round, bytes/4096,
+               (unsigned long long)(touched-start), (unsigned long long)(micros()-writable));
+        printf("PROTECT_BENCH round=%u rx_us=%llu rw_us=%llu\n", round,
+               (unsigned long long)(executable-touched), (unsigned long long)(writable-executable));
+    }
     for (unsigned i = 0; i < count; ++i) if (munmap(holes[i], 4096)) return 9;
     free(holes);
     close(gate[1]);
