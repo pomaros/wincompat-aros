@@ -39,6 +39,9 @@ same rule. This keeps each change in one authoritative home.
 
 ## Documentation
 
+- [Windows diagnostic process-tree retirement](tests/linux/WIN-JOB-RUNDOWN.md):
+  nested-job descendant cleanup and survival of an unrelated process.
+
 - [Local RPC marshalling](tests/linux/rpc-probe/README.md): an NDR array/checksum
   call between two Windows processes and normal server closure.
 

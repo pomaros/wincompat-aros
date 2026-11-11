@@ -1,3 +1,20 @@
+## 2026-11-11 — Job-tree helper retires the actual client session
+
+slowmap-job1 main Win328/vendor Qt verified before exact termination. Helper
+reports job_stop=1/error0 and EXIT24 (expected forced main-process exit), then
+runner QUIT2 and native153 workers joined, libraries closed, sockets0 and all
+NTSync ownership counters0. Session/helper-result.json retains identities and
+raw log links. A temporary guest-file-unavailable response was re-polled;
+it was not treated as a process exit or reason to restart. No VM reboot.
+The observer's120s completion had zero CEF targets and probe errors: no UI,
+responsiveness or speed acceptance. This validates the cleanup path, not the
+full application or graceful Agent shutdown. No Diablo download.
+
+Source helper and nested-job fixture are integrated. Experimental guest name
+agent-ipc-job32.exe stays separate from the unchanged default agent-ipc-lab.exe.
+Owned VM17285 remains up and idle between Wine sessions, bounded by22:32UTC;
+proxy9226 remains bounded by21:22UTC. No observer/capture tool process remains.
+
 ## 2026-11-11 — Slow mappings attributed to actual Battle.net calls
 
 LinuxHost-slowmap1 adds at most32 records for mmap/munmap calls taking100ms

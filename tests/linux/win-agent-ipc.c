@@ -50,6 +50,22 @@ static unsigned agent_port(void)
     char *tail;unsigned long port=strtoul(bytes,&tail,10);
     return port && port<=65535 && !*tail ? (unsigned)port : 0;
 }
+/* Publish job membership before the child can create renderer/helper processes.
+ * The handle is not inheritable: a leftover debugger cannot keep the job alive. */
+static BOOL start_in_job(HANDLE job, WCHAR *command, STARTUPINFOW *startup,
+                        PROCESS_INFORMATION *child)
+{
+    if (!CreateProcessW(NULL,command,NULL,NULL,TRUE,CREATE_SUSPENDED,NULL,NULL,startup,child))
+        return FALSE;
+    if (!AssignProcessToJobObject(job,child->hProcess) || ResumeThread(child->hThread)==(DWORD)-1) {
+        DWORD error=GetLastError();
+        TerminateProcess(child->hProcess,124);
+        WaitForSingleObject(child->hProcess,3000);
+        CloseHandle(child->hThread);CloseHandle(child->hProcess);
+        ZeroMemory(child,sizeof(*child));SetLastError(error);return FALSE;
+    }
+    return TRUE;
+}
 /* Diagnostic ordering experiment: let the actual Agent become responsive
  * before the actual client starts its much shorter retry window. */
 static int warm_battle(int no_sandbox, int debug_browser)
@@ -74,6 +90,7 @@ static int warm_battle(int no_sandbox, int debug_browser)
     }
     STARTUPINFOW startup={0};startup.cb=sizeof(startup);
     PROCESS_INFORMATION agent={0},battle={0};int result=20,responsive=0;unsigned port=0;
+    HANDLE job=NULL;
     DWORD run_ms=45*60*1000;char duration[16];
     DWORD n=GetEnvironmentVariableA("BATTLE_WARM_RUN_SECONDS",duration,sizeof(duration));
     if (n) {
@@ -88,9 +105,16 @@ static int warm_battle(int no_sandbox, int debug_browser)
     if (!SetEnvironmentVariableA("QT_QUICK_BACKEND","software") ||
         !SetEnvironmentVariableA("QT_FORCE_STDERR_LOGGING","1") ||
         !SetEnvironmentVariableA("QSG_INFO","1")) return 26;
+    job=CreateJobObjectW(NULL,NULL);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits={0};
+    limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (!job || !SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits))) {
+        if (job) CloseHandle(job);
+        return 28;
+    }
     stamp("WINDOWS_QT_SOFTWARE_ENV_SET");
     stamp("AGENT_CREATE_BEGIN");
-    if (!CreateProcessW(NULL,agent_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&agent)) goto done;
+    if (!start_in_job(job,agent_command,&startup,&agent)) goto done;
     stamp("AGENT_CREATE_RETURN");
     ULONGLONG end=GetTickCount64()+600000;
     while (GetTickCount64()<end && WaitForSingleObject(agent.hProcess,0)==WAIT_TIMEOUT) {
@@ -121,12 +145,21 @@ static int warm_battle(int no_sandbox, int debug_browser)
     if (agent_port()!=port) {result=25;goto done;}
     printf("BATTLE-WARM agent_port=%u\n",port);fflush(stdout);
     stamp("AGENT_PORT_FILE_VERIFIED");
-    if (!CreateProcessW(NULL,battle_command,NULL,NULL,TRUE,0,NULL,NULL,&startup,&battle)) {result=22;goto done;}
+    if (!start_in_job(job,battle_command,&startup,&battle)) {result=22;goto done;}
     stamp("BATTLE_CREATE_RETURN");
     if (WaitForSingleObject(battle.hProcess,run_ms)!=WAIT_OBJECT_0) {result=23;goto done;}
     DWORD status;
     result=GetExitCodeProcess(battle.hProcess,&status) && !status ? 0 : 24;
 done:;
+    /* The diagnostic owns the complete Agent/client tree. A main-process-only
+     * stop leaves renderers or WineDbg alive and prevents session retirement. */
+    if (job) {
+        BOOL terminated=TerminateJobObject(job,124);
+        DWORD error=terminated?0:GetLastError();
+        printf("BATTLE-WARM job_stop=%d error=%lu\n",terminated,error);fflush(stdout);
+        if (!terminated) result=29;
+        CloseHandle(job);
+    }
     PROCESS_INFORMATION *children[]={&battle,&agent};
     for (size_t i=0;i<sizeof(children)/sizeof(*children);++i) {
         PROCESS_INFORMATION *child=children[i];
