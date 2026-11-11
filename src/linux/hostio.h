@@ -21,13 +21,16 @@
 #include <unistd.h>
 #include <utime.h>
 
+#include "dosio.h"
 void host_run(void (*job)(void *), void *argument);
+/* --native-io: file calls go to DOS on the calling task (dosio.c), not to the first task */
+extern int host_native_io;
 /* Counts every call below that can change what a path names or what stat
  * says of it. fs.c keeps answers about paths only as long as it stands. */
 extern unsigned host_fs_generation;
 
 enum { IO_OPEN, IO_CLOSE, IO_READ, IO_WRITE, IO_LSEEK, IO_FSTAT, IO_STAT, IO_FTRUNCATE, IO_FSYNC,
-       IO_MKDIR, IO_RMDIR, IO_UNLINK, IO_RENAME, IO_DUP, IO_UTIME };
+       IO_MKDIR, IO_RMDIR, IO_UNLINK, IO_RENAME, IO_DUP, IO_UTIME, IO_PREAD, IO_PWRITE };
 struct io_job {
     int op, fd, flags, mode, error;
     const char *path, *other;
@@ -38,6 +41,29 @@ struct io_job {
     const struct utimbuf *times;
     long long result;
 };
+static void io_native(struct io_job *j)
+{
+    errno = 0;
+    switch (j->op) {
+    case IO_OPEN: j->result = dio_open(j->path, j->flags, j->mode); break;
+    case IO_CLOSE: j->result = dio_close(j->fd); break;
+    case IO_READ: j->result = dio_read(j->fd, j->buffer, j->size); break;
+    case IO_WRITE: j->result = dio_write(j->fd, j->buffer, j->size); break;
+    case IO_LSEEK: j->result = dio_lseek(j->fd, j->offset, j->flags); break;
+    case IO_FSTAT: j->result = dio_fstat(j->fd, j->status); break;
+    case IO_STAT: j->result = dio_stat(j->path, j->status); break;
+    case IO_FTRUNCATE: j->result = dio_ftruncate(j->fd, j->offset); break;
+    case IO_FSYNC: j->result = dio_fsync(j->fd); break;
+    case IO_MKDIR: j->result = dio_mkdir(j->path, j->mode); break;
+    case IO_RMDIR: case IO_UNLINK: j->result = dio_unlink(j->path); break;
+    case IO_RENAME: j->result = dio_rename(j->path, j->other); break;
+    case IO_DUP: j->result = dio_dup(j->fd); break;
+    case IO_UTIME: j->result = dio_utime(j->path, j->times); break;
+    case IO_PREAD: j->result = dio_pread(j->fd, j->buffer, j->size, j->offset); break;
+    case IO_PWRITE: j->result = dio_pwrite(j->fd, j->buffer, j->size, j->offset); break;
+    }
+    j->error = errno;
+}
 static void io_do(void *opaque)
 {
     struct io_job *j = opaque;
@@ -57,13 +83,17 @@ static void io_do(void *opaque)
     case IO_UNLINK: j->result = unlink(j->path); break;
     case IO_RENAME: j->result = rename(j->path, j->other); break;
     case IO_DUP: j->result = dup(j->fd); break;
+    /* seek and transfer in one trip to the first task */
+    case IO_PREAD: j->result = lseek(j->fd, j->offset, SEEK_SET) < 0 ? -1 : read(j->fd, j->buffer, j->size); break;
+    case IO_PWRITE: j->result = lseek(j->fd, j->offset, SEEK_SET) < 0 ? -1 : write(j->fd, j->buffer, j->size); break;
     case IO_UTIME: j->result = utime(j->path, j->times); break;
     }
     j->error = errno;
 }
 static inline long long io_call(struct io_job *j)
 {
-    host_run(io_do, j);
+    if (host_native_io) io_native(j);
+    else host_run(io_do, j);
     errno = j->error;
     return j->result;
 }
@@ -79,6 +109,10 @@ static inline ssize_t io_read(int fd, void *buffer, size_t size)
 { struct io_job j = {.op = IO_READ, .fd = fd, .buffer = buffer, .size = size}; return (ssize_t)io_call(&j); }
 static inline ssize_t io_write(int fd, const void *buffer, size_t size)
 { struct io_job j = {.op = IO_WRITE, .fd = fd, .buffer = (void *)buffer, .size = size}; ++host_fs_generation; return (ssize_t)io_call(&j); }
+static inline ssize_t io_pread(int fd, void *buffer, size_t size, off_t at)
+{ struct io_job j = {.op = IO_PREAD, .fd = fd, .buffer = buffer, .size = size, .offset = at}; return (ssize_t)io_call(&j); }
+static inline ssize_t io_pwrite(int fd, const void *buffer, size_t size, off_t at)
+{ struct io_job j = {.op = IO_PWRITE, .fd = fd, .buffer = (void *)buffer, .size = size, .offset = at}; ++host_fs_generation; return (ssize_t)io_call(&j); }
 static inline off_t io_lseek(int fd, off_t offset, int whence)
 { struct io_job j = {.op = IO_LSEEK, .fd = fd, .offset = offset, .flags = whence}; return (off_t)io_call(&j); }
 static inline int io_fstat(int fd, struct stat *status)

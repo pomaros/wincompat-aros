@@ -89,6 +89,15 @@ static int profile_wake(uint64_t domain, uint64_t channel)
     return result;
 }
 struct proc *procs;
+/* For reports: the descriptors that hold f, as " pid:fd". */
+void file_holders_text(struct file *f, char *out, size_t size)
+{
+    size_t n = 0;
+    out[0] = 0;
+    for (struct proc *p = procs; p; p = p->next)
+        for (unsigned i = 0; i < p->fd_capacity; ++i)
+            if (p->fds[i].f == f && n + 16 < size) n += (size_t)snprintf(out + n, size - n, " %d:%u", p->pid, i);
+}
 struct thread *all_threads;
 volatile uint64_t world_changes;
 extern const unsigned char LinuxStub[], LinuxStubEnd[];
@@ -107,10 +116,16 @@ extern const unsigned char LinuxServedStub[], LinuxServedStubEnd[];
 static int served_mode;
 static volatile int big_lock_word;
 static struct thread *serving;      /* the thread whose handler holds the lock */
+/* The first task runs what has a clock: deadlines, the display, the sockets.
+ * Handlers take the lock one after another without a pause, and a task that
+ * merely competes with them can wait a long time for it; so while the first
+ * task asks, the handlers stand back. */
+static volatile int first_task_waits;
 static void big_lock(void)
 {
     for (unsigned spins = 0;; ++spins) {
-        if (!__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
+        if (!__atomic_load_n(&first_task_waits, __ATOMIC_RELAXED) &&
+            !__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
             !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) return;
         if (spins > 400) KrnSwitch();
     }
@@ -122,6 +137,7 @@ static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELE
  * have seen in the service loop. The first task takes them while it sleeps
  * between two rounds of its clockwork and while it waits for the lock. */
 unsigned host_fs_generation;
+int host_native_io;
 static struct Task *first_task;
 static void (*host_job)(void *);
 static void *host_job_argument;
@@ -156,9 +172,13 @@ static void host_jobs(unsigned wait_us)
 /* The first task's way to the lock: a handler that holds it may be waiting for this task. */
 static void big_lock_first(void)
 {
+    __atomic_store_n(&first_task_waits, 1, __ATOMIC_RELEASE);
     for (unsigned spins = 0;; ++spins) {
         if (!__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
-            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) return;
+            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) {
+            __atomic_store_n(&first_task_waits, 0, __ATOMIC_RELEASE);
+            return;
+        }
         host_jobs(0);
         if (spins > 400) KrnSwitch();
     }
@@ -331,6 +351,8 @@ static uint64_t clock_counter_frequency;
 static int clock_counter_enabled = 1;
 #define CLOCK_COUNTER_REPLY UINT64_C(0x41524f53434c4b31)
 static int trace_syscalls, trace_from_pid, trace_pid, trace_net;
+static const char *trace_exe; /* --trace-exe: trace the processes whose command line contains it */
+static unsigned trace_exe_left = 400000;
 static uint64_t probe_addr;
 
 /* ---- utilities -------------------------------------------------------------------- */
@@ -558,6 +580,10 @@ static void *worker_main(void *opaque)
 {
     struct worker *w = opaque;
     unpin();
+    /* As in main(): this Process resolves its absolute AROS paths itself.
+     * With the C library's resolver, every DOS path call of this task ran in
+     * a temporary "DOS context call" process (the native file layer calls DOS here). */
+    if (!SetTaskPathResolver(NULL)) bug("[LX] worker path resolver still installed\n");
     for (;;) {
         pthread_mutex_lock(&w->lock);
         while (!w->job) pthread_cond_wait(&w->wake, &w->lock);
@@ -658,7 +684,10 @@ static void pending_free(struct pending *pp)
     pending_pool = pp;
 }
 static struct pending *pending_list;
-struct fwait { struct fwait *next; struct call *c; struct mm *mm; uint64_t addr; uint32_t bitset; int woken; };
+/* The earliest deadline among the blocked calls, or 0: a handler that sees it
+ * pass runs the retry scan itself instead of leaving it to the first task. */
+static uint64_t pending_deadline;
+struct fwait { struct fwait *next; struct call *c; struct mm *mm; uint64_t addr, since; uint32_t bitset; int woken; };
 static struct fwait *futex_waiters;
 
 static void reply(struct call *c, long value)
@@ -713,12 +742,17 @@ static void cancel_pending_of(struct thread *t, long value, int exit_thread)
     }
 }
 
+/* The last wakes, to say at an audit rescue whether one was ever sent for the word. */
+static struct { struct mm *mm; uint64_t addr, when; int woken; } wake_ring[256];
+static unsigned wake_next;
 static long futex_wake(struct mm *mm, uint64_t addr, int n, uint32_t bitset)
 {
     int woken = 0;
     for (struct fwait *w = futex_waiters; w && woken < n; w = w->next)
         if (!w->woken && w->mm == mm && w->addr == addr && (w->bitset & bitset)) { w->woken = 1; ++woken; }
     if (woken) changed();
+    wake_ring[wake_next % 256].mm = mm; wake_ring[wake_next % 256].addr = addr;
+    wake_ring[wake_next % 256].when = now_us(); wake_ring[wake_next++ % 256].woken = woken;
     return woken;
 }
 
@@ -798,8 +832,10 @@ fail:
     return NULL;
 }
 
+void disk_forget(struct file *f);
 static int shmap_write(struct shmap *s, const unsigned char *b, size_t n, uint64_t at)
 {
+    disk_forget(s->f);
     if (lseek(s->f->native, (off_t)at, SEEK_SET) < 0) return 0;
     while (n) {
         ssize_t done = write(s->f->native, b, n);
@@ -1592,7 +1628,16 @@ static long sys_futex(struct call *c)
                 /* Audit: a word that no longer holds the awaited value means its
                  * writer's wake never reached this waiter. EAGAIN is a legal answer. */
                 uint32_t now_value;
-                if (auditing && mm_read(mm, addr, &now_value, 4) && now_value != val) { futex_forget(c); return -11; }
+                if (auditing && mm_read(mm, addr, &now_value, 4) && now_value != val) {
+                    uint64_t t = now_us(), last = 0; int last_woken = -1;
+                    for (unsigned i = 0; i < 256; ++i)
+                        if (wake_ring[i].mm == mm && wake_ring[i].addr == addr && wake_ring[i].when > last) { last = wake_ring[i].when; last_woken = wake_ring[i].woken; }
+                    if (val == 0)
+                        LOG("[LX] futex %llx of pid %d tid %d: awaited 0, holds %x, waiting %llu us; last wake %lld us ago woke %d\n",
+                            (unsigned long long)addr, c->p->pid, c->t ? c->t->tid : 0, now_value,
+                            (unsigned long long)(t - w->since), last ? (long long)(t - last) : -1LL, last_woken);
+                    futex_forget(c); return -11;
+                }
                 return BLOCK;
             }
             return 0;
@@ -1609,7 +1654,7 @@ static long sys_futex(struct call *c)
         }
         struct fwait *w = calloc(1, sizeof(*w));
         if (!w) return -12;
-        w->c = c; w->mm = mm; w->addr = addr;
+        w->c = c; w->mm = mm; w->addr = addr; w->since = now_us();
         w->bitset = op == 9 ? (uint32_t)c->w[7] : 0xffffffffu;
         w->next = futex_waiters;
         futex_waiters = w;
@@ -2563,11 +2608,13 @@ static void handle(struct AROSRestrictedWork *work)
         }
     }
     int net_nr = (w[1] >= 198 && w[1] <= 212) || w[1] == 242 || w[1] == 72 || w[1] == 73 || w[1] == 22 || w[1] == 20 || w[1] == 21;
-    if (((trace_from_pid && c->p->pid >= trace_from_pid) || c->p->pid == trace_pid) && r != BLOCK && (!trace_net || net_nr)) {
+    int by_exe = trace_exe && trace_exe_left && strstr(c->p->cmd, trace_exe);
+    if (by_exe) --trace_exe_left;
+    if ((by_exe || (trace_from_pid && c->p->pid >= trace_from_pid) || c->p->pid == trace_pid) && (by_exe || r != BLOCK) && (!trace_net || net_nr)) {
         char name[96] = "";
-        if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78) mm_string(c->p->mm, w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 ? w[3] : 0, name, sizeof(name));
+        if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 || w[1] == 34) mm_string(c->p->mm, w[3], name, sizeof(name));
         name[sizeof(name) - 1] = 0;
-        LOG("[LXRET] %d nr %llu (%llx, %llx, %llx, %llx) = %lx %s\n", c->p->pid, (unsigned long long)w[1],
+        LOG("[LXRET] %llu %d.%d nr %llu (%llx, %llx, %llx, %llx) = %lx %s\n", (unsigned long long)(now_us() / 1000), c->p->pid, c->t ? c->t->tid : 0, (unsigned long long)w[1],
             (unsigned long long)w[2], (unsigned long long)w[3], (unsigned long long)w[4], (unsigned long long)w[5], r, name);
     }
     if (r == BLOCK) {
@@ -2576,6 +2623,7 @@ static void handle(struct AROSRestrictedWork *work)
         pp->c = c;
         pp->next = pending_list;
         pending_list = pp;
+        if (c->deadline && (!pending_deadline || c->deadline < pending_deadline)) pending_deadline = c->deadline;
         return;
     }
     if (c->w[1] == EXIT_THREAD) reply_exit_thread(c);
@@ -2590,9 +2638,12 @@ static void retry_pending(int force)
     static uint64_t seen;
     uint64_t t = now_us();
     int due = force || seen != world_changes;
-    if (!due)
-        for (struct pending *pp = pending_list; pp; pp = pp->next)
-            if (pp->c->deadline && t >= pp->c->deadline) { due = 1; break; }
+    pending_deadline = 0;
+    for (struct pending *pp = pending_list; pp; pp = pp->next) {
+        if (!pp->c->deadline) continue;
+        if (t >= pp->c->deadline) due = 1;
+        else if (!pending_deadline || pp->c->deadline < pending_deadline) pending_deadline = pp->c->deadline;
+    }
     /* Audit pass: four times a second every blocked call is retried whatever
      * the gates below say. A call that completes only because of the audit
      * was left asleep by a state change that did not reach it; it is logged
@@ -2729,8 +2780,9 @@ static int serve_call(void *context, unsigned char bytes[256])
         memcpy(t->reply, work.bytes, 256);
         t->reply_ready = 1;
     }
-    /* Whoever changed something gives the blocked calls their chance. */
-    if (world_changes != before) retry_pending(0);
+    /* Whoever changed something gives the blocked calls their chance, and so
+     * does whoever is here when a deadline passes. */
+    if (world_changes != before || (pending_deadline && now_us() >= pending_deadline)) retry_pending(0);
     serving = NULL;
     int ready = t->reply_ready;
     big_unlock();
@@ -2892,6 +2944,9 @@ int main(int argc, char **argv)
     char *envv[128];
     int envc = 0;
     const char *cwd = "/", *logname = NULL, *entropy_seed = NULL;
+    /* Before --root opens anything: every descriptor comes from one file layer */
+    for (int k = 1; k < argc && strcmp(argv[k], "--"); ++k)
+        if (!strcmp(argv[k], "--native-io")) host_native_io = 1;
     int i = 1;
     for (; i < argc; ++i) {
         if (!strcmp(argv[i], "--")) { ++i; break; }
@@ -2907,6 +2962,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
+        else if (!strcmp(argv[i], "--native-io")) host_native_io = 1;
+        else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
         else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
         else if (!strcmp(argv[i], "--http-forward") && i + 1 < argc) {
             if (!net_http_forward(argv[++i])) { bug("[LX] invalid HTTP forward endpoint\n"); return 10; }

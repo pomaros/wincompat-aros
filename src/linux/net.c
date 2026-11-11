@@ -24,6 +24,8 @@
 static void net_run(void (*job)(void *), void *argument);
 static unsigned net_poll_here(struct file *f);
 static void net_polled_refresh(struct file *f);
+void file_holders_text(struct file *f, char *out, size_t size);
+void epoll_watch_text(struct file *f, char *out, size_t size);
 extern int net_one_task;
 
 /* Linux poll bits */
@@ -518,9 +520,12 @@ static void net_report_here(void)
         LONG pending = -1;
         memset(&peer, 0, sizeof(peer));
         if (f->native >= 0) { getpeername(f->native, (struct sockaddr *)&peer, &pl); IoctlSocket(f->native, FIONREAD, (char *)&pending); }
-        LOG("[LX]   socket %d native %d type %d state %d err %d ready %x waiting %x unread %ld peer %08x:%u refs %d\n", i, f->native,
-            f->inet_type, f->inet_state, f->inet_err, inet_ready[i], inet_waiting[i], (long)pending,
-            (unsigned)ntohl(peer.sin_addr.s_addr), (unsigned)ntohs(peer.sin_port), f->refs);
+        char holders[256], watches[512];
+        file_holders_text(f, holders, sizeof(holders));
+        epoll_watch_text(f, watches, sizeof(watches));
+        LOG("[LX]   socket %d native %d type %d state %d err %d ready %x polled %x waiting %x unread %ld peer %08x:%u refs %d held%s watched%s\n", i, f->native,
+            f->inet_type, f->inet_state, f->inet_err, inet_ready[i], inet_polled_valid[i] ? inet_polled[i] : 0xffu, inet_waiting[i], (long)pending,
+            (unsigned)ntohl(peer.sin_addr.s_addr), (unsigned)ntohs(peer.sin_port), f->refs, holders, watches);
     }
     LOG("[LX] sockets: %d of %d slots\n", n, MAX_INET);
 }

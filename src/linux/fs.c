@@ -60,6 +60,7 @@ __attribute__((noinline, used)) long fs_fail(long err, const char *what, const c
 /* A file open for writing is locked by its handle: the AROS handler refuses
  * Lock/Examine on it and posixc's readdir leaves it out. Linux still lists
  * and stats it, so these answers come from the open handle. */
+static int disk_known(struct file *f);
 static struct file *disk_open_at(const char *lp)
 {
     for (struct file *f = disk_files; f; f = f->disk_next)
@@ -645,7 +646,13 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
         timeset_report(lp, st);
         return 0;
     }
-    if (held ? fstat(held->native, &ns) : stat(np, &ns)) return -LX_ENOENT;
+    if (held) {
+        if (!disk_known(held)) return -LX_ENOENT;
+        fill_stat(st, ino_of(lp), S_REG | 0755, held->known_size, held->known_mtime, 0);
+        timeset_report(lp, st);
+        return 0;
+    }
+    if (stat(np, &ns)) return -LX_ENOENT;
     fill_stat(st, ino_of(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
     timeset_report(lp, st);
     return 0;
@@ -679,6 +686,7 @@ static void timeset_apply(const char *lp)
     if (!native_path(lp, np, sizeof(np))) return;
     struct utimbuf times = {(time_t)t->mtime, (time_t)t->mtime};
     if (utime(np, &times)) return; /* kept, and reported, until it can be written */
+    ++DISK_GEN(ino_of(lp));
     *l = t->next;
     free(t);
 }
@@ -722,13 +730,34 @@ long fs_utimens(struct proc *p, int dirfd, const char *path, struct file *f, con
     return 0;
 }
 
+unsigned disk_ino_gen[4096];
+/* Size and time of an open disk file. Only this controller writes the files it
+ * opens, so an answer stays true until a write, truncation or time change on
+ * the same inode, through any descriptor, bumps its generation. */
+static int disk_known(struct file *f)
+{
+    if (f->known && f->known_gen == DISK_GEN(f->ino)) return 1;
+    struct stat ns;
+    if (fstat(f->native, &ns)) return 0;
+    f->known_size = (uint64_t)ns.st_size; f->known_mtime = (uint64_t)ns.st_mtime;
+    f->known_gen = DISK_GEN(f->ino); f->known = 1;
+    return 1;
+}
+/* After this descriptor changed the file: others forget, this one knows. */
+static void disk_changed(struct file *f, uint64_t size)
+{
+    ++DISK_GEN(f->ino);
+    f->known_size = size; f->known_mtime = realtime_us() / 1000000;
+    f->known_gen = DISK_GEN(f->ino); f->known = 1;
+}
+void disk_forget(struct file *f) { ++DISK_GEN(f->ino); f->known = 0; }
+
 long fs_fstat(struct file *f, unsigned char st[128])
 {
     switch (f->type) {
     case F_DISK: {
-        struct stat ns;
-        if (fstat(f->native, &ns)) return -LX_EIO;
-        fill_stat(st, f->ino, S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
+        if (!disk_known(f)) return -LX_EIO;
+        fill_stat(st, f->ino, S_REG | 0755, f->known_size, f->known_mtime, 0);
         if (f->orphan) put32(st, 20, 0);
         else timeset_report(f->path, st);
         return 0;
@@ -768,7 +797,7 @@ static void dir_snapshot_do(void *p) { struct dir_snapshot_job *j = p; j->result
 static long disk_dir_snapshot(struct file *f, const char *np)
 {
     struct dir_snapshot_job j = {f, np, 0};
-    host_run(dir_snapshot_do, &j);
+    if (host_native_io) dir_snapshot_do(&j); else host_run(dir_snapshot_do, &j);
     return j.result;
 }
 static long disk_dir_snapshot_here(struct file *f, const char *np)
@@ -1075,6 +1104,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
     snprintf(f->path, sizeof(f->path), "%s", lp);
     f->ino = ino_of(lp);
+    if (flags & (LO_TRUNC | LO_CREAT)) ++DISK_GEN(f->ino);
     if (flags & LO_TRUNC) shmap_truncate(f, 0);
     *out = f;
     return 0;
@@ -1369,8 +1399,7 @@ long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
     long r;
     switch (f->type) {
     case F_DISK:
-        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return fs_fail(-LX_EIO, "read seek", f->path);
-        r = read(f->native, buf, n);
+        r = io_pread(f->native, buf, n, (off_t)at);
         if (r < 0) return fs_fail(-LX_EIO, "read", f->path);
         if (r > 0) shmap_overlay(f, buf, at, (size_t)r, 0);
         break;
@@ -1403,22 +1432,22 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
     switch (f->type) {
     case F_DISK: {
         uint64_t at = pos ? *pos : f->pos;
-        if (!pos && (f->flags & LO_APPEND)) at = (uint64_t)lseek(f->native, 0, SEEK_END);
+        if (!disk_known(f)) return fs_fail(-LX_EIO, "write stat", f->path);
+        uint64_t size = f->known_size;
+        if (!pos && (f->flags & LO_APPEND)) at = size;
         /* AmigaDOS cannot seek past the end of a file: a write there (Wine's
          * grow_file extends files this way) first extends the file */
-        struct stat est;
-        if (!fstat(f->native, &est) && at > (uint64_t)est.st_size && ftruncate(f->native, (off_t)at)) {
+        if (at > size && ftruncate(f->native, (off_t)at)) {
             static const char zeros[4096];
-            if (lseek(f->native, 0, SEEK_END) < 0) return fs_fail(-LX_EIO, "extend seek", f->path);
-            for (uint64_t have = (uint64_t)est.st_size; have < at;) {
+            for (uint64_t have = size; have < at;) {
                 size_t k = at - have < sizeof(zeros) ? (size_t)(at - have) : sizeof(zeros);
-                if (write(f->native, zeros, k) != (ssize_t)k) return fs_fail(-LX_ENOSPC, "extend write", f->path);
+                if (io_pwrite(f->native, zeros, k, (off_t)have) != (ssize_t)k) { disk_forget(f); return fs_fail(-LX_ENOSPC, "extend write", f->path); }
                 have += k;
             }
         }
-        if (lseek(f->native, (off_t)at, SEEK_SET) < 0) return fs_fail(-LX_EIO, "write seek", f->path);
-        r = write(f->native, buf, n);
-        if (r < 0) return fs_fail(-LX_ENOSPC, "write", f->path);
+        r = io_pwrite(f->native, buf, n, (off_t)at);
+        if (r < 0) { disk_forget(f); return fs_fail(-LX_ENOSPC, "write", f->path); }
+        disk_changed(f, at + (uint64_t)r > size ? at + (uint64_t)r : size);
         if (r > 0) shmap_overlay(f, (void *)buf, at, (size_t)r, 1);
         if (!pos) f->pos = at + (uint64_t)r;
         return r;
@@ -1440,7 +1469,8 @@ long fs_truncate(struct file *f, uint64_t size)
 {
     if (f->type == F_MEM) return memfile_resize(f->mf, size) ? 0 : -LX_ENOSPC;
     if (f->type == F_DISK) {
-        if (ftruncate(f->native, (off_t)size)) return fs_fail(-LX_EIO, "ftruncate", f->path);
+        if (ftruncate(f->native, (off_t)size)) { disk_forget(f); return fs_fail(-LX_EIO, "ftruncate", f->path); }
+        disk_changed(f, size);
         shmap_truncate(f, size);
         return 0;
     }
@@ -1462,7 +1492,7 @@ long fs_lseek(struct file *f, int64_t off, int whence)
     else if (whence == 1) base = (int64_t)f->pos;
     else if (whence == 2) {
         if (f->type == F_MEM) base = (int64_t)f->mf->size;
-        else if (f->type == F_DISK) { struct stat st; if (fstat(f->native, &st)) return -LX_EIO; base = st.st_size; }
+        else if (f->type == F_DISK) { if (!disk_known(f)) return -LX_EIO; base = (int64_t)f->known_size; }
         else base = 0;
     } else return -LX_EINVAL;
     if (base + off < 0) return -LX_EINVAL;

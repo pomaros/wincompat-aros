@@ -122,7 +122,14 @@ struct file {
     uint64_t ino;
     struct file *disk_next;     /* F_DISK: every open disk file, for renames */
     int native_mode;            /* F_DISK: open(2) flags to reopen it (no create/truncate) */
+    /* F_DISK: what fstat said, valid while disk_ino_gen[ino] still equals known_gen */
+    uint64_t known_size, known_mtime;
+    unsigned known_gen;
+    int known;
 };
+/* Bumped for an inode whenever its data, size or time changes through any descriptor. */
+extern unsigned disk_ino_gen[4096];
+#define DISK_GEN(ino) disk_ino_gen[(ino) & 4095]
 void disk_untrack(struct file *f);
 struct fdslot { struct file *f; int cloexec; };
 struct file *file_new(enum ftype t);
