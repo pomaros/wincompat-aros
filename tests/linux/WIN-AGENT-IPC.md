@@ -63,8 +63,12 @@ BATTLE_WARM_RUN_SECONDS to60–3600 to override it; malformed/out-of-range value
 return27 before launch. An optional seconds argument, for example
 `--battle 900`, sets this Windows environment control before validation.
 The wrapper prints the selected duration and sandbox experiment state before
-starting either process. Keep the persistent runner and outer VM bounds longer
-than the selected experiment. The wrapper closes its two directly owned
-processes on completion or failure. Descendants require normal teardown or the
-outer VM bound. Agent readiness, client exit0 and login acceptance are distinct
-results. The mode does not change persisted client settings or enter credentials.
+starting either process. It records the main-process wait result or its exact
+hexadecimal exit status before reducing failures to the wrapper's result23/24.
+Keep the persistent runner and outer VM bounds longer than the selected
+experiment. The diagnostic assigns Agent and client to an owned job, terminates
+that job on completion/failure and closes its two direct process handles.
+This forced descendant teardown is a diagnostic lifetime bound; it does not
+qualify installation recovery. Agent readiness, client exit0 and login
+acceptance are distinct results. The mode does not change persisted client
+settings or enter credentials.

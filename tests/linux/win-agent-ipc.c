@@ -147,9 +147,17 @@ static int warm_battle(int no_sandbox, int debug_browser)
     stamp("AGENT_PORT_FILE_VERIFIED");
     if (!start_in_job(job,battle_command,&startup,&battle)) {result=22;goto done;}
     stamp("BATTLE_CREATE_RETURN");
-    if (WaitForSingleObject(battle.hProcess,run_ms)!=WAIT_OBJECT_0) {result=23;goto done;}
+    DWORD waited=WaitForSingleObject(battle.hProcess,run_ms);
+    if (waited!=WAIT_OBJECT_0) {
+        printf("BATTLE-WARM main_wait=%lu error=%lu\n",waited,
+               waited==WAIT_FAILED?GetLastError():0);fflush(stdout);
+        result=23;goto done;
+    }
     DWORD status;
-    result=GetExitCodeProcess(battle.hProcess,&status) && !status ? 0 : 24;
+    BOOL got_status=GetExitCodeProcess(battle.hProcess,&status);
+    printf("BATTLE-WARM main_exit_read=%d status=%08lx error=%lu\n",
+           got_status,got_status?status:0,got_status?0:GetLastError());fflush(stdout);
+    result=got_status && !status ? 0 : 24;
 done:;
     /* The diagnostic owns the complete Agent/client tree. A main-process-only
      * stop leaves renderers or WineDbg alive and prevents session retirement. */

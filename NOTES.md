@@ -1,3 +1,15 @@
+## 2026-11-11 — Preserve actual Battle.net wait and exit status
+
+The diagnostic reduced every nonzero client exit to wrapper24, losing the
+status needed to distinguish a crash from an ordinary error. win-agent-ipc now
+logs the main wait result/error or its exact hexadecimal exit code before
+that reduction. The PE32 helper compiles with Wall/Wextra/Werror; no runtime
+claim follows. Build/w-agent-ipc-exit2/build.json binds source and executable.
+It is not installed into the active session; yield-client1 retains the original
+job32 helper so its controller comparison is unchanged. Use the distinct
+agent-ipc-exit32.exe on a later launch. The lifetime procedure also documents
+the existing forced job teardown and its installation-recovery limitation.
+
 ## 2026-11-11 — Served sched_yield reschedules after releasing controller ownership
 
 Linux syscall124 previously acknowledged success without rescheduling its
