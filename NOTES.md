@@ -1,3 +1,25 @@
+## 2026-11-11 — Presentation candidate stalls during real client startup
+
+wake-french-client1 does not qualify presentation or French input: the first
+framebuffer animation probe times out at target discovery; the second reaches
+the root renderer before document.body exists. No display-rate number follows.
+The shell reaches a full-window spinner, with only one root target and mostly
+failed responsiveness samples. Observation2100s is retained, not restarted.
+The native CPU snapshot is in slow-startup-cpus.txt; guest execution resumes.
+Current renderer Win968/TID972/client6 has12 identical NtWaitForAlertByThreadId
+captures, with RtlWaitOnAddress/RtlSleepConditionVariableSRW stack candidates.
+Browser Win356/TID360 varies through message APIs. Both12-round captures have
+DONE/AUX_EXIT0 and every suspension resumes; no permanent deadlock is proven.
+
+Actual Agent logs record2123 again, a bna copy/extract/update and folder merge at
+22:48:31; the retrieved log lengths later remain unchanged. No HTTP408 is
+established for this launch. Keep diagnostic-status.json and the raw Agent/CEF
+logs before attributing this slower startup to Intuition. The Intuition source
+diff against the baseSDK is exactly the four-file composition wake change,
+not unrelated UI changes. Active client still uses french2; capacity2's Native
+Linux probe is separate. No Windows capacity, display, French or installation
+acceptance is claimed.
+
 ## 2026-11-11 — Real disk-capacity provider passes Native Linux checks
 
 LinuxHost statfs/fstatfs no longer return the fixed64GiB/32GiB pair for disk
