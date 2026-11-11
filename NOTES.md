@@ -3,6 +3,38 @@
 
 # Journal
 
+## 2026-11-11 — Application result and next kernel diagnosis
+
+retirement-client1 was observed through720.119s (25 samples), with no captured
+CEF fatal or Wine protocol error. Diablo page shell/Install appears by5.043s
+after a navigation click, but content later shows Oops and stays there after
+Reload. Result APPLICATION_NOT_READY, not a30-minute acceptance. Observer was
+interrupted deliberately for kernel diagnosis; raw OBSERVER_ERROR/KeyboardInterrupt
+records that interruption, not an application crash. Independent snapshots and
+application-result.json preserve the distinction. The close click removed the
+window/CEF connections, but the process did not retire within the bounded wait;
+this alone does not distinguish tray behavior from blocked shutdown.
+
+At John's request, reviewed page replacement and CPU communication. The initial
+W-AUD source audit exists but is not an application-scale kernel qualification.
+Chunked reservations cannot use KrnMappingCut and the exported controller API
+has no split. Requirements for a page-preserving, failure-safe operation are in
+docs/BATTLENET.md. No new split API is implemented yet.
+
+The SMP task query explicitly returns unavailable zero CPU samples; matching219
+tasks show zero deltas, not inactivity. LabTaskSnapshot now marks field-format
+validity separately from unverified kernel support, and skips timing queries on
+UP, where the query opens timer.device under different locking assumptions.
+Build/w-lab-task-time3 executed successfully on AROS.
+
+Core44c0b2f0ea (plus HOST tests20193d830a) exposes per-CPU IPI class counters.
+Repeated/zero notifications and pending-bit semantics are unchanged by the
+actual-send HOST test. Build/w-linux-kernel-ipistats2 links, not yet booted.
+The independent QMP reader rejects kernels without the marker and verifies the
+selected boot generation against the installed receipt before reading counters.
+No lost-wakeup or coalescing claim is made from these counters alone.
+
+
 ## 2026-11-11 — Retirement improvement reproduced on AROS
 
 Cold69420dc82a boots selected slot1 sequence32 without fallback. Same admission
