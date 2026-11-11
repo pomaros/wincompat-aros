@@ -53,6 +53,16 @@ lifetime and checks process ownership before stopping anything. A failed guest
 volume flush retains the VM for diagnosis. Close the client and runner before
 `down`; a volume flush alone does not stop application writes.
 
+To replace a boot-resident module, use
+`install-lab-kernel.py DIRECTORY --keep-kernel --component NAME=FILE` with the
+profile stopped and unopened. The tool reproduces the active bundle, replaces
+one existing non-kernel module, installs the other slot and checks its readback
+and unchanged rollback slot. `--prepare-only` creates the candidate without
+writing the image; use a fresh directory for each receipt. A module in the
+boot bundle takes effect after reboot. A WORK/SYS file copy alone does not
+replace the resident module. Verify the selected generation and absence of
+fallback in the boot log before testing application behavior.
+
 `tools/probe-bnet-auth.py --wait 180` discovers a content webview and measures
 one `PHX:authToken` request through the installed Phoenix bridge. It records
 bridge connection, send and matching response times, a 1500 ms deadline marker,

@@ -25,6 +25,9 @@ Require `COMPOSE_WAKE result=0` and a nonzero count before attributing any effec
 to the wake stream. The utility changes the workload; it is not a shipping
 presentation mechanism or an acceptance run.
 
+`win-cef-roles.c` maps CEF process roles and selected thread names without
+retaining full command lines; see [thread capture](THREAD-CONTEXT.md).
+
 `win-storage-readiness.c` reports Windows volume capacity and tests seeking and
 reading EOF at3GiB in a delete-on-close empty file. It never writes data or
 extends the file. Require zero final size and verified removal even on failure;

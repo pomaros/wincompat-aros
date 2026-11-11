@@ -1,3 +1,43 @@
+## 2026-11-11 — Partial CEF stall, unplug recovery and presentation candidate boot
+
+The follow-on yield-client1 observation fails root resources://home responsiveness
+about1759seconds after the first four-target ready sample; the other three pages
+continue answering. This is FAIL_RESPONSIVENESS_BEFORE_30_MINUTES, not a stability
+pass. Role enumeration identifies root renderer Win784/TID788/native310 and
+browser Win340/TID344/native196. Twelve root captures show NtWaitForSingleObject;
+all14 root threads and twelve browser captures resume successfully. The browser
+continues varying through message handling/waits. Root native event waits have
+finite deadlines and timeout history, so these captures do not establish a
+permanent deadlock or a lost NTSync wake. Keep module-relative stack words as
+candidates, not unwound frames. Raw logs and stability-result.json are under
+Build/w-bnet-tdstate/lab/yield-client1; role helper Build/w-cef-roles1 compiles
+with Wall/Wextra/Werror and actual aux2 exits0 with seven process roles.
+
+The first independent exit watch times out normally after120seconds. Aux7 reaches
+READY before a physical main-window close request, but no main exit/retirement
+record is observed before the external volume is unplugged. John confirms the
+accidental unplug and reconnection. QEMU70093/control70092/watchdog70094 are
+terminal; the watchdog's volume guard accounts for stopping on disappearance.
+Read-only fsck_msdos of ESP and the WORK section exits0 without a reported repair.
+This checks filesystem structure, not Agent-store application consistency.
+Terminal log copies and terminal-state.json preserve that distinction.
+
+The boot ramdisk contains only poseidon.library in Libs, not intuition.library;
+Intuition must be replaced in its type2 boot component. Removed the unnecessary
+ramdisk-file replacement path. install-lab-kernel supports existing non-kernel
+components, prepare-only and refusal of reused receipt directories. On an
+isolated64MiB FAT fixture, prepare leaves the image byte-identical; installing
+produces the identical candidate and preserves the rollback slot/readbacks.
+Build/w-intuition-installer-check3/result.json records PASS. Initial checks1/2
+correctly fail before image writes because the assumed SYS library is absent.
+
+Actual stopped-profile installation uses candidate25fba2d2350f, keeps kernel
+ab5defea30 unchanged and preserves slot0/sequence35. Readback bundle5a36b977db2c
+in slot1/sequence36 matches the tested fixture. QEMU76010 boots it with no fallback
+and WDEV ready. wake-french-client1 runs LinuxHost-french2, vendor Qt and exit3
+helper; observation2100seconds is active. No presentation, French or stability
+acceptance is claimed from boot. No game installation/download started.
+
 ## 2026-11-11 — Presentation and keyboard candidates staged without active replacement
 
 The1800second yield-client1 observer completes; all four CEF targets respond

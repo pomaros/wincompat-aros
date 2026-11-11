@@ -17,6 +17,14 @@ acceptance. A stalled API or interrupted inspector requires independent inspecti
 and recovery of the affected target; the runner deadline alone does not undo a
 thread suspension. Use after preserving the unperturbed failure evidence.
 
+`win-cef-roles.c` identifies the browser and renderer processes and selected
+CEF thread descriptions before a capture. Build as i386 with the flags below;
+it reads the matching 32-bit PEB and process parameters through Wine's process
+query API. Output retains only process/thread IDs, role, renderer client ID and
+selected descriptions, without retaining full command lines. Check query-failure
+records as well as DONE and the runner exit. This enumerates roles; it does not
+suspend threads or prove that any process is responsive.
+
 `win-thread-context.c` starts a worker that increments a counter between Sleep
 calls. The parent suspends it, reads a full architectural context, verifies a
 nonzero instruction and stack pointer, checks that the counter stays fixed,
