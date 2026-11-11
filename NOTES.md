@@ -3,6 +3,24 @@
 
 # Journal
 
+## 2026-11-11 — Actual Battle.net shutdown releases native resources
+
+In queue-hook1, LinuxHost-cleanexit2 runs the actual connected client through
+its displayed home page. Normal window closure yields helper exit0 at
+VM tick856152, then runner QUIT2 at869478. The controller joins177 native
+workers, reports tracked_sockets=0 and NTSync contexts/objects/active_waits=0,
+and exits status0. Native tasks return from217 to38; graphics-library open
+counts return from33/22/10 to32/21/9 (including the observer reference).
+This verifies the cleanup correction after a real client session, not a speed
+or stability qualification. Evidence: Build/w-bnet-tdstate/lab/queue-hook1.
+
+The message5 diagnostic finds several seconds of inclusive WH_GETMESSAGE
+hook time per10-second startup interval, but Wine wraps the callback in
+start/finish hook-chain RPCs, and Qt calls the next-hook RPC. The hook total
+therefore does not identify Qt execution as the bottleneck. The message6
+candidate separates those stages and retains callback time as inclusive of
+nested next-hook RPCs. No scheduling priorities or hook semantics are changed.
+
 ## 2026-11-11 — Explicit native shutdown passes Wine bootstrap
 
 LinuxHost-cleanexit2 passes memfd-private35 checks, service-wake1024 exchanges
