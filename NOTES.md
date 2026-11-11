@@ -3,6 +3,34 @@
 
 # Journal
 
+## 2026-11-11 — Oops exposes a 1500 ms authentication-token timeout
+
+Read the retained Runtime console from the actual ipi-client1 Home webview
+51B9EB936BF23CA5F6AA2EA988ED6F9B, rather than inferring the application error
+from DevTools transport timeouts. At19:30:33.497 UTC it reports
+`[usePhoenixGetAuthToken] Auth token retrieval failed:` and
+`[getAuthToken] timed out: 1500ms`. At19:30:51.558 it reports
+`CUI Error: Unknown error`; the independently captured framebuffer shows Oops.
+The parent page had logged `Homepage Loaded: 200` at19:30:24.667.
+CEF also logged a frame connection timeout at19:29:12.082; whether that
+caused the subsequent token timeout is unresolved. The failed token operation
+is established; its underlying wait (native bridge, authentication service or
+startup scheduling) is not. Do not treat increasing the deadline as a fix.
+Resource Timing reports several script loads taking65–75 seconds, without
+establishing which portion is network, cache or local scheduling.
+
+Evidence: Build/w-bnet-tdstate/lab/ipi-client1/timeout-inspection/*-runtime.json,
+*-performance.json, timeout-current.png and observe-1794425178 logs.
+The 1800-second observer stopped at1471s with CAPTURE_TRANSPORT_FAILED:
+guest file unavailable; the last CEF probes still answered in0.137/0.222s.
+This is not a30-minute application pass or proof of a process crash.
+Reload reproduced the same1500ms getAuthToken timeout at19:55:52.545 UTC,
+followed by CUI Error and the same independently captured Oops screen
+(timeout-reload-result.png; *-reload-follow.json). Thus waiting until after
+startup does not by itself avoid the failure. The bounded120s network capture
+network-1794426883848905000 has partial requests and discovery timeouts; it
+cannot certify HTTP health. No installation or download was requested.
+
 ## 2026-11-11 — Real IPI classes measured independently
 
 Diagnostic kernel44c0b2f0ea boots slot0 sequence33 without fallback, SHA
