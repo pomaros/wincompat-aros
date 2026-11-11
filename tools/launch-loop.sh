@@ -8,14 +8,14 @@
 # or FAIL with the launcher's last phase. Logs stay in Build/w-bnet-lab/PREFIX<i>/.
 BASE=/Users/jkn/Source/aros-project
 L=$BASE/wincompat-aros/tools/bnet-lab.py
+LAB=${BNET_LAB:-$BASE/Build/w-bnet-lab}
 P=$1; N=$2; C=$3
 R=VMWORK0:linux/home/aros/.wine/drive_c/cef-probe/qt-control15-runner.log
 for i in $(seq 1 $N); do
-  S=$P$i; D=$BASE/Build/w-bnet-lab/$S; mkdir -p $D
-  timeout 100 python3 $L down >/dev/null 2>&1
-  pgrep -f qemu-system-aarch64 >/dev/null && { pkill -f qemu-system-aarch64; sleep 2; }
+  S=$P$i; D=$LAB/$S; mkdir -p "$D"
+  timeout 100 python3 $L down || exit 1
   t0=$(date +%s)
-  python3 $L up >/dev/null 2>&1
+  python3 $L up || exit 1
   [ -n "$KEYMAP" ] && python3 $L run "SetKeyboard $KEYMAP" >/dev/null 2>&1
   python3 $L session $S "$C" >/dev/null 2>&1
   for k in $(seq 1 60); do timeout 30 python3 $L get $R $D/runner.log >/dev/null 2>&1; tail -1 $D/runner.log 2>/dev/null | /usr/bin/grep -q READY && break; sleep 1; done

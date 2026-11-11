@@ -32,14 +32,14 @@
 
 Each run writes into Build/w-bnet-lab/<session>/; journal.jsonl there has one line per step.
 """
-import base64, json, os, signal, socket, struct, subprocess, sys, time, urllib.request
+import base64, fcntl, json, os, signal, socket, struct, subprocess, sys, time, urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
 BASE = Path('/Users/jkn/Source/aros-project')
 VOLUME = Path('/Volumes/AROSWORK')
-PROFILE = BASE / 'Build/w-linux-launch'
-LAB = BASE / 'Build/w-bnet-lab'
+PROFILE = Path(os.environ.get('BNET_PROFILE', BASE / 'Build/w-linux-launch')).resolve()
+LAB = Path(os.environ.get('BNET_LAB', BASE / 'Build/w-bnet-lab')).resolve()
 CONTROL = Path(__file__).with_name('wine-vm-control.py')
 CEF = 'VMWORK0:linux/home/aros/.wine/drive_c/cef-probe/'
 RUNNER = 'qt-control15'
@@ -47,11 +47,39 @@ DEFAULT_CONTROLLER = 'LinuxHost-heldstat3'
 KEYS = {' ': 'spc', '.': 'dot', '-': 'minus', '@': 'shift-2', '\n': 'ret', '\t': 'tab'}
 
 
+def process_command(pid):
+    # Never pass a missing PID, a process group or kill(-1) to the OS.
+    if type(pid) is not int or pid <= 1:
+        return ''
+    r = subprocess.run(['ps', '-p', str(pid), '-o', 'command='], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ''
+
+
+def owned_process(pid, kind, s=None):
+    command = process_command(pid)
+    if kind == 'qemu':
+        return 'qemu-system-aarch64' in command and f'unix:{PROFILE}/qmp.sock,' in command
+    if kind == 'control':
+        s = state() if s is None else s
+        directory = str(Path(s.get('control', '/missing/control.sock')).parent)
+        return str(CONTROL) in command and f'--out {directory} serve' in command
+    return False
+
+
+def stop_owned(pid, kind, s=None):
+    if not owned_process(pid, kind, s):
+        return False
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return False
+    return True
+
+
 def alive(name):
     try:
         pid = int((PROFILE / name).read_text())
-        os.kill(pid, 0)
-        return pid
+        return pid if owned_process(pid, 'qemu') else None
     except (OSError, ValueError):
         return None
 
@@ -207,17 +235,29 @@ def crash():
 
 
 def up(seconds=14400):
+    if not 60 <= seconds <= 43200:
+        sys.exit('VM lifetime must be between 60 and 43200 seconds')
     if not VOLUME.is_dir() or not (PROFILE / 'runtime/System.img').exists():
         sys.exit('build volume or image missing')
+    lock = open(PROFILE / 'profile.lock', 'a+b')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.close()
+        sys.exit('profile is locked by another run')
     if alive('qemu.pid'):
         sys.exit('already running')
+    cmd = json.loads((PROFILE / 'command.json').read_text())
+    expected_qmp = f'unix:{PROFILE}/qmp.sock,server=on,wait=off'
+    if '-qmp' not in cmd or cmd[cmd.index('-qmp') + 1] != expected_qmp:
+        sys.exit('command.json QMP endpoint does not belong to this profile')
+    disks = [json.loads(cmd[i + 1]) for i, arg in enumerate(cmd) if arg == '-blockdev']
+    if len(disks) != 1 or Path(disks[0]['file']['filename']).resolve() != PROFILE / 'runtime/System.img':
+        sys.exit('command.json disk does not belong to this profile')
     # A control server left from an earlier VM keeps port 18861 and the new
     # guest connects to it; stop it, then check the port is free.
-    try:
-        os.kill(state().get('control_pid', -1), signal.SIGTERM)
+    if stop_owned(state().get('control_pid'), 'control'):
         time.sleep(1)
-    except (OSError, TypeError):
-        pass
     probe = socket.socket()
     try:
         probe.bind(('127.0.0.1', 18861))
@@ -227,7 +267,6 @@ def up(seconds=14400):
         probe.close()
     ensure_qt()
     ensure_crash_reports()
-    cmd = json.loads((PROFILE / 'command.json').read_text())
     # LAB_CPUS=N boots with N virtual CPUs instead of the profile's count.
     if os.environ.get('LAB_CPUS') and '-smp' in cmd:
         cmd[cmd.index('-smp') + 1] = os.environ['LAB_CPUS']
@@ -240,15 +279,14 @@ def up(seconds=14400):
     c = subprocess.Popen([sys.executable, str(CONTROL), '--out', str(out), 'serve'], stdin=subprocess.DEVNULL,
                          stdout=open(LAB / 'control.log', 'ab'), stderr=subprocess.STDOUT, start_new_session=True)
     q = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=open(PROFILE / 'qemu.log', 'wb'),
-                         stderr=subprocess.STDOUT, start_new_session=True)
+                         stderr=subprocess.STDOUT, start_new_session=True, pass_fds=(lock.fileno(),))
     (PROFILE / 'qemu.pid').write_text(str(q.pid))
-    # The watchdog depends on nothing but /bin/sh: it outlives this tool and any agent session.
-    watchdog = (f'end=$(( $(date +%s) + {int(seconds)} )); '
-                f'while kill -0 {q.pid} 2>/dev/null; do '
-                f'if [ $(date +%s) -ge $end ] || [ ! -d {VOLUME} ]; then kill {q.pid}; sleep 5; kill -9 {q.pid} 2>/dev/null; fi; '
-                f'sleep 5; done; kill {c.pid} 2>/dev/null')
-    w = subprocess.Popen(['/bin/sh', '-c', watchdog], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+    # The supervisor holds the profile lock for the VM's complete lifetime.
+    w = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '_watch',
+                          str(q.pid), str(c.pid), str(out), str(seconds)],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True, pass_fds=(lock.fileno(),))
+    lock.close()
     save(qemu=q.pid, watchdog=w.pid, control_pid=c.pid, control=str(out / 'control.sock'),
          deadline=time.time() + seconds, session='boot', job=0, proxy=False)
     for _ in range(120):
@@ -262,26 +300,37 @@ def up(seconds=14400):
     sys.exit('guest agent did not connect in 240 s (VM left running; inspect serial.log)')
 
 
+def watch(qpid, cpid, out, seconds):
+    deadline = time.monotonic() + int(seconds)
+    qpid, cpid = int(qpid), int(cpid)
+    while owned_process(qpid, 'qemu'):
+        if time.monotonic() >= deadline or not VOLUME.is_dir():
+            stop_owned(qpid, 'qemu')
+            time.sleep(5)
+            if owned_process(qpid, 'qemu'):
+                os.kill(qpid, signal.SIGKILL)
+        time.sleep(2)
+    stop_owned(cpid, 'control', {'control': str(Path(out) / 'control.sock')})
+
+
 def down():
     s = state()
     if alive('qemu.pid'):
         try:
             put_text('flush\n', 'VMWORK0:flush.txt')
         except (SystemExit, subprocess.TimeoutExpired):
-            print('flush failed; quitting anyway')
+            sys.exit('volume flush failed; VM retained for diagnosis')
         try:
             qmp({'execute': 'quit'})
         except OSError:
-            os.kill(alive('qemu.pid'), signal.SIGTERM)
+            sys.exit('QMP quit failed; VM retained for diagnosis')
         for _ in range(50):
             if not alive('qemu.pid'):
                 break
             time.sleep(0.2)
-    for key in ('control_pid',):
-        try:
-            os.kill(s.get(key, -1), signal.SIGTERM)
-        except (OSError, TypeError):
-            pass
+        if alive('qemu.pid'):
+            sys.exit('VM did not exit; inspect it before forcing shutdown')
+    stop_owned(s.get('control_pid'), 'control', s)
     print('down')
 
 
@@ -489,6 +538,7 @@ def main():
         sys.exit(__doc__)
     op, a = sys.argv[1], sys.argv[2:]
     if op == 'up': up(int(a[0]) if a else 14400)
+    elif op == '_watch': watch(*a)
     elif op == 'down': down()
     elif op == 'status':
         s = state()

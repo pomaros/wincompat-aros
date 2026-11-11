@@ -8,20 +8,31 @@
 The bundle of the newest slot is rebuilt with that kernel and written to the other slot with the
 next sequence; the newest slot stays as rollback. Receipts go to Build/<DIR>/install/.
 """
-import hashlib, json, os, runpy, subprocess, sys, time
+import argparse, fcntl, hashlib, json, os, re, runpy, subprocess, sys, time
 from pathlib import Path
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('directory')
+parser.add_argument('--work-gib', type=int, help='update the boot ramdisk WORK mount to the image size')
+parser.add_argument('--keep-kernel', action='store_true', help='change only the WORK mount geometry')
+args = parser.parse_args()
+if args.keep_kernel and args.work_gib is None:
+    parser.error('--keep-kernel requires --work-gib')
 base = Path('/Users/jkn/Source/aros-project')
-profile = base / 'Build/w-linux-launch'; out = base / 'Build' / sys.argv[1]
+profile = Path(os.environ.get('BNET_PROFILE', base / 'Build/w-linux-launch')).resolve()
+out = base / 'Build' / args.directory
 image = (profile / 'runtime/System.img').resolve()
 kernel = out / 'kernel-candidate.resource'
+lock = (profile / 'profile.lock').open('a+b')
 try:
-    os.kill(int((profile / 'qemu.pid').read_text()), 0)
-    sys.exit('REFUSED: QEMU is live')
-except (ProcessLookupError, ValueError):
-    pass
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sys.exit('REFUSED: profile is locked by another run')
 opened = subprocess.run(['/usr/sbin/lsof', '-t', str(image)], capture_output=True, text=True)
 if opened.returncode != 1 or opened.stdout.strip():
     sys.exit('REFUSED: image is open')
+if args.work_gib is not None and (not 32 <= args.work_gib <= 512 or
+        image.stat().st_size != (64 << 20) + (args.work_gib << 30)):
+    sys.exit('REFUSED: WORK geometry disagrees with the image size')
 h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 env = dict(os.environ, MTOOLS_SKIP_CHECK='1')
 def mtool(name, *args):
@@ -57,7 +68,26 @@ def create(output, replace):
 same = out / 'reproduced.BND'; create(same, {})
 assert h(same) == h(source), 'bundle recipe does not reproduce the installed bundle'
 same.unlink()
-bundle = out / 'candidate.BND'; create(bundle, {'kernel.resource': kernel})
+replace = {} if args.keep_kernel else {'kernel.resource': kernel}
+if args.work_gib is not None:
+    item = next(it for it in items if it['type'] == 3 and it['name'] == 'SYS')
+    ramdisk = out / 'ramdisk-grown.img'
+    ramdisk.write_bytes(data[item['offset']:item['offset'] + item['size']])
+    mount = subprocess.check_output(['/opt/homebrew/bin/mtype', '-i', str(ramdisk),
+                                    '::/Devs/WORK.mount'], env=env, text=True)
+    if not re.search(r'^LowCyl\s*=\s*131072\s*$', mount, re.M):
+        sys.exit('REFUSED: unexpected WORK offset in boot ramdisk')
+    mount, count = re.subn(r'^HighCyl\s*=\s*\d+\s*$',
+                          'HighCyl = '+str(131072 + (args.work_gib << 21) - 1), mount, flags=re.M)
+    if count != 1:
+        sys.exit('REFUSED: ambiguous WORK mount geometry')
+    mountfile = out / 'WORK.mount'; mountfile.write_text(mount)
+    subprocess.run(['/opt/homebrew/bin/mcopy', '-o', '-i', str(ramdisk), str(mountfile),
+                    '::/Devs/WORK.mount'], env=env, check=True)
+    assert subprocess.check_output(['/opt/homebrew/bin/mtype', '-i', str(ramdisk),
+                                   '::/Devs/WORK.mount'], env=env) == mountfile.read_bytes()
+    replace['SYS'] = ramdisk
+bundle = out / 'candidate.BND'; create(bundle, replace)
 record = out / f'BOOT{target}.ID'; record.unlink(missing_ok=True)
 subprocess.run([sys.executable, str(base / 'pomaros-vm/tools/boot_generation.py'), 'create', '--bundle', str(bundle),
                 '--sequence', str(slot[live]['sequence'] + 1), '--slot', str(target), '--state', slot[live]['state'],
@@ -69,7 +99,9 @@ for source, dest in [(bundle, f'GEN{target}.BND'), (record, f'BOOT{target}.ID')]
 for n in [f'BOOT{live}.ID', f'GEN{live}.BND']:
     copy = rec / ('unchanged-' + n); mtool('mcopy', '-n', '::/AROS/' + n, copy)
     assert h(copy) == h(rec / ('before-' + n)), 'rollback slot changed'
-result = {'state': 'INSTALLED_NOT_BOOT_QUALIFIED', 'time': time.time(), 'image': str(image), 'kernel_sha256': h(kernel),
+kernel_hash = next(it['sha256'] for it in items if it['name'] == 'kernel.resource') if args.keep_kernel else h(kernel)
+result = {'state': 'INSTALLED_NOT_BOOT_QUALIFIED', 'time': time.time(), 'image': str(image), 'kernel_sha256': kernel_hash,
+          'work_gib': args.work_gib, 'keep_kernel': args.keep_kernel,
           'bundle_sha256': h(bundle), 'rollback_slot': live, 'target_slot': target,
           'record': bg(record.read_bytes(), expected_slot=target), 'previous': slot}
 (rec / 'result.json').write_text(json.dumps(result, indent=2) + '\n')

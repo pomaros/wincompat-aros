@@ -18,10 +18,12 @@ Each sample reads PC and PSTATE of every vCPU ("info registers -a"). A sample is
   native   EL0 in the code window or the resident modules (AROS programs: LinuxHost, system tasks)
   guest    EL0 below the code window (the Linux/Wine processes)
 Prints the share of each class per CPU and the most frequent addresses of each class."""
-import bisect, collections, json, re, socket, subprocess, sys, time
+import bisect, collections, json, os, re, socket, subprocess, sys, time
+from pathlib import Path
 
 BASE = '/Users/jkn/Source/aros-project/'
-SOCK = BASE + 'Build/w-linux-launch/qmp.sock'
+PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-linux-launch'))
+SOCK = str(PROFILE / 'qmp.sock')
 WINDOW = 0x400000000000
 kernel = sys.argv[1]
 n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
@@ -32,7 +34,7 @@ if len(sys.argv) > 5:
     out = subprocess.run([BASE + 'aros-crosstools/bin/llvm-nm', '-n', sys.argv[5]], capture_output=True, text=True).stdout
     lx = [(int(f[0], 16), f[2]) for f in (l.split() for l in out.splitlines()) if len(f) == 3 and f[1] in 'tT']
     lx_starts = [a for a, _ in lx]
-    serial = open(BASE + 'Build/w-linux-launch/runtime/serial.log', 'rb').read().decode('latin1')
+    serial = (PROFILE / 'runtime/serial.log').read_bytes().decode('latin1')
     lx_delta = int(re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)[-1], 16) - dict((n, a) for a, n in lx)['main']
 def lx_name(pc):
     off = pc - lx_delta
