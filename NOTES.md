@@ -3,6 +3,20 @@
 
 # Journal
 
+## 2026-11-11 — Retirement improvement reproduced on AROS
+
+Cold69420dc82a boots selected slot1 sequence32 without fallback. Same admission
+ELF/controller as the coldbbb1faa34b comparison:16384-page unmap median falls
+5885.945ms to206.081ms, while mmap remains336.016ms versus333.648ms.
+The1024/4096-page unmap medians are11.915/47.751ms. Nine marker checks and
+four overlay/35 memfd checks pass. Build/w-mapping-admission-aros1/result.json
+records all three cold kernel measurements and their exact inputs.
+Kernel SHA3cd45dfca51fab9f12311a4c523a0bafeba69674b675c62852742dfd6936e8a1.
+
+retirement-client1 now trials the actual client with vendor Qt and no message
+tracing. This mechanism result does not yet demonstrate application stability.
+
+
 ## 2026-11-11 — Candidate client fails; retirement scans corrected separately
 
 admission-client1 on kernelbbb1faa34b fails at250.298s: captured CEF
