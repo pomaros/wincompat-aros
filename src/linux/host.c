@@ -3117,7 +3117,7 @@ int main(int argc, char **argv)
     intptr_t pointer = KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);
     if (!pointer || pointer == -1) { bug("[LX] no restricted API\n"); return 20; }
     api = (const void *)pointer;
-    if (api->version < 37 || api->size < sizeof(*api)) { bug("[LX] restricted API %u lacks private shared-page copies (need 37)\n", api->version); return 20; }
+    if (api->version < 39 || api->size < sizeof(*api)) { bug("[LX] restricted API %u lacks reservation slicing (need 39)\n", api->version); return 20; }
     /* Convert the native wall clock to a monotonic origin exactly once.
      * Subtracting uptime twice makes every warm launch move UTC backwards. */
     epoch_us = (uint64_t)time(NULL) * 1000000ULL - now_us();

@@ -478,102 +478,47 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
     return (long)a;
 }
 
-/* Save every committed page kept around a replaced range, regardless of its
- * current guest protection. Address-space peers are held by munmap_rebuild. */
-struct saved_page { uint64_t addr; unsigned char state; unsigned char *data; };
-
+/* Slice private reservation metadata; retained physical pages never move.
+ * Prepare all controller-side state before touching the removed interval. */
 static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t ub)
 {
-    /* keep [r->start, ua) and [ub, end); only pages with state matter, and
-     * those live in the allocated state blocks */
-    uint64_t end = r->start + r->len;
-    size_t count = 0, cap = 0;
-    struct saved_page *saved = NULL;
-    struct state_blocks *b = blocks_of(r);
-    for (size_t bi = 0; b && bi < b->n; ++bi) {
+    uint64_t end=r->start+r->len;
+    uint64_t lo=ua>r->start ? ua : r->start, hi=ub<end ? ub : end;
+    struct region *parts[2]={NULL,NULL};
+    uint64_t bounds[2][2]={{r->start,lo},{hi,end}};
+    for (unsigned i=0;i<2;++i) {
+        if (bounds[i][0]==bounds[i][1]) continue;
+        parts[i]=calloc(1,sizeof(*parts[i]));
+        if (!parts[i]) goto failed;
+        parts[i]->start=bounds[i][0];parts[i]->len=bounds[i][1]-bounds[i][0];
+        parts[i]->lazy=r->lazy;parts[i]->lazy_prot=r->lazy_prot;
+    }
+    struct state_blocks *b=blocks_of(r);
+    for (size_t bi=0;b && bi<b->n;++bi) {
         if (!b->block[bi]) continue;
-        for (uint64_t i = 0; i < STATE_CHUNK; ++i) {
-            unsigned char st = b->block[bi][i];
-            if (!st) continue;
-            uint64_t a = r->start + (bi * STATE_CHUNK + i) * PAGE;
-            if (a >= end || (a >= ua && a < ub)) continue;
-            if (count == cap) {
-                cap = cap ? cap * 2 : 64;
-                struct saved_page *n = realloc(saved, cap * sizeof(*n));
-                if (!n) {
-                    for (size_t j = 0; j < count; ++j) free(saved[j].data);
-                    free(saved); return -ENOMEM_;
-                }
-                saved = n;
-            }
-            saved[count].addr = a; saved[count].state = st; saved[count].data = NULL;
-            if (st & ST_COMMITTED) {
-                /* PROT_NONE and write-only do not discard committed bytes.
-                 * Read through the normal checked API with a temporary read
-                 * permission, restoring it before any reservation changes. */
-                unsigned protection = kprot(st & 7);
-                int changed = !(protection & 1);
-                saved[count].data = malloc(PAGE);
-                if (!saved[count].data) goto save_failed;
-                if (changed && !api->protect_memory(mm->domain, a, protection | 1)) goto save_failed;
-                int copied = api->read_domain(mm->domain, a, saved[count].data, PAGE);
-                if (changed && !api->protect_memory(mm->domain, a, protection)) {
-                    /* Continuing would expose a page with the wrong access. */
-                    LOG("[LX] cannot restore saved-page protection at %llx\n", (unsigned long long)a);
-                    abort();
-                }
-                if (!copied) goto save_failed;
-                ++mm_stat[MS_COPIED];
-            }
-            ++count;
+        for (uint64_t i=0;i<STATE_CHUNK;++i) {
+            unsigned char state=b->block[bi][i];
+            uint64_t a=r->start+(bi*STATE_CHUNK+i)*PAGE;
+            if (!state || a>=end || (a>=lo && a<hi)) continue;
+            struct region *part=parts[a<lo ? 0 : 1];
+            if (!set_state(part,(a-part->start)/PAGE,state)) goto failed;
         }
     }
-    region_unlink(mm, r);
-    release_region(mm, r);
-    uint64_t start = r->start;
-    int lazy = r->lazy, lazy_prot = r->lazy_prot;
-    free(r);
-    uint64_t parts[2][2] = {{start, ua > start ? ua : start}, {ub < end ? ub : end, end}};
-    struct region *made[2] = {NULL, NULL};
-    for (int i = 0; i < 2; ++i) {
-        uint64_t s = parts[i][0], e = parts[i][1];
-        if (e <= s) continue;
-        if (!api->reserve_memory(mm->domain, s, e - s)) {
-            LOG("[LX] re-reserve failed %llx-%llx\n", (unsigned long long)s, (unsigned long long)e);
-            continue;
-        }
-        struct region *n = calloc(1, sizeof(*n));
-        n->start = s; n->len = e - s;
-        n->lazy = lazy; n->lazy_prot = lazy_prot;
-        region_insert(mm, n);
-        made[i] = n;
+    for (uint64_t a=lo;a<hi;a+=PAGE) {
+        uint64_t pg=(a-r->start)/PAGE;
+        if (!(page_state(r,pg)&ST_COMMITTED)) continue;
+        if (!api->decommit_memory(mm->domain,a)) goto failed;
+        /* This page already has a state block, so recording its removal
+         * cannot allocate. On later refusal the original neighbours remain
+         * intact and successfully decommitted pages are explicit holes. */
+        set_state(r,pg,ST_HOLE);++mm_stat[MS_DECOMMITTED];
     }
-    for (size_t i = 0; i < count; ++i) {
-        struct region *n = find(mm, saved[i].addr);
-        if (n && !(saved[i].state & ST_COMMITTED)) set_state(n, (saved[i].addr - n->start) / PAGE, saved[i].state);
-        else if (n) {
-            int prot = saved[i].state & 7;
-            if (saved[i].data) {
-                api->commit_memory(mm->domain, saved[i].addr, 3);
-                api->write_domain(mm->domain, saved[i].addr, saved[i].data, PAGE);
-                unsigned k = kprot(prot);
-                if (k != 3) api->protect_memory(mm->domain, saved[i].addr, k);
-                set_state(n, (saved[i].addr - n->start) / PAGE, saved[i].state);
-            } else {
-                commit_page(mm, n, saved[i].addr, prot);
-            }
-        }
-        free(saved[i].data);
-    }
-    free(saved);
-    (void)made;
+    if (!api->cut_memory(mm->domain,lo,hi-lo)) goto failed;
+    region_unlink(mm,r);free_state(r);free(r);
+    for (unsigned i=0;i<2;++i) if (parts[i]) region_insert(mm,parts[i]);
     return 0;
-
-save_failed:
-    /* The original reservation and all its bytes are still intact. Never
-     * substitute zero-filled pages for a failed backup. */
-    for (size_t i = 0; i <= count; ++i) free(saved[i].data);
-    free(saved);
+failed:
+    for (unsigned i=0;i<2;++i) if (parts[i]) {free_state(parts[i]);free(parts[i]);}
     return -ENOMEM_;
 }
 
@@ -614,7 +559,7 @@ static long munmap_held(struct mm *mm, uint64_t addr, uint64_t len)
     return 0;
 }
 
-/* A partial unmap currently rebuilds the enclosing kernel reservation. Hold
+/* A partial shared unmap rebuilds the enclosing kernel reservation. Hold
  * its address-space peers before saving any pages: retained pages must neither
  * disappear under a running thread nor lose writes made during the copy.
  * The service loop owns the thread list; new payloads cannot pass their initial
@@ -688,17 +633,22 @@ long mm_munmap(struct mm *mm, uint64_t addr, uint64_t len)
 static long munmap_rebuild(struct mm *mm, uint64_t addr, uint64_t len)
 {
     uint64_t end = addr + len;
-    int partial = 0;
+    int partial = 0, shared_partial = 0;
     for (struct region *r = mm->regions; r; r = r->next)
         if (addr < r->start + r->len && r->start < end &&
-            (addr > r->start || end < r->start + r->len)) { partial = 1; break; }
+            (addr > r->start || end < r->start + r->len)) {
+            partial = 1;
+            if (r->mf) shared_partial = 1;
+        }
     if (!partial) return munmap_held(mm, addr, len);
-    uint64_t *held; size_t count;
+    uint64_t *held = NULL; size_t count = 0;
     uint64_t started = now_us();
-    long rc = hold_peers(mm, &held, &count);
+    /* Shared pieces still detach/re-attach their kept portions. Private
+     * slicing leaves retained PTEs live, so no peer suspension is needed. */
+    long rc = shared_partial ? hold_peers(mm, &held, &count) : 0;
     if (rc) return rc;
     rc = munmap_held(mm, addr, len);
-    release_peers(mm, held, count);
+    if (shared_partial) release_peers(mm, held, count);
     ++mm_stat[MS_PARTIAL]; mm_stat[MS_HELD] += count; mm_stat[MS_PARTIAL_US] += now_us() - started;
     return rc;
 }

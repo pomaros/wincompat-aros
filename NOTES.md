@@ -1,3 +1,38 @@
+## 2026-11-11 — API39 slicing executes in AROS and removes overlay copy cost
+
+Coreab5defea30 adds versioned cut_memory, root-owned chunk storage with separate
+linked-view accounting and atomic native-free references. HOST allocation tests
+exercise36 detach/free permutations, including root-first and nested sharing,
+and temporary-descriptor allocation/refusal rollback. LinuxHost prepares kept
+region state before removal, decommits only the cut interval, then invokes the
+kernel cut. Retained private pages need no peer suspension or copying. Partial
+shared-view rebuilds still hold peers. On decommit/cut refusal retained neighbours
+stay intact; the already removed portion is not transactionally restored.
+
+Kernel w-linux-kernel-cut1 links from clean coreab5defea30 and boots actual
+slot0seq35; API39 confirmed in guest logs. Rollback slot1seq34 is the previous
+FIFO diagnostic kernel, not44c0b2. Build output label still saysAPI32; actual
+header and guest logs identify39. LinuxHost-cut1 source/hash receipt retained.
+The new controller requires39. Four preexisting net.c brace warnings remain.
+
+Actual AROS: protected anon-overlay4 cases, memfd-private35 checks, admission9
+cases pass with process exit0, workers joined, zero sockets/NTSync. The initial
+admission64MiB timings~0.84–0.96s map/~0.78–0.90s unmap are slower than the earlier
+reference; not yet attributed by a same-kernel general-allocation comparison.
+HOST controller44 preparation/decommit/cut cases also preserve retained bytes
+and permissions; preparation failures leave the complete old mapping intact.
+
+Same-kernel/VM overlay comparison old1/new1/old2/new2 uses unchanged ELF with
+three4KiB shared overlays per16MiB touched mapping, three rounds each. All36
+operations pass markers/shared coherence and clean retirement. Combined medians:
+old copy controller26,542.5us, new slicing148.5us (18 samples each). Rangeold
+15,591–54,862us, new45–221us. This establishes overlay acceleration, not client
+acceptance. Evidence and full bounds: Build/w-cut-aros1/result.json.
+
+Wine session cut-client1 is starting on LinuxHost-cut1, vendor Qt/NTSyncON,
+proxy slots8 guest9226. Use agent-ipc-job32.exe, not the old default helper.
+No Diablo download. Full application result is still pending.
+
 ## 2026-11-11 — Chunked slicing mechanism passes portable and adapter checks
 
 Common core now implements KrnMappingCutChunked and AROSRestrictedRegionCut.

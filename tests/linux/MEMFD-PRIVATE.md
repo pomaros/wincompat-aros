@@ -54,10 +54,20 @@ Build it with the same static musl compiler and require all four cases with
 zero mismatched bytes and exit0 through LinuxHost.
 
 `python3 tests/linux/anon-overlay-host/run.py --out <fresh-directory>` injects
-allocation and read failures into the production backup path under ASan/UBSan.
-It checks that the original mapping, bytes and protections survive each
-failure. These HOST checks cover failure before destructive rebuilding; they
-do not establish rollback after a subsequent kernel reservation failure.
+metadata-allocation, decommit and cut failures into the production slicing path
+under ASan/UBSan. All retained neighbours keep their bytes and protections.
+Preparation failure leaves the entire original mapping unchanged. After a
+successful decommit followed by cut refusal, the removed page remains an
+explicit hole in the original reservation; this is not rollback of removed data.
+The controller now requires API39, whose cut keeps retained PTEs and backing
+in place. Metadata is retained until all native slice frees finish.
+
+`anon-overlay-bench.c` compares the old copy/rebuild controller and the slicing
+controller on the same kernel. Each of three rounds overlays three4KiB shared
+file views in a touched16MiB anonymous mapping, checks both boundary bytes of
+every page, verifies subsequent file writes reach all shared views and unmaps
+the whole region. Require nine timing records, shared_coherence=1, exit0 and
+native rundown. These timings cover the overlay operation, not Battle.net.
 
 Partial replacement currently rebuilds private reservations with peer threads
 held. Every retained committed page is saved, including temporarily no-access
