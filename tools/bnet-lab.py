@@ -228,6 +228,9 @@ def up(seconds=14400):
     ensure_qt()
     ensure_crash_reports()
     cmd = json.loads((PROFILE / 'command.json').read_text())
+    # LAB_CPUS=N boots with N virtual CPUs instead of the profile's count.
+    if os.environ.get('LAB_CPUS') and '-smp' in cmd:
+        cmd[cmd.index('-smp') + 1] = os.environ['LAB_CPUS']
     serial = PROFILE / 'runtime/serial.log'
     if serial.exists():
         serial.rename(PROFILE / f'runtime/serial-{int(time.time())}.log')

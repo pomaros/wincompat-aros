@@ -17,6 +17,6 @@ mkdir -p "$OUT"
   -nostartfiles -nodefaultlibs -B"$HOST" -L"$SDK/lib" -L"$CROSS/lib/generic" "$SDK/lib/startup.o" \
   "$SRC/host.c" "$SRC/fdtable.c" "$SRC/mem.c" "$SRC/fs.c" "$SRC/ipc.c" "$SRC/ntsync.c" "$SRC/elf.c" "$SRC/display.c" "$SRC/net.c" "$SRC/stub.S" \
   -o "$OUT/LinuxHost" \
-  -Wl,--start-group -lpthread -lposixc -lstdcio -lstdc -ldos -lexec -laros -lautoinit -llibinit -lutility -lamiga -larossupport -lintuition -lgraphics -lcybergraphics -Wl,--end-group \
+  -Wl,--start-group -lpthread -lposixc -lstdcio -lstdc -ldos -lexec -laros -lautoinit -llibinit -lutility -lamiga -larossupport -lintuition -lkeymap -lgraphics -lcybergraphics -Wl,--end-group \
   -lclang_rt.builtins-aarch64
 ls -la "$OUT/LinuxHost"

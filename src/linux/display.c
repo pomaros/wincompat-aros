@@ -10,6 +10,8 @@
 #include <proto/intuition.h>
 #include <proto/graphics.h>
 #include <proto/cybergraphics.h>
+#include <proto/keymap.h>
+#include <devices/inputevent.h>
 #include <intuition/intuition.h>
 #include <cybergraphx/cybergraphics.h>
 #include <stdlib.h>
@@ -19,6 +21,7 @@
 struct IntuitionBase *IntuitionBase;
 struct GfxBase *GfxBase;
 struct Library *CyberGfxBase;
+struct Library *KeymapBase;
 int display_trace = 1;
 
 enum { DCMD_POS = 2, DCMD_SHOW = 3, DCMD_DESTROY = 4, DCMD_FLUSH = 5, DCMD_SCREEN = 7 };
@@ -212,6 +215,43 @@ static const uint16_t rawkey_map[128][2] = {
     [0x70] = {0x24, 0x147}, [0x71] = {0x23, 0x14F},
 };
 
+/* What a key means is the AROS keymap's business: the user chose a layout
+ * there, and Wine knows only the US one. A key press is translated here.
+ *  - With Control or an Amiga key held, or when the key gives no printable
+ *    character (arrows, function keys, Return, Tab), Windows gets the key by
+ *    its position, as before: shortcuts and games read positions.
+ *  - A letter is sent as that letter's Windows key, wherever it sits on the
+ *    keyboard: on a French keyboard the key marked A is VK_A.
+ *  - Any other character (digits, punctuation, accented letters) is sent as
+ *    VK_PACKET carrying the character, which Windows turns into WM_CHAR.
+ *    The event has room for eight bits of character: Latin-1.
+ * The release of a key repeats what its press sent. */
+static const unsigned char letter_scan[26] = {0x1E, 0x30, 0x2E, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32,
+                                              0x31, 0x18, 0x19, 0x10, 0x13, 0x1F, 0x14, 0x16, 0x2F, 0x11, 0x2D, 0x15, 0x2C};
+static uint32_t key_sent[128];
+static unsigned char alt_held[2], alt_shown[2], alt_used[2]; /* left, right */
+static uint32_t key_code(struct IntuiMessage *m, unsigned code)
+{
+    uint32_t positional = rawkey_map[code][0] ? rawkey_map[code][0] | ((uint32_t)rawkey_map[code][1] << 16) : 0;
+    if (!KeymapBase) KeymapBase = OpenLibrary((CONST_STRPTR)"keymap.library", 0);
+    if (!KeymapBase || (m->Qualifier & (IEQUALIFIER_CONTROL | IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND))) return positional;
+    struct InputEvent ie = {0};
+    UBYTE text[8];
+    ie.ie_Class = IECLASS_RAWKEY;
+    ie.ie_Code = (UWORD)code;
+    ie.ie_Qualifier = m->Qualifier;
+    /* the two keys before this one, for dead keys */
+    if (m->IAddress) ie.ie_EventAddress = *(APTR *)m->IAddress;
+    if (MapRawKey(&ie, (STRPTR)text, sizeof(text), NULL) != 1) return positional;
+    unsigned ch = text[0];
+    if (ch <= ' ' || ch == 0x7f) return positional;
+    if ((ch | 0x20) >= 'a' && (ch | 0x20) <= 'z') {
+        unsigned letter = (ch | 0x20) - 'a';
+        return ('A' + letter) | ((uint32_t)letter_scan[letter] << 16);
+    }
+    return 0xE7 | ((uint32_t)ch << 16); /* VK_PACKET */
+}
+
 /* Called from the service loop: move Intuition input into display queues. */
 int display_pump(void)
 {
@@ -226,10 +266,43 @@ int display_pump(void)
                 switch (m->Class) {
                 case IDCMP_RAWKEY: {
                     unsigned code = m->Code & 0x7f;
-                    if (code >= 128 || !rawkey_map[code][0]) { send = 0; break; }
+                    int down = !(m->Code & 0x80);
+                    /* An Alt key is a level shift for the keymap (the third
+                     * level of a French keyboard) or the Windows Alt key; which
+                     * one is known only when the next key arrives. Its press is
+                     * held back: a key that gives a character through the
+                     * keymap never shows Windows the Alt, a key sent by its
+                     * position or as a letter does. Alt alone, pressed and
+                     * released, is the Windows Alt tap. */
+                    if (code == 0x64 || code == 0x65) {
+                        int which = code - 0x64;
+                        struct ev alt = e;
+                        alt.type = DEV_KEY;
+                        alt.code = which ? 0xA5 | (0x138u << 16) : 0xA4 | (0x38u << 16);
+                        if (down) { alt_held[which] = 1; alt_shown[which] = 0; alt_used[which] = 0; send = 0; break; }
+                        if (!alt_shown[which] && !alt_used[which]) { alt.flags = 1; push(d, &alt); alt_shown[which] = 1; }
+                        alt_held[which] = 0;
+                        if (!alt_shown[which]) { send = 0; break; }
+                        alt_shown[which] = 0;
+                        e.type = DEV_KEY; e.code = alt.code; e.flags = 0;
+                        break;
+                    }
+                    if (down) key_sent[code] = key_code(m, code);
+                    if (!key_sent[code]) { send = 0; break; }
+                    if (down)
+                        for (int which = 0; which < 2; ++which) {
+                            if (!alt_held[which]) continue;
+                            struct ev alt = e;
+                            alt.type = DEV_KEY;
+                            alt.code = which ? 0xA5 | (0x138u << 16) : 0xA4 | (0x38u << 16);
+                            alt_used[which] = 1;
+                            int character = (key_sent[code] & 0xffff) == 0xE7;
+                            if (character && alt_shown[which]) { alt.flags = 0; push(d, &alt); alt_shown[which] = 0; }
+                            if (!character && !alt_shown[which]) { alt.flags = 1; push(d, &alt); alt_shown[which] = 1; }
+                        }
                     e.type = DEV_KEY;
-                    e.code = rawkey_map[code][0] | ((uint32_t)rawkey_map[code][1] << 16);
-                    e.flags = (m->Code & 0x80) ? 0 : 1;
+                    e.code = key_sent[code];
+                    e.flags = down ? 1 : 0;
                     break;
                 }
                 case IDCMP_MOUSEMOVE: e.type = DEV_MOVE; break;
