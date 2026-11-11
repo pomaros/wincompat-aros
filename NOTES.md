@@ -1,3 +1,31 @@
+## 2026-11-11 — Real client storage probe rejects installation readiness
+
+Native Info reports VMWORK0 as128.0GiB,4.5GiB used/123.5GiB free. The Windows
+probe in actual yield-client1 reports64GiB total/32GiB available/free, FS NTFS,
+confirming the fixed LinuxHost statfs values reach the client. In a new
+DELETE_ON_CLOSE empty file, SetFilePointerEx to3GiB succeeds, but ReadFile at
+that empty-file offset fails with Windows error21 instead of returning EOF.
+Final size remains0 and removal is verified. Aux1/Win1892 exits3 as expected
+for an unmet storage requirement. No data is written or file length extended.
+Native dio_lseek/pread/pwrite/ftruncate explicitly narrow offsets/sizes to LONG;
+dio_fstat also reads only the legacy FIB size. Shared posixc has DOS64 helpers,
+but this native path bypasses them. Both capacity reporting and large-offset
+semantics require correction/qualification before game installation. No fix is
+claimed from inspection alone. Artifacts: Build/w-storage-readiness1/build.json,
+lab/yield-client1/storage-readiness-result.json and raw Wine/runner/native records.
+
+The follow-up physicalù sample arrives correctly after delivery is awaited
+(french-u-settle.json). The earlier missing trailing character was a premature
+read, not a reproducedù translation defect. Dead circumflex prefix remains a
+verified defect; its compiled correction still awaits native deployment.
+
+The independent read-only main-exit watch is added to the IPC helper as
+--watch-battle-exit PID SECONDS. It verifies Battle.net's image basename, waits
+at most120seconds and records the actual status before any wrapper reduction.
+Build/w-agent-ipc-exit3 binds the compiled PE32 helper. Current launch keeps its
+original helper; use the auxiliary watch at controlled shutdown, and the exit3
+helper on a future launch. No watcher runtime result is claimed yet.
+
 ## 2026-11-11 — Native presentation wake candidate and French dead-key defect
 
 Actual yield-client1 reaches Home with images and a fully rendered Diablo IV

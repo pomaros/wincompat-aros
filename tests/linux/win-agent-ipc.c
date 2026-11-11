@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wchar.h>
 
 static const char request[]="GET /probe HTTP/1.0\r\n\r\n";
 static const char response[]="HTTP/1.0 200 OK\r\nContent-Length: 4\r\n\r\naros";
@@ -214,8 +215,32 @@ done:
     printf("IPC server result=%d wsa=%d\n",result,WSAGetLastError());fflush(stdout);
     return result;
 }
+static int watch_battle_exit(const char *pid_text,const char *seconds_text)
+{
+    char *tail;
+    unsigned long long pid=strtoull(pid_text,&tail,10);
+    if (!pid || pid>0xffffffffULL || *tail) return 2;
+    unsigned long seconds=strtoul(seconds_text,&tail,10);
+    if (!seconds || seconds>120 || *tail) return 2;
+    HANDLE process=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,(DWORD)pid);
+    if (!process) return 3;
+    WCHAR path[1024];DWORD length=1024;
+    BOOL identified=QueryFullProcessImageNameW(process,0,path,&length);
+    const WCHAR *name=identified?wcsrchr(path,L'\\'):NULL;
+    if (!name || _wcsicmp(name+1,L"Battle.net.exe")) {CloseHandle(process);return 4;}
+    printf("BATTLE_EXIT_WATCH READY pid=%lu seconds=%lu\n",(DWORD)pid,seconds);fflush(stdout);
+    DWORD waited=WaitForSingleObject(process,seconds*1000),status=0;
+    DWORD wait_error=waited==WAIT_FAILED?GetLastError():0;
+    BOOL read=waited==WAIT_OBJECT_0 && GetExitCodeProcess(process,&status);
+    DWORD read_error=waited==WAIT_OBJECT_0 && !read?GetLastError():0;
+    printf("BATTLE_EXIT_WATCH pid=%lu wait=%lu wait_error=%lu read=%d status=%08lx read_error=%lu\n",
+           (DWORD)pid,waited,wait_error,read,status,read_error);fflush(stdout);
+    CloseHandle(process);return read?0:5;
+}
 int main(int argc,char **argv)
 {
+    if (argc==4 && !strcmp(argv[1],"--watch-battle-exit"))
+        return watch_battle_exit(argv[2],argv[3]);
     origin=GetTickCount64();WSADATA data;
     if (WSAStartup(MAKEWORD(2,2),&data)) return 2;
     if (argc==3 && (!strcmp(argv[1],"--battle") || !strcmp(argv[1],"--battle-no-sandbox") || !strcmp(argv[1],"--battle-debug"))) {

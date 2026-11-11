@@ -65,6 +65,12 @@ return27 before launch. An optional seconds argument, for example
 The wrapper prints the selected duration and sandbox experiment state before
 starting either process. It records the main-process wait result or its exact
 hexadecimal exit status before reducing failures to the wrapper's result23/24.
+`--watch-battle-exit PID SECONDS` independently watches an existing client for
+up to120seconds. It verifies the process image basename, retains a query/wait
+handle and reports its exact exit code without sending a close/kill request.
+Run it in the runner's auxiliary slot and require its READY record before the
+separate close action. A watcher exit0 means status was obtained, not that the
+client exited successfully; timeout/error results must remain unqualified.
 Keep the persistent runner and outer VM bounds longer than the selected
 experiment. The diagnostic assigns Agent and client to an owned job, terminates
 that job on completion/failure and closes its two direct process handles.

@@ -25,6 +25,11 @@ Require `COMPOSE_WAKE result=0` and a nonzero count before attributing any effec
 to the wake stream. The utility changes the workload; it is not a shipping
 presentation mechanism or an acceptance run.
 
+`win-storage-readiness.c` reports Windows volume capacity and tests seeking and
+reading EOF at3GiB in a delete-on-close empty file. It never writes data or
+extends the file. Require zero final size and verified removal even on failure;
+this does not qualify large writes, allocation, available capacity or recovery.
+
 The [clock counter gate](CLOCK-COUNTER.md) checks Native syscall bounds,
 clock aliases, signals, fork/exec and dynamic TLS before Wine timing integration.
 
