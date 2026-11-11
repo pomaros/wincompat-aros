@@ -3,6 +3,43 @@
 
 # Journal
 
+## 2026-11-11 — Authentication bridge isolated from transport timeouts
+
+Read the exact publicly served layout/chunk filenames reported by the failed
+webview's Resource Timing, retaining them only in the private run artifacts.
+The content request is PHX:authToken from ContentHomepage (Home) or browser
+(product) to PhoenixHome; the reply is PHX:authTokenResult. Its1500ms timer
+starts while phoenix.connect can still be pending. The source catches the
+failure and marks readyToFetch without a token. This identifies the protocol
+and an inclusive deadline, not the native reason for its missed response.
+The console's later Unknown error is a generic error-page log; that log alone
+does not establish the failed content HTTP status.
+
+Added probe-bnet-auth.py: a separate bounded diagnostic request, connection/
+send/reply timing,1500ms marker,30s late-response bound. No token retention;
+only token presence and source/target match. The protocol lacks a per-request
+ID, so concurrent traffic can affect correlation. Five mocked HOST controls
+pass: fast reply, slow bridge connection, absent bridge, wrong destination,
+and throwing send; all enforce handler cleanup and no sentinel-token retention.
+These are tool checks, not AROS/application acceptance.
+
+ipi-client1 job1 expired with helper exit23. Job2 launched in the same Wine
+session; Agent HTTP ready6.225s, client created6.838s. It subsequently crashed
+its CEF renderer at20:10:02.439 with frame connection retry failed, before a
+content probe could run. Independent QMP samples during this launch put55%/
+65% of CPU0/CPU1 samples in the kernel, often GIC operations; this is not proof
+of the token timeout's cause. Exact vendor Qt was verified in WinPID1380.
+Targeted stop1380, job2 EXIT24, runner QUIT3; controller retirement verified
+174workers joined, zero tracked sockets and zero NTSync contexts/objects/waits.
+
+A fresh Wine session authbridge1 runs in the same VM/kernel. The first bounded
+probe finds NO_CONTENT_TARGET; the available target is the account login
+challenge, and the framebuffer shows a loading window, not an authenticated
+content page. No token latency measurement or stable-client pass is claimed.
+Evidence: Build/w-bnet-tdstate/lab/ipi-client1/timeout-inspection,
+token-cpu-startup.txt, crash-*.txt, token-host-final.log; authbridge1/
+auth-probe-1794427944387366000 and auth-probe-host-test.txt.
+
 ## 2026-11-11 — Oops exposes a 1500 ms authentication-token timeout
 
 Read the retained Runtime console from the actual ipi-client1 Home webview

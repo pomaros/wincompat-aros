@@ -53,6 +53,16 @@ lifetime and checks process ownership before stopping anything. A failed guest
 volume flush retains the VM for diagnosis. Close the client and runner before
 `down`; a volume flush alone does not stop application writes.
 
+`tools/probe-bnet-auth.py --wait 180` discovers a content webview and measures
+one `PHX:authToken` request through the installed Phoenix bridge. It records
+bridge connection, send and matching response times, a 1500 ms deadline marker,
+and only whether a token exists. It never retains the token or changes the
+application's timeout. The diagnostic waits up to 30 seconds for a late response;
+its result is not application acceptance. A transport failure is distinct from
+a completed probe whose bridge request receives no matching reply. Run after
+the content page settles: replies match source/target, and the shared channel
+has no per-request identifier to exclude concurrent application traffic.
+
 The November 11 authenticated diagnostic profile is
 `Build/w-bnet-agent-diff/profile` with logs in `Build/w-bnet-agent-diff/lab`.
 Its WORK volume is now 128 GiB, stored as a sparse image on AROSWORK. AROS
