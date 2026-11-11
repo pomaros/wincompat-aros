@@ -369,6 +369,7 @@ static uint64_t clock_counter_frequency;
 static int clock_counter_enabled = 1;
 #define CLOCK_COUNTER_REPLY UINT64_C(0x41524f53434c4b31)
 static int trace_syscalls, trace_from_pid, trace_pid, trace_net;
+static unsigned trace_file_changes;
 static const char *trace_exe; /* --trace-exe: trace the processes whose command line contains it */
 static const char *trace_exe2; /* --trace-exe2: a second command line to trace, such as the wineserver */
 static unsigned trace_exe_left = 400000;
@@ -2666,6 +2667,26 @@ static void handle(struct AROSRestrictedWork *work)
     uint64_t t_call = profile_now();
     long r = sys_dispatch(c);
     if (profile_enabled && w[1] < 512) { prof_nr_us[w[1]] += now_us() - t_call; ++prof_nr_n[w[1]]; }
+    if (trace_file_changes && c->p->mm && r != BLOCK) {
+        unsigned nr = (unsigned)w[1];
+        int mutation = (nr >= 5 && nr <= 7) || (nr >= 14 && nr <= 16) ||
+            (nr >= 34 && nr <= 38) || nr == 48 || (nr >= 52 && nr <= 55) || nr == 276;
+        int refused = (nr == 56 || nr == 79 || nr == 80) && (r == -1 || r == -13 || r == -30);
+        if (mutation || refused) {
+            char first[MAX_PATH] = "", second[MAX_PATH] = "";
+            if (nr == 7 || nr == 16 || nr == 52 || nr == 55 || nr == 80) {
+                struct file *f = fd_get(c->p, (long)w[2]);
+                if (f) snprintf(first, sizeof(first), "%s", f->path);
+            } else mm_string(c->p->mm, (nr == 5 || nr == 6 || nr == 14 || nr == 15 || nr == 36) ? w[2] : w[3], first, sizeof(first));
+            if (nr == 37 || nr == 38 || nr == 276) mm_string(c->p->mm, w[5], second, sizeof(second));
+            else if (nr == 36) mm_string(c->p->mm, w[4], second, sizeof(second));
+            LOG("[LXFSOP] %llu %d.%d nr %u (%llx,%llx,%llx,%llx,%llx) = %ld %s -> %s\n",
+                (unsigned long long)now_us(), c->p->pid, c->t->tid, nr,
+                (unsigned long long)w[2], (unsigned long long)w[3], (unsigned long long)w[4],
+                (unsigned long long)w[5], (unsigned long long)w[6], r, first, second);
+            if (!--trace_file_changes) LOG("[LXFSOP] capture limit reached\n");
+        }
+    }
     if (probe_addr && c->p->pid == trace_pid && c->p->mm && r != BLOCK) {
         static char last[200];
         char why[160], now[200]; unsigned char data[4] = {0};
@@ -3064,6 +3085,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
         else if (!strcmp(argv[i], "--native-io")) host_native_io = 1;
         else if (!strcmp(argv[i], "--no-ntsync")) host_no_ntsync = 1;
+        else if (!strcmp(argv[i], "--trace-file-changes")) trace_file_changes = 20000;
         else if (!strcmp(argv[i], "--epoll-cap-ms") && i + 1 < argc) epoll_cap_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
         else if (!strcmp(argv[i], "--trace-exe2") && i + 1 < argc) trace_exe2 = argv[++i];
@@ -3129,6 +3151,7 @@ int main(int argc, char **argv)
     bug("[LX] ready api=%u pid=%d%s\n", api->version, p->pid, served_mode ? " served" : "");
     LOG("[LX] configuration served=%d smp=%d native_io=%d audit=%d\n",
         served_mode, use_all_cpus, host_native_io, audit_enabled);
+    LOG("[LX] ntsync enabled=%d\n", !host_no_ntsync);
     if (served_mode) { big_unlock(); serve_clockwork(); } else serve();
     /* The controller's text must remain loaded until its observer exits. */
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);

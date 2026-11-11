@@ -261,7 +261,9 @@ the Qt modification reached the complete Home screen within 136.44 seconds
 the news renderer subsequently timed out even with 25 seconds, navigation took
 minutes, and the Diablo IV content panel displayed its loading-error screen.
 The native kernel failure signatures did not recur. Preserve that distinction
-while comparing the patched Qt in the same VM. No Diablo download was started.
+while comparing synchronization modes. Both the vendor-Qt run and the following
+patched-Qt run reached `frame_impl.cc(666)` connection-retry FATALs. Qt alone is
+not the fix. No Diablo download was started.
 
 `measure-bnet-presentation.py` places a temporary sequence-coded square in the
 page and reads its actual pixels through QMP. It removes the square on completion
@@ -275,3 +277,21 @@ Battle.net, although its standalone probes used them. Its comparison is
 explicitly invalidated. `bnet-lab.py session` now supplies those options,
 records the expected mode, and the observer verifies the controller's actual
 configuration. Ten host-tool tests pass, including omission prevention.
+
+## File-installation evidence
+
+The earlier `trF1` trace followed the Agent process only. Its lack of rename
+calls did **not** prove that the Agent abandoned installation: Wine delegates
+`FileRenameInformation` to wineserver. `--trace-file-changes` captures bounded
+mutation results across all processes, including both rename paths. In
+`fsdiag-nosync1`, wineserver successfully replaced `product.db` through `.old`
+and `.new` and deleted the backup. The controller explicitly reports NTSync
+disabled; this synchronization comparison is diagnostic, not acceptance.
+
+The extended identical i386 file probe passes on D4Mac and AROS: replacement
+of a closed destination, `ReplaceFileW` backup, and byte verification. Both
+refuse replacement of an open destination with error 5, even with delete
+sharing; this is also explicit in Wine's `server/fd.c`. The probe records that
+shared behavior before closing the handle and testing replacement. Evidence:
+`Build/w-bnet-file-swap1/mac-v2.log` and
+`Build/w-bnet-tdstate/lab/fsdiag-nosync1/file-swap-v2.log`.

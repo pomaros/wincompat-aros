@@ -31,6 +31,8 @@ result = {'state': 'RUNNING', 'scope': 'CEF responsiveness and thread exits; not
 (out / 'result.json').write_text(json.dumps(result, indent=2))
 seen_exits = set()
 previous_errors = set()
+fatal_pattern = r'^.*\[LXOUT\].*:FATAL:[^\r\n]*'
+seen_fatals = set(re.findall(fatal_pattern, (lab.PROFILE / 'runtime/serial.log').read_text(errors='replace'), re.M))
 capture_failures = 0
 try:
     while time.monotonic() - started < args.seconds:
@@ -64,6 +66,10 @@ try:
             errors.add('transport')
         # QMP screenshots work independently of CEF and the guest control agent.
         row['screenshot'] = str(lab.shot('observe-' + str(int(tick - started))))
+        serial = (lab.PROFILE / 'runtime/serial.log').read_text(errors='replace')
+        fatals = set(re.findall(fatal_pattern, serial, re.M))
+        row['new_cef_fatals'] = sorted(fatals - seen_fatals)
+        seen_fatals = fatals
         lost = []
         try:
             lab.control('get', f'VMWORK0:{session}-host.log', str(out / 'host.log'), timeout=15)
@@ -76,12 +82,18 @@ try:
                     result['state'] = 'EXECUTION_MODE_NOT_VERIFIED'
                     result['actual_mode'] = row['actual_mode']
                     break
+            if state.get('expected_ntsync') is not None:
+                sync = re.search(r'^\[LX\] ntsync enabled=(\d+)$', log, re.M)
+                row['actual_ntsync'] = int(sync[1]) if sync else None
+                if row['actual_ntsync'] != state['expected_ntsync']:
+                    result['state'] = 'SYNCHRONIZATION_MODE_NOT_VERIFIED'
+                    break
             exits = set(re.findall(r'^\[LXEXIT\].*$', log, re.M))
             row['new_thread_exits'] = sorted(exits - seen_exits)
             seen_exits = exits
             lost = [line for line in exits if ' ran 0 ' in line]
             row['failed_thread_runs'] = lost
-            if lost or errors - previous_errors:
+            if lost or row['new_cef_fatals'] or errors - previous_errors:
                 stamp = str(int(tick - started))
                 (out / ('host-event-' + stamp + '.log')).write_text(log)
                 shutil.copy2(lab.PROFILE / 'runtime/serial.log', out / ('serial-event-' + stamp + '.log'))
@@ -107,6 +119,10 @@ try:
         previous_errors = errors
         if lost:
             result['state'] = 'CAPTURED_FAILED_THREAD_RUN'
+            break
+        if row['new_cef_fatals']:
+            result['state'] = 'CAPTURED_CEF_FATAL'
+            result['cef_fatals'] = row['new_cef_fatals']
             break
         if capture_failures:
             # The guest protocol has no request IDs. After a timeout, another

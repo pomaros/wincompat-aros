@@ -344,10 +344,11 @@ def down():
     print('down')
 
 
-def session(name, controller=DEFAULT_CONTROLLER, switches=''):
+def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False):
     """switches: extra Chromium switches for Battle.net, separated by ';'."""
     save(session=name, job=0, aux=0, proxy=False)
     extra = f'--env BATTLE_EXTRA_ARGS={switches} ' if switches else ''
+    options = ('--no-ntsync ' if no_ntsync else '') + ('--trace-file-changes ' if trace_files else '')
     seed = LAB / 'seed.tmp'
     seed.write_bytes(os.urandom(64))
     control('put', str(seed), f'VMWORK0:{name}.seed')
@@ -356,11 +357,12 @@ def session(name, controller=DEFAULT_CONTROLLER, switches=''):
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-request.txt')
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-aux-request.txt')
     script = (f'Stack 262144\nVMWORK0:System/C/{controller} --no-audit --smp --served --native-io '
-              f'--entropy-seed VMWORK0:{name}.seed --file-faults '
+              f'{options}--entropy-seed VMWORK0:{name}.seed --file-faults '
               f'--host-log VMWORK0:{name}-host.log --log VMWORK0:{name}.log {extra}-- /home/aros/cef-session-root15 --quick\n')
     put_text(script, f'VMWORK0:{name}.script')
     control('run', f'Run >VMWORK0:{name}-native.log Execute VMWORK0:{name}.script')
     save(runner_deadline=time.time() + 3600, controller=controller,
+         expected_ntsync=0 if no_ntsync else None,
          expected_mode={'served': 1, 'smp': 1, 'native_io': 1, 'audit': 0})
     journal('session', controller=controller, switches=switches)
     print('session', name, 'submitted; the runner is ready when its log says READY')

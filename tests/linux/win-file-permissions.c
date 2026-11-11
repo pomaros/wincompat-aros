@@ -45,6 +45,62 @@ static DWORD world_rights(const WCHAR *path, const char *label)
     return result == ERROR_SUCCESS ? rights : 0;
 }
 
+static void make_marker(const WCHAR *path, DWORD value)
+{
+    DWORD wrote = 0;
+    HANDLE f = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                          NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    check("swap_create", f != INVALID_HANDLE_VALUE);
+    if (f == INVALID_HANDLE_VALUE) return;
+    check("swap_write", WriteFile(f, &value, sizeof(value), &wrote, NULL) && wrote == sizeof(value));
+    check("swap_flush", FlushFileBuffers(f));
+    CloseHandle(f);
+}
+
+static void read_marker(HANDLE f, DWORD expected, const char *label)
+{
+    DWORD value = 0, got = 0;
+    check(label, f != INVALID_HANDLE_VALUE && ReadFile(f, &value, sizeof(value), &got, NULL)
+          && got == sizeof(value) && value == expected);
+}
+
+static void replacement_checks(const WCHAR *directory)
+{
+    WCHAR target[MAX_PATH], next[MAX_PATH], backup[MAX_PATH];
+    swprintf(target, MAX_PATH, L"%ls\\swap.db", directory);
+    swprintf(next, MAX_PATH, L"%ls\\swap.db.new", directory);
+    swprintf(backup, MAX_PATH, L"%ls\\swap.db.old", directory);
+    make_marker(target, 0x11112222);
+    HANDLE old = CreateFileW(target, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                            NULL, OPEN_EXISTING, 0, NULL);
+    check("swap_open_old", old != INVALID_HANDLE_VALUE);
+    make_marker(next, 0x33334444);
+    /* Wine on both platforms refuses replacement of an open destination,
+     * including a FILE_SHARE_DELETE handle. Record it, then exercise the
+     * closed-target replacement independently instead of cascading failures. */
+    BOOL moved = MoveFileExW(next, target, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    DWORD move_error = moved ? 0 : GetLastError();
+    printf("OBSERVE move_replace_open_target success=%d error=%lu\n", moved, move_error);
+    check("open_target_result", moved || move_error == ERROR_ACCESS_DENIED);
+    read_marker(old, 0x11112222, "old_handle_retains_old_bytes");
+    if (old != INVALID_HANDLE_VALUE) CloseHandle(old);
+    if (!moved)
+        check("move_replace_closed_target", MoveFileExW(next, target, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH));
+    HANDLE current = CreateFileW(target, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                NULL, OPEN_EXISTING, 0, NULL);
+    read_marker(current, 0x33334444, "new_name_reads_new_bytes");
+    if (current != INVALID_HANDLE_VALUE) CloseHandle(current);
+    make_marker(next, 0x55556666);
+    check("replace_file_with_backup", ReplaceFileW(target, next, backup, 0, NULL, NULL));
+    current = CreateFileW(target, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    read_marker(current, 0x55556666, "replace_file_new_bytes");
+    if (current != INVALID_HANDLE_VALUE) CloseHandle(current);
+    current = CreateFileW(backup, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    read_marker(current, 0x33334444, "replace_file_backup_bytes");
+    if (current != INVALID_HANDLE_VALUE) CloseHandle(current);
+    DeleteFileW(next); DeleteFileW(target); DeleteFileW(backup);
+}
+
 int main(void)
 {
     WCHAR directory[MAX_PATH], file[MAX_PATH], renamed[MAX_PATH];
@@ -106,6 +162,7 @@ int main(void)
         check("renamed_write", (rights & FILE_GENERIC_WRITE) == FILE_GENERIC_WRITE);
         check("delete", DeleteFileW(renamed));
     }
+    replacement_checks(directory);
     LocalFree(acl);
     check("remove_directory", RemoveDirectoryW(directory));
     /* Observations only: never change an application's ACL or files. */
