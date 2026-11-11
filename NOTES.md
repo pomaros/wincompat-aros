@@ -1,3 +1,48 @@
+## 2026-11-11 — Served sched_yield reschedules after releasing controller ownership
+
+Linux syscall124 previously acknowledged success without rescheduling its
+served caller. It now calls KrnSwitch on that caller after big_unlock and before
+returning the reply. Start/demand-fault requests whose word1 happens to be124
+are excluded. getrusage previously fabricated a zero144-byte structure, making
+Wine NtYieldExecution always report STATUS_NO_YIELD_PERFORMED from equal zero
+switch counters. Accounting is not implemented: syscall165 now returns ENOSYS,
+so the pinned Wine sync.c takes its supported failure fallback. This is not an
+implementation of CPU accounting and does not prove the CEF delay's cause.
+
+The extracted production serve_call HOST spy passes ASan/UBSan; missing-yield
+and yield-while-locked mutants each fail their behavioral assertion. Actual
+AROS/API39 passes16,384 yields across four joined workers/one watchdog, the
+unsupported-accounting result, service-wake1024 replies, and pending-signal
+cases. Every root exits0 with native worker/socket/NTSync retirement. Build
+has the same four preexisting net.c brace warnings. Artifacts:
+Build/w-served-yield-host2, w-linux-host-yield1/source-receipt.json,
+w-yield-accounting1/{build.json,run.py,result.json,raw logs}.
+
+The preceding actual hook-cut1 reference eventually displays connected Home
+and news images. All targets respond on ten rounds from240s through510s of
+the observer;540s and570s become unresponsive again. No CEF fatal is recorded,
+but frame6,9 later hits its10s connection timeout.36 bounded main-thread hook
+intervals separate RPCs from callback execution: the first spends2761ms in
+start/next/finish exchanges and275ms in callback excluding nested next. The
+last spends987ms in those exchanges and258ms in callback excluding next,
+with1248 hooks. Warm-state throughput differs greatly from startup; no Qt-only
+CPU cause or whole-application speedup follows from these inclusive wall times.
+
+Actual webview network capture of Home Reload records two api.blizzard.com
+fetches canceled after~6.2s; their preflights return200, CDN/content resources
+also succeed, and viewed reload-result.png later shows news/images. No request
+payloads, headers or URL queries are retained by the sanitized collector.
+Main-window X is requested after the600s observation: the window disappears,
+but helper exit24 rejects clean-exit acceptance. QUIT2 then joins200 native
+workers and drains sockets/NTSync. Artifacts: lab/hook-cut1/trial-result.json,
+hook-stages.json, network-reload.jsonl, viewed screenshots and raw logs.
+
+Actual yield-client1 retains API39/vendorQt and bounded hook/frame traces,
+changing the controller to LinuxHost-yield1. Its refreshed slots8 proxy uses
+9226, host19224 forwarding follows it, and client lifetime3400s permits a
+longer stability observation if startup becomes usable. No installation is
+attempted; application benefit and stability remain unqualified.
+
 ## 2026-11-11 — Reject sleeping admission after concurrent transport regression
 
 The eight-worker service-contention probe releases32,768 verified explicit

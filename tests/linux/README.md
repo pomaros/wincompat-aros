@@ -7,6 +7,10 @@
 per-worker and aggregate duration; see [service transport timing](SERVICE-WAKE.md#syscall-transport-timing)
 for comparison and full-retirement requirements.
 
+`yield-accounting.c` and `served-yield-host/run.py` check served yield completion,
+unsupported accounting and the scheduler boundary; see
+[controller admission](SERVICE-WAKE.md#controller-lock-admission) for their scopes.
+
 The [clock counter gate](CLOCK-COUNTER.md) checks Native syscall bounds,
 clock aliases, signals, fork/exec and dynamic TLS before Wine timing integration.
 

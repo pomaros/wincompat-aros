@@ -11,6 +11,20 @@ continues processing delegated native jobs while ownership is busy. It must
 not sleep waiting solely for ownership: the owner may need that task to finish
 an I/O job. Both acquisition paths recheck ownership before exchanging it.
 
+In served mode, a `sched_yield` reply is followed by KrnSwitch on the caller's
+native task after controller ownership is released. Ordinary syscalls, start
+requests and demand faults do not request this explicit yield. Linux resource
+accounting is unsupported: `getrusage` returns ENOSYS, allowing callers such as
+Wine to use their fallback instead of interpreting fabricated switch counts.
+The extracted [dispatch boundary test](served-yield-host/run.py) uses a scheduler
+spy and rejects both a removed yield and a yield while ownership is held.
+Run `python3 tests/linux/served-yield-host/run.py --out FRESH_DIRECTORY`.
+`yield-accounting.c` checks the unsupported-accounting result and16,384 successful
+yields across four joined workers plus an independent60second watchdog. Require
+its full PASS, root exit0 and controller resource retirement on AROS. This native
+probe establishes completion, while the HOST spy verifies the dispatch ordering;
+neither demonstrates an application speedup or measures actual context switches.
+
 `python3 tests/linux/served-lock-host/run.py --out FRESH_DIRECTORY` extracts the
 production functions. Host pthread tests cover20 first-task job/priority rounds,
 45,000 mutually exclusive acquisitions with eight workers, and reports ordinary

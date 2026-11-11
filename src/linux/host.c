@@ -2172,7 +2172,7 @@ long sys_dispatch(struct call *c)
     case 114: return a[1] ? put_ts(mm, a[1], 1) : 0;
     case 122: return 0;
     case 123: { uint64_t m = 3; size_t n = a[1] < 8 ? a[1] : 8; return mm_write(mm, a[2], &m, n) ? 8 : -14; }
-    case 124: return 0; /* sched_yield */
+    case 124: return 0; /* served caller yields after releasing controller ownership */
     case 129: { /* kill */
         long pid = (long)a[0];
         if (pid <= 0) pid = p->pid;
@@ -2222,7 +2222,11 @@ long sys_dispatch(struct call *c)
         return 0;
     }
     case 140: case 141: return 0; /* setpriority, getpriority */
-    case 165: { unsigned char z[144] = {0}; return mm_write(mm, a[1], z, 144) ? 0 : -14; }
+    /* No Linux resource accounting is exposed yet. Fabricated zero switch
+     * counters make Wine's NtYieldExecution report NO_YIELD_PERFORMED even
+     * when the native scheduler ran another task. Let callers use their
+     * unsupported-accounting fallback instead of returning false data. */
+    case 165: return -38; /* getrusage: ENOSYS */
     case 166: { unsigned old = p->umask; p->umask = (unsigned)a[0] & 0777; return old; }
     case 167: return 0; /* prctl */
     case 168: { unsigned z = 0; if (a[0]) mm_write(mm, a[0], &z, 4); if (a[1]) mm_write(mm, a[1], &z, 4); return 0; }
@@ -2946,6 +2950,9 @@ static int serve_call(void *context, unsigned char bytes[256])
     memcpy(work.bytes, bytes, 256);
     work.length = 256; work.token = 0;
     work.channel = kind == 2 ? channel : t->channel;
+    uint64_t nr;
+    memcpy(&nr, bytes + 8, sizeof(nr));
+    int yield_after_reply = kind == 1 && nr == 124;
     uint64_t waited = profile_now();
     big_lock();
     if (waited) { prof_api_us[API_TAKE] += now_us() - waited; ++prof_api_n[API_TAKE]; }
@@ -2965,6 +2972,10 @@ static int serve_call(void *context, unsigned char bytes[256])
     serving = NULL;
     int ready = t->reply_ready;
     big_unlock();
+    /* A served syscall returns on the calling task. Merely acknowledging
+     * sched_yield does not reschedule it. Never yield with ownership held:
+     * the task we let run may itself need this controller. */
+    if (ready && yield_after_reply) KrnSwitch();
     if (!ready) {
         pthread_mutex_lock(t->reply_lock);
         while (!t->reply_ready) pthread_cond_wait(t->reply_wake, t->reply_lock);
