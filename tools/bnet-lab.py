@@ -484,8 +484,8 @@ def cdp(method, params, timeout=60, browser=False, target=None):
         s.close()
 
 
-def evaluate(expression, timeout=60):
-    reply = cdp('Runtime.evaluate', {'expression': expression, 'returnByValue': True}, timeout)
+def evaluate(expression, timeout=60, target=None):
+    reply = cdp('Runtime.evaluate', {'expression': expression, 'returnByValue': True}, timeout, target=target)
     result = reply.get('result', {})
     if 'error' in reply or 'exceptionDetails' in result:
         raise RuntimeError('evaluation failed: ' + json.dumps(reply)[:300])
@@ -494,8 +494,12 @@ def evaluate(expression, timeout=60):
 
 def frames(seconds=3):
     started = time.time()
-    evaluate('(()=>{const p=window.__lab={raf:0,timer:0};const f=()=>{p.raf++;requestAnimationFrame(f)};'
-             'requestAnimationFrame(f);setInterval(()=>p.timer++,100);return 1})()')
+    evaluate('(()=>{if(window.__lab?.stop)window.__lab.stop();'
+             'const p=window.__lab={raf:0,timer:0};let frame,interval,deadline;'
+             'p.stop=()=>{cancelAnimationFrame(frame);clearInterval(interval);clearTimeout(deadline)};'
+             'const f=()=>{p.raf++;frame=requestAnimationFrame(f)};'
+             'frame=requestAnimationFrame(f);interval=setInterval(()=>p.timer++,100);'
+             f'deadline=setTimeout(p.stop,{int(seconds * 1000)});return 1' + '})()')
     installed = time.time()
     time.sleep(seconds)
     value = evaluate('({raf:window.__lab.raf,timer:window.__lab.timer,visible:document.visibilityState})')

@@ -249,8 +249,26 @@ rejects SMP compilation without the resume-CPU hook. The isolated
 `w-linux-kernel-smpconfig1` build passed baseline section/relocation equivalence;
 its preprocessed dispatcher includes `resume_cpu(t)`. A negative compilation
 test removing the include fails at the new guard. Slot 1 sequence 28 booted
-without fallback. Runtime regression and Battle.net stability remain under
-measurement in `smpconfig-bnet1`; this is not yet qualification.
+without fallback. Four concurrency regressions pass: three 8 x 100,000
+iterations without I/O, then 8 x 10,000 with directory and memory operations.
+No forbidden switch, handler scheduling-counter change or rejected continuation
+appeared in those runs. Evidence: `smpconfig-bnet1/regression.json`.
+
+The authenticated client subsequently displayed Home and Diablo IV with images;
+the Agent reported patch application complete. A warm restart without reapplying
+the Qt modification reached the complete Home screen within 136.44 seconds
+(reply 162 ms). This is one successful startup, not sustained acceptance:
+the news renderer subsequently timed out even with 25 seconds, navigation took
+minutes, and the Diablo IV content panel displayed its loading-error screen.
+The native kernel failure signatures did not recur. Preserve that distinction
+while comparing the patched Qt in the same VM. No Diablo download was started.
+
+`measure-bnet-presentation.py` places a temporary sequence-coded square in the
+page and reads its actual pixels through QMP. It removes the square on completion
+and has a guest-side expiry. The first vendor-Qt sample observed 74 changes in
+7.85 seconds (9.43 visible updates/s, 377 captures). This is a lower bound for
+this small animation, not whole-page or game FPS; it does not meet the requested
+30 displayed frames/s. Raw captures and sequence samples remain beside the run.
 
 The earlier `tdstate-bnet1` run omitted served/SMP/native-I/O options for
 Battle.net, although its standalone probes used them. Its comparison is
