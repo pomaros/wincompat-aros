@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-11-11 — Admission index measured on AROS, application pending
+
+Cold boots of reference52f2439f63 and candidatebbb1faa34b execute the same
+ELF and LinuxHost-savepages1. Median map time at1024/4096/16384 pages is
+45.589/482.421/6205.485ms before and38.035/134.760/333.648ms after.
+At16384 pages, unmap remains5826–5861ms before and5866–5938ms after;
+retirement is a separate unresolved cost. Nine marker checks pass on both.
+Candidate also passes the four protected overlay and35 memfd-private checks.
+Evidence: Build/w-mapping-admission-aros1; kernel build/install receipt in
+w-linux-kernel-admission1, slot0 sequence31, unchanged rollback slot1 sequence30.
+The runtime comparison includes prior alias-VA change d910065f0c; the HOST
+engine benchmark isolates the admission change. No Battle.net speedup claimed.
+
+qt-savepages1 never produced a usable client in this trial. After independent
+CPU/log captures, targeted termination of verified Battle.net WinPID340 led
+to client exit24 and runner quit;157 native workers joined, zero tracked sockets
+and NTSync resources. Vendor Qt SHA bb171aea... restored and read back after
+shutdown. Candidate application trial admission-client1 uses vendor Qt,
+LinuxHost-savepages1, message6 tracing disabled and the eight-slot relay9226.
+
+
 ## 2026-11-11 — Fixed-address admission avoids full-list scans
 
 Independent sampling while savepages1 responds poorly includes reserve_at in
