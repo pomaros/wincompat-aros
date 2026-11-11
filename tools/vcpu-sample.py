@@ -36,7 +36,11 @@ if len(sys.argv) > 5:
     lx = [(int(f[0], 16), f[2]) for f in (l.split() for l in out.splitlines()) if len(f) == 3 and f[1] in 'tT']
     lx_starts = [a for a, _ in lx]
     main = dict((n, a) for a, n in lx)['main']
-    lx_deltas = sorted({int(a, 16) - main for a in re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)})
+    # A warm session can replace the binary without resetting serial.log.
+    # Old load addresses belong to different binaries and cannot be symbolized
+    # with this controller's symbol table. Use the latest launch only.
+    launches = re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)
+    lx_deltas = [int(launches[-1], 16) - main] if launches else []
 def lx_name(pc):
     for delta in lx_deltas:
         off = pc - delta
