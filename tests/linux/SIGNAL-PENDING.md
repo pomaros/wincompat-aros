@@ -21,3 +21,14 @@ This tests cooperative signal delivery at syscall return. It does not establish
 arbitrary-instruction interruption, realtime payload queues, pending-signal
 inheritance across exec or shared-TLS spawn semantics. Windows context control
 and actual Battle.net execution require separate checks.
+
+`signal-masked-io.c` checks masked signals while a pipe read, full-pipe write,
+or timed poll is blocked. Each operation must retain its normal completion;
+the handler must run only after unmasking. A separate unmasked read must return
+EINTR after running its handler. Additional cases check a pending signal before
+call admission and eligible delivery ahead of a lower-numbered masked signal.
+Run identical dynamic probes with private
+reference/candidate interpreters on the same controller. The candidate requires
+the matching controller's request-mask handling as well as musl patch0009.
+Record the deployed interpreter's hash: an installed cross sysroot may differ
+from the library actually loaded by Wine.

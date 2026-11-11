@@ -1,0 +1,11 @@
+--- a/src/aros/transport.c
++++ b/src/aros/transport.c
+@@ -125,6 +125,8 @@
+ long __aros_transact(uint64_t *mb)
+ {
+ 	__aros_register_exceptions();
++	mb[29] = UINT64_C(0x41524f535349474d);
++	mb[30] = __aros_thread()->mask;
+ 	if (served) {
+ 		if (svc_call(mb) == 1) { served = 1; return (long)mb[0]; }
+ 		if (served > 0) return -ENOSYS;

@@ -33,6 +33,8 @@ seen_exits = set()
 previous_errors = set()
 fatal_pattern = r'^.*\[LXOUT\].*:FATAL:[^\r\n]*'
 seen_fatals = set(re.findall(fatal_pattern, (lab.PROFILE / 'runtime/serial.log').read_text(errors='replace'), re.M))
+protocol_pattern = r'wine client error:[^\r\n]*'
+seen_protocol_errors = set(re.findall(protocol_pattern, (lab.PROFILE / 'runtime/serial.log').read_text(errors='replace')))
 capture_failures = 0
 try:
     while time.monotonic() - started < args.seconds:
@@ -70,6 +72,9 @@ try:
         fatals = set(re.findall(fatal_pattern, serial, re.M))
         row['new_cef_fatals'] = sorted(fatals - seen_fatals)
         seen_fatals = fatals
+        protocol_errors = set(re.findall(protocol_pattern, serial))
+        row['new_wine_protocol_errors'] = sorted(protocol_errors - seen_protocol_errors)
+        seen_protocol_errors = protocol_errors
         lost = []
         try:
             lab.control('get', f'VMWORK0:{session}-host.log', str(out / 'host.log'), timeout=15)
@@ -93,7 +98,7 @@ try:
             seen_exits = exits
             lost = [line for line in exits if ' ran 0 ' in line]
             row['failed_thread_runs'] = lost
-            if lost or row['new_cef_fatals'] or errors - previous_errors:
+            if lost or row['new_cef_fatals'] or row['new_wine_protocol_errors'] or errors - previous_errors:
                 stamp = str(int(tick - started))
                 (out / ('host-event-' + stamp + '.log')).write_text(log)
                 shutil.copy2(lab.PROFILE / 'runtime/serial.log', out / ('serial-event-' + stamp + '.log'))
@@ -123,6 +128,10 @@ try:
         if row['new_cef_fatals']:
             result['state'] = 'CAPTURED_CEF_FATAL'
             result['cef_fatals'] = row['new_cef_fatals']
+            break
+        if row['new_wine_protocol_errors']:
+            result['state'] = 'CAPTURED_WINE_PROTOCOL_ERROR'
+            result['wine_protocol_errors'] = row['new_wine_protocol_errors']
             break
         if capture_failures:
             # The guest protocol has no request IDs. After a timeout, another

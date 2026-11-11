@@ -43,3 +43,12 @@ polling unnecessarily expires and reschedules idle threads. LinuxHost owns Linux
 syscall deadlines and wakes replies, so an untimed transport wait preserves those
 deadlines. The controller, kernel wait ABI and completion/wake pairing are part
 of this integration contract. This is not an upstream musl defect.
+
+Patch0009 fixes a second masked-signal transport defect. Libc retained masked
+signals, but LinuxHost could first complete their blocked syscall with EINTR.
+Wine masks signals around server requests and treats an interrupted request
+write as a fatal protocol error. Publishing the current mask with the request
+lets the controller retain the blocked operation and its deadline. The signal
+can accompany a normal reply and remains pending in libc until unmasked.
+The paired controller change prioritizes eligible signals when more than one
+is pending. This is our integration defect, not an upstream Wine or musl bug.

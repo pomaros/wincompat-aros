@@ -715,6 +715,14 @@ static uint64_t pending_deadline;
 struct fwait { struct fwait *next; struct call *c; struct mm *mm; uint64_t addr, since; uint32_t bitset; int woken; };
 static struct fwait *futex_waiters;
 
+/* musl publishes the current thread mask with each request. A blocked signal
+ * may travel with a completed reply for libc to retain, but must not turn a
+ * sleeping syscall into EINTR. Untagged clients retain the old protocol. */
+static uint64_t call_signal_mask(const struct call *c)
+{
+    return c->w[29] == UINT64_C(0x41524f535349474d) ? c->w[30] : 0;
+}
+
 static void reply(struct call *c, long value)
 {
     struct thread *t = c->t;
@@ -724,7 +732,8 @@ static void reply(struct call *c, long value)
             t ? t->tid : 0, (unsigned long long)c->w[1], value);
     c->w[0] = (uint64_t)value;
     if (t && t->pending_signals) {
-        int sig = __builtin_ctzll(t->pending_signals) + 1;
+        uint64_t ready = t->pending_signals & ~call_signal_mask(c);
+        int sig = __builtin_ctzll(ready ? ready : t->pending_signals) + 1;
         t->pending_signals &= ~(1ULL << (sig - 1));
         c->w[31] = (uint64_t)sig;
     } else c->w[31] = 0;
@@ -1744,6 +1753,7 @@ static long deliver_signal(struct proc *target, struct thread *t, int sig)
     /* interrupt a blocked call so the signal arrives now */
     for (struct pending *pp = pending_list; pp; pp = pp->next)
         if (pp->c->t == t) {
+            if (call_signal_mask(pp->c) & (1ULL << (sig - 1))) break;
             if (ntsync_completed(pp->c)) break;
             interrupted = (int)pp->c->w[1];
             struct pending **l;
@@ -2721,7 +2731,7 @@ static void handle(struct AROSRestrictedWork *work)
      * (Wine's SIGUSR1 for a system APC, which ntsync waits rely on) waited for
      * a reply that a sleeping call never gave, and the thread slept forever.
      * A vfork parent waits for its child whatever happens. */
-    if (r == BLOCK && c->t && c->t->pending_signals && w[1] < 512 && w[1] != 220 && w[1] != 435) {
+    if (r == BLOCK && c->t && (c->t->pending_signals & ~call_signal_mask(c)) && w[1] < 512 && w[1] != 220 && w[1] != 435) {
         futex_forget(c);
         reply(c, -4);
         ntsync_forget(c); call_free(c);

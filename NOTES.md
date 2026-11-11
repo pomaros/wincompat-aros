@@ -3,6 +3,38 @@
 
 # Journal
 
+## 2026-11-11 — Masked signals interrupted Wine server writes
+
+The SMP/NTSync `mapcursor1` session stays blank and records
+`wine client error:1e8: write: Interrupted system call`. A QMP CPU sample and
+149,434-byte client minidump are retained before closing it. The main Windows
+thread364 waits inside ntdll/libcef; thread488 (0x1e8) is absent. This supports
+investigating the lost thread, without claiming the dump proves the signal
+identity or the cause of earlier CEF handshake timeouts. Alt-F4 has no effect;
+the runner terminates only verified clientPID360, then closes the session.
+The helper exits24, runner accepts QUIT2 and controller ends0.
+
+A separate pipe probe reproduces an integration defect: LinuxHost interrupts
+blocked calls without knowing libc's local signal mask. The deployed musl
+`695b4760` retains the signal but returns EINTR before its handler runs. Wine
+blocks signals around server requests and treats this write error as fatal.
+Request words29–30 carry the mask in musl patch0009; the controller uses it for
+both already-pending signals and signals arriving during a blocked call, and
+prioritizes eligible signals in replies. No Wine or vendor DLL is patched.
+
+The four-case dynamic reference fails masked read, write and timed poll;
+candidate`32a641c3` passes them and preserves unmasked EINTR. Pending/coalesced
+signals, handler masks, private fork, and eight workers with1,024 replies also
+pass with normal process/controller closure. Two further cases pass: masked
+signal pending before call admission, and eligible signal delivery ahead of a
+masked signal. Those two cases run alongside startup and cannot support an
+isolated application timing comparison. The source replay matches the
+production queue plus existing diagnostic0007. Evidence:
+`Build/w-signal-masked-io1/`; actual application evidence:
+`Build/w-bnet-tdstate/lab/{mapcursor1,sigmask1}/`. The corrected interpreter is
+read back byte-exact before the `sigmask1` launch. No Diablo installation.
+
+
 ## 2026-11-09 — Actual corrected client window is visible
 
 AUX2 executes a read-only ARM64 window-presence helper in Root15's Wine server.

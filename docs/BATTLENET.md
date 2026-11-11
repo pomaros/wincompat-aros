@@ -25,7 +25,8 @@ Current acceptance also needs 30 minutes of responsive authenticated use,
 navigation and input, repeatable launches and a warm test loop under 3 minutes.
 The requested 30 displayed frames/s needs presentation measurement;
 requestAnimationFrame callback counts alone do not establish it.
-`observe-bnet.py` retains screenshots, responses and thread failures, but its
+`observe-bnet.py` retains screenshots, responses, thread failures and Wine
+protocol errors, but its
 completion is not an acceptance verdict. Missing targets or an empty page are
 not a pass. Retain kernel/controller identities and logs before restarting a
 failed session so an interrupted installation can be diagnosed.
@@ -143,6 +144,7 @@ passes it), so cross-process drawing is not involved.
 
 | # | Date | Change | Measure | Result |
 |---|---|---|---|---|
+| E12 | 11-11 | musl request signal mask and LinuxHost interruption decision | Identical dynamic I/O probe using deployed and corrected interpreters | Reference: masked read/write/poll return EINTR incorrectly. Candidate: all three preserve completion/deadline; an unmasked read still returns EINTR after its handler. Pending/fork and 1,024 joined-worker replies pass. Battle.net integration is separate; see [journal](../NOTES.md). |
 | E0 | 11-10 | Read `cef-input-component3.log` from the stopped image | harness reaches CEF? | No: x86 child dies before CEF with a Wine stack overflow, same as Component2. Harness abandoned. |
 | E1 | 11-10 | Fresh Root15 cohort, session `lab1` | acceptance check within minutes of launch | Not reached: navigation to the login URL never committed in 12 min (Root15 took 2 min). Browser process answers DevTools at once; renderer and network service fully asleep; client log silent after its self-update. Stalls are not deterministic. |
 | E2 | 11-10 | Same cohort, session `lab2`, controller with per-process call histogram and socket table | acceptance check 4 min after launch, then frames every 45 s | **PASS** at 00:45 (48 frames in the sample, 4 typed characters arrive). Then frames fall to 1/s at 00:45:42 and the page stops answering at 00:52; the browser process still answers in 0.7 s. Renderer: 4 calls in 10 s, every thread blocked, main thread in a futex wait without deadline. The decline starts right after the typing sequence and during a client self-update. |

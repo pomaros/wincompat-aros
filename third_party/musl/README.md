@@ -20,6 +20,12 @@ untimed wait. Completion and Linux syscall deadlines remain owned by LinuxHost;
 its successful replies must wake the matching domain/channel. Capturing the
 wake generation before submit closes completion/park races without20ms polling.
 Demand-fault and bootstrap collection paths retain their separate contracts.
+Patch0009 publishes the thread's signal mask in request words29–30. LinuxHost
+uses it when deciding whether a pending signal may interrupt a blocked call;
+masked signals can accompany normal replies for libc to retain. An eligible
+signal takes precedence over masked signals in an interrupted reply. This
+preserves blocking I/O and timeout deadlines without retrying the syscall.
+It does not implement SA_RESTART or kernel-side signal dispositions.
 The upstream license applies to musl; originated transport code is MIT.
 
 Clock replies optionally carry the controller's Native microsecond value,
