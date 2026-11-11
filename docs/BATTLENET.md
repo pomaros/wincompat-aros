@@ -415,3 +415,33 @@ the guest encoding; retained logs may need Latin-1 decoding. Graphics-library
 open counts include one temporary reference held by the snapshot command.
 Counts during a running application do not establish leakage. Pair them with
 post-exit counts and the same bounded workload between sessions.
+
+## Kernel review under the actual client, November 11
+
+The initial [host capability audit](w1/README.md) is a bounded historical source
+review, not proof of current application-scale behavior. Recheck mechanisms
+against the installed kernel/controller, not just the canonical source.
+
+| Mechanism | Verified current observation | Required next evidence |
+|---|---|---|
+| Exact-address memory admission | Corebbb1faa34b replaces repeated list scans; cold64MiB fixture map6.205s to0.334s | Actual client responsiveness, beyond fixture correctness |
+| Reservation retirement | Core69420dc82a removes two full-list scans; cold fixture unmap5.886s to0.206s | Actual client and repeated warm lifecycle |
+| Partial anonymous replacement | Controller `split_private` saves and restores neighbouring committed pages; actual client intervals still copy tens of thousands of pages | Kernel split of chunked reservations preserving physical backing; transactional failure and stale-fault checks |
+| SMP page mutation | `AROSApplePageMutationBegin` waits for peer participation; QMP samples include substantial interrupt work | Classify/count mutation versus scheduler IPIs before changing synchronization; no removal of correctness barriers based on a sample |
+| Wake scheduling | Existing wake-front change is installed | Tail latency and fairness under actual task load; no unmeasured priority boost |
+| Per-task CPU accounting | SMP branches skip dispatch/switch accounting and return zero in task query;219 matched live tasks had zero delta in a10s diagnostic | Real SMP accounting and safe concurrent sampling; zeros are unavailable evidence, not idle time |
+| Installation capacity | Linux `statfs/fstatfs` still return invented64GiB/32GiB values | Real backing-volume capacity and error/descriptor semantics before Diablo installation |
+
+Linux separates VMA metadata from the pages it describes and provides address-space,
+VMA and page-table locking: [kernel documentation](https://cdn.kernel.org/doc/html/latest/mm/process_addrs.html).
+XNU has entry-splitting operations in [vm_map.c](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_map.c).
+These are architectural references, not code to transplant or evidence that every
+Linux/macOS facility is required by Battle.net. AROS should own its corresponding
+mapping/ownership mechanisms; Wine retains Windows semantics.
+
+`LabTaskSnapshot` additionally records reported CPU time/start time/CPU number.
+`time_fields_valid` checks field format only; `kernel_support=unverified` is
+intentional. The current SMP kernel returns well-formed zero CPU values, so
+never interpret those as measured inactivity. Evidence: Build/w-lab-task-time1
+and retirement-client1/retirement-tasks-{0,1}.log. Query tags under the list lock
+only copy data on this SMP path; the UP implementation has different behavior.
