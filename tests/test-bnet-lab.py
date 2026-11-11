@@ -73,6 +73,16 @@ class Ownership(unittest.TestCase):
 
 
 class SessionMode(unittest.TestCase):
+    def test_guest_error_is_retained_when_stderr_is_empty(self):
+        from subprocess import CompletedProcess
+        reply = CompletedProcess([], 1, '{"result":"ERROR","error":"guest file unavailable"}', '')
+        with patch.object(lab, 'state', return_value={'control': '/tmp/test.sock'}), \
+             patch.object(lab.subprocess, 'run', return_value=reply):
+            with self.assertRaises(lab.ControlError) as caught:
+                lab.control('get', 'VMWORK0:missing', '/tmp/missing')
+            self.assertEqual(caught.exception.response['error'], 'guest file unavailable')
+            self.assertIn('guest file unavailable', str(caught.exception))
+
     def test_named_controller_keeps_served_configuration(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(lab, 'LAB', Path(tmp)), patch.object(lab, 'save') as save, \

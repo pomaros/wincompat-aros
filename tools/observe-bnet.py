@@ -85,7 +85,15 @@ try:
                 stamp = str(int(tick - started))
                 (out / ('host-event-' + stamp + '.log')).write_text(log)
                 shutil.copy2(lab.PROFILE / 'runtime/serial.log', out / ('serial-event-' + stamp + '.log'))
-                lab.control('get', f'VMWORK0:{session}.log', str(out / ('wine-event-' + stamp + '.log')), timeout=15)
+                try:
+                    lab.control('get', f'VMWORK0:{session}.log', str(out / ('wine-event-' + stamp + '.log')), timeout=15)
+                except lab.ControlError as e:
+                    # A fully received "not available" reply is expected
+                    # before Wine creates its log. It is not a timeout and
+                    # leaves the byte stream synchronized.
+                    if e.response.get('error') != 'guest file unavailable':
+                        raise
+                    row['wine_capture_error'] = str(e)
             capture_failures = 0
         except (Exception, SystemExit) as e:
             row['capture_error'] = str(e)

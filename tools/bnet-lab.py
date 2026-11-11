@@ -107,6 +107,12 @@ def journal(step, **data):
         f.write(json.dumps({'t': round(time.time(), 1), 'step': step, **data}) + '\n')
 
 
+class ControlError(SystemExit):
+    def __init__(self, operation, result, detail):
+        self.response = result
+        super().__init__(f'control {operation} failed: {detail[-500:]}')
+
+
 def control(*args, timeout=120):
     sock = state().get('control')
     if not sock:
@@ -114,7 +120,11 @@ def control(*args, timeout=120):
     r = subprocess.run([sys.executable, str(CONTROL), '--control', sock, *args],
                        capture_output=True, text=True, timeout=timeout)
     if r.returncode:
-        sys.exit(f'control {args[0]} failed: {r.stderr.strip()[-300:]}')
+        try:
+            result = json.loads(r.stdout)
+        except ValueError:
+            result = {}
+        raise ControlError(args[0], result, r.stderr.strip() or r.stdout.strip())
     return r.stdout
 
 

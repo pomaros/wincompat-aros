@@ -29,18 +29,20 @@ kernel = sys.argv[1]
 n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 gap = (int(sys.argv[3]) if len(sys.argv) > 3 else 25) / 1000
 exact = len(sys.argv) > 4 and sys.argv[4] == 'exact'
-lx, lx_starts, lx_delta = [], [], 0
+lx, lx_starts, lx_deltas = [], [], []
+serial = (PROFILE / 'runtime/serial.log').read_bytes().decode('latin1')
 if len(sys.argv) > 5:
     out = subprocess.run([BASE + 'aros-crosstools/bin/llvm-nm', '-n', sys.argv[5]], capture_output=True, text=True).stdout
     lx = [(int(f[0], 16), f[2]) for f in (l.split() for l in out.splitlines()) if len(f) == 3 and f[1] in 'tT']
     lx_starts = [a for a, _ in lx]
-    serial = (PROFILE / 'runtime/serial.log').read_bytes().decode('latin1')
-    lx_delta = int(re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)[-1], 16) - dict((n, a) for a, n in lx)['main']
+    main = dict((n, a) for a, n in lx)['main']
+    lx_deltas = sorted({int(a, 16) - main for a in re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)})
 def lx_name(pc):
-    off = pc - lx_delta
-    if not lx or not lx_starts[0] <= off < lx_starts[-1] + 0x4000:
-        return None
-    return lx[bisect.bisect_right(lx_starts, off) - 1][1]
+    for delta in lx_deltas:
+        off = pc - delta
+        if lx and lx_starts[0] <= off < lx_starts[-1] + 0x4000:
+            return lx[bisect.bisect_right(lx_starts, off) - 1][1]
+    return None
 nm = subprocess.run([BASE + 'aros-crosstools/bin/llvm-nm', '-n', kernel], capture_output=True, text=True).stdout
 syms = [(int(f[0], 16), f[2]) for f in (l.split() for l in nm.splitlines()) if len(f) == 3 and f[1] in 'tT']
 starts = [a for a, _ in syms]
@@ -63,7 +65,16 @@ for _ in range(n):
             samples[int(m[1])].append((int(el[1]), int(pc[1], 16)))
     time.sleep(gap)
 el1 = collections.Counter(pc for v in samples.values() for el, pc in v if el)
-base = next((pc - wfi - d for pc, _ in el1.most_common() for d in (4, 0) if (pc - wfi - d) % 0x800 == 0), None)
+symbols = dict((name, a) for a, name in syms)
+resident = re.findall(r'resident kernel.resource at 0x([0-9a-f]+) init 0x([0-9a-f]+)', serial)
+base = None
+if resident and 'Kernel_resident' in symbols and 'Kernel_Init' in symbols:
+    address, init = (int(x, 16) for x in resident[-1])
+    candidate = address - symbols['Kernel_resident']
+    if init - symbols['Kernel_Init'] == candidate:
+        base = candidate
+if base is None:
+    base = next((pc - wfi - d for pc, _ in el1.most_common() for d in (4, 0) if (pc - wfi - d) % 0x800 == 0), None)
 def name(pc):
     if base is None or not base <= pc < base + starts[-1] + 0x10000:
         return f'{pc:x}'
