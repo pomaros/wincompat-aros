@@ -34,3 +34,12 @@ pipe read into an untouched private page. Build with LLVM-MinGW for ARM64 and
 x86, run both in the same bounded Wine session, and require all16 checks and
 exit0 independently for each PE. This test does not use the disk-file mapping
 path exercised by `win-memory-cow.c`.
+
+
+The shared-mapping insertion cursor is checked on the host with
+`python3 tests/linux/shared-map-host/run.py --out <fresh-build-directory>`.
+The harness compiles the production mapping function with modeled kernel
+operations and ASan/UBSan. It checks shared and private offsets across 64 KiB
+chunks, sorted neighbours among 8,192 existing regions, and rollback after
+reserve/attach/commit failures. This is separate from the unchanged AROS ELF
+fixture above. Host timings do not establish a Battle.net speedup.

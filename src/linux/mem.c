@@ -305,6 +305,11 @@ static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct
     }
     unsigned k = private_file ? kprot((prot & ~2) | ((prot & 2) ? 1 : 0)) :
         (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
+    /* The caller has cleared this interval. Its pieces arrive in address
+     * order: find the insertion point once instead of walking all earlier
+     * regions again for every private page. */
+    struct region **insert = &mm->regions;
+    while (*insert && (*insert)->start < a) insert = &(*insert)->next;
     uint64_t done = 0;
     while (done < len) {
         uint64_t pos = offset + done, in = pos % CHUNK, n = CHUNK - in;
@@ -333,7 +338,9 @@ static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct
         r->start = va; r->len = n; r->mf = mf; r->mf_off = pos; r->shared_prot = prot;
         r->private_file = private_file;
         ++mf->refs;
-        region_insert(mm, r);
+        r->next = *insert;
+        *insert = r;
+        insert = &r->next;
         done += n;
     }
     return (long)a;

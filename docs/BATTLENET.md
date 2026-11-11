@@ -361,3 +361,23 @@ Artifacts: `Build/w-bnet-tdstate/lab/accessdiag1/` contains the dump and its
 log, permissions observations, observer failure, screenshots before and after
 navigation, and Agent diagnostic log. `Build/w-bnet-file-swap1/mac-security.log`
 is the matching Mac observation. No game installation has been started.
+
+
+`qtverified1` reads the corrected Qt branches directly from client PID 344:
+`0f846a010000/0f8422010000`. Nevertheless CEF reports another frame-connection
+FATAL at 17:19:16 UTC (observer elapsed 455.770 s); the main window remains at
+its loading animation. Login succeeds without another code at 17:16:32 UTC.
+The Agent also replaces client files, including Qt, during this run and then
+reports download_complete and patch_application_complete true. Thus this is
+not a clean startup-performance comparison. Loaded instructions establish
+which diagnostic initially ran; the on-disk DLL alone does not.
+
+The client closes through its window button with helper exit 0; the runner
+accepts QUIT job 2 and the controller ends with status 0. Afterward the
+mapcursor candidate removes repeated full-list insertion searches from shared
+memory mapping. Its host semantic checks pass. The unchanged memfd-private ELF then passes
+all 35 checks on the SMP/served AROS guest, including fork and four concurrent
+writers, with controller status 0. Application performance remains a separate
+gate. No xattr implementation was added:
+the pinned Wine server's file security code reconstructs descriptors from Unix
+modes, so absent xattrs alone does not establish the cause of error 2123.
