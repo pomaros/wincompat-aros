@@ -11,6 +11,20 @@ for comparison and full-retirement requirements.
 unsupported accounting and the scheduler boundary; see
 [controller admission](SERVICE-WAKE.md#controller-lock-admission) for their scopes.
 
+`python3 tests/linux/keymap-host.py --out FRESH_DIRECTORY` extracts the production
+keyboard translator. It checks semantic letter shortcuts, suppression of pending
+dead keys, modifier/error fallbacks and Latin-1 packets under ASan/UBSan. Its
+keymap is modeled; physical input and the selected native layout require a guest
+test in a local, unsent text field. The probe must await input delivery before
+comparing the text, clear only its own text and avoid sending chat messages.
+
+`native-compose-wake.c` is a bounded diagnostic that writes neutral input events
+and reports their count. Build with the native AROS SDK and run synchronously
+for2–30 seconds while an independent framebuffer probe observes presentation.
+Require `COMPOSE_WAKE result=0` and a nonzero count before attributing any effect
+to the wake stream. The utility changes the workload; it is not a shipping
+presentation mechanism or an acceptance run.
+
 The [clock counter gate](CLOCK-COUNTER.md) checks Native syscall bounds,
 clock aliases, signals, fork/exec and dynamic TLS before Wine timing integration.
 

@@ -288,10 +288,13 @@ not the fix. No Diablo download was started.
 
 `measure-bnet-presentation.py` places a temporary sequence-coded square in the
 page and reads its actual pixels through QMP. It removes the square on completion
-and has a guest-side expiry. The first vendor-Qt sample observed 74 changes in
-7.85 seconds (9.43 visible updates/s, 377 captures). This is a lower bound for
-this small animation, not whole-page or game FPS; it does not meet the requested
-30 displayed frames/s. Raw captures and sequence samples remain beside the run.
+and has a guest-side expiry. This gives a capture-limited lower bound for a small
+animation; whole-page and game presentation need their own measurements.
+`--input-motion` deliberately wakes native input before each capture and must
+be identified as an intervention. The bounded native `native-compose-wake.c`
+probe wakes input processing without application mouse events; require its
+completed event-count record when comparing quiet and wake-assisted captures.
+Retain raw captures, sequence samples and intervention bounds beside the run.
 
 The earlier `tdstate-bnet1` run omitted served/SMP/native-I/O options for
 Battle.net, although its standalone probes used them. Its comparison is

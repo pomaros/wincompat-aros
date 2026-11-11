@@ -21,6 +21,8 @@ spec.loader.exec_module(lab)
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--seconds', type=int, default=8, choices=range(2, 21))
 parser.add_argument('--url', help='unique target URL substring; default is the first page')
+parser.add_argument('--input-motion', action='store_true',
+                    help='diagnostic: wake native input with pointer motion before each capture')
 args = parser.parse_args()
 target = None
 if args.url:
@@ -45,13 +47,22 @@ expression = '''(()=>{
 })()'''.replace('TTL', str((args.seconds + 10) * 1000))
 rows = []
 result = {'scope': __doc__, 'state': 'RUNNING', 'target_url': target.get('url') if target else 'first page'}
+result['diagnostic_input_motion'] = args.input_motion
 try:
     result['viewport'] = lab.evaluate(expression, timeout=5, target=target)
     started = time.monotonic()
     marker = None
     while time.monotonic() - started < args.seconds:
         before = time.monotonic()
-        lab.qmp({'execute': 'screendump', 'arguments': {'filename': str(ppm)}})
+        commands = []
+        if args.input_motion:
+            # The empty friends-panel area avoids controls and the marker.
+            # No button/key event is sent. This intervention is not acceptance.
+            commands.append({'execute': 'input-send-event', 'arguments': {'events': [
+                {'type': 'abs', 'data': {'axis': 'x', 'value': (900 + len(rows) % 2) * 32767 // 1023}},
+                {'type': 'abs', 'data': {'axis': 'y', 'value': 150 * 32767 // 767}}]}})
+        commands.append({'execute': 'screendump', 'arguments': {'filename': str(ppm)}})
+        lab.qmp(*commands)
         raw = ppm.read_bytes()
         header = re.match(rb'P6\s+(\d+)\s+(\d+)\s+255\s', raw)
         if not header:

@@ -1,3 +1,46 @@
+## 2026-11-11 — Native presentation wake candidate and French dead-key defect
+
+Actual yield-client1 reaches Home with images and a fully rendered Diablo IV
+page/Install button. The later30minute observer is still active, with four
+responding CEF targets; its final verdict remains pending. No download is started.
+Quiet8second presentation samples observe9.77 updates/s on root and9.86 on the
+Diablo webview despite438/481 JavaScript sequence steps. A later quiet Diablo
+sample observes18.34 updates/s; a synchronous neutral-input intervention observes
+30.40 updates/s on the same small overlay, with394 neutral events over8.008s.
+These are capture-limited small-animation observations, not whole-page/game FPS
+or a controlled startup ratio. Pointer-motion/root-window interventions slow
+animation and are inconclusive; the initial background helper log is empty and
+provides no verified wake count. The synchronous native helper exits0 and closes
+its device/request/port. Artifacts: lab/yield-client1/presentation-*, corresponding
+compose-wake logs; Build/w-compose-wake1 build source/binary and library readback.
+
+The installed Intuition file SHA bc31be1404f4 matches the reference SDK. Its
+source presents logical windows at the end of native input processing, normally
+about10Hz when quiet. Core5cd7c1b61f adds a resident, preallocated neutral request
+that coalesces damage and wakes that existing serialized presentation pass.
+No queued window pointer or allocation in the damage callback. HOST admission
+passes three allocation-failure unwinds,64 coalesced requests and8,000 concurrent
+producer calls; pending-reuse and locked-submit mutants are rejected. Existing
+pixel/lock tests pass after repairing their stale struct-extraction boundary.
+All203 Intuition objects build in an isolated output, linked library SHA
+25fba2d2350f. Initial linking misses collect-aros; adding the matching SDK host
+tool path succeeds. Source receipt: Build/w-intuition-wake1/result.json.
+The library is NOT deployed; current VM keeps its reference library so the
+ongoing stability observation is not interrupted.
+
+Physical French input on pc105_f verifies AltGr+0 -> @ and reproduces dead
+circumflex+e -> [ê: a zero-character native dead key incorrectly falls back to
+its US positional key. The initial accent string read lacks its finalù; do not
+accept that sample as complete delivery. The source correction suppresses native
+KCF_DEAD zero output. Control/Amiga letter shortcuts now map the selected layout
+with Control removed for lookup, avoiding positional Ctrl-Q on the French A key.
+Nonletter shortcuts and modifiers retain positional fallbacks. Extracted HOST
+translation checks and two broken controls pass ASan/UBSan. LinuxHost-french2
+builds with only the same four preexisting net.c brace warnings; it is NOT
+installed. Artifacts: Build/w-keymap-host1, w-linux-host-french2/source-receipt.json,
+lab/yield-client1/french-input.json. Native delivery of the correction remains
+required. All probe text is cleared from the local friends filter; nothing sent.
+
 ## 2026-11-11 — Preserve actual Battle.net wait and exit status
 
 The diagnostic reduced every nonzero client exit to wrapper24, losing the

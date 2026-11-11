@@ -12,6 +12,7 @@
 #include <proto/cybergraphics.h>
 #include <proto/keymap.h>
 #include <devices/inputevent.h>
+#include <devices/keymap.h>
 #include <intuition/intuition.h>
 #include <cybergraphx/cybergraphics.h>
 #include <stdlib.h>
@@ -227,9 +228,9 @@ static const uint16_t rawkey_map[128][2] = {
 
 /* What a key means is the AROS keymap's business: the user chose a layout
  * there, and Wine knows only the US one. A key press is translated here.
- *  - With Control or an Amiga key held, or when the key gives no printable
- *    character (arrows, function keys, Return, Tab), Windows gets the key by
- *    its position, as before: shortcuts and games read positions.
+ *  - Letter shortcuts use the selected layout too: French Control-A must
+ *    reach Windows as Control-A. Nonletter shortcuts and nonprintable keys
+ *    (arrows, function keys, Return, Tab) retain their positional mapping.
  *  - A letter is sent as that letter's Windows key, wherever it sits on the
  *    keyboard: on a French keyboard the key marked A is VK_A.
  *  - Any other character (digits, punctuation, accented letters) is sent as
@@ -244,21 +245,33 @@ static uint32_t key_code(struct IntuiMessage *m, unsigned code)
 {
     uint32_t positional = rawkey_map[code][0] ? rawkey_map[code][0] | ((uint32_t)rawkey_map[code][1] << 16) : 0;
     if (!KeymapBase) KeymapBase = OpenLibrary((CONST_STRPTR)"keymap.library", 0);
-    if (!KeymapBase || (m->Qualifier & (IEQUALIFIER_CONTROL | IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND))) return positional;
+    if (!KeymapBase) return positional;
+    int shortcut = m->Qualifier & (IEQUALIFIER_CONTROL | IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND);
     struct InputEvent ie = {0};
     UBYTE text[8];
     ie.ie_Class = IECLASS_RAWKEY;
     ie.ie_Code = (UWORD)code;
-    ie.ie_Qualifier = m->Qualifier;
+    /* Map the letter, not its Control character; Wine receives the held
+     * modifier separately. Other levels (Shift/Alt) remain part of the map. */
+    ie.ie_Qualifier = m->Qualifier & (shortcut ? ~IEQUALIFIER_CONTROL : ~0u);
     /* the two keys before this one, for dead keys */
     if (m->IAddress) ie.ie_EventAddress = *(APTR *)m->IAddress;
-    if (MapRawKey(&ie, (STRPTR)text, sizeof(text), NULL) != 1) return positional;
+    LONG mapped = MapRawKey(&ie, (STRPTR)text, sizeof(text), NULL);
+    if (!mapped && !shortcut) {
+        struct KeyMap *map = AskKeyMapDefault();
+        const UBYTE *types = map ? (code < 64 ? map->km_LoKeyMapTypes : map->km_HiKeyMapTypes) : NULL;
+        /* A dead key intentionally emits no character. Sending its US
+         * positional key would prefix the later composed character. */
+        if (types && (types[code & 63] & KCF_DEAD)) return 0;
+    }
+    if (mapped != 1) return positional;
     unsigned ch = text[0];
     if (ch <= ' ' || ch == 0x7f) return positional;
     if ((ch | 0x20) >= 'a' && (ch | 0x20) <= 'z') {
         unsigned letter = (ch | 0x20) - 'a';
         return ('A' + letter) | ((uint32_t)letter_scan[letter] << 16);
     }
+    if (shortcut) return positional;
     return 0xE7 | ((uint32_t)ch << 16); /* VK_PACKET */
 }
 
