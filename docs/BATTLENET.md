@@ -389,13 +389,19 @@ modes, so absent xattrs alone does not establish the cause of error 2123.
 
 ## Bounded resource latency capture
 
-`tools/observe-bnet-network.py --seconds 90` attaches to the initial page and
-webview targets through the lab DevTools relay. It requires the VM, relay,
+`tools/observe-bnet-network.py --seconds 90` discovers page and webview
+targets through the lab DevTools relay throughout the capture. It requires the VM, relay,
 runner and client lifetimes to cover the capture. Start navigation after the
 `network_enabled` acknowledgments. Output includes request/finish timestamps,
 status, cache flags, timing phases and byte counts. Headers, bodies, URL query
-strings, fragments and credentials are excluded. Recreated targets require a
-separate capture. Completion means collection finished, not that requests or
+strings, fragments and credentials are excluded. Recreated targets are admitted
+as they appear, with at most4 active connections,16 total attempts and2
+attempts per target. Discovery polls once a second; events before attachment
+can be missed. The report records discovery errors and admission limits.
+The maintained relay has8 connection slots, leaving room for discovery and
+responsiveness probes alongside the4 event streams. It reports byte totals
+on connection closure instead of tracing every chunk to the serial console.
+Completion means collection finished, not that requests or
 the application succeeded. `resources://` timings include application and CEF
 scheduling; they do not measure disk latency in isolation.
 

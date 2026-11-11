@@ -15,31 +15,31 @@
 int __stack=131072;
 struct Library *SocketBase;
 APTR KernelBase,TaskResBase;
-#define COUNT 4
+#define COUNT 8
 #define CAP 16384
 #define WORDS (65536/32)
 static ULONG rb[WORDS],wb[WORDS];
-struct buffer {char data[CAP];unsigned start,len;};
+struct buffer {char data[CAP];unsigned start,len;unsigned long long received,sent;};
 struct connection {int front,back,pending,eof;unsigned id;time_t opened,last;struct buffer up,down;};
 static struct connection cs[COUNT];
 static int valid(int fd){return fd>=0 && fd<65536;}
 static void mark(ULONG *bits,int fd,int *high){bits[fd/32]|=1UL<<(fd%32);if(fd>*high)*high=fd;}
 static int ready(ULONG *bits,int fd){return (bits[fd/32]>>(fd%32))&1;}
 static int nonblocking(int fd){ULONG one=1;return IoctlSocket(fd,FIONBIO,(char *)&one)==0;}
-static void close_connection(struct connection *c,const char *why){bug("[CEFPROXY2] id=%u close=%s up=%u down=%u\n",c->id,why,c->up.len,c->down.len);CloseSocket(c->front);CloseSocket(c->back);memset(c,0,sizeof(*c));c->front=c->back=-1;}
+static void close_connection(struct connection *c,const char *why){bug("[CEFPROXY2] id=%u close=%s up_pending=%u down_pending=%u received=%llu/%llu sent=%llu/%llu\n",c->id,why,c->up.len,c->down.len,c->up.received,c->down.received,c->up.sent,c->down.sent);CloseSocket(c->front);CloseSocket(c->back);memset(c,0,sizeof(*c));c->front=c->back=-1;}
 static int receive_bytes(int fd,struct buffer *b,unsigned id,const char *direction){
  if(b->start && b->start+b->len==CAP){memmove(b->data,b->data+b->start,b->len);b->start=0;}
  int n=recv(fd,b->data+b->start+b->len,CAP-b->start-b->len,0);
  if(n<0)return Errno()==35?1:-1;
  if(!n)return 0;
- b->len+=n;bug("[CEFPROXY2] id=%u receive=%s bytes=%d\n",id,direction,n);return 1;
+ b->len+=n;b->received+=n;(void)id;(void)direction;return 1;
 }
 static int send_bytes(int fd,struct buffer *b,unsigned id,const char *direction){
  int n=send(fd,b->data+b->start,b->len,0);
  if(n<0)return Errno()==35?1:0;
  if(!n)return 0;
  b->start+=n;b->len-=n;if(!b->len)b->start=0;
- bug("[CEFPROXY2] id=%u send=%s bytes=%d\n",id,direction,n);return 1;
+ b->sent+=n;(void)id;(void)direction;return 1;
 }
 int main(int argc,char **argv){
  char *tail=NULL;long seconds=argc>=2?strtol(argv[1],&tail,10):14400;
@@ -51,9 +51,9 @@ int main(int argc,char **argv){
  SocketBase=OpenLibrary((CONST_STRPTR)"bsdsocket.library",0);if(!SocketBase)return 20;
  int listener=socket(AF_INET,SOCK_STREAM,0);if(!valid(listener))return 21;
  struct sockaddr_in addr;memset(&addr,0,sizeof(addr));addr.sin_len=sizeof(addr);addr.sin_family=AF_INET;addr.sin_port=htons((unsigned short)port);
- if(bind(listener,(struct sockaddr *)&addr,sizeof(addr))||listen(listener,4)||!nonblocking(listener)){CloseSocket(listener);return 22;}
+ if(bind(listener,(struct sockaddr *)&addr,sizeof(addr))||listen(listener,COUNT)||!nonblocking(listener)){CloseSocket(listener);return 22;}
  for(unsigned i=0;i<COUNT;i++)cs[i].front=cs[i].back=-1;
- time_t end=time(NULL)+seconds;unsigned next=0;bug("[CEFPROXY2] ready port=%ld loopback=9222 limit=%ld slots=4\n",port,seconds);
+ time_t end=time(NULL)+seconds;unsigned next=0;bug("[CEFPROXY2] ready port=%ld loopback=9222 limit=%ld slots=%u\n",port,seconds,COUNT);
  while(time(NULL)<end){
   memset(rb,0,sizeof(rb));memset(wb,0,sizeof(wb));int high=listener;mark(rb,listener,&high);
   for(unsigned i=0;i<COUNT;i++){struct connection *c=&cs[i];if(c->front<0)continue;
@@ -79,7 +79,7 @@ int main(int argc,char **argv){
   if(ready(rb,listener)){
    int front=accept(listener,NULL,NULL);if(!valid(front)){if(front>=0)CloseSocket(front);continue;}
    struct connection *c=NULL;for(unsigned i=0;i<COUNT;i++)if(cs[i].front<0){c=&cs[i];break;}
-   if(!c){CloseSocket(front);continue;}
+   if(!c){static unsigned refused;if(refused++<8)bug("[CEFPROXY2] admission full slots=%u\n",COUNT);CloseSocket(front);continue;}
    int back=socket(AF_INET,SOCK_STREAM,0);if(!valid(back)||!nonblocking(front)||!nonblocking(back)){if(back>=0)CloseSocket(back);CloseSocket(front);continue;}
    memset(c,0,sizeof(*c));c->front=front;c->back=back;c->id=++next;c->opened=c->last=time(NULL);
    addr.sin_port=htons(9222);addr.sin_addr.s_addr=htonl(0x7f000001);

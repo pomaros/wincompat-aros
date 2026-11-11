@@ -25,11 +25,11 @@ def address(value):
     return {'scheme': u.scheme, 'host': u.hostname, 'path': u.path}
 
 
-def capture(target, seconds, out):
+def capture(target, seconds, out, attempt=1):
     count = 0
     enabled = False
-    result = {'target': target['id'], 'type': target.get('type')}
-    with (out / (target['id'] + '.jsonl')).open('w') as log:
+    result = {'target': target['id'], 'type': target.get('type'), 'attempt': attempt}
+    with (out / (target['id'] + f'-{attempt}.jsonl')).open('w') as log:
         def event(message):
             nonlocal count, enabled
             if message.get('id') == 1:
@@ -75,7 +75,7 @@ def capture(target, seconds, out):
         except Exception as error:
             result.update(state='CAPTURE_FAILED', error_type=type(error).__name__)
     result.update(enabled=enabled, events=count)
-    (out / (target['id'] + '-result.json')).write_text(json.dumps(result, indent=2) + '\n')
+    (out / (target['id'] + f'-{attempt}-result.json')).write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result), flush=True)
     return result
 
@@ -90,21 +90,58 @@ def main():
     for key in ('deadline', 'proxy_deadline', 'runner_deadline', 'client_deadline'):
         if state.get(key, 0) < time.time() + args.seconds + 30:
             parser.error(key + ' does not cover the capture')
-    with urllib.request.urlopen('http://127.0.0.1:19224/json/list', timeout=5) as response:
-        targets = [t for t in json.load(response) if t.get('type') in ('page', 'webview')
-                   and t.get('webSocketDebuggerUrl')]
-    if not targets or len(targets) > 4:
-        parser.error('expected one to four page/webview targets')
     out = lab.rundir() / ('network-' + str(time.time_ns()))
     out.mkdir()
     (out / 'capture-source.py').write_bytes(Path(__file__).read_bytes())
     (out / 'session-state.json').write_text(json.dumps(state, indent=2) + '\n')
     print(str(out), flush=True)
+    deadline = time.monotonic() + args.seconds
+    results, attempts, retry_at, active = [], {}, {}, {}
+    discovery_errors = 0
+    admission_limited = False
+    session_changed = False
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(lambda t: capture(t, args.seconds, out), targets))
-    # Recreated targets require another explicit capture; they are not silently covered.
-    report = {'scope': 'initial targets only; metadata, not HTTP bodies or application acceptance',
-              'session_changed': lab.state().get('session') != state.get('session'), 'targets': results}
+        while time.monotonic() < deadline:
+            if lab.state().get('session') != state.get('session'):
+                session_changed = True
+                break
+            for identity, future in list(active.items()):
+                if future.done():
+                    result = future.result()
+                    results.append(result)
+                    del active[identity]
+                    # A stale relay connection can fail once while the target
+                    # still exists. Retry once, with a delay; never spin.
+                    retry_at[identity] = time.monotonic() + 5
+            try:
+                with urllib.request.urlopen('http://127.0.0.1:19224/json/list', timeout=2) as response:
+                    targets = [t for t in json.load(response) if t.get('type') in ('page', 'webview')
+                               and t.get('webSocketDebuggerUrl')]
+                for target in targets:
+                    identity = target['id']
+                    if identity in active or attempts.get(identity, 0) >= 2:
+                        continue
+                    if time.monotonic() < retry_at.get(identity, 0):
+                        continue
+                    if len(active) >= 4 or sum(attempts.values()) >= 16:
+                        admission_limited = True
+                        continue
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    attempt = attempts[identity] = attempts.get(identity, 0) + 1
+                    active[identity] = pool.submit(capture, target, remaining, out, attempt)
+            except Exception as error:
+                discovery_errors += 1
+                print(json.dumps({'discovery_error': type(error).__name__}), flush=True)
+            time.sleep(min(1, max(0, deadline - time.monotonic())))
+        for future in active.values():
+            results.append(future.result())
+    report = {'scope': 'discovered targets; bounded metadata, not HTTP bodies or application acceptance',
+              'session_changed': session_changed or lab.state().get('session') != state.get('session'),
+              'discovery_errors': discovery_errors, 'admission_limited': admission_limited,
+              'limits': {'active_targets': 4, 'total_attempts': 16, 'attempts_per_target': 2},
+              'targets': results}
     (out / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
 
 

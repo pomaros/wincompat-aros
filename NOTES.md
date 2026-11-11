@@ -3,6 +3,23 @@
 
 # Journal
 
+## 2026-11-11 — Resource capture follows recreated browser views
+
+The network observer discovers targets throughout its bounded run, with4
+active streams,16 total attempts and2 attempts per target. Actual navigation
+in savepages1 admits two new webviews after the initial targets. The former
+four-slot relay then refuses discovery connections while four streams are
+held; these are diagnostic admission failures, not HTTP failures in the client.
+The relay has8 slots and retains aggregate connection byte counts instead of
+per-chunk serial logs. Its actual AROS execution accepts6 persistent WebSocket
+connections while10 additional discovery queries succeed. Evidence:
+Build/w-cef-proxy-slots8 and savepages1/network-1794422618139204000.
+
+The active observer spans the diagnostic relay change from9225 to9226;
+its errors are not an unchanged-environment performance comparison. An older
+relay remains bounded until its existing deadline, so native task snapshots
+must account for that additional observer task.
+
 ## 2026-11-11 — Protected anonymous data survive a file overlay
 
 The actual anon-overlay ELF fails with LinuxHost-cleanexit2 on the reference
