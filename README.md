@@ -80,6 +80,7 @@ same rule. This keeps each change in one authoritative home.
 
 - [Private memory-file diagnostic](tests/linux/MEMFD-PRIVATE.md): shared/private
   isolation, protection changes, controller copies, fork and concurrent writes.
+  The anonymous-overlay fixture also checks retained bytes around fixed file mappings.
 
 - [DirectWrite family/metrics diagnostic](tests/linux/DWRITE-FONT.md): system
   font discovery, glyph advances and GDI interop without starting Chromium.

@@ -3,6 +3,26 @@
 
 # Journal
 
+## 2026-11-11 — Protected anonymous data survive a file overlay
+
+The actual anon-overlay ELF fails with LinuxHost-cleanexit2 on the reference
+kernel52f2439f63: PROT_NONE and write-only each lose32640 retained bytes;
+read-only and read/write preserve them. LinuxHost-savepages1 passes all four
+cases with the identical ELF, then passes the35-case memfd-private regression.
+The HOST production-function fixture also passes16 injected backup allocation
+and read failures under ASan/UBSan. Evidence: Build/w-anon-overlay1 and
+Build/w-anon-overlay-host2. This fixes a demonstrated memory-loss bug; no
+Battle.net crash or Agent2123 has yet been attributed to it.
+
+The hook-stages1 run shows most hook latency in start/next/finish Wine RPCs.
+Its controller reports290070 copied pages in one10-second interval during
+partial mapping replacement, with2848ms in that path and34371ms cumulative
+wait for the controller lock across callers. These are overlapping timings,
+not a causal decomposition. Avoiding retained-page copies requires kernel
+reservation splitting; the protection correction does not provide that
+performance optimization. Failures after destructive rebuilding also need
+stronger transactional handling.
+
 ## 2026-11-11 — Actual Battle.net shutdown releases native resources
 
 In queue-hook1, LinuxHost-cleanexit2 runs the actual connected client through

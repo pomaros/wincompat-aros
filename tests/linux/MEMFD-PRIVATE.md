@@ -43,3 +43,25 @@ operations and ASan/UBSan. It checks shared and private offsets across 64 KiB
 chunks, sorted neighbours among 8,192 existing regions, and rollback after
 reserve/attach/commit failures. This is separate from the unchanged AROS ELF
 fixture above. Host timings do not establish a Battle.net speedup.
+
+## Anonymous neighbours of a file overlay
+
+`anon-overlay.c` fills nine anonymous pages with full byte patterns, applies
+one of four access masks (none, read, write, read/write), then replaces the
+middle page with a shared memory-file mapping. Restoring access must recover
+every neighbouring byte and expose only the file bytes in the replaced page.
+Build it with the same static musl compiler and require all four cases with
+zero mismatched bytes and exit0 through LinuxHost.
+
+`python3 tests/linux/anon-overlay-host/run.py --out <fresh-directory>` injects
+allocation and read failures into the production backup path under ASan/UBSan.
+It checks that the original mapping, bytes and protections survive each
+failure. These HOST checks cover failure before destructive rebuilding; they
+do not establish rollback after a subsequent kernel reservation failure.
+
+Partial replacement currently rebuilds private reservations with peer threads
+held. Every retained committed page is saved, including temporarily no-access
+or write-only data. Temporary read permission is restored before rebuilding,
+and failed backup propagates to the caller without discarding that region.
+Avoiding these copies requires a kernel facility that preserves retained page
+ownership while splitting a reservation.

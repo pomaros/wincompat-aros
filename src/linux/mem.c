@@ -423,7 +423,10 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
             return (long)a;
         }
         /* a real reservation is needed here: holes go with what covers them */
-        if (overlaps_any(mm, a, len)) munmap_rebuild(mm, a, len);
+        if (overlaps_any(mm, a, len)) {
+            long rc = munmap_rebuild(mm, a, len);
+            if (rc) return rc;
+        }
         mm_stat[MS_REPLACE_US] += now_us() - t0;
     } else {
         a = 0;
@@ -475,7 +478,8 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
     return (long)a;
 }
 
-/* Save committed readable pages of [a,b) of r, to restore after a re-reservation. */
+/* Save every committed page kept around a replaced range, regardless of its
+ * current guest protection. Address-space peers are held by munmap_rebuild. */
 struct saved_page { uint64_t addr; unsigned char state; unsigned char *data; };
 
 static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t ub)
@@ -503,13 +507,23 @@ static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t
                 saved = n;
             }
             saved[count].addr = a; saved[count].state = st; saved[count].data = NULL;
-            if ((st & ST_COMMITTED) && (st & 1)) {
-                ++mm_stat[MS_COPIED];
+            if (st & ST_COMMITTED) {
+                /* PROT_NONE and write-only do not discard committed bytes.
+                 * Read through the normal checked API with a temporary read
+                 * permission, restoring it before any reservation changes. */
+                unsigned protection = kprot(st & 7);
+                int changed = !(protection & 1);
                 saved[count].data = malloc(PAGE);
-                if (!saved[count].data || !api->read_domain(mm->domain, a, saved[count].data, PAGE)) {
-                    free(saved[count].data);
-                    saved[count].data = NULL;
+                if (!saved[count].data) goto save_failed;
+                if (changed && !api->protect_memory(mm->domain, a, protection | 1)) goto save_failed;
+                int copied = api->read_domain(mm->domain, a, saved[count].data, PAGE);
+                if (changed && !api->protect_memory(mm->domain, a, protection)) {
+                    /* Continuing would expose a page with the wrong access. */
+                    LOG("[LX] cannot restore saved-page protection at %llx\n", (unsigned long long)a);
+                    abort();
                 }
+                if (!copied) goto save_failed;
+                ++mm_stat[MS_COPIED];
             }
             ++count;
         }
@@ -554,6 +568,13 @@ static long split_private(struct mm *mm, struct region *r, uint64_t ua, uint64_t
     free(saved);
     (void)made;
     return 0;
+
+save_failed:
+    /* The original reservation and all its bytes are still intact. Never
+     * substitute zero-filled pages for a failed backup. */
+    for (size_t i = 0; i <= count; ++i) free(saved[i].data);
+    free(saved);
+    return -ENOMEM_;
 }
 
 static long munmap_held(struct mm *mm, uint64_t addr, uint64_t len)
