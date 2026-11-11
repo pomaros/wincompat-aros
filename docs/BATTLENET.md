@@ -445,3 +445,39 @@ intentional. The current SMP kernel returns well-formed zero CPU values, so
 never interpret those as measured inactivity. Evidence: Build/w-lab-task-time1
 and retirement-client1/retirement-tasks-{0,1}.log. Query tags under the list lock
 only copy data on this SMP path; the UP implementation has different behavior.
+
+### Next mapping boundary and interrupt evidence
+
+The selected kernel exports reserve/commit/decommit/protect/release, but no
+reservation split through the controller API. `KrnMappingCut` explicitly refuses
+`m->chunks`; native reservations use chunked metadata. The controller therefore
+backs up retained pages in `split_private`, suspends peers and rebuilds the
+reservation. Existing hole punching covers some anonymous unmaps, but cannot
+make a fixed file-backed overlay reuse an overlapping kernel reservation.
+
+The intended kernel operation must partition the reservation metadata while
+retaining surviving physical-page identity, contents and protections. Prepare
+all required child metadata before publication; allocation refusal must retain
+the original mapping. Coordinate in-flight leases and invalidate stale fault
+identities, with ownership transferred exactly once to the surviving records.
+Sparse chunks and cuts inside chunk boundaries must not force eager commitment
+of untouched virtual memory. Restrict the first integration to private anonymous
+reservations; shared views require separate reference/alias handling.
+
+Verification must cover prefix/middle/suffix cuts, sparse and committed chunks,
+PROT_NONE/read-only/read-write/executable retained neighbours, rejected stale
+faults, injected metadata failures and exact final reclamation. The existing
+anon-overlay data oracle is a consumer regression, not sufficient kernel proof.
+Measure bytes copied, mapping calls, peer holds and IPI counts on the same
+workload before attributing a client improvement to this change.
+
+Core44c0b2f0ea adds read-only debugger IPI counters; its diagnostic kernel is
+Build/w-linux-kernel-ipistats2. `tools/measure-kernel-ipi.py` requires the installed
+receipt to match the selected boot generation and reads the emitted counter
+address through QMP, independently of CEF and the guest control server. Eight
+64-bit fields per CPU record requested notifications, memory/timer/other/zero
+message classes, already-pending messages, received interrupts and empty
+receives. Classes overlap; neither an empty receive nor an already-pending bit
+proves a lost or safely removable interrupt. Existing memory-rendezvous retries
+and zero-message wakes must retain their semantics. No interrupt delivery or
+synchronization barrier is changed by these diagnostics.
