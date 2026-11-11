@@ -3,6 +3,29 @@
 
 # Generation-checked service waits
 
+## Controller lock admission
+
+The served controller uses an atomic uncontended acquisition and parks ordinary
+contenders on a condition variable. Sequentially consistent waiter registration,
+ownership recheck, release and waiter-count reads close the wake-publication race;
+the admission mutex covers condition registration. The first task has admission
+priority and continues processing delegated native jobs while ownership is busy.
+It must not sleep waiting solely for ownership: the owner may need that task to
+finish an I/O job. Unlock signals one ordinary contender; every waiter rechecks
+both ownership and first-task priority.
+
+`python3 tests/linux/served-lock-host/run.py --out FRESH_DIRECTORY` extracts the
+production functions. Host pthread tests cover20 first-task job/priority rounds,
+45,000 mutually exclusive acquisitions with eight workers, and absence of ordinary
+worker yields. A compiled negative control removes admission priority and must
+fail the competitor assertion. These use modeled native jobs, not AROS pthread.
+Repeat the service-wake, signal-pending and memfd-private workloads on AROS and
+check full worker/socket/NTSync retirement before testing Wine. Compare transport
+latency against the reference on the same VM; a sleeping gate on every acquisition
+can impose excessive uncontended overhead. Application responsiveness is separate.
+
+## Restricted service wake fixture
+
 `service-wake.c` holds eight workers in pipe reads for eight seconds, then sends
 128 tagged commands to each worker. The parent verifies every reply, rejects
 duplicates and joins all workers plus its independent watchdog. Replies can

@@ -131,23 +131,45 @@ extern const unsigned char LinuxServedStub[], LinuxServedStubEnd[];
  * hands the sleeper its answer. The main thread keeps the clockwork going:
  * display, sockets, deadlines, reaping, the report. */
 static int served_mode;
-static volatile int big_lock_word;
+/* Admission metadata is held only briefly. The logical owner never holds
+ * this mutex while dispatching or waiting for a first-task native job. */
+static pthread_mutex_t big_gate = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t big_available = PTHREAD_COND_INITIALIZER;
+static int big_lock_word;
+static unsigned big_waiters;
 static struct thread *serving;      /* the thread whose handler holds the lock */
 /* The first task runs what has a clock: deadlines, the display, the sockets.
  * Handlers take the lock one after another without a pause, and a task that
  * merely competes with them can wait a long time for it; so while the first
  * task asks, the handlers stand back. */
-static volatile int first_task_waits;
+static int first_task_waits;
+static int big_try_lock(void)
+{
+    return !__atomic_load_n(&first_task_waits, __ATOMIC_ACQUIRE) &&
+           !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_SEQ_CST);
+}
 static void big_lock(void)
 {
-    for (unsigned spins = 0;; ++spins) {
-        if (!__atomic_load_n(&first_task_waits, __ATOMIC_RELAXED) &&
-            !__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
-            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) return;
-        if (spins > 400) KrnSwitch();
+    if (big_try_lock()) return;
+    pthread_mutex_lock(&big_gate);
+    __atomic_add_fetch(&big_waiters, 1, __ATOMIC_SEQ_CST);
+    while (!big_try_lock())
+        pthread_cond_wait(&big_available, &big_gate);
+    __atomic_sub_fetch(&big_waiters, 1, __ATOMIC_SEQ_CST);
+    pthread_mutex_unlock(&big_gate);
+}
+static void big_unlock(void)
+{
+    /* The SC waiter registration/recheck and unlock/count ordering prevent
+     * missing a wake: either the recheck observes the release, or this load
+     * observes the registered waiter. The gate covers cond wait publication. */
+    __atomic_store_n(&big_lock_word, 0, __ATOMIC_SEQ_CST);
+    if (__atomic_load_n(&big_waiters, __ATOMIC_SEQ_CST)) {
+        pthread_mutex_lock(&big_gate);
+        pthread_cond_signal(&big_available);
+        pthread_mutex_unlock(&big_gate);
     }
 }
-static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELEASE); }
 
 /* Jobs for the first task (hostio.h, net.c): the caller holds the lock and
  * waits, so there is one job at a time and the job sees the state it would
@@ -192,8 +214,7 @@ static void big_lock_first(void)
 {
     __atomic_store_n(&first_task_waits, 1, __ATOMIC_RELEASE);
     for (unsigned spins = 0;; ++spins) {
-        if (!__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
-            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) {
+        if (!__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_SEQ_CST)) {
             __atomic_store_n(&first_task_waits, 0, __ATOMIC_RELEASE);
             return;
         }
@@ -201,6 +222,7 @@ static void big_lock_first(void)
         if (spins > 400) KrnSwitch();
     }
 }
+
 static int complete_work(struct thread *t, const struct AROSRestrictedWork *work);
 static struct thread *thread_by_channel(uint64_t channel);
 

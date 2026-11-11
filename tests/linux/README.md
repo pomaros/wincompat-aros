@@ -55,6 +55,10 @@ periodic delivery and the independent Qt elapsed-clock check.
 address candidates; see [thread inspection](THREAD-CONTEXT.md) for suspension,
 completion and interpretation limits.
 
+`served-lock-host/run.py` exercises controller admission, first-task priority and
+delegated job progress with extracted production functions; see
+[service waits](SERVICE-WAKE.md#controller-lock-admission) for host/native scope.
+
 `win-client-modules.c` locates the running Battle.net process, enumerates the actual
 Battle.net/CEF modules and uses ReadProcessMemory to verify the client’s MZ
 header. Require successful module/read fields and runner exit0; this is an

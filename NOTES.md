@@ -1,3 +1,28 @@
+## 2026-11-11 — Park contending served handlers, retain atomic fast acquisition
+
+LinuxHost admission parks ordinary contending handlers instead of spinning and
+repeatedly KrnSwitch'ing. First-task priority remains; it continues host_jobs
+while waiting because the owner can be waiting for delegated native I/O.
+An admission mutex protects condition publication, separate from logical
+ownership. SC waiter count registration/recheck and unlock/count load prevent
+missed wakes. The initial all-mutex prototype passes semantic tests but costs
+1.085–1.150s per65,536 explicit getpid calls versus reference0.635–0.790s;
+it is superseded before any Battle.net launch by an atomic uncontended path.
+
+Extracted production HOST tests:20 delegated-job/priority rounds and45,000
+exclusive acquisitions with eight workers pass under ASan/UBSan. A compiled
+missing-priority mutant is rejected by the competing-handler assertion.
+Actual AROS sleepgate2 passes service-wake1024 replies, pending-signal cases,
+memfd-private35 checks, every root exit0 and worker/socket/NTSync cleanup.
+Same-VM old/new/old/new transport totals:745144/787468/701893/670695us.
+This removes the prototype's large uncontended regression; it does not establish
+application speedup. Only the controller changes; kernelAPI39 and vendorQt stay.
+
+Artifacts: Build/w-served-lock-host3, w-linux-host-sleepgate2/source-receipt.json,
+w-sleepgate-aros2/{run.py,result.json,raw logs}. Preexisting host trace hunks and
+net tracing remain separate dirty work. Four preexisting net.c brace warnings.
+Actual Battle.net trial is next; no stability or30-minute acceptance yet.
+
 ## 2026-11-11 — Qt diagnostic does not prevent the actual CEF frame failure
 
 Warm trial cef-qt-handshake1 retains API39/LinuxHost-cut1/NTSync and the frame
