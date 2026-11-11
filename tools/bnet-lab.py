@@ -125,6 +125,13 @@ def control(*args, timeout=120):
         except ValueError:
             result = {}
         raise ControlError(args[0], result, r.stderr.strip() or r.stdout.strip())
+    if args[0] == 'run':
+        # Delivery of a shell command is not successful execution. In
+        # particular, Rename/List failures must not look like completed
+        # changes merely because the control connection remained healthy.
+        result = json.loads(r.stdout)
+        if result.get('result') != 'COMMAND_RESULT' or result.get('command_rc') != 0:
+            raise ControlError(args[0], result, r.stdout.strip())
     return r.stdout
 
 

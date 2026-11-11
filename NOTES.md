@@ -3,6 +3,51 @@
 
 # Journal
 
+## 2026-11-11 — Remove scanned client backups and prepare scheduler comparison
+
+The Agent actually traverses .battle.net-before-fsync under the client root;
+startup-host.log records that path among directory/slow-call samples. Both
+that directory and .battle.net-before-renamewrite were preserved diagnostic
+copies (see earlier journal), not the active .battle.net cache. After verified
+authbridge1 retirement (160workers, zero sockets/NTSync), moved them to
+VMWORK0:bnet-client-backups-20261111-2020. All366 files/22768531 bytes and
+directory/name/size inventories match before and after. No deletion or game
+download. Evidence: authbridge1/backup-move-result.json and inventories.
+
+Native Rename's pattern parsing rejects the unescaped parentheses in the full
+Program Files (x86) source path; using CD to the literal parent and relative
+source names succeeds. The first script returned20 without moving either
+source. bnet-lab.control previously treated that as success because transport
+succeeded. It now requires COMMAND_RESULT and command_rc=0 for run operations;
+other operations keep their existing contract. Actual AROS negative control
+Rename of a missing source returns20 and is caught; Echo returns0 and passes
+(wake-fifo1/control-command-result.json). An initial unknown-command control
+returned0 from the guest shell and therefore was not a valid negative control.
+The FIFO candidate boot selects slot1sequence34 with no fallback; application
+comparison is running, not qualified.
+
+Cold client-cacheclean1 still has no usable main content beyond six minutes,
+so this cleanup alone does not solve startup. The Agent again records2123 for
+Agent and Battle.net. Agent cache inventory is111 files/5946667 bytes versus
+93/5533297 in the old Mac reference, mostly different index generations and
+extra version summaries; this comparison does NOT prove corruption.
+The independent CPU snapshot and full logs are retained before termination.
+WinPID348 verified vendor Qt; main EXIT24 and runner QUIT2 confirmed. A renderer
+raises0xe0000008 during termination and leaves winedbg LinuxPID364 blocked;
+controller retirement does not complete. With client/Agent stopped and this
+state captured, guest disk flushed and QMP quit. This is not clean Wine teardown.
+
+Prepared an isolated comparison source worktree w-wake-fifo-core, commit
+249857c2e88eb41e32a70827e3647cefd741a8e7, against core20193d830a. It reverses
+only022ec3e163's ready-head insertion, restoring exec_TaskEnqueueReady for
+restricted wakeups. Hypothesis: repeated wakes can indefinitely overtake an
+already-ready peer at equal priority. This is not yet established as the
+application cause. Memory fixes and IPI counters are unchanged. Source-bound
+w-linux-kernel-wake-fifo1 passes SDK baseline ELF equivalence and links SHA
+d9f6bb096f5d11187445b39dd36673ccbe60ae2bbdc7f09837cca4613e70cb6b.
+Installed slot1sequence34, with diagnostic baseline slot0sequence33 rollback.
+No production main policy change or upstream publication.
+
 ## 2026-11-11 — Authentication bridge isolated from transport timeouts
 
 Read the exact publicly served layout/chunk filenames reported by the failed
