@@ -18,6 +18,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 #include <utime.h>
 
@@ -31,7 +32,7 @@ extern int host_no_ntsync; /* --no-ntsync: no /dev/ntsync, Wine waits through it
 extern unsigned host_fs_generation;
 
 enum { IO_OPEN, IO_CLOSE, IO_READ, IO_WRITE, IO_LSEEK, IO_FSTAT, IO_STAT, IO_FTRUNCATE, IO_FSYNC,
-       IO_MKDIR, IO_RMDIR, IO_UNLINK, IO_RENAME, IO_DUP, IO_UTIME, IO_PREAD, IO_PWRITE };
+       IO_MKDIR, IO_RMDIR, IO_UNLINK, IO_RENAME, IO_DUP, IO_UTIME, IO_PREAD, IO_PWRITE, IO_STATVFS };
 struct io_job {
     int op, fd, flags, mode, error;
     const char *path, *other;
@@ -77,6 +78,7 @@ static void io_do(void *opaque)
     case IO_LSEEK: j->result = lseek(j->fd, j->offset, j->flags); break;
     case IO_FSTAT: j->result = fstat(j->fd, j->status); break;
     case IO_STAT: j->result = stat(j->path, j->status); break;
+    case IO_STATVFS: j->result = statvfs(j->path, j->buffer); break;
     case IO_FTRUNCATE: j->result = ftruncate(j->fd, j->offset); break;
     case IO_FSYNC: j->result = fsync(j->fd); break;
     case IO_MKDIR: j->result = mkdir(j->path, (mode_t)j->mode); break;
@@ -93,7 +95,9 @@ static void io_do(void *opaque)
 }
 static inline long long io_call(struct io_job *j)
 {
-    if (host_native_io) io_native(j);
+    /* Volume queries use the shared POSIX provider on its owning task. In
+     * particular fstatvfs is not a substitute: its current AROS entry is a stub. */
+    if (host_native_io && j->op != IO_STATVFS) io_native(j);
     else host_run(io_do, j);
     errno = j->error;
     return j->result;
@@ -120,6 +124,8 @@ static inline int io_fstat(int fd, struct stat *status)
 { struct io_job j = {.op = IO_FSTAT, .fd = fd, .status = status}; return (int)io_call(&j); }
 static inline int io_stat(const char *path, struct stat *status)
 { struct io_job j = {.op = IO_STAT, .path = path, .status = status}; return (int)io_call(&j); }
+static inline int io_statvfs(const char *path, struct statvfs *status)
+{ struct io_job j = {.op = IO_STATVFS, .path = path, .buffer = status}; return (int)io_call(&j); }
 static inline int io_ftruncate(int fd, off_t size)
 { struct io_job j = {.op = IO_FTRUNCATE, .fd = fd, .offset = size}; ++host_fs_generation; return (int)io_call(&j); }
 static inline int io_fsync(int fd) { struct io_job j = {.op = IO_FSYNC, .fd = fd}; return (int)io_call(&j); }
@@ -140,6 +146,7 @@ static inline int io_utime(const char *path, const struct utimbuf *times)
 #define lseek io_lseek
 #define fstat io_fstat
 #define stat(path, status) io_stat(path, status)
+#define statvfs(path, status) io_statvfs(path, status)
 #define ftruncate io_ftruncate
 #define fsync io_fsync
 #define mkdir io_mkdir

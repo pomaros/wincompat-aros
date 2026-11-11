@@ -263,6 +263,7 @@ int native_path(const char *linux_path, char *out, size_t cap);
 long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode, struct file **out);
 long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsigned char st[128]);
 long fs_fstat(struct file *f, unsigned char st[128]);
+long fs_statfs(struct proc *p, struct file *f, const char *path, uint64_t st[15]);
 long fs_getdents(struct proc *p, struct file *f, uint64_t buf, size_t n);
 long fs_mkdirat(struct proc *p, int dirfd, const char *path, int mode);
 long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags);

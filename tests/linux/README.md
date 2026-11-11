@@ -28,6 +28,14 @@ presentation mechanism or an acceptance run.
 `win-cef-roles.c` maps CEF process roles and selected thread names without
 retaining full command lines; see [thread capture](THREAD-CONTEXT.md).
 
+`statfs-host.py --out FRESH_DIRECTORY` checks the production disk-capacity
+conversion with a modeled AROS64 provider, including negative/inconsistent
+counters and overflow; the fixed-count mutant must fail. `statfs-capacity.c`
+runs under LinuxHost to check path/descriptor capacity agreement, missing paths,
+empty names, bad descriptors and inaccessible output storage. Require the actual
+volume total/free comparison, root exit0 and complete native cleanup. This does
+not qualify Windows capacity, virtual-namespace quotas or large-file operations.
+
 `win-storage-readiness.c` reports Windows volume capacity and tests seeking and
 reading EOF at3GiB in a delete-on-close empty file. It never writes data or
 extends the file. Require zero final size and verified removal even on failure;

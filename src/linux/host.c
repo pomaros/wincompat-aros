@@ -1998,7 +1998,11 @@ long sys_dispatch(struct call *c)
         if (rc) LOG("[LX] rename pid %d nr %d flags %llx %s -> %s = %ld\n", p->pid, nr, (unsigned long long)(nr == 276 ? a[4] : 0), path, path2, rc);
         return rc;
     case 43: case 44: { /* statfs, fstatfs */
-        uint64_t s[15] = {0x01021994, 4096, 1 << 24, 1 << 23, 1 << 23, 1 << 20, 1 << 19, 0, 255, 4096, 0};
+        struct file *f = NULL;
+        if (nr == 43) { if ((rc = read_path(c, a[0], path))) return rc; }
+        else if (!(f = fd_get(p, (long)a[0]))) return -9;
+        uint64_t s[15];
+        if ((rc = fs_statfs(p, f, nr == 43 ? path : NULL, s))) return rc;
         return mm_write(mm, a[1], s, 120) ? 0 : -14;
     }
     case 46: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; return fs_truncate(f, a[1]); }

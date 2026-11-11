@@ -1,3 +1,31 @@
+## 2026-11-11 — Real disk-capacity provider passes Native Linux checks
+
+LinuxHost statfs/fstatfs no longer return the fixed64GiB/32GiB pair for disk
+objects. fs_statfs validates pathname/descriptor ownership and queries ROOT
+through the shared POSIX statvfs on the controller's first task; it never uses
+the stub fstatvfs or locks an already writable-open leaf. Signed negative,
+inconsistent and byte-overflow counters fail with EIO. Native statvfs lacks
+filesystem magic/inode/flag information, so disk fields remain unknown rather
+than claiming tmpfs. Virtual namespaces keep their preexisting capacity model;
+this change does not qualify their quotas or available memory reporting.
+
+Build/w-statfs-host3 passes ASan/UBSan conversion/error/namespace controls and
+rejects the fixed-count mutant. Initial HOST compilations exposed the macOS
+statvfs ABI mismatch and then a signed comparison warning; the fixture explicitly
+models the selected AROS64 signed counters. LinuxHost-capacity2 builds with only
+the four existing net.c brace warnings; source-receipt.json binds all inputs.
+
+In the running AROS VM, an independent short-lived controller executes the
+read-only statfs-capacity1 Linux probe. Actual total137438953472bytes(128GiB),
+unit512,268435456blocks,258983104free/available. Path/fd agree; nonexistent/empty
+paths, invalid fd and invalid output pointer give the expected errors. Root exits0,
+one worker joins, sockets0 and NTSync contexts/objects/waits0. Artifacts:
+Build/w-statfs-capacity1/result.json and both native logs. This roughly1second
+probe runs alongside wake-french-client1 and is an observation intervention.
+The running Wine controller remains french2, so Windows still needs a subsequent
+consumer test with capacity2. Large-offset read/write/truncate and recovery are
+unfixed; no installation readiness follows from corrected capacity alone.
+
 ## 2026-11-11 — Partial CEF stall, unplug recovery and presentation candidate boot
 
 The follow-on yield-client1 observation fails root resources://home responsiveness

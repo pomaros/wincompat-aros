@@ -886,6 +886,45 @@ long fs_fstat(struct file *f, unsigned char st[128])
     }
 }
 
+/* Linux AArch64 statfs layout. Disk-backed objects share ROOT's volume;
+ * querying ROOT avoids locking a file already held open for writing. Virtual
+ * namespaces retain their separate capacity model; they are not disk space. */
+long fs_statfs(struct proc *p, struct file *f, const char *path, uint64_t st[15])
+{
+    char lp[MAX_PATH];
+    int disk;
+    if (f) {
+        disk = f->type == F_DISK ||
+            (f->type == F_DIR && !is_mem_path(f->path) && !dev_kind(f->path));
+    } else {
+        if (!path[0]) return -LX_ENOENT;
+        long rc = path_resolve(p, -100, path, lp, 1);
+        if (rc) return rc;
+        unsigned char status[128];
+        if ((rc = fs_stat_path(p, -100, lp, 0, status))) return rc;
+        disk = !is_mem_path(lp) && !dev_kind(lp) && strncmp(lp, "/proc/", 6) && strncmp(lp, "/sys/", 5);
+    }
+    uint64_t result[15] = {0x01021994, 4096, 1 << 24, 1 << 23, 1 << 23, 1 << 20, 1 << 19, 0, 255, 4096, 0};
+    if (disk) {
+        struct statvfs volume;
+        if (statvfs(root, &volume)) return -LX_EIO;
+        uint64_t unit = volume.f_frsize;
+        if (!unit || volume.f_blocks < 0 || volume.f_bfree < 0 || volume.f_bavail < 0 ||
+            volume.f_bfree > volume.f_blocks || volume.f_bavail > volume.f_bfree ||
+            (uint64_t)volume.f_blocks > UINT64_MAX / unit) return -LX_EIO;
+        /* statvfs does not supply a filesystem magic, inode counts or mount
+         * flags. Leave those unknown rather than advertise tmpfs for disk. */
+        memset(result, 0, sizeof(result));
+        result[1] = result[9] = unit;
+        result[2] = volume.f_blocks;
+        result[3] = volume.f_bfree;
+        result[4] = volume.f_bavail;
+        result[8] = 255; /* namespace component limit, not statvfs's placeholder31 */
+    }
+    memcpy(st, result, sizeof(result));
+    return 0;
+}
+
 /* ---- directories ---------------------------------------------------------------- */
 static void dir_add(struct file *f, const char *name, unsigned char type)
 {
