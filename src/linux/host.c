@@ -137,7 +137,8 @@ static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELE
  * have seen in the service loop. The first task takes them while it sleeps
  * between two rounds of its clockwork and while it waits for the lock. */
 unsigned host_fs_generation;
-int host_native_io;
+int host_native_io, host_no_ntsync;
+static long epoll_cap_ms;
 static struct Task *first_task;
 static void (*host_job)(void *);
 static void *host_job_argument;
@@ -1711,20 +1712,27 @@ static long deliver_signal(struct proc *target, struct thread *t, int sig)
     }
     if (!t) return 0;
     t->pending_signals |= 1ULL << (sig - 1);
+    static unsigned signals_logged;
+    int interrupted = -1;
     /* interrupt a blocked call so the signal arrives now */
     for (struct pending *pp = pending_list; pp; pp = pp->next)
         if (pp->c->t == t) {
             if (ntsync_completed(pp->c)) break;
+            interrupted = (int)pp->c->w[1];
             struct pending **l;
             for (l = &pending_list; *l != pp; l = &(*l)->next) ;
             *l = pp->next;
             struct call *bc = pp->c;
             futex_forget(bc);
             reply(bc, -4);
-            ntsync_forget(bc); free(bc);
+            ntsync_forget(bc); call_free(bc);
             pending_free(pp);
             break;
         }
+    if (signals_logged < 2000) {
+        ++signals_logged;
+        LOG("[LX] signal %d to %d.%d interrupts %d\n", sig, target->pid, t->tid, interrupted);
+    }
     changed();
     return 0;
 }
@@ -1830,6 +1838,7 @@ long sys_dispatch(struct call *c)
         long n = epoll_collect(p, ef->ep, ev, data, max);
         if (!n) {
             long ms = (long)(int)a[3];
+            if (epoll_cap_ms && (ms < 0 || ms > epoll_cap_ms)) ms = epoll_cap_ms; /* --epoll-cap-ms experiment */
             if (ms == 0 || (c->deadline && now_us() >= c->deadline)) return 0;
             if (!c->deadline && ms > 0) c->deadline = now_us() + (uint64_t)ms * 1000;
             return BLOCK;
@@ -2617,6 +2626,17 @@ static void handle(struct AROSRestrictedWork *work)
         LOG("[LXRET] %llu %d.%d nr %llu (%llx, %llx, %llx, %llx) = %lx %s\n", (unsigned long long)(now_us() / 1000), c->p->pid, c->t ? c->t->tid : 0, (unsigned long long)w[1],
             (unsigned long long)w[2], (unsigned long long)w[3], (unsigned long long)w[4], (unsigned long long)w[5], r, name);
     }
+    /* As Linux: a call that would sleep while a signal is pending fails with
+     * EINTR and carries the signal. Otherwise a signal sent between two calls
+     * (Wine's SIGUSR1 for a system APC, which ntsync waits rely on) waited for
+     * a reply that a sleeping call never gave, and the thread slept forever.
+     * A vfork parent waits for its child whatever happens. */
+    if (r == BLOCK && c->t && c->t->pending_signals && w[1] < 512 && w[1] != 220 && w[1] != 435) {
+        futex_forget(c);
+        reply(c, -4);
+        ntsync_forget(c); call_free(c);
+        return;
+    }
     if (r == BLOCK) {
         struct pending *pp = pending_new();
         c->t->waiting = 1;
@@ -2816,6 +2836,7 @@ static void serve_report(uint64_t *last_report, uint64_t *profile_started)
         }
         LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
         net_report();
+        ntsync_report();
         LOG("[LX] rescued calls: %llu\n", (unsigned long long)rescued_calls);
         for (struct proc *q = procs; probe_addr && q; q = q->next)
             if (!q->zombie && q->pid == trace_pid && q->mm) {
@@ -2963,6 +2984,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
         else if (!strcmp(argv[i], "--native-io")) host_native_io = 1;
+        else if (!strcmp(argv[i], "--no-ntsync")) host_no_ntsync = 1;
+        else if (!strcmp(argv[i], "--epoll-cap-ms") && i + 1 < argc) epoll_cap_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
         else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
         else if (!strcmp(argv[i], "--http-forward") && i + 1 < argc) {

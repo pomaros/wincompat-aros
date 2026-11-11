@@ -2,6 +2,7 @@
  * Copyright (c) 2026 John Knipper
  * Controller-local implementation of the Linux ntsync userspace ABI.
  * All operations run on the controller's serial service loop. */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
@@ -31,6 +32,8 @@ struct nt_object {
     enum nt_kind kind;
     uint32_t count, maximum, owner;
     int manual, abandoned;
+    struct { uint64_t when; int pid, tid; char op; uint32_t count; } hist[8]; /* last operations, for reports */
+    unsigned nhist;
 };
 struct nt_args {
     uint64_t timeout, objects;
@@ -45,6 +48,21 @@ struct nt_wait {
     int all, alert, complete, result, queued;
 };
 static struct nt_wait *waiters;
+/* History of every object change and wait, printed for waits that stay blocked */
+static struct { uint64_t when; const void *obj; int pid, tid; char op; uint32_t count; } nt_ring[4096];
+static unsigned nt_next;
+static void nt_note(const struct call *c, const void *obj, char op, uint32_t count)
+{
+    if (obj) {
+        struct nt_object *o = (struct nt_object *)obj;
+        unsigned k = o->nhist++ % 8;
+        o->hist[k].when = now_us(); o->hist[k].op = op; o->hist[k].count = count;
+        o->hist[k].pid = c && c->p ? c->p->pid : 0; o->hist[k].tid = c && c->t ? c->t->tid : 0;
+    }
+    unsigned i = nt_next++ % 4096;
+    nt_ring[i].when = now_us(); nt_ring[i].obj = obj; nt_ring[i].op = op; nt_ring[i].count = count;
+    nt_ring[i].pid = c && c->p ? c->p->pid : 0; nt_ring[i].tid = c && c->t ? c->t->tid : 0;
+}
 static unsigned contexts_live, objects_live, waits_blocked, waits_cancelled;
 
 static void context_put(struct nt_context *ctx)
@@ -165,6 +183,7 @@ static long create_object(struct call *c, struct file *device, uint32_t request,
     else if (request == NT_CREATE_MUTEX) { o->kind = NT_MUTEX; o->owner = args[0]; o->count = args[1]; }
     else { o->kind = NT_EVENT; o->manual = !!args[0]; o->count = !!args[1]; }
     f->nt = o; f->flags = 2;
+    nt_note(c, o, 'C', o->count);
     strcpy(f->path, "anon_inode:[ntsync]");
     int fd = fd_alloc(c->p, 0, f, 1);
     if (fd < 0) file_put(f);
@@ -199,6 +218,7 @@ static long wait_objects(struct call *c, struct file *device, uint32_t request, 
             w->objects[w->count++] = file_get(f);
         }
         w->count = a.count; w->alert = !!a.alert;
+        for (unsigned i = 0; i < w->count + w->alert; ++i) nt_note(c, w->objects[i]->nt, 'W', ((struct nt_object *)w->objects[i]->nt)->count);
         struct nt_wait **tail = &waiters;
         while (*tail) tail = &(*tail)->next;
         *tail = w;
@@ -212,6 +232,7 @@ static long wait_objects(struct call *c, struct file *device, uint32_t request, 
     try_wait(w);
     if (w->complete) {
         long result = w->result;
+        nt_note(c, w->index < w->count + w->alert ? w->objects[w->index]->nt : NULL, 'D', (uint32_t)result);
         if ((result == 0 || result == -130) && !mm_write(c->p->mm, address + 20, &w->index, 4)) result = -14;
         ntsync_forget(c);
         changed();
@@ -259,7 +280,7 @@ long ntsync_ioctl(struct call *c, struct file *f, uint32_t request, uint64_t add
         if (args[0] > o->maximum - o->count) return -75;
         previous = o->count;
         if (!mm_write(c->p->mm, address, &previous, 4)) return -14;
-        o->count += args[0]; wake_waiters(); return 0;
+        o->count += args[0]; nt_note(c, o, 'R', o->count); wake_waiters(); return 0;
     case NT_MUTEX_UNLOCK:
         if (o->kind != NT_MUTEX) return -25;
         if (!mm_read(c->p->mm, address, args, 8)) return -14;
@@ -268,6 +289,7 @@ long ntsync_ioctl(struct call *c, struct file *f, uint32_t request, uint64_t add
         args[1] = o->count;
         if (!mm_write(c->p->mm, address, args, 8)) return -14;
         if (!--o->count) o->owner = 0;
+        nt_note(c, o, 'U', o->count);
         wake_waiters(); return 0;
     case NT_MUTEX_KILL:
         if (o->kind != NT_MUTEX) return -25;
@@ -281,6 +303,7 @@ long ntsync_ioctl(struct call *c, struct file *f, uint32_t request, uint64_t add
         previous = !!o->count;
         if (!mm_write(c->p->mm, address, &previous, 4)) return -14;
         o->count = request != NT_EVENT_RESET;
+        nt_note(c, o, request == NT_EVENT_SET ? 'S' : request == NT_EVENT_RESET ? 'r' : 'P', o->count);
         if (o->count) wake_waiters();
         if (request == NT_EVENT_PULSE) o->count = 0;
         changed(); return 0;
@@ -292,6 +315,33 @@ void ntsync_report(void)
 {
     unsigned active = 0;
     for (struct nt_wait *w = waiters; w; w = w->next) ++active;
+    /* Each wait with its objects: a signaled object under a wait that is not
+     * complete is a wake this file lost; none signaled means nobody set them. */
+    for (struct nt_wait *w = waiters; w; w = w->next) {
+        char text[512];
+        size_t n = 0;
+        text[0] = 0;
+        for (unsigned i = 0; i < w->count + w->alert && n + 48 < sizeof(text); ++i) {
+            const struct nt_object *o = w->objects[i]->nt;
+            n += (size_t)snprintf(text + n, sizeof(text) - n, " %s%p:%c%u%s", i == w->count ? "alert=" : "",
+                (const void *)o, o->kind == NT_EVENT ? (o->manual ? 'E' : 'e') : o->kind == NT_SEM ? 's' : 'm',
+                o->count, available(o, w->owner) ? "!" : "");
+        }
+        LOG("[LX]   ntwait pid %d tid %d %s complete %d queued %d deadline %lld:%s\n",
+            w->call->p ? w->call->p->pid : 0, w->call->t ? w->call->t->tid : 0, w->all ? "all" : "any",
+            w->complete, w->queued, w->call->deadline ? (long long)(w->call->deadline - now_us()) : -1LL, text);
+        uint64_t t = now_us();
+        for (unsigned i = 0; i < w->count + w->alert; ++i) {
+            const struct nt_object *o = w->objects[i]->nt;
+            char hist[640]; size_t h = 0; hist[0] = 0;
+            for (unsigned k = 0; k < 8 && k < o->nhist && h + 40 < sizeof(hist); ++k) {
+                unsigned j = (o->nhist - 1 - k) % 8;
+                h += (size_t)snprintf(hist + h, sizeof(hist) - h, " %c%u@%d.%d-%llums", o->hist[j].op, o->hist[j].count,
+                    o->hist[j].pid, o->hist[j].tid, (unsigned long long)((t - o->hist[j].when) / 1000));
+            }
+            LOG("[LX]     history %p:%s\n", o, hist);
+        }
+    }
     LOG("[LX] ntsync contexts=%u objects=%u active_waits=%u blocked=%u cancelled=%u\n",
         contexts_live, objects_live, active, waits_blocked, waits_cancelled);
 }

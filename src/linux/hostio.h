@@ -25,6 +25,7 @@
 void host_run(void (*job)(void *), void *argument);
 /* --native-io: file calls go to DOS on the calling task (dosio.c), not to the first task */
 extern int host_native_io;
+extern int host_no_ntsync; /* --no-ntsync: no /dev/ntsync, Wine waits through its server */
 /* Counts every call below that can change what a path names or what stat
  * says of it. fs.c keeps answers about paths only as long as it stands. */
 extern unsigned host_fs_generation;
