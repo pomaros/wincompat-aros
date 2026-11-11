@@ -1,3 +1,22 @@
+## 2026-11-11 — Presentation and keyboard candidates staged without active replacement
+
+The1800second yield-client1 observer completes; all four CEF targets respond
+on every sampled round from180s through1770s. This is not yet30minutes counted
+from first responsive use. A300second follow-on observes the same running client
+to cover that window; no application or VM is restarted for the observer handoff.
+Presentation intervention results and French dead-key/storage failures remain
+separate limitations, so no full stability/performance/install acceptance follows.
+
+The exact Intuition5cd7 candidate, LinuxHost-french2 and independent exit3 watcher
+are delivered to inactive names through the native agent. Current Sys:Libs file
+is copied to VMWORK0:intuition-rollback-bc31.library. No default library/controller
+is replaced. lab/yield-client1/staged-next-candidate.json records binaries,
+delivery receipts and current/default identity. Keep the running session until
+its follow-on completes; inspect/record real main exit before controller cleanup.
+After that, the presentation candidate requires reboot qualification and quiet
+framebuffer measurement, and French fixes require actual input tests. Storage
+still needs real volume counters and large-offset support before installation.
+
 ## 2026-11-11 — Real client storage probe rejects installation readiness
 
 Native Info reports VMWORK0 as128.0GiB,4.5GiB used/123.5GiB free. The Windows
