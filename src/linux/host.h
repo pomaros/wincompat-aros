@@ -141,6 +141,7 @@ int file_readable(struct file *f);   /* poll readiness bits, Linux POLL* */
 extern int net_trace_http;
 extern int net_one_task;      /* served mode: every socket call runs on the network task */
 int net_init(void);
+void net_finish(void); /* controller task, after all workers have joined */
 int net_http_forward(const char *endpoint);
 void net_tick(void);
 void net_report(void);
@@ -310,6 +311,7 @@ void epoll_forget_file(struct file *f);
 /* display.c */
 void *display_new(int pid);
 void display_release(void *d);
+void display_finish(void); /* after all guest files and workers have closed */
 long display_write(void *d, const unsigned char *buf, size_t n);
 long display_read(void *d, unsigned char *buf, size_t n);
 unsigned display_poll(void *d);

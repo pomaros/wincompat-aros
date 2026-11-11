@@ -102,6 +102,16 @@ void display_release(void *opaque)
     free(d);
 }
 
+void display_finish(void)
+{
+    while (displays) display_release(displays);
+    if (KeymapBase) { CloseLibrary(KeymapBase); KeymapBase = NULL; }
+    if (CyberGfxBase) { CloseLibrary(CyberGfxBase); CyberGfxBase = NULL; }
+    if (GfxBase) { CloseLibrary((struct Library *)GfxBase); GfxBase = NULL; }
+    if (IntuitionBase) { CloseLibrary((struct Library *)IntuitionBase); IntuitionBase = NULL; }
+    display_ready = -1;
+}
+
 static struct dwin *find_win(struct display *d, uint32_t hwnd, int create)
 {
     for (struct dwin *w = d->wins; w; w = w->next) if (w->hwnd == hwnd) return w;

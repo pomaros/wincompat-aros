@@ -3,6 +3,51 @@
 
 # Journal
 
+## 2026-11-11 — Explicit native shutdown passes Wine bootstrap
+
+LinuxHost-cleanexit2 passes memfd-private35 checks, service-wake1024 exchanges
+(10 native workers joined), and masked-signals6 cases. Each ends with zero
+tracked sockets and explicit native worker joins. The actual Wine bootstrap
+then reaches runner READY and QUIT, joins38 native workers, and returns to
+38 task records. Graphics-library open counts go32/21/9 before,33/22/10
+during,32/21/9 after (intuition/graphics/cybergraphics, including the snapshot
+reference). In the preceding uncorrected cold-loop1 session, its loaded
+references remained32/21/9 after shutdown. The correction closes real leaked
+references; it does not yet establish a Battle.net latency improvement.
+
+Evidence: Build/w-linux-host-cleanexit2 and
+Build/w-bnet-tdstate/lab/cleanexit-bootstrap. The running kernel is the cold
+reference52f2439f63, not the alias-invalidation candidate.
+
+## 2026-11-11 — Cold reference rejects the apparent alias-invalidation speedup
+
+Core d910065f0c boots in slot0 sequence29 and passes the boot concurrent W^X
+check, memfd-private35 checks, service-wake1024 replies/9 joins and masked
+signals6 cases. The candidate's first memory benchmark is about4x faster
+than the old long-running VM, but rebooting the unchanged52f2439f63 reference
+(slot1 sequence30) recovers essentially the same timings. Median RX transition
+for1024 pages with8 parked address spaces: old VM36.999ms, cold candidate
+9.061ms, cold reference8.228ms. This does NOT establish a speedup from the
+patch or identify the cause of the old VM's slowdown. The currently booted
+reference remains52f2439f63; the candidate is retained as a tested, unproven
+performance change. An isolated idle CEF proxy also leaves the reference near
+its cold timings. Evidence: Build/w-alias-tlbi-bench1.
+
+The first candidate mechanism launcher accidentally reused a consumed entropy
+seed. LinuxHost refused before launching the ELF; this was a harness error,
+not a guest hang. The corrected launcher uses a fresh seed per test and all
+three mechanisms pass.
+
+`LabTaskSnapshot` records task state, priority, signals and names under the
+public task-list lock; output occurs after unlocking. Shared graphics-library
+open counts include its transient observation reference. A cold snapshot has39
+tasks (including one proxy and the observer itself), and cold-loop1 has226
+while Battle.net runs. No task leak is inferred from the running count.
+Source review finds manual library opens without corresponding closes and
+workers left to CRT cancellation. LinuxHost-cleanexit2 adds explicit worker
+joins, waits for all guest threads before shutdown, closes socket/display/debug
+libraries and frees the CPU mask. It is compiled, not yet runtime-qualified.
+
 ## 2026-11-11 — Message queue delays and kernel alias invalidations
 
 `msgphase1` executes Wine queue0010 (message4 SHA4995c6ef…), preserving the

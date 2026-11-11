@@ -591,6 +591,7 @@ struct worker {
     pthread_mutex_t lock;
     pthread_cond_t wake;
     struct thread *job;
+    int stop;
 };
 static struct worker *idle_workers;
 static pthread_mutex_t pool_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -606,7 +607,8 @@ static void *worker_main(void *opaque)
     if (!SetTaskPathResolver(NULL)) bug("[LX] worker path resolver still installed\n");
     for (;;) {
         pthread_mutex_lock(&w->lock);
-        while (!w->job) pthread_cond_wait(&w->wake, &w->lock);
+        while (!w->job && !w->stop) pthread_cond_wait(&w->wake, &w->lock);
+        if (w->stop) { pthread_mutex_unlock(&w->lock); break; }
         struct thread *t = w->job;
         pthread_mutex_unlock(&w->lock);
         t->ran = served_mode ?
@@ -627,6 +629,34 @@ static void *worker_main(void *opaque)
         __atomic_store_n(&t->finished, 1, __ATOMIC_RELEASE);
     }
     return NULL;
+}
+/* After every guest thread has been reaped, all workers are in the idle list.
+ * Join them before closing task-owned libraries or unloading this image. */
+static unsigned worker_pool_close(void)
+{
+    pthread_mutex_lock(&pool_lock);
+    struct worker *list = idle_workers;
+    idle_workers = NULL;
+    pthread_mutex_unlock(&pool_lock);
+    for (struct worker *w = list; w; w = w->next) {
+        pthread_mutex_lock(&w->lock);
+        w->stop = 1;
+        pthread_cond_signal(&w->wake);
+        pthread_mutex_unlock(&w->lock);
+    }
+    unsigned count = 0;
+    while (list) {
+        struct worker *w = list;
+        list = w->next;
+        if (pthread_join(w->native, NULL)) {
+            bug("[LX] worker join failed during shutdown\n");
+            abort();
+        }
+        pthread_cond_destroy(&w->wake);
+        pthread_mutex_destroy(&w->lock);
+        free(w); ++count;
+    }
+    return count;
 }
 static int worker_run(struct thread *t)
 {
@@ -2996,7 +3026,7 @@ static void serve_clockwork(void)
         retry_pending(0);
         reap_threads();
         reap_mms();
-        int done = !live_processes() && !dying_mms && !pending_list;
+        int done = !live_processes() && !all_threads && !dying_mms && !pending_list;
         if (!done && now_us() - last_report > 10000000) serve_report(&last_report, &profile_started);
         big_unlock();
         if (done) break;
@@ -3040,7 +3070,7 @@ static void serve(void)
         reap_mms();
         t1 = profile_now(); prof_phase_us[PH_REAP] += t1 - t0; t0 = t1;
         DOING("loop", 1);
-        if (!live_processes() && !dying_mms && !pending_list) break;
+        if (!live_processes() && !all_threads && !dying_mms && !pending_list) break;
         if (now_us() - last_report > 10000000) serve_report(&last_report, &profile_started);
         if (!did) { t0 = profile_now(); KrnSwitch(); prof_phase_us[PH_SWITCH] += profile_now() - t0; }
     }
@@ -3169,6 +3199,12 @@ int main(int argc, char **argv)
     /* The controller's text must remain loaded until its observer exits. */
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);
     if (wd_started) pthread_join(wd, NULL);
+    unsigned joined_workers = worker_pool_close();
+    display_finish();
+    net_finish();
+    if (DebugBase) { CloseLibrary(DebugBase); DebugBase = NULL; }
+    if (all_cpus) { KrnFreeCPUMask(all_cpus); all_cpus = NULL; }
+    LOG("[LX] native cleanup workers_joined=%u libraries_closed=1\n", joined_workers);
     int status = p->exit_status;
     ntsync_report();
     bug("[LX] done status=%x\n", status);

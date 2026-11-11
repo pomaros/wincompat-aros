@@ -68,6 +68,15 @@ static int net_init_here(void)
     return SocketBase != NULL;
 }
 
+void net_finish(void)
+{
+    /* The controller's first task opened this per-task library instance. */
+    unsigned tracked = 0;
+    for (unsigned i = 0; i < MAX_INET; ++i) if (inet_files[i]) ++tracked;
+    LOG("[LX] network cleanup tracked_sockets=%u\n", tracked);
+    if (SocketBase) { CloseLibrary(SocketBase); SocketBase = NULL; }
+}
+
 /* BSD errno (AROSTCP) to Linux errno */
 static long lerr(void)
 {

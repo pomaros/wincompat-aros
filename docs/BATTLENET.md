@@ -398,3 +398,14 @@ strings, fragments and credentials are excluded. Recreated targets require a
 separate capture. Completion means collection finished, not that requests or
 the application succeeded. `resources://` timings include application and CEF
 scheduling; they do not measure disk latency in isolation.
+
+## Native resources between warm sessions
+
+Build `tools/build-lab-task-snapshot.sh` and deploy `LabTaskSnapshot` through
+the guest control agent. Run it before a session and after controller shutdown.
+It copies at most1024 task records under task.resource's list lock and prints
+after releasing it. `truncated=1` is an incomplete observation. Task names use
+the guest encoding; retained logs may need Latin-1 decoding. Graphics-library
+open counts include one temporary reference held by the snapshot command.
+Counts during a running application do not establish leakage. Pair them with
+post-exit counts and the same bounded workload between sessions.
