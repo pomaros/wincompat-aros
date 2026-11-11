@@ -3,10 +3,11 @@
 # Copyright (c) 2026 John Knipper
 """Sample every vCPU of the lab VM through QMP and say where the time goes.
 
-usage: vcpu-sample.py KERNEL [SAMPLES [INTERVAL_MS [exact [CONTROLLER]]]]   (default 200 samples, 25 ms apart;
+usage: vcpu-sample.py KERNEL [SAMPLES [INTERVAL_MS [exact [CONTROLLER [HOST_LOG]]]]]   (default 200 samples, 25 ms apart;
        "exact" names kernel samples as function+offset, to read against a disassembly;
        CONTROLLER is the LinuxHost binary the session runs: its functions are named
-       too, from the "[LX] run text main" line of the serial log)
+       too, from the "[LX] run text main" line. Supply its HOST_LOG when
+       another controller has launched since this session; otherwise use serial.)
 
 KERNEL is the kernel.resource the VM booted (a build-restricted-domain-kernel.py
 kernel-candidate.resource). Its load address is found from the idle loop: the EL1
@@ -39,8 +40,13 @@ if len(sys.argv) > 5:
     # A warm session can replace the binary without resetting serial.log.
     # Old load addresses belong to different binaries and cannot be symbolized
     # with this controller's symbol table. Use the latest launch only.
-    launches = re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)
+    source = Path(sys.argv[6]).read_text(errors='replace') if len(sys.argv) > 6 else serial
+    launches = re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', source)
+    if len(sys.argv) > 6 and len(launches) != 1:
+        sys.exit('HOST_LOG must identify exactly one controller launch')
     lx_deltas = [int(launches[-1], 16) - main] if launches else []
+    if launches:
+        print('controller main at', launches[-1], 'from', sys.argv[6] if len(sys.argv) > 6 else 'latest serial launch')
 def lx_name(pc):
     for delta in lx_deltas:
         off = pc - delta

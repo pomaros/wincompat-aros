@@ -163,8 +163,7 @@ QT_PATCHED = BASE / 'Build/w-bnet-root15/qt-candidate/Qt5Core.dll'
 
 
 def ensure_qt():
-    """The Battle.net self-update restores the vendor Qt5Core.dll about once an hour.
-    Put the patched one back while the image is stopped (LAB_VENDOR_QT=1 keeps the vendor file)."""
+    """Record the installed Qt; LAB_PATCH_QT=1 explicitly selects the diagnostic DLL."""
     import hashlib
     work = f'{PROFILE}/runtime/System.img@@67108864'
     env = {**os.environ, 'MTOOLS_SKIP_CHECK': '1'}
@@ -172,11 +171,10 @@ def ensure_qt():
     LAB.mkdir(exist_ok=True)
     subprocess.run(['/opt/homebrew/bin/mcopy', '-n', '-o', '-i', work, QT_GUEST, str(tmp)], check=True, env=env)
     have = hashlib.sha256(tmp.read_bytes()).hexdigest()
-    want = hashlib.sha256(QT_PATCHED.read_bytes()).hexdigest()
     tmp.unlink()
-    if have != want and not os.environ.get('LAB_VENDOR_QT'):
+    if os.environ.get('LAB_PATCH_QT') == '1' and have != hashlib.sha256(QT_PATCHED.read_bytes()).hexdigest():
         subprocess.run(['/opt/homebrew/bin/mcopy', '-o', '-i', work, str(QT_PATCHED), QT_GUEST], check=True, env=env)
-        print('Qt5Core: vendor file found, patched file reinstalled')
+        print('Qt5Core: explicitly requested diagnostic file installed')
     else:
         print('Qt5Core:', have[:8])
 
@@ -344,13 +342,15 @@ def down():
     print('down')
 
 
-def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False, trace_denied=False):
+def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False, trace_denied=False, trace_messages=False):
     """switches: extra Chromium switches for Battle.net, separated by ';'."""
     save(session=name, job=0, aux=0, proxy=False)
     extra = f'--env BATTLE_EXTRA_ARGS={switches} ' if switches else ''
     options = ('--no-ntsync ' if no_ntsync else '') + ('--trace-file-changes ' if trace_files else '')
     if trace_denied:
         options += '--env WINE_AROS_TRACE_DENIED=1 '
+    if trace_messages:
+        options += '--env WINE_AROS_TRACE_MESSAGES=1 '
     seed = LAB / 'seed.tmp'
     seed.write_bytes(os.urandom(64))
     control('put', str(seed), f'VMWORK0:{name}.seed')
@@ -364,7 +364,7 @@ def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False
     put_text(script, f'VMWORK0:{name}.script')
     control('run', f'Run >VMWORK0:{name}-native.log Execute VMWORK0:{name}.script')
     save(runner_deadline=time.time() + 3600, controller=controller,
-         expected_ntsync=0 if no_ntsync else None, trace_denied=trace_denied,
+         expected_ntsync=0 if no_ntsync else 1, trace_denied=trace_denied, trace_messages=trace_messages,
          expected_mode={'served': 1, 'smp': 1, 'native_io': 1, 'audit': 0})
     journal('session', controller=controller, switches=switches)
     print('session', name, 'submitted; the runner is ready when its log says READY')

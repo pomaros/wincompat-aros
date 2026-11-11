@@ -3,6 +3,30 @@
 
 # Journal
 
+## 2026-11-11 — Bound diagnostic interference and preserve vendor Qt
+
+`sigmask1` loads the vendor Qt branches in clientWin336. No Wine protocol
+error is seen before CEF's frame connection FATAL at17:48:23 UTC. However,
+MiniDumpWriteDump was active then: helperWin1028 runs for180seconds, is stopped
+by the runner and leaves a zero-byte file. This run cannot establish whether
+that CEF failure occurs without the capture. No useful dump or stable-use pass
+is claimed. The earlier `mapcursor1` dump remains usable. Further message-loop
+diagnostics use Wine's bounded PeekMessage counters instead of suspending the
+client during startup.
+
+The CPU sampler accepts the session's host log to bind the controller load
+address: a separate mechanism probe can be the latest serial launch without
+being the observed client. `cpu-loading-bound.txt` is the bound sample;
+`cpu-loading.txt` is not valid controller symbolization. Both overlap the
+intrusive dump and do not establish normal startup cost.
+
+Boot tooling preserves the installed Qt DLL by default; `LAB_PATCH_QT=1`
+explicitly selects the diagnostic. Automatically replacing a vendor file was
+an uncontrolled variable in repeated launches. NTSync's default enabled state
+is explicitly required by the observer's session metadata. The live VM's actual
+supervisor is renewed for3600seconds with its QEMU ownership and inherited
+profile lock checked; merely extending metadata would not extend supervision.
+
 ## 2026-11-11 — Masked signals interrupted Wine server writes
 
 The SMP/NTSync `mapcursor1` session stays blank and records

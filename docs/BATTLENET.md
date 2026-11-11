@@ -95,7 +95,8 @@ tools/bnet-lab.py down            # flush and stop
 The profile is `Build/w-linux-launch` (image `runtime/System.img`, 15 GiB RAM,
 two CPUs, HVF). The image is written only while the VM is stopped. The Battle.net
 updater restores the vendor `Qt5Core.dll`; check its hash before each cold
-launch (vendor `bb171aea`, patched `397f4542`).
+launch (vendor `bb171aea`, patched `397f4542`). Boot preserves the installed
+file unless `LAB_PATCH_QT=1` explicitly selects the diagnostic.
 
 ## Cohorts
 
@@ -137,8 +138,10 @@ passes it), so cross-process drawing is not involved.
 
 - The controller is a polling loop: about 8 s of CPU per 10 s wall while the
   client idles (`[LX] time/` lines), on the single CPU it shares with Wine.
-- Battle.net self-updates about once an hour and restores `Qt5Core.dll`;
-  `bnet-lab.py up` puts the patched file back.
+- Battle.net self-updates and can restore `Qt5Core.dll`. `bnet-lab.py up`
+  records the installed hash and preserves it; `LAB_PATCH_QT=1` explicitly
+  requests the diagnostic DLL while stopped. Verify loaded instructions when
+  testing a Qt change.
 
 ## Experiments
 
