@@ -345,11 +345,13 @@ def session(name, controller=DEFAULT_CONTROLLER, switches=''):
     # A stale request from an earlier session would be executed by the new runner.
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-request.txt')
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-aux-request.txt')
-    script = (f'Stack 262144\nVMWORK0:System/C/{controller} --entropy-seed VMWORK0:{name}.seed --file-faults '
+    script = (f'Stack 262144\nVMWORK0:System/C/{controller} --no-audit --smp --served --native-io '
+              f'--entropy-seed VMWORK0:{name}.seed --file-faults '
               f'--host-log VMWORK0:{name}-host.log --log VMWORK0:{name}.log {extra}-- /home/aros/cef-session-root15 --quick\n')
     put_text(script, f'VMWORK0:{name}.script')
     control('run', f'Run >VMWORK0:{name}-native.log Execute VMWORK0:{name}.script')
-    save(runner_deadline=time.time() + 3600)
+    save(runner_deadline=time.time() + 3600, controller=controller,
+         expected_mode={'served': 1, 'smp': 1, 'native_io': 1, 'audit': 0})
     journal('session', controller=controller, switches=switches)
     print('session', name, 'submitted; the runner is ready when its log says READY')
 

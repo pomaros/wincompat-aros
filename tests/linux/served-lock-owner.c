@@ -16,8 +16,17 @@
 #ifndef LOOPS
 #define LOOPS 10000
 #endif
+#ifndef IO_EVERY
+#define IO_EVERY 64
+#endif
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static atomic_uint progress[THREADS], done, failed;
+static uint64_t monotonic_ms(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now)) _exit(7);
+    return (uint64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
 static void *worker(void *arg)
 {
     unsigned id = (uintptr_t)arg;
@@ -27,7 +36,8 @@ static void *worker(void *arg)
          * continuation otherwise strands all its peers indefinitely. */
         if (syscall(SYS_getpid) <= 0) atomic_store(&failed, 1);
         sched_yield();
-        if (!(i % 64)) {
+#if IO_EVERY > 0
+        if (!(i % IO_EVERY)) {
             unsigned char entries[512];
             int fd = open("/home/aros", O_RDONLY | O_DIRECTORY);
             if (fd < 0) atomic_store(&failed, 1);
@@ -42,6 +52,7 @@ static void *worker(void *arg)
                 if (mprotect(p, 4096, PROT_READ) || munmap(p, 8192)) atomic_store(&failed, 1);
             }
         }
+#endif
         atomic_fetch_add(&progress[id], 1);
         pthread_mutex_unlock(&lock);
     }
@@ -54,13 +65,15 @@ int main(void)
     for (uintptr_t i = 0; i < THREADS; ++i)
         if (pthread_create(&threads[i], 0, worker, (void *)i)) return 2;
     struct timespec delay = {0, 100000000};
-    unsigned previous = 0, stalled = 0;
-    for (unsigned tick = 0; tick < 1200 && atomic_load(&done) != THREADS; ++tick) {
+    unsigned previous = 0;
+    uint64_t started = monotonic_ms(), advanced = started;
+    while (monotonic_ms() - started < 120000 && atomic_load(&done) != THREADS) {
         nanosleep(&delay, 0);
         unsigned total = 0;
         for (unsigned i = 0; i < THREADS; ++i) total += atomic_load(&progress[i]);
-        stalled = total == previous ? stalled + 1 : 0;
-        if (stalled >= 100) { printf("FAIL stalled owner progress=%u done=%u\n", total, atomic_load(&done)); return 3; }
+        uint64_t now = monotonic_ms();
+        if (total != previous) advanced = now;
+        if (now - advanced >= 10000) { printf("FAIL stalled owner progress=%u done=%u\n", total, atomic_load(&done)); return 3; }
         previous = total;
     }
     if (atomic_load(&done) != THREADS) { puts("FAIL deadline"); return 4; }

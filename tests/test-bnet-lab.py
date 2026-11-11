@@ -72,6 +72,20 @@ class Ownership(unittest.TestCase):
                     mutate.assert_not_called()
 
 
+class SessionMode(unittest.TestCase):
+    def test_named_controller_keeps_served_configuration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(lab, 'LAB', Path(tmp)), patch.object(lab, 'save') as save, \
+                 patch.object(lab, 'control'), patch.object(lab, 'journal'), \
+                 patch.object(lab, 'put_text') as put:
+                lab.session('mode-test', 'LinuxHost-candidate')
+                script, destination = put.call_args.args
+                self.assertEqual(destination, 'VMWORK0:mode-test.script')
+                self.assertIn('LinuxHost-candidate --no-audit --smp --served --native-io ', script)
+                self.assertEqual(save.call_args.kwargs['expected_mode'],
+                                 {'served': 1, 'smp': 1, 'native_io': 1, 'audit': 0})
+
+
 class DevTools(unittest.TestCase):
     def test_notifications_do_not_extend_deadline(self):
         client, server = socket.socketpair()

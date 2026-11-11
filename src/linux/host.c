@@ -594,6 +594,11 @@ static void *worker_main(void *opaque)
         t->ran = served_mode ?
             api->run_served(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result, serve_call, t) :
             api->run_domain_stacks(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result);
+        if (!t->ran)
+            bug("[LXFAIL] restricted execution rejected pid=%ld tid=%ld last=%llu(%llx,%llx,%llx)\n",
+                (long)t->p->pid,(long)t->tid,(unsigned long long)t->last_nr,
+                (unsigned long long)t->last_args[0],(unsigned long long)t->last_args[1],
+                (unsigned long long)t->last_args[2]);
         pthread_mutex_lock(&w->lock);
         w->job = NULL;
         pthread_mutex_unlock(&w->lock);
@@ -2765,6 +2770,10 @@ static void reap_threads(void)
             for (struct thread **pl = &p->threads; *pl; pl = &(*pl)->next)
                 if (*pl == t) { *pl = t->next; break; }
             --p->nthreads;
+            /* Losing a native continuation can strand a userspace mutex.
+             * Report an abnormal process exit instead of leaving peers hung
+             * or reporting success from a zero-initialized kernel result. */
+            if (!t->ran && !p->exiting && p->pid != -1) proc_exit(p, 6);
             if (!p->nthreads && !p->exiting && p->pid != -1) proc_exit(p, t->result.status < 0 ? 0x80 | 11 : 0);
         }
         *l = t->all_next;
@@ -3080,6 +3089,8 @@ int main(int argc, char **argv)
     main_task = FindTask(NULL);
     int wd_started = pthread_create(&wd, NULL, watchdog, NULL) == 0;
     bug("[LX] ready api=%u pid=%d%s\n", api->version, p->pid, served_mode ? " served" : "");
+    LOG("[LX] configuration served=%d smp=%d native_io=%d audit=%d\n",
+        served_mode, use_all_cpus, host_native_io, audit_enabled);
     if (served_mode) { big_unlock(); serve_clockwork(); } else serve();
     /* The controller's text must remain loaded until its observer exits. */
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);

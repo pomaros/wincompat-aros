@@ -68,6 +68,14 @@ try:
         try:
             lab.control('get', f'VMWORK0:{session}-host.log', str(out / 'host.log'), timeout=15)
             log = (out / 'host.log').read_text(errors='replace')
+            expected_mode = state.get('expected_mode')
+            mode = re.search(r'^\[LX\] configuration served=(\d+) smp=(\d+) native_io=(\d+) audit=(\d+)$', log, re.M)
+            if expected_mode:
+                row['actual_mode'] = dict(zip(('served', 'smp', 'native_io', 'audit'), map(int, mode.groups()))) if mode else None
+                if row['actual_mode'] != expected_mode:
+                    result['state'] = 'EXECUTION_MODE_NOT_VERIFIED'
+                    result['actual_mode'] = row['actual_mode']
+                    break
             exits = set(re.findall(r'^\[LXEXIT\].*$', log, re.M))
             row['new_thread_exits'] = sorted(exits - seen_exits)
             seen_exits = exits
