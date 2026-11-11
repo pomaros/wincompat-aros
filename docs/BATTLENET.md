@@ -339,8 +339,12 @@ justifies changing application permissions indiscriminately.
 
 CEF reports `frame_impl.cc(666)` at 17:02:14 UTC; the observer records
 `CAPTURED_CEF_FATAL` after 335.696 seconds. The Home carousel still animates,
-but a later click on the Diablo tab leaves Home displayed. Animation is not
-an acceptance result for navigation or CEF responsiveness.
+but a later click on the Diablo tab initially leaves Home displayed. It
+eventually opens after minutes with an Oops content error; the close dialogue
+also responds late. This is severe latency, not proof that the entire UI is
+permanently hung. Animation is not an acceptance result for navigation or CEF
+responsiveness. The loaded Qt instructions are independently read from PID 376
+and match the vendor timer branches (`0f844affffff/0f8402ffffff`).
 
 `win-minidump.c` captures the actual i386 client PID 376 using public dbghelp
 APIs: 149396 bytes, 114 modules, 54 thread entries, 53 nonempty i386 contexts
