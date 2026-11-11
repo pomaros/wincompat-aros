@@ -186,6 +186,7 @@ struct thread {
     unsigned char reply[256];
     volatile int reply_ready;
     void *reply_lock, *reply_wake; /* pthread_mutex_t *, pthread_cond_t * */
+    uint64_t last_nr, last_args[3]; /* retained until reaping, including failed runs */
 };
 struct child_wait { struct child_wait *next; int pid, status; };
 struct proc {

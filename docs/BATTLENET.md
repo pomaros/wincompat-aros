@@ -149,3 +149,48 @@ passes it), so cross-process drawing is not involved.
 | E9 | 11-10 | `lab15`: kernel `-waitspin1` (a restricted wait watches for its wake for 100 us before parking). `lab16`: back on `-takehint1`, then a click and 16 typed characters through QEMU | fewer wake interrupts; does typing still degrade the page | The spin is a regression and is reverted (aros-core `1b3614ad05`): CPU 1 spends 80% in the trap handler, 6,300 calls/s. `lab16` reproduces the decline of E2: page ready 7 min 40 s after the runner (2 min 52 s in `lab14`, same kernel: load times of single runs do not compare), then after the click and the typing no character arrives, frames fall from about 60/s to under 2/s and DevTools times out. In that state the controller spends its time in file calls of the Agent, one at a time on its single service thread: `write` 2.1 s per 10 s (280 us each), `read` 0.8 s, `openat` 0.6 s, `mmap` 0.6 s (2.6 ms each). While one of them runs no other process is served. |
 | E10 | 11-10 | Sessions `lab17` to `lab22`, `--smp`. Controller with a finer interval report (reads and writes by file type, mmap by kind, slowest call), then `3c96d4a`. Kernels `-idlepoll1` (aros-core `810f8bf327`) and `-pageflush2` (`810a6cda44`). `tools/vcpu-sample.py` names controller functions | what blocks the controller, one cause at a time | **Wine server spin** (`lab17`, page never loads): a TCP peer that closed first reported POLLHUP, which cannot be masked; the server returned from `epoll_wait` forever, 125,000 `getsockopt` per 10 s. Also present in a third of the `lab12` intervals. Fixed (`lab18`: no spin). **Directory opens**: 2 ms each because the directory was read at open; read at the first `getdents` now, 0.4 ms. **Partial replacement of a mapping**: 8 to 40 ms per call with every thread of the process held; done in place now. **Idle CPU**: during the load CPU 1 was idle 55 to 60% and guest code ran 3 to 4% of the time, every wake paying a halted virtual CPU; with the idle loop watching for work 200 us before it halts, DevTools is up in 1 min 38 s (2 min 45 s) and the page ready in 8 min 28 s (16 min, `lab19`, same controller). **TLB**: every page committed, protected or removed emptied every TLB on both CPUs; with one page invalidated instead (`lab22`) DevTools is up in 31 s. Page-ready time stays between 8 and 12 min in these sessions because the Agent verifies and extracts the client at every launch. Typing works (`lab21`: the 16 characters arrive); after it the frame rate falls to 2/s while a process resets and touches its memory again in a loop (24,800 page faults per 10 s). The ISO key reaches Wine and gives `\`: Wine applies its own US layout. |
 | E11 | 11-10 | Sessions `lab23` to `lab26`, controller `3c96d4a`, kernels `-chanindex1` (aros-core `52d78952f7`: each space chains its channels, lookups by handle use an index) and `-slotindex1` (`d7a45f4fe5`: restricted slots indexed by address) | the per-call kernel cost | The kernel walked the list of all restricted slots (one per Linux thread) at every trap from a domain: 26% of CPU 1 in the samples, gone with the index. Take falls from 12 to 7 us and complete from 12 to 4 us per call. DevTools up in 1 min 20 s to 2 min 20 s, page ready 9 to 12 min after the runner, 15 to 22 frames/s. The page-ready time is the Agent's own launch work, read in its logs: it updates itself (extraction, then a folder merge of about 6 min 30 s here), then the client. The patched `Qt5Core.dll` is not involved: it was still in place at the next boot. A controller that recycles its call records instead of allocating them changed nothing measurable and was not kept. |
+
+
+## Captured thread loss, 2026-11-11 afternoon
+
+`thread-exit1` captured a failed `run_served` for wineserver (Linux PID/TID
+103) at guest monotonic 737.669184 s. Its last syscall was `write(0x936,
+0x3ffeffe0e2d0, 0x40)`, `ran=0`, with a zero result record. LinuxHost reaped
+it as a normal process exit; the client's threads began exiting about 0.36 s
+later. This is distinct from a short DevTools timeout. The former logger
+suppressed zero status, hiding this failure. The new `[LXEXIT]` record retains
+run success, PID/TID, last syscall/arguments and the kernel result.
+
+Earlier, `kernel-index1` had threads 486 and 597 of renderer PID 463 waiting
+on `ntdll!virtual_mutex+4` at `0x3ffeffcdf9ac`, expecting `0x800001dc`
+(owner TID 476). An independent QMP read found 15 remaining threads and no
+476. This is evidence of a stranded owner, but its exit reason was not recorded.
+Do not claim it explains every earlier timeout. The exact runtime ntdll ELF
+base was `0x3ffeffc06000`; mmap stack offsets are file offsets, not ELF virtual
+addresses. `lx-stacks.py` now caches binaries beside the session log, with an
+explicit `LX_STACK_CACHE` override, rather than sharing one cache across builds.
+
+On `thread-exit1`, a DevTools request that exceeded the short 3-second probe
+answered in 20.04 seconds with a 25-second budget. The Agent also completed its
+Battle.net patch (`download_complete` and `patch_application_complete` true);
+2123 did not recur in that Agent log. No Diablo download was requested. The
+observation stopped after 700.423 seconds when it captured wineserver's lost
+execution; this is not a 30-minute stability pass. Screenshots, samples, full
+controller logs and the exit transition are under
+`Build/w-bnet-agent-diff/lab/thread-exit1/`.
+
+The native `served-lock-owner` probe completed 8 x 10,000 locked iterations in
+both pinned and SMP served modes. A version adding directory open/getdents/close
+also passed with SMP. These mechanism checks have not reproduced the lost
+Wine continuation. The diagnostic kernel built from aros-core `389b1178ac`
+records refused served resumptions (identity, inactive call or masked context)
+without changing admission behavior. Its isolated build passed baseline ELF
+section/relocation equivalence. Runtime diagnosis is still in progress.
+
+For observation, build `tools/build-cef-debug-proxy.sh`, install its
+`CefDebugProxy3` into guest `System/C`, and run `bnet-lab.py proxy` (one-hour
+bound). `tools/observe-bnet.py --seconds 1800` checks VM, relay, runner and client
+lifetimes first, probes each CEF target, captures QMP screenshots independently,
+and retains host/Wine/serial evidence on a transition. It stops on a failed
+thread run and leaves the VM available for inspection. Its completion state
+is an observation result, not a displayed-FPS or game acceptance verdict.

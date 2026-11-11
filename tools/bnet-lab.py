@@ -349,6 +349,7 @@ def session(name, controller=DEFAULT_CONTROLLER, switches=''):
               f'--host-log VMWORK0:{name}-host.log --log VMWORK0:{name}.log {extra}-- /home/aros/cef-session-root15 --quick\n')
     put_text(script, f'VMWORK0:{name}.script')
     control('run', f'Run >VMWORK0:{name}-native.log Execute VMWORK0:{name}.script')
+    save(runner_deadline=time.time() + 3600)
     journal('session', controller=controller, switches=switches)
     print('session', name, 'submitted; the runner is ready when its log says READY')
 
@@ -361,6 +362,7 @@ def client(seconds=2700):
     put_text(f'{s["job"]}\nC:\\cef-probe\\agent-ipc-lab.exe --battle-debug {int(seconds)}\nEND\n',
              CEF + RUNNER + '-request.txt')
     journal('client', job=s['job'], seconds=seconds)
+    save(client_deadline=time.time() + int(seconds))
     print('client requested as job', s['job'])
 
 
@@ -384,59 +386,73 @@ def winget(windows_path, host_path):
     sys.exit('copy did not appear in 200 s')
 
 
-def proxy():
-    control('run', f'Run >VMWORK0:{state()["session"]}-proxy.log VMWORK0:System/C/CefDebugProxy2')
+def proxy(seconds=3600):
+    if not 60 <= seconds <= 43200:
+        raise ValueError('relay lifetime must be between 60 and 43200 seconds')
+    control('run', f'Run >VMWORK0:{state()["session"]}-proxy.log VMWORK0:System/C/CefDebugProxy3 {seconds}')
     r = qmp({'execute': 'human-monitor-command',
              'arguments': {'command-line': 'hostfwd_add net tcp:127.0.0.1:19224-:9224'}})
-    save(proxy=True)
+    save(proxy=True, proxy_deadline=time.time() + seconds)
     print('proxy', r)
 
 
-def cdp(method, params, timeout=60, browser=False):
+def cdp(method, params, timeout=60, browser=False, target=None):
     """One DevTools call on the first page target, or on the browser target (answered by
     the browser process alone, so it separates a stuck browser from a stuck renderer)."""
-    if browser:
-        with urllib.request.urlopen('http://127.0.0.1:19224/json/version', timeout=20) as response:
+    deadline = time.monotonic() + timeout
+    def remaining():
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError('DevTools probe deadline exceeded')
+        return left
+    if target is not None:
+        u = urlsplit(target['webSocketDebuggerUrl'])
+    elif browser:
+        with urllib.request.urlopen('http://127.0.0.1:19224/json/version', timeout=remaining()) as response:
             u = urlsplit(json.load(response)['webSocketDebuggerUrl'])
     else:
-        with urllib.request.urlopen('http://127.0.0.1:19224/json/list', timeout=20) as response:
+        with urllib.request.urlopen('http://127.0.0.1:19224/json/list', timeout=remaining()) as response:
             pages = [t for t in json.load(response) if t.get('type') == 'page' and t.get('webSocketDebuggerUrl')]
         if not pages:
             raise RuntimeError('no page target')
         u = urlsplit(pages[0]['webSocketDebuggerUrl'])
-    s = socket.create_connection(('127.0.0.1', 19224), timeout=20)
-    s.settimeout(timeout)
-    key = base64.b64encode(os.urandom(16)).decode()
-    s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: 127.0.0.1:19224\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
-               f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
-    buf = b''
-    while b'\r\n\r\n' not in buf:
-        part = s.recv(4096)
-        if not part:
-            raise EOFError('handshake')
-        buf += part
-    head, buf = buf.split(b'\r\n\r\n', 1)
-    if not head.startswith(b'HTTP/1.1 101'):
-        raise RuntimeError('WebSocket handshake refused')
-
-    def read(n):
-        nonlocal buf
-        while len(buf) < n:
-            part = s.recv(65536)
-            if not part:
-                raise EOFError()
-            buf += part
-        r, buf = buf[:n], buf[n:]
-        return r
-
-    def send(data, opcode=1):
-        mask = os.urandom(4); n = len(data); h = bytes([0x80 | opcode])
-        h += bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack('!H', n) if n < 65536 \
-            else bytes([0x80 | 127]) + struct.pack('!Q', n)
-        s.sendall(h + mask + bytes(x ^ mask[i % 4] for i, x in enumerate(data)))
-
-    send(json.dumps({'id': 1, 'method': method, 'params': params}).encode())
+    s = socket.create_connection(('127.0.0.1', 19224), timeout=remaining())
+    s.settimeout(remaining())
     try:
+        key = base64.b64encode(os.urandom(16)).decode()
+        s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: 127.0.0.1:19224\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                   f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
+        buf = b''
+        while b'\r\n\r\n' not in buf:
+            s.settimeout(remaining())
+            part = s.recv(4096)
+            if not part:
+                raise EOFError('handshake')
+            buf += part
+        head, buf = buf.split(b'\r\n\r\n', 1)
+        if not head.startswith(b'HTTP/1.1 101'):
+            raise RuntimeError('WebSocket handshake refused')
+
+        def read(n):
+            nonlocal buf
+            remaining()
+            while len(buf) < n:
+                s.settimeout(remaining())
+                part = s.recv(65536)
+                if not part:
+                    raise EOFError()
+                buf += part
+            r, buf = buf[:n], buf[n:]
+            return r
+
+        def send(data, opcode=1):
+            s.settimeout(remaining())
+            mask = os.urandom(4); n = len(data); h = bytes([0x80 | opcode])
+            h += bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack('!H', n) if n < 65536 \
+                else bytes([0x80 | 127]) + struct.pack('!Q', n)
+            s.sendall(h + mask + bytes(x ^ mask[i % 4] for i, x in enumerate(data)))
+
+        send(json.dumps({'id': 1, 'method': method, 'params': params}).encode())
         while True:
             data = b''
             while True:

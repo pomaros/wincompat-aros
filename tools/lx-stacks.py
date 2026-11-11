@@ -12,12 +12,13 @@ address; files mapped through mmap are named by file offset. This tool takes
 the last report in the log, fetches each named file once from the guest
 through tools/bnet-lab.py, converts offsets to addresses with the program
 headers and prints function names with llvm-symbolizer."""
-import re, subprocess, sys
+import os, re, subprocess, sys
 from pathlib import Path
 
 BASE = Path('/Users/jkn/Source/aros-project')
 TOOLS = BASE / 'aros-crosstools/bin'
-CACHE = BASE / 'Build/w-bnet-lab/guestbin'
+# Never reuse a different session's Wine build merely because its name matches.
+CACHE = Path(os.environ.get('LX_STACK_CACHE', str(Path(sys.argv[1]).resolve().parent / 'guestbin')))
 # Guest directories searched for a file name, in order.
 DIRS = ['linux/lib', 'linux/usr/lib/wine/aarch64-unix', 'linux/usr/lib', 'linux/usr/bin', 'linux/usr/lib/wine']
 LOADED = {'ld-musl-aarch64.so.1'}  # images elf.c loads: names carry addresses

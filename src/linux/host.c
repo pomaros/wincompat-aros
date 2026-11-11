@@ -2616,6 +2616,8 @@ static void handle(struct AROSRestrictedWork *work)
     }
     if (c->p->exiting) { reply_exit_thread(c); ntsync_forget(c); call_free(c); return; }
     DOING("syscall", w[1] | ((uint64_t)c->p->pid << 32));
+    c->t->last_nr = w[1];
+    memcpy(c->t->last_args, w + 2, sizeof(c->t->last_args));
     ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
     if (w[1] < 512) ++c->p->nr_n[w[1]];
     uint64_t t_call = profile_now();
@@ -2749,9 +2751,14 @@ static void reap_threads(void)
     for (struct thread **l = &all_threads; *l;) {
         struct thread *t = *l;
         if (!__atomic_load_n(&t->finished, __ATOMIC_ACQUIRE)) { l = &t->all_next; continue; }
-        if (t->result.status != 0 && t->result.status != 127)
-            LOG("[LX] thread %d ended status %lld esr %llx far %llx pc %llx\n", t->tid, (long long)t->result.status,
-                (unsigned long long)t->result.esr, (unsigned long long)t->result.far, (unsigned long long)t->result.pc);
+        /* A failed run leaves result zeroed. Zero status alone does not prove
+         * that the guest requested an exit; retain the run result too. */
+        LOG("[LXEXIT] %llu pid %d tid %d ran %d status %lld last %llu(%llx,%llx,%llx) esr %llx far %llx pc %llx\n",
+            (unsigned long long)now_us(), t->p ? t->p->pid : -1, t->tid, t->ran,
+            (long long)t->result.status, (unsigned long long)t->last_nr,
+            (unsigned long long)t->last_args[0], (unsigned long long)t->last_args[1],
+            (unsigned long long)t->last_args[2], (unsigned long long)t->result.esr,
+            (unsigned long long)t->result.far, (unsigned long long)t->result.pc);
         cancel_pending_of(t, 0, 1);
         struct proc *p = t->p;
         if (p) {

@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 John Knipper
+"""Observe every CEF target and retain evidence when a renderer or thread fails.
+
+Run after session, client and proxy. This measures responsiveness, not displayed FPS.
+The VM stays running on completion or failure for inspection.
+"""
+import argparse, importlib.util, json, re, shutil, time, urllib.request
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location('bnet_lab', Path(__file__).with_name('bnet-lab.py'))
+lab = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lab)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--seconds', type=int, default=1800)
+args = parser.parse_args()
+if args.seconds <= 0:
+    parser.error('duration must be positive')
+state = lab.state()
+for key in ('deadline', 'proxy_deadline', 'runner_deadline', 'client_deadline'):
+    if state.get(key, 0) < time.time() + args.seconds + 60:
+        parser.error(f'{key} does not cover observation plus 60 seconds')
+session = state['session']
+out = lab.rundir() / ('observe-' + str(int(time.time())))
+out.mkdir()
+shutil.copy2(__file__, out / 'observer-source.py')
+(out / 'session-state.json').write_text(json.dumps(state, indent=2))
+started = time.monotonic()
+result = {'state': 'RUNNING', 'scope': 'CEF responsiveness and thread exits; not display FPS', 'seconds_required': args.seconds}
+(out / 'result.json').write_text(json.dumps(result, indent=2))
+seen_exits = set()
+previous_errors = set()
+try:
+    while time.monotonic() - started < args.seconds:
+        tick = time.monotonic()
+        row = {'elapsed': round(tick - started, 3), 'targets': []}
+        if lab.state().get('session') != session or not lab.alive('qemu.pid'):
+            result['state'] = 'SESSION_ENDED_OR_CHANGED'
+            break
+        errors = set()
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:19224/json/list', timeout=5) as f:
+                targets = json.load(f)
+            for target in targets:
+                if not target.get('webSocketDebuggerUrl'):
+                    continue
+                item = {k: target.get(k) for k in ('id', 'type', 'title', 'url')}
+                before = time.monotonic()
+                try:
+                    item['reply'] = lab.cdp('Runtime.evaluate', {
+                        'expression': '({ready:document.readyState,visible:document.visibilityState})',
+                        'returnByValue': True}, timeout=3, target=target)
+                    if 'error' in item['reply']:
+                        errors.add(target['id'])
+                except Exception as e:
+                    item['error'] = str(e)
+                    errors.add(target['id'])
+                item['seconds'] = round(time.monotonic() - before, 3)
+                row['targets'].append(item)
+        except Exception as e:
+            row['transport_error'] = str(e)
+            errors.add('transport')
+        # QMP screenshots work independently of CEF and the guest control agent.
+        row['screenshot'] = str(lab.shot('observe-' + str(int(tick - started))))
+        try:
+            lab.control('get', f'VMWORK0:{session}-host.log', str(out / 'host.log'), timeout=15)
+            log = (out / 'host.log').read_text(errors='replace')
+            exits = set(re.findall(r'^\[LXEXIT\].*$', log, re.M))
+            row['new_thread_exits'] = sorted(exits - seen_exits)
+            seen_exits = exits
+            lost = [line for line in exits if ' ran 0 ' in line]
+            row['failed_thread_runs'] = lost
+            if lost or errors - previous_errors:
+                stamp = str(int(tick - started))
+                (out / ('host-event-' + stamp + '.log')).write_text(log)
+                shutil.copy2(lab.PROFILE / 'runtime/serial.log', out / ('serial-event-' + stamp + '.log'))
+                lab.control('get', f'VMWORK0:{session}.log', str(out / ('wine-event-' + stamp + '.log')), timeout=15)
+        except (Exception, SystemExit) as e:
+            row['capture_error'] = str(e)
+            lost = []
+        with (out / 'samples.jsonl').open('a') as f:
+            f.write(json.dumps(row) + '\n')
+        result.update(elapsed=round(time.monotonic() - started, 3), heartbeat_unix=time.time())
+        (out / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+        print(json.dumps({'elapsed': row['elapsed'], 'targets': len(row['targets']), 'probe_errors': len(errors),
+                          'failed_runs': len(lost), 'capture_error': row.get('capture_error')}), flush=True)
+        previous_errors = errors
+        if lost:
+            result['state'] = 'CAPTURED_FAILED_THREAD_RUN'
+            break
+        time.sleep(max(0, min(30 - (time.monotonic() - tick), args.seconds - (time.monotonic() - started))))
+    else:
+        result['state'] = 'OBSERVATION_COMPLETED'  # not an acceptance verdict
+except BaseException as e:
+    result.update(state='OBSERVER_ERROR', error=repr(e))
+    raise
+finally:
+    result['elapsed'] = round(time.monotonic() - started, 3)
+    (out / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+    print(json.dumps(result), flush=True)

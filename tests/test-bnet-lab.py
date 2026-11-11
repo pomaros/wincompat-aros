@@ -5,6 +5,9 @@
 import importlib.util
 from pathlib import Path
 import tempfile
+import socket
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -67,6 +70,50 @@ class Ownership(unittest.TestCase):
                     with self.assertRaisesRegex(SystemExit, 'locked'):
                         lab.up(60)
                     mutate.assert_not_called()
+
+
+class DevTools(unittest.TestCase):
+    def test_notifications_do_not_extend_deadline(self):
+        client, server = socket.socketpair()
+        stopped = threading.Event()
+        def peer():
+            try:
+                server.recv(4096)
+                server.sendall(b'HTTP/1.1 101 Switching Protocols\r\n\r\n')
+                while not stopped.wait(0.005):
+                    payload = b'{"method":"notification"}'
+                    server.sendall(bytes([0x81, len(payload)]) + payload)
+            except OSError:
+                pass
+            finally:
+                server.close()
+        thread = threading.Thread(target=peer)
+        thread.start()
+        before = time.monotonic()
+        try:
+            with patch.object(lab.socket, 'create_connection', return_value=client):
+                with self.assertRaises(TimeoutError):
+                    lab.cdp('Runtime.evaluate', {}, timeout=0.15,
+                            target={'webSocketDebuggerUrl': 'ws://localhost/devtools/page/test'})
+            self.assertLess(time.monotonic() - before, 1)
+            self.assertEqual(client.fileno(), -1)
+        finally:
+            stopped.set()
+            client.close()
+            thread.join(1)
+
+    def test_refused_handshake_closes_socket(self):
+        client, server = socket.socketpair()
+        server.sendall(b'HTTP/1.1 503 Busy\r\n\r\n')
+        try:
+            with patch.object(lab.socket, 'create_connection', return_value=client):
+                with self.assertRaisesRegex(RuntimeError, 'handshake refused'):
+                    lab.cdp('Runtime.evaluate', {}, timeout=1,
+                            target={'webSocketDebuggerUrl': 'ws://localhost/devtools/page/test'})
+            self.assertEqual(client.fileno(), -1)
+        finally:
+            client.close()
+            server.close()
 
 
 if __name__ == '__main__':
