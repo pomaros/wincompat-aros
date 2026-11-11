@@ -61,6 +61,7 @@ __attribute__((noinline, used)) long fs_fail(long err, const char *what, const c
  * Lock/Examine on it and posixc's readdir leaves it out. Linux still lists
  * and stats it, so these answers come from the open handle. */
 static int disk_known(struct file *f);
+static unsigned pmode_of(const char *lp, unsigned type_and_default);
 static struct file *disk_open_at(const char *lp)
 {
     for (struct file *f = disk_files; f; f = f->disk_next)
@@ -633,7 +634,7 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     int kind = disk_kind(lp, target, sizeof(target));
     if (!kind) return -LX_ENOENT;
     if (kind == S_LNK) { fill_stat(st, ino_of(lp), S_LNK | 0777, strlen(target), 0, 0); return 0; }
-    if (kind == S_DIR) { fill_stat(st, ino_of(lp), S_DIR | 0755, 4096, 0, 0); return 0; }
+    if (kind == S_DIR) { fill_stat(st, ino_of(lp), pmode_of(lp, S_DIR | 0755), 4096, 0, 0); return 0; }
     char np[MAX_PATH * 2];
     native_path(lp, np, sizeof(np));
     struct stat ns;
@@ -643,18 +644,18 @@ long fs_stat_path(struct proc *p, int dirfd, const char *path, int flags, unsign
     struct file *held = disk_open_at(lp);
     struct sentry *known = held ? NULL : scache_find(lp);
     if (known && known->kind == S_REG) {
-        fill_stat(st, ino_of(lp), S_REG | 0755, known->size, known->mtime, 0);
+        fill_stat(st, ino_of(lp), pmode_of(lp, S_REG | 0755), known->size, known->mtime, 0);
         timeset_report(lp, st);
         return 0;
     }
     if (held) {
         if (!disk_known(held)) return -LX_ENOENT;
-        fill_stat(st, ino_of(lp), S_REG | 0755, held->known_size, held->known_mtime, 0);
+        fill_stat(st, ino_of(lp), pmode_of(lp, S_REG | 0755), held->known_size, held->known_mtime, 0);
         timeset_report(lp, st);
         return 0;
     }
     if (stat(np, &ns)) return -LX_ENOENT;
-    fill_stat(st, ino_of(lp), S_REG | 0755, (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
+    fill_stat(st, ino_of(lp), pmode_of(lp, S_REG | 0755), (uint64_t)ns.st_size, (uint64_t)ns.st_mtime, 0);
     timeset_report(lp, st);
     return 0;
 }
@@ -703,6 +704,113 @@ static void timeset_moved(const char *from, const char *to)
 }
 /* utimensat and futimens: times is {atime s, atime ns, mtime s, mtime ns} or
  * NULL for now. Only the modification time exists natively. */
+/* ---- file modes ------------------------------------------------------------------
+ * The native file system has no Unix modes, and Wine keeps a file's NT
+ * security descriptor in its mode: setting a descriptor is a chmod, reading it
+ * back is a stat. Without modes every descriptor a program set was lost, and
+ * the Battle.net Agent, finding the rights it had just given its folder
+ * missing, declared its installation broken and reinstalled itself at every
+ * start. Modes set here are kept in a table, written to /.lxmodes at the root
+ * of the Linux tree (one "mode path" line per change, the last one wins) and
+ * reported by stat. Paths that were never changed keep the default. */
+int fs_load_file(const char *lp, unsigned char **data, size_t *size);
+struct pmode { struct pmode *next; char *path; unsigned mode; };
+static struct pmode *pmodes[1024];
+static int pmodes_loaded;
+static unsigned pmode_hash(const char *s) { unsigned h = 5381; while (*s) h = h * 33 + (unsigned char)*s++; return h % 1024; }
+static struct pmode **pmode_slot(const char *lp)
+{
+    struct pmode **l = &pmodes[pmode_hash(lp)];
+    while (*l && strcmp((*l)->path, lp)) l = &(*l)->next;
+    return l;
+}
+static void pmode_put(const char *lp, unsigned mode)
+{
+    struct pmode **l = pmode_slot(lp);
+    if (!*l) {
+        struct pmode *m = calloc(1, sizeof(*m));
+        if (!m || !(m->path = strdup(lp))) { free(m); return; }
+        *l = m;
+    }
+    (*l)->mode = mode & 07777;
+}
+static void pmode_load(void)
+{
+    if (pmodes_loaded) return;
+    pmodes_loaded = 1;
+    unsigned char *data; size_t size;
+    if (!fs_load_file("/.lxmodes", &data, &size)) return;
+    char *line = (char *)data;
+    while (line && *line) {
+        char *end = strchr(line, '\n');
+        if (end) *end = 0;
+        char *space = strchr(line, ' ');
+        if (space && space[1] == '/') pmode_put(space + 1, (unsigned)strtoul(line, NULL, 8));
+        line = end ? end + 1 : NULL;
+    }
+    free(data);
+}
+static void pmode_set(const char *lp, unsigned mode)
+{
+    pmode_load();
+    struct pmode *known = *pmode_slot(lp);
+    /* Wine sets the same descriptor again and again: write changes only */
+    if (known ? known->mode == (mode & 07777) : (mode & 07777) == 0755) return;
+    pmode_put(lp, mode);
+    char np[MAX_PATH * 2], text[MAX_PATH + 16];
+    if (!native_path("/.lxmodes", np, sizeof(np))) return;
+    int fd = open(np, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd < 0) return;
+    int n = snprintf(text, sizeof(text), "%o %s\n", mode & 07777, lp);
+    if (n > 0 && lseek(fd, 0, SEEK_END) >= 0) write(fd, text, (size_t)n);
+    close(fd);
+}
+/* A new file or directory takes the mode its creator asked for, as on Linux
+ * (Wine passes the one its inherited security descriptor gives). A path
+ * reused after a delete must not keep the old file's mode either. */
+static void pmode_created(const char *lp, unsigned mode)
+{
+    pmode_load();
+    struct pmode *known = *pmode_slot(lp);
+    if (!known && (mode & 07777) == 0755) return;
+    if (known && known->mode == (mode & 07777)) return;
+    pmode_set(lp, (mode & 07777) == 0755 && known ? 0755 : mode);
+}
+/* The mode stat reports for a disk path: its type with the kept permissions, or the default */
+static unsigned pmode_of(const char *lp, unsigned type_and_default)
+{
+    pmode_load();
+    struct pmode *m = *pmode_slot(lp);
+    return m ? (type_and_default & 0170000) | m->mode : type_and_default;
+}
+static void pmode_moved(const char *from, const char *to)
+{
+    pmode_load();
+    size_t n = strlen(from);
+    for (unsigned b = 0; b < 1024; ++b)
+        for (struct pmode *m = pmodes[b]; m; m = m->next) {
+            if (strncmp(m->path, from, n) || (m->path[n] && m->path[n] != '/')) continue;
+            char moved[MAX_PATH];
+            snprintf(moved, sizeof(moved), "%s%s", to, m->path + n);
+            pmode_set(moved, m->mode);
+        }
+}
+long fs_chmod(struct proc *p, int dirfd, const char *path, struct file *f, unsigned mode)
+{
+    char lp[MAX_PATH];
+    if (f) {
+        if ((f->type != F_DISK && f->type != F_DIR) || f->orphan) return 0;
+        snprintf(lp, sizeof(lp), "%s", f->path);
+    } else {
+        long rc = path_resolve(p, dirfd, path, lp, 1);
+        if (rc) return rc;
+        if (is_mem_path(lp) || dev_kind(lp)) return 0;
+        if (!disk_kind(lp, NULL, 0)) return -LX_ENOENT;
+    }
+    pmode_set(lp, mode);
+    return 0;
+}
+
 long fs_utimens(struct proc *p, int dirfd, const char *path, struct file *f, const int64_t *times)
 {
     char lp[MAX_PATH];
@@ -758,13 +866,14 @@ long fs_fstat(struct file *f, unsigned char st[128])
     switch (f->type) {
     case F_DISK: {
         if (!disk_known(f)) return -LX_EIO;
-        fill_stat(st, f->ino, S_REG | 0755, f->known_size, f->known_mtime, 0);
+        fill_stat(st, f->ino, f->orphan ? S_REG | 0755 : pmode_of(f->path, S_REG | 0755), f->known_size, f->known_mtime, 0);
         if (f->orphan) put32(st, 20, 0);
         else timeset_report(f->path, st);
         return 0;
     }
     case F_MEM: fill_stat(st, f->ino, S_REG | 0600, f->mf->size, 0, 0); return 0;
-    case F_DIR: case F_PROCDIR: fill_stat(st, f->ino, S_DIR | 0755, 4096, 0, 0); return 0;
+    case F_DIR: fill_stat(st, f->ino, pmode_of(f->path, S_DIR | 0755), 4096, 0, 0); return 0;
+    case F_PROCDIR: fill_stat(st, f->ino, S_DIR | 0755, 4096, 0, 0); return 0;
     case F_PIPE: fill_stat(st, (uintptr_t)f->pipe, S_FIFO | 0600, 0, 0, 0); return 0;
     case F_SOCK: fill_stat(st, (uintptr_t)f->sock, S_SOCK | 0777, 0, 0, 0); return 0;
     case F_NTSYNC: fill_stat(st, (uintptr_t)f->nt, S_CHR | 0600, 0, 0, 0); return 0;
@@ -1105,6 +1214,7 @@ long fs_openat(struct proc *p, int dirfd, const char *path, int flags, int mode,
     f->flags = flags & (O_ACC | LO_APPEND | LO_NONBLOCK);
     snprintf(f->path, sizeof(f->path), "%s", lp);
     f->ino = ino_of(lp);
+    if (!kind && (flags & LO_CREAT)) pmode_created(lp, (unsigned)mode & ~p->umask);
     if (flags & (LO_TRUNC | LO_CREAT)) ++DISK_GEN(f->ino);
     if (flags & LO_TRUNC) shmap_truncate(f, 0);
     *out = f;
@@ -1150,6 +1260,7 @@ long fs_mkdirat(struct proc *p, int dirfd, const char *path, int mode)
     char np[MAX_PATH * 2];
     native_path(lp, np, sizeof(np));
     if (mkdir(np, 0755)) return errno == ENOENT ? -LX_ENOENT : -LX_EACCES;
+    pmode_created(lp, (unsigned)mode & ~p->umask);
     return 0;
 }
 
@@ -1339,7 +1450,7 @@ long fs_renameat(struct proc *p, int od, const char *op, int nd, const char *npt
     if (!ok) LOG("[LX] rename %s -> %s failed: %s\n", na, nb, strerror(errno));
     disk_reacquire_handles(b, NULL);
     disk_reacquire_handles(a, ok ? b : NULL);
-    if (ok) { ino_move(a, b); timeset_moved(a, b); }
+    if (ok) { ino_move(a, b); timeset_moved(a, b); pmode_moved(a, b); }
     return ok ? 0 : fs_fail(-LX_EACCES, "rename", a);
 }
 

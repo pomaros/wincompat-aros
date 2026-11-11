@@ -1912,6 +1912,11 @@ long sys_dispatch(struct call *c)
     case 5: case 6: case 7: return -95; /* setxattr: EOPNOTSUPP */
     case 8: case 9: case 10: return -61; /* getxattr: ENODATA */
     case 11: case 12: case 13: return 0; /* listxattr */
+    /* removexattr: no attributes are kept, as for setxattr. Wine clears a
+     * file's DOS attributes this way when it copies one, and takes ENOTSUP
+     * (EOPNOTSUPP) for "not on this file system"; ENOSYS was an error. */
+    case 14: case 15: case 16: return -95;
+    case 223: return 0; /* fadvise64: advice only */
     case 33: return -1; /* mknodat */
     case 34: if ((rc = read_path(c, a[1], path))) return rc; return fs_mkdirat(p, (int)a[0], path, (int)a[2]);
     case 35: if ((rc = read_path(c, a[1], path))) return rc; return fs_unlinkat(p, (int)a[0], path, (int)a[2]);
@@ -1941,7 +1946,15 @@ long sys_dispatch(struct call *c)
         return 0;
     }
     case 50: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; if (f->type != F_DIR && f->type != F_PROCDIR) return -20; strcpy(p->cwd, f->path); return 0; }
-    case 52: case 53: case 54: case 55: return 0; /* chmod/chown */
+    case 52: { /* fchmod */
+        struct file *f = fd_get(p, (long)a[0]);
+        return f ? fs_chmod(p, 0, NULL, f, (unsigned)a[1]) : -9;
+    }
+    case 53: { /* fchmodat */
+        if ((rc = read_path(c, a[1], path))) return rc;
+        return fs_chmod(p, (int)a[0], path, NULL, (unsigned)a[2]);
+    }
+    case 54: case 55: return 0; /* fchownat, fchown */
     case 88: { /* utimensat(dirfd, path or NULL for the descriptor itself, times, flags) */
         int64_t times[4];
         if (a[2] && !mm_read(mm, a[2], times, sizeof(times))) return -14;

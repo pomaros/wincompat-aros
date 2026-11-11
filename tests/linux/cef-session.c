@@ -33,6 +33,12 @@ int main(int argc, char **argv)
         perror("cef-session quick bound");
         return 2;
     }
+    /* A session started with CEF_SESSION_WINEDEBUG gets those Wine debug channels */
+    const char *channels = getenv("CEF_SESSION_WINEDEBUG");
+    if (channels && *channels && setenv("WINEDEBUG", channels, 1)) {
+        perror("cef-session WINEDEBUG");
+        return 2;
+    }
     printf("CEF_SESSION_ENV_READY page_seconds=%s\n", quick ? "300" : "1200");
     fflush(stdout);
     execl("/usr/bin/wine", "/usr/bin/wine", "C:/cef-probe/probe-runner.exe", (char *)NULL);
