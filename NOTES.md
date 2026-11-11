@@ -1,3 +1,18 @@
+## 2026-11-11 — API39 actual client startup and observer-port correction
+
+cut-client1 confirms private partial-unmap intervals with0 copied pages and0
+peers held. Agent HTTP ready6172ms/client creation6963ms; UI not yet usable.
+Independent200-sample startup CPU0 remains kernel66/native26/guest8 percent,
+so removing copying has not established that all scheduling delays are solved.
+
+After reboot the slots8 proxy was started without its optional port argument,
+therefore bound9224 while host19224 forwarded9226. Serial revealed the mismatch;
+QMP forwarding and state were corrected to9224 without restarting the app or
+observers. First roughly60s probe failures are harness errors, not evidence of
+app nonresponse. A later direct HTTP query still timed out; screenshot was
+viewed and shows gray Workbench/tiny client window. Observer1800s and auth
+probe300s remain active; see current handover for live handles and bounds.
+
 ## 2026-11-11 — API39 slicing executes in AROS and removes overlay copy cost
 
 Coreab5defea30 adds versioned cut_memory, root-owned chunk storage with separate
