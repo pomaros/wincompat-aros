@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-11-11 — Candidate client fails; retirement scans corrected separately
+
+admission-client1 on kernelbbb1faa34b fails at250.298s: captured CEF
+frame_impl.cc666 frame25769803783 connection retry failed. It never passed
+navigation/readiness; the intended1800s observer stopped on this fatal.
+The actual loaded Qt in client WinPID324 has vendor branches
+0f844affffff/0f8402ffffff. This failure does not depend on the Qt patch.
+Independent CPU snapshots and crash reports remain in the session directory.
+The sparse network capture saw local resources200 before DevTools discovery
+became unresponsive; it cannot exclude uncaptured HTTP failures.
+
+Core69420dc82a separately replaces full retirement scans of native allocation
+and space-region lists with maintained incoming links. HOST actual-adapter and
+actual extracted allocation tests pass, including arbitrary-order retirement,
+duplicate rejection, survivor/index checks and record reuse. The new kernel
+links with baseline equivalence in Build/w-linux-kernel-retirement1; not yet
+booted or measured. Shared-view peer lists and mapping-engine retirement still
+have their existing traversal; this change does not claim all teardown is O(1).
+Evidence: Build/w-release-links-space1 and w-release-links-allocation1.
+
+
 ## 2026-11-11 — Admission index measured on AROS, application pending
 
 Cold boots of reference52f2439f63 and candidatebbb1faa34b execute the same
