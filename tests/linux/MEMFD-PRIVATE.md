@@ -65,3 +65,11 @@ or write-only data. Temporary read permission is restored before rebuilding,
 and failed backup propagates to the caller without discarding that region.
 Avoiding these copies requires a kernel facility that preserves retained page
 ownership while splitting a reservation.
+
+`memfd-admission-bench.c` maps1024,4096 and16384 private memory-file pages
+three times each, checks the file markers, and reports mapping/unmapping
+times separately. Build as a static musl ELF. Require nine completed cases
+and controller exit0. Compare identical ELF/controller inputs on cold
+reference and candidate kernels; an old busy VM versus a fresh VM is not
+a controlled performance comparison. This measures reservation admission
+and retirement, not application startup or UI latency.
