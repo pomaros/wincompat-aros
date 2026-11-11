@@ -3059,8 +3059,9 @@ int main(int argc, char **argv)
     if (!pointer || pointer == -1) { bug("[LX] no restricted API\n"); return 20; }
     api = (const void *)pointer;
     if (api->version < 37 || api->size < sizeof(*api)) { bug("[LX] restricted API %u lacks private shared-page copies (need 37)\n", api->version); return 20; }
+    /* Convert the native wall clock to a monotonic origin exactly once.
+     * Subtracting uptime twice makes every warm launch move UTC backwards. */
     epoch_us = (uint64_t)time(NULL) * 1000000ULL - now_us();
-    epoch_us -= now_us();
     __asm__ volatile("mrs %0,cntfrq_el0" : "=r"(clock_counter_frequency));
     char *envv[128];
     int envc = 0;
@@ -3152,6 +3153,8 @@ int main(int argc, char **argv)
     LOG("[LX] configuration served=%d smp=%d native_io=%d audit=%d\n",
         served_mode, use_all_cpus, host_native_io, audit_enabled);
     LOG("[LX] ntsync enabled=%d\n", !host_no_ntsync);
+    LOG("[LX] clock realtime_us=%llu uptime_us=%llu\n",
+        (unsigned long long)realtime_us(), (unsigned long long)now_us());
     if (served_mode) { big_unlock(); serve_clockwork(); } else serve();
     /* The controller's text must remain loaded until its observer exits. */
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);

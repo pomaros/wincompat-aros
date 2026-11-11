@@ -194,6 +194,12 @@ records refused served resumptions (identity, inactive call or masked context)
 without changing admission behavior. Its isolated build passed baseline ELF
 section/relocation equivalence. Runtime diagnosis is still in progress.
 
+The relay also accepts `SECONDS PORT` (default port 9224). A replacement relay
+can listen on another guest port while the old bounded instance finishes;
+switch this VM's host forwarding only after the new listener reports ready.
+Record the actual new port and lifetime, never extend only the observer's
+stored deadline. `clockfix-nosync1` uses port 9225 with a 7,200-second lifetime.
+
 For observation, build `tools/build-cef-debug-proxy.sh`, install its
 `CefDebugProxy3` into guest `System/C`, and run `bnet-lab.py proxy` (one-hour
 bound). `tools/observe-bnet.py --seconds 1800` checks VM, relay, runner and client
@@ -295,3 +301,20 @@ sharing; this is also explicit in Wine's `server/fd.c`. The probe records that
 shared behavior before closing the handle and testing replacement. Evidence:
 `Build/w-bnet-file-swap1/mac-v2.log` and
 `Build/w-bnet-tdstate/lab/fsdiag-nosync1/file-swap-v2.log`.
+
+## Warm-session UTC correction
+
+The controller subtracted native uptime twice when constructing the realtime
+origin. In a VM left running, restarting Wine therefore moved Windows UTC
+backwards by the VM's uptime. The identical `win-wall-clock.c` i386 probe
+measured 2,326 seconds behind the host in `fsdiag-nosync1`; after removing the
+second subtraction, `clockfix-nosync1` passes the host-supplied UTC interval
+without rebooting the VM. This corrects a measured clock defect; its effect on
+Battle.net's CEF failures remains under observation. Keep NTSync disabled for
+this comparison so the clock change is isolated.
+
+The preceding no-NTSync session reached Home but navigation to Diablo again
+produced the content loading-error panel. Its small visible-animation sample
+was 8.67 updates/s. Disabling NTSync alone does not meet acceptance. The session
+closed through the client's Exit menu, the runner QUIT and controller status 0.
+Evidence lives in `Build/w-bnet-tdstate/lab/{fsdiag-nosync1,clockfix-nosync1}`.

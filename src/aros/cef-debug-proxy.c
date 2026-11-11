@@ -42,16 +42,18 @@ static int send_bytes(int fd,struct buffer *b,unsigned id,const char *direction)
  bug("[CEFPROXY2] id=%u send=%s bytes=%d\n",id,direction,n);return 1;
 }
 int main(int argc,char **argv){
- char *tail=NULL;long seconds=argc==2?strtol(argv[1],&tail,10):14400;
- if(argc>2 || (tail && *tail) || seconds<60 || seconds>43200)return 20;
+ char *tail=NULL;long seconds=argc>=2?strtol(argv[1],&tail,10):14400;
+ if(argc>3 || (tail && *tail) || seconds<60 || seconds>43200)return 20;
+ long port=9224;
+ if(argc==3){port=strtol(argv[2],&tail,10);if(*tail || port<1024 || port>65535 || port==9222)return 20;}
  KernelBase=OpenResource((CONST_STRPTR)"kernel.resource");TaskResBase=OpenResource((CONST_STRPTR)"task.resource");if(!KernelBase||!TaskResBase)return 20;
  APTR mask=KrnAllocCPUMask();if(!mask)return 20;KrnClearCPUMask(mask);KrnGetCPUMask(0,mask);int pinned=SetTaskAffinity(NULL,mask);KrnFreeCPUMask(mask);if(!pinned)return 20;while(KrnGetCPUNumber()!=0)KrnSwitch();
  SocketBase=OpenLibrary((CONST_STRPTR)"bsdsocket.library",0);if(!SocketBase)return 20;
  int listener=socket(AF_INET,SOCK_STREAM,0);if(!valid(listener))return 21;
- struct sockaddr_in addr;memset(&addr,0,sizeof(addr));addr.sin_len=sizeof(addr);addr.sin_family=AF_INET;addr.sin_port=htons(9224);
+ struct sockaddr_in addr;memset(&addr,0,sizeof(addr));addr.sin_len=sizeof(addr);addr.sin_family=AF_INET;addr.sin_port=htons((unsigned short)port);
  if(bind(listener,(struct sockaddr *)&addr,sizeof(addr))||listen(listener,4)||!nonblocking(listener)){CloseSocket(listener);return 22;}
  for(unsigned i=0;i<COUNT;i++)cs[i].front=cs[i].back=-1;
- time_t end=time(NULL)+seconds;unsigned next=0;bug("[CEFPROXY2] ready port=9224 loopback=9222 limit=%ld slots=4\n",seconds);
+ time_t end=time(NULL)+seconds;unsigned next=0;bug("[CEFPROXY2] ready port=%ld loopback=9222 limit=%ld slots=4\n",port,seconds);
  while(time(NULL)<end){
   memset(rb,0,sizeof(rb));memset(wb,0,sizeof(wb));int high=listener;mark(rb,listener,&high);
   for(unsigned i=0;i<COUNT;i++){struct connection *c=&cs[i];if(c->front<0)continue;

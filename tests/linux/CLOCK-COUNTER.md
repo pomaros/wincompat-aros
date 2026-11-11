@@ -38,3 +38,12 @@ and verify its frequency, monotonicity and real elapsed time under the candidate
 Only the real Battle.net form and physical input can establish application login
 acceptance. Replace the system loader/controller only after the old Wine cohort
 has ended; never overwrite a live mapped runtime.
+
+`win-wall-clock.c` verifies Windows UTC independently of the guest clock.
+Build the i386 PE with the selected llvm-mingw compiler and run it with two
+host Unix-millisecond bounds (host submission minus 2 seconds, plus 60 seconds).
+Require `RESULT=PASS`, process exit 0, and completion inside that interval;
+repeat after a warm Wine/controller restart in the same VM. A result outside
+the submission interval is a failure or an overdue test, never a clock pass.
+The initial warm-session regression exposed double subtraction of uptime in
+the controller's realtime origin; relative-clock checks alone missed it.
