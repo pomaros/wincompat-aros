@@ -1,3 +1,54 @@
+## 2026-11-11 — Slow mappings attributed to actual Battle.net calls
+
+LinuxHost-slowmap1 adds at most32 records for mmap/munmap calls taking100ms
+or more. It identifies Linux pid/tid, arguments, elapsed wall time and copied
+page/held-thread deltas under the controller service lock. No page contents.
+Build with the explicit API38 include from w-linux-kernel-wake-fifo1; the
+build script's old default API37 header does not contain run_served. Four
+preexisting net.c initializer-brace warnings remain. Build/source receipt in
+Build/w-linux-host-slowmap1/build-receipt.json.
+
+Before the warm launch, wake-fifo1 main Win336 was verified then terminated;
+helper EXIT24, tasklist shows no client/debugger, runner QUIT2, and native
+cleanup joins175 workers with zero sockets/NTSync. An attempted taskkill of
+winedbg.exe returned128 (not found), not success. No VM reboot was needed.
+
+Actual new session slowmap-job1 uses the same FIFO kernel, new controller,
+vendor Qt and the job-tree helper under a600s bound. Agent HTTP ready6008ms,
+Battle CreateProcess returned6502ms. A different helper/controller plus warm
+state means this is not a controlled scheduler speed comparison.
+Observed Linux client193 mappings include:
+- MAP_SHARED|MAP_FIXED128KiB:385808us,8906 retained pages copied,41 peers held.
+- MAP_SHARED|MAP_FIXED4KiB:396581us,9728 retained pages copied,51 peers held.
+- MAP_SHARED|MAP_FIXED64KiB:191603us,4559 retained pages copied,56 peers held.
+This directly attributes the copy amplification to client shared overlays;
+it does not establish that a particular overlay caused the CEF timeout.
+The correct optimization must retain shared-file coherence and neighbour
+protections: substituting private eager copies would change semantics.
+Kernel chunked-reservation slicing remains unimplemented. Existing dense
+KrnMappingCut rejects chunks; kernel/API/controller integration and retained
+fault identity, metadata ownership, rollback and alias tests are required.
+
+## 2026-11-11 — FIFO comparison still reaches renderer handshake fatal
+
+Session wake-fifo1, core249857c2 FIFO comparison, kernel SHA d9f6bb096f5d11187445b39dd36673ccbe60ae2bbdc7f09837cca4613e70cb6b,
+slot1 seq34, unchanged vendor Qt/LinuxHost-savepages1/NTSyncON.
+Observer ends CAPTURED_CEF_FATAL after305.803s (600s requested): frame
+21474836481 connection timeouts20:37:11.450,20:37:22.580,20:37:33.838,
+20:38:15.966 then connection retry failed20:38:16.039, renderer breakpoint.
+Auth probe ends NO_CONTENT_TARGET, so no bridge response timing was obtained.
+Independent QMP fatal-current.png shows the full-window loading logo; crash-1
+through crash-3 preserve controller/Wine reports. This does not support adopting
+FIFO as a fix. Earlier heap critical-section60s wait also appears; causality
+with the handshake is not established. Socket0x273f errors are not themselves
+proof of failed local frame IPC. Evidence: Build/w-bnet-tdstate/lab/wake-fifo1.
+
+After the startup observation ended, job-rundown32.exe ran through auxiliary
+slot1: JOB_RUNDOWN PASS descendants=2 unrelated_alive=1; runner PID1204 exit0.
+This qualifies the nested job kill-on-close fixture on this Wine/AROS runtime,
+not the modified Battle.net helper: that helper is built but remains undeployed
+and unqualified. Source changes remain in the working tree. No Diablo download.
+
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 John Knipper -->
 

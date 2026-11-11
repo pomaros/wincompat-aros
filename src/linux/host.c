@@ -2705,8 +2705,27 @@ static void handle(struct AROSRestrictedWork *work)
     ++c->p->ncalls; c->p->last_nr = w[1]; c->p->last_a0 = w[2]; c->p->last_a1 = w[3];
     if (w[1] < 512) ++c->p->nr_n[w[1]];
     uint64_t t_call = profile_now();
+    uint64_t copied_before = mm_stat[MS_COPIED], held_before = mm_stat[MS_HELD];
     long r = sys_dispatch(c);
-    if (profile_enabled && w[1] < 512) { prof_nr_us[w[1]] += now_us() - t_call; ++prof_nr_n[w[1]]; }
+    if (profile_enabled && w[1] < 512) {
+        uint64_t elapsed = now_us() - t_call;
+        prof_nr_us[w[1]] += elapsed; ++prof_nr_n[w[1]];
+        /* Bound the diagnostic: identify expensive mapping operations without
+         * tracing every page or retaining any guest contents. The service
+         * lock makes these counter deltas local to this call. */
+        static unsigned slow_maps;
+        if ((w[1] == 222 || w[1] == 215) && elapsed >= 100000 && slow_maps < 32) {
+            ++slow_maps;
+            LOG("[LX] slow-map pid %d tid %d nr %llu args %llx %llx %llx %llx %llx %llx result %lx us %llu copied_pages %llu held %llu\n",
+                c->p->pid, c->t->tid, (unsigned long long)w[1],
+                (unsigned long long)w[2], (unsigned long long)w[3],
+                (unsigned long long)w[4], (unsigned long long)w[5],
+                (unsigned long long)w[6], (unsigned long long)w[7], r,
+                (unsigned long long)elapsed,
+                (unsigned long long)(mm_stat[MS_COPIED] - copied_before),
+                (unsigned long long)(mm_stat[MS_HELD] - held_before));
+        }
+    }
     if (trace_file_changes && c->p->mm && r != BLOCK) {
         unsigned nr = (unsigned)w[1];
         int mutation = (nr >= 5 && nr <= 7) || (nr >= 14 && nr <= 16) ||
