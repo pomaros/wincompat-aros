@@ -1,3 +1,43 @@
+## 2026-11-11 — CEF connection traces correlate failure with the Qt browser pump
+
+cut-client1 is retired: verified Win340 termination, helper exit24, QUIT2,
+174 native workers joined, zero tracked sockets/NTSync resources. VM70093 stays
+up on API39/LinuxHost-cut1. cef-handshake1 never executes Wine: Execute treated
+unquoted semicolons in BATTLE_EXTRA_ARGS as a comment and LinuxHost printed
+usage. bnet-lab.py quotes/escapes the native argument and rejects newlines.
+Corrected cef-handshake2 reaches BATTLE_EXTRA_ARGS_APPLIED, Agent ready6094ms,
+client creation6781ms; frame_impl verbose connection traces execute. This is
+an instrumented warm diagnostic, not a speed comparison.
+
+Sampler thread descriptions identify Win340/TID344 as CrBrowserMain and
+Win804/TID808 as CrRendererMain. First51-thread capture has one unreadable
+stack (TID608) but every context is captured/resumed, aux2/Win588 exit0.
+The next32 main samples include filesystem queries, Battle.net and libcef
+execution (aux3/Win744 exit0). After the first frame request21:17:27.038UTC,
+12 renderer samples share NtWaitForMultipleObjects and identical stack address
+candidates, aux4/Win948 exit0. This temporary wait is not a permanent deadlock:
+new frame requests later appear and frame5,5 eventually logs CONNECTION_ACKED
+on detach. The exchange works for at least that frame.
+
+Frame5,7 requests connection21:19:30.118, times out21:19:43.361,21:19:54.461,
+21:20:05.653,21:20:17.137, then fails fatally21:20:17.190. The first timeout
+triggers32 main-thread captures (aux6/Win988 exit0):24 NtUserPeekMessage,
+6 NtUserCallNextHookEx,2 ntdll+4c22c, all with Qt-dispatch stack candidates.
+No libcef PC occurs in this retry-period sample. This supports investigating
+Qt pump starvation, but sampling perturbs scheduling and is not causal proof.
+139 total contexts were resumed; one stack read failed. Artifact handshake-result
+records both facts rather than claiming every stack succeeded. DevTools returns
+one webview and one page once, then another query times out. Screenshot shows
+loading logo; no stable client or install acceptance.
+
+Artifacts: Build/w-bnet-tdstate/lab/cef-handshake2, especially handshake-result.json,
+handshake-final-wine.log, final-host.log, inspect-runner.log, pending-frame.png.
+Observer88687 and trigger22707 both terminal. Targeted main termination aux7
+succeeds, helper220 exit24, QUIT2 submitted; verify final cleanup before any DLL
+write. Next focused A/B uses the existing hash-bound Qt timer diagnostic with
+this same kernel/controller and frame traces. Its earlier failed whole-client
+trial does not answer whether it removes this observed pump starvation.
+
 ## 2026-11-11 — API39 actual client startup and observer-port correction
 
 cut-client1 confirms private partial-unmap intervals with0 copied pages and0

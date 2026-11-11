@@ -5,7 +5,8 @@
 
 `win-thread-sample.c` is a separate i386 diagnostic. Build with the same compiler
 and flags below, then pass `PID TID ROUNDS`; TID0 enumerates the process's threads
-(maximum256), and ROUNDS is1–32. It checks thread ownership, suspends one thread,
+(maximum256); PID0 resolves the owner of an explicit nonzero TID. ROUNDS is1–32.
+It records available Windows thread descriptions, checks ownership, suspends one thread,
 reads its control context and256 stack bytes, and resumes it before formatting
 output. It preserves any preexisting suspension count. Module-relative stack
 words are address candidates, not an unwound call chain. Require matching begin/

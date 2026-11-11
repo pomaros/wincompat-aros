@@ -23,7 +23,14 @@ int main(int argc,char **argv)
     if(argc!=4) return 2;
     DWORD pid=strtoul(argv[1],NULL,0),tid=strtoul(argv[2],NULL,0);
     unsigned rounds=strtoul(argv[3],NULL,0);
-    if(!pid || !rounds || rounds>32) return 2;
+    if((!pid && !tid) || !rounds || rounds>32) return 2;
+    if(!pid) {
+        HANDLE owner=OpenThread(THREAD_QUERY_INFORMATION,FALSE,tid);
+        if(!owner) return 3;
+        pid=GetProcessIdOfThread(owner);CloseHandle(owner);
+        if(!pid) return 3;
+        printf("THREAD_SAMPLE owner tid=%lu pid=%lu\n",tid,pid);
+    }
     HANDLE process=OpenProcess(PROCESS_VM_READ|PROCESS_QUERY_INFORMATION,FALSE,pid);
     if(!process) return 3;
     DWORD tids[256];unsigned count=0;
@@ -45,11 +52,22 @@ int main(int argc,char **argv)
     for(BOOL more=Module32FirstW(snap,&entry);more && module_count<512;more=Module32NextW(snap,&entry))
         modules[module_count++]=entry;
     CloseHandle(snap);
+    typedef HRESULT (WINAPI *description_fn)(HANDLE,PWSTR *);
+    description_fn description=(description_fn)(void *)GetProcAddress(
+        GetModuleHandleW(L"kernel32.dll"),"GetThreadDescription");
     for(unsigned index=0;index<count;++index) {
       tid=tids[index];
       HANDLE thread=OpenThread(THREAD_SUSPEND_RESUME|THREAD_GET_CONTEXT|THREAD_QUERY_INFORMATION,FALSE,tid);
       if(!thread) {printf("THREAD_SAMPLE unavailable tid=%lu error=%lu\n",tid,GetLastError());continue;}
       if(GetProcessIdOfThread(thread)!=pid) {CloseHandle(thread);return 4;}
+      if(description) {
+          PWSTR name=NULL;
+          HRESULT hr=description(thread,&name);
+          if(SUCCEEDED(hr) && name) {
+              printf("THREAD_SAMPLE name tid=%lu value=%ls\n",tid,name);
+              LocalFree(name);
+          } else printf("THREAD_SAMPLE name tid=%lu error=%lx\n",tid,(unsigned long)hr);
+      }
       for(unsigned n=0;n<rounds;++n) {
         CONTEXT c={0};c.ContextFlags=CONTEXT_CONTROL;
         DWORD words[64]={0};SIZE_T bytes=0;

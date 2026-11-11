@@ -351,8 +351,13 @@ def down():
 
 def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False, trace_denied=False, trace_messages=False):
     """switches: extra Chromium switches for Battle.net, separated by ';'."""
+    if '\n' in switches or '\r' in switches:
+        raise ValueError('Chromium switches must fit one native command line')
+    # Execute treats an unquoted semicolon as a comment, truncating the
+    # command before its executable. AmigaDOS escapes quotes with '*'.
+    switch_env = ('BATTLE_EXTRA_ARGS=' + switches).replace('*', '**').replace('"', '*"')
     save(session=name, job=0, aux=0, proxy=False)
-    extra = f'--env BATTLE_EXTRA_ARGS={switches} ' if switches else ''
+    extra = f'--env "{switch_env}" ' if switches else ''
     options = ('--no-ntsync ' if no_ntsync else '') + ('--trace-file-changes ' if trace_files else '')
     if trace_denied:
         options += '--env WINE_AROS_TRACE_DENIED=1 '
