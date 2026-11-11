@@ -219,3 +219,34 @@ handler, then repeat the long probe alone. The current guest control agent
 does not reconnect after a broken connection; restarting its host service
 alone cannot restore collection. Preserve the live VM for independent
 inspection before choosing a recovery procedure.
+
+The follow-up `tdswitch-bnet1` captured a forbidden switch from filesystem
+task `VMWORK0`, inside `Exec_53_Wait` (LR `0x17b14af18`, matching the installed
+Exec image). The next probe thread returned from its `sched_yield` handler
+with TDNestCnt changing from -1 to 0, and the kernel refused continuation.
+The controller emitted `[LXFAIL]` directly to serial and exited the affected
+process with status 6. This verifies the failure-reporting correction without
+pretending it repairs the scheduler. Evidence is in
+`Build/w-bnet-tdstate/lab/tdswitch-bnet1/`.
+
+Root cause found in the compiled scheduler: its wrapper tested
+`__AROSEXEC_SMP__` before including `aros/config.h`. Consequently,
+`CORE_SCHEDULER_RESUME_CPU` was never defined, and the scheduler ignored the
+CPU recorded for a native context interrupted during a per-CPU state access.
+Both preprocessed source and disassembly of `w-linux-kernel-tdscope1` show
+the omitted guard. A native task could resume on another CPU holding the old
+CPU's state pointer and corrupt its scheduling counters.
+
+aros-core `52f2439f63` includes configuration before selecting those hooks and
+rejects SMP compilation without the resume-CPU hook. The isolated
+`w-linux-kernel-smpconfig1` build passed baseline section/relocation equivalence;
+its preprocessed dispatcher includes `resume_cpu(t)`. A negative compilation
+test removing the include fails at the new guard. Slot 1 sequence 28 booted
+without fallback. Runtime regression and Battle.net stability remain under
+measurement in `smpconfig-bnet1`; this is not yet qualification.
+
+The earlier `tdstate-bnet1` run omitted served/SMP/native-I/O options for
+Battle.net, although its standalone probes used them. Its comparison is
+explicitly invalidated. `bnet-lab.py session` now supplies those options,
+records the expected mode, and the observer verifies the controller's actual
+configuration. Ten host-tool tests pass, including omission prevention.
