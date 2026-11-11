@@ -3,6 +3,44 @@
 
 # Journal
 
+## 2026-11-11 — Fixed-address admission avoids full-list scans
+
+Independent sampling while savepages1 responds poorly includes reserve_at in
+about8% of CPU1 samples. Its actual portable engine scans all live records for
+reuse/overlap, then scans again for insertion. Core bbb1faa34b uses the existing
+AVL address index for neighbours and a separate256-bucket pointer-membership
+index for record reuse, without reading unpublished destination fields.
+Split and retirement maintain both indices. Mapping HOST checks including17
+negative controls and the restricted-space adapter suite pass. The candidate
+kernel links with SDK baseline equivalence in Build/w-linux-kernel-admission1;
+it has NOT booted. It also includes prior alias-VA change d910065f0c.
+
+The HOST benchmark of1000/4000/16000 exact one-page reservations takes
+1.460/25.593/354.795ms before and0.108/0.720/7.664ms after. These are HOST engine
+timings, not application or AROS speedups. The first manual candidate compile
+accidentally used the old colocated header with the changed object layout and
+crashed; rebuilding both matching inputs fixes that harness error. Evidence:
+Build/w-kernel-reserve-bench1, w-mapping-admission-host3,
+w-mapping-admission-space1. First-fit and release list scans remain separate.
+
+## 2026-11-11 — Protected-page fix does not qualify Battle.net responsiveness
+
+savepages1 completes its600-second observer without a captured CEF fatal or
+Wine protocol error, but reports five target-probe timeouts. It displays home
+and Diablo imagery and Install after transient Oops panes. Native navigation
+screenshots retain Diablo five seconds after Home was clicked, and show Home
+only after the next click. Closing also takes minutes; helper eventually exits0
+at1863774, runner quits at1905834, controller joins206 native workers with zero
+tracked sockets/NTSync resources. A loader_section60-second wait is logged.
+The initial module inspector starts after client retirement, so it cannot
+establish that prior process's loaded Qt identity. The vendor DLL hash on disk
+is independently verified and retained before replacement.
+
+qt-savepages1 repeats with LinuxHost-savepages1 and the existing Qt timer-loop
+binary diagnostic. The live clientWin340 verifies corrected branches
+0f846a010000/0f8422010000. This is a vendor binary diagnostic, not a source-built
+Qt. Its observer is ongoing; no client acceptance or performance conclusion.
+
 ## 2026-11-11 — Resource capture follows recreated browser views
 
 The network observer discovers targets throughout its bounded run, with4
