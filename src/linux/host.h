@@ -239,6 +239,7 @@ struct call {
     struct fwait *futex;        /* registered wait; owned by the service loop */
     void *nt_wait;             /* registered ntsync wait, retaining object files */
     int retried;
+    int traced;                 /* traced call that slept: log its late reply */
     struct AROSRestrictedWork work;
 };
 long sys_dispatch(struct call *c);

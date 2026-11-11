@@ -353,6 +353,7 @@ static int clock_counter_enabled = 1;
 #define CLOCK_COUNTER_REPLY UINT64_C(0x41524f53434c4b31)
 static int trace_syscalls, trace_from_pid, trace_pid, trace_net;
 static const char *trace_exe; /* --trace-exe: trace the processes whose command line contains it */
+static const char *trace_exe2; /* --trace-exe2: a second command line to trace, such as the wineserver */
 static unsigned trace_exe_left = 400000;
 static uint64_t probe_addr;
 
@@ -695,6 +696,9 @@ static void reply(struct call *c, long value)
 {
     struct thread *t = c->t;
     if (t) t->waiting = 0;
+    if (c->traced)
+        LOG("[LXEND] %llu %d.%d nr %llu = %lx\n", (unsigned long long)now_us(), c->p ? c->p->pid : 0,
+            t ? t->tid : 0, (unsigned long long)c->w[1], value);
     c->w[0] = (uint64_t)value;
     if (t && t->pending_signals) {
         int sig = __builtin_ctzll(t->pending_signals) + 1;
@@ -2630,13 +2634,20 @@ static void handle(struct AROSRestrictedWork *work)
         }
     }
     int net_nr = (w[1] >= 198 && w[1] <= 212) || w[1] == 242 || w[1] == 72 || w[1] == 73 || w[1] == 22 || w[1] == 20 || w[1] == 21;
-    int by_exe = trace_exe && trace_exe_left && strstr(c->p->cmd, trace_exe);
+    int by_exe = trace_exe && trace_exe_left && (strstr(c->p->cmd, trace_exe) ||
+        (trace_exe2 && strstr(c->p->cmd, trace_exe2)) || c->p->pid == trace_pid);
     if (by_exe) --trace_exe_left;
     if ((by_exe || (trace_from_pid && c->p->pid >= trace_from_pid) || c->p->pid == trace_pid) && (by_exe || r != BLOCK) && (!trace_net || net_nr)) {
         char name[96] = "";
         if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 || w[1] == 34) mm_string(c->p->mm, w[3], name, sizeof(name));
+        else if ((w[1] == 64 || w[1] == 66) && c->p->mm) {
+            /* A Wine server request starts with its request code: name it in the trace. */
+            uint64_t a = w[2 + 1]; uint32_t code = 0;
+            if (w[1] == 66 && !api->read_domain(c->p->mm->domain, a, &a, sizeof(a))) a = 0;
+            if (a && api->read_domain(c->p->mm->domain, a, &code, sizeof(code))) snprintf(name, sizeof(name), "req %u", code);
+        }
         name[sizeof(name) - 1] = 0;
-        LOG("[LXRET] %llu %d.%d nr %llu (%llx, %llx, %llx, %llx) = %lx %s\n", (unsigned long long)(now_us() / 1000), c->p->pid, c->t ? c->t->tid : 0, (unsigned long long)w[1],
+        LOG("[LXRET] %llu %d.%d nr %llu (%llx, %llx, %llx, %llx) = %lx %s\n", (unsigned long long)now_us(), c->p->pid, c->t ? c->t->tid : 0, (unsigned long long)w[1],
             (unsigned long long)w[2], (unsigned long long)w[3], (unsigned long long)w[4], (unsigned long long)w[5], r, name);
     }
     /* As Linux: a call that would sleep while a signal is pending fails with
@@ -2651,6 +2662,7 @@ static void handle(struct AROSRestrictedWork *work)
         return;
     }
     if (r == BLOCK) {
+        c->traced = by_exe;
         struct pending *pp = pending_new();
         c->t->waiting = 1;
         pp->c = c;
@@ -3000,6 +3012,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--no-ntsync")) host_no_ntsync = 1;
         else if (!strcmp(argv[i], "--epoll-cap-ms") && i + 1 < argc) epoll_cap_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
+        else if (!strcmp(argv[i], "--trace-exe2") && i + 1 < argc) trace_exe2 = argv[++i];
         else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
         else if (!strcmp(argv[i], "--http-forward") && i + 1 < argc) {
             if (!net_http_forward(argv[++i])) { bug("[LX] invalid HTTP forward endpoint\n"); return 10; }
