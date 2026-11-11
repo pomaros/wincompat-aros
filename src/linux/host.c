@@ -57,6 +57,23 @@ enum { PROF_TYPES = sizeof(prof_type_name) / sizeof(prof_type_name[0]) };
 static uint64_t prof_detail_us[PD_COUNT], prof_detail_n[PD_COUNT];
 static uint64_t prof_rw_us[2][PROF_TYPES], prof_rw_n[2][PROF_TYPES];
 static struct { uint64_t us; long nr; int pid; char what[96]; } prof_slowest;
+/* Exact totals for the first 16 distinct (process, directory) pairs in an
+ * interval. Overflow is explicit; this is evidence, not a directory cache. */
+static struct { uint64_t us, calls; int pid; char path[MAX_PATH]; } prof_dirs[16];
+static uint64_t prof_dirs_other_us, prof_dirs_other_calls;
+static void profile_directory(int pid, const char *path, uint64_t us)
+{
+    for (unsigned i = 0; i < 16; ++i) {
+        if (prof_dirs[i].calls && (prof_dirs[i].pid != pid || strcmp(prof_dirs[i].path, path))) continue;
+        if (!prof_dirs[i].calls) {
+            prof_dirs[i].pid = pid;
+            snprintf(prof_dirs[i].path, sizeof(prof_dirs[i].path), "%s", path);
+        }
+        ++prof_dirs[i].calls; prof_dirs[i].us += us;
+        return;
+    }
+    ++prof_dirs_other_calls; prof_dirs_other_us += us;
+}
 static void profile_detail(unsigned kind, uint64_t start)
 {
     if (start) { prof_detail_us[kind] += now_us() - start; ++prof_detail_n[kind]; }
@@ -2000,7 +2017,13 @@ long sys_dispatch(struct call *c)
         int v[2] = {fr, fw};
         return mm_write(mm, a[0], v, 8) ? 0 : -14;
     }
-    case 61: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; return fs_getdents(p, f, a[1], a[2]); }
+    case 61: {
+        struct file *f = fd_get(p, (long)a[0]); if (!f) return -9;
+        uint64_t start = profile_now();
+        long result = fs_getdents(p, f, a[1], a[2]);
+        if (start) profile_directory(p->pid, f->path, now_us() - start);
+        return result;
+    }
     case 62: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; return fs_lseek(f, (int64_t)a[1], (int)a[2]); }
     case 63: return sys_rw(c, (long)a[0], a[1], a[2], 0, NULL);
     case 64: return sys_rw(c, (long)a[0], a[1], a[2], 1, NULL);
@@ -2567,6 +2590,21 @@ static void profile_report(uint64_t interval_us)
     memset(prof_rw_us, 0, sizeof(prof_rw_us)); memset(prof_rw_n, 0, sizeof(prof_rw_n));
     memset(prof_detail_us, 0, sizeof(prof_detail_us)); memset(prof_detail_n, 0, sizeof(prof_detail_n));
     memset(&prof_slowest, 0, sizeof(prof_slowest));
+    for (unsigned rank = 0; rank < 4; ++rank) {
+        int best = -1;
+        for (unsigned i = 0; i < 16; ++i)
+            if (prof_dirs[i].calls && (best < 0 || prof_dirs[i].us > prof_dirs[best].us)) best = (int)i;
+        if (best < 0) break;
+        LOG("[LX] directory: %llu us, %llu calls, pid %d, %s\n",
+            (unsigned long long)prof_dirs[best].us, (unsigned long long)prof_dirs[best].calls,
+            prof_dirs[best].pid, prof_dirs[best].path);
+        prof_dirs[best].calls = 0;
+    }
+    if (prof_dirs_other_calls)
+        LOG("[LX] directory overflow: %llu us, %llu calls\n",
+            (unsigned long long)prof_dirs_other_us, (unsigned long long)prof_dirs_other_calls);
+    memset(prof_dirs, 0, sizeof(prof_dirs));
+    prof_dirs_other_us = prof_dirs_other_calls = 0;
     LOG("[LX] faults ms(count): %llu(%llu)\n",
         (unsigned long long)(prof_fault_us / 1000), (unsigned long long)prof_fault_n);
     prof_fault_us = prof_fault_n = 0;

@@ -9,19 +9,26 @@ Git; this page is rewritten, not appended to.
 
 ## Goal
 
-Battle.net runs under AROS/QEMU, shows its login form, and John signs in to his
-own account (he types the password and MFA himself). Diablo IV comes after.
+Battle.net must remain stable and responsive in its authenticated main window.
+John has completed sign-in; Diablo IV's Install button is available. Do not
+start the game download until client stability, storage and failure evidence
+are qualified. A visible Install button is not installation readiness.
 
 ## Acceptance check
 
-`tools/bnet-lab.py accept` is the verdict. It passes when both hold in the real
-login page:
+`tools/bnet-lab.py accept` is only the earlier login smoke test. It checks:
 
 - `requestAnimationFrame` runs at 10 callbacks per second or more;
 - four characters typed on the QEMU USB keyboard arrive in the account field.
 
-A session is not handed to John before this check passes. Structural checks
-(field present, enabled) are not acceptance.
+Current acceptance also needs 30 minutes of responsive authenticated use,
+navigation and input, repeatable launches and a warm test loop under 3 minutes.
+The requested 30 displayed frames/s needs presentation measurement;
+requestAnimationFrame callback counts alone do not establish it.
+`observe-bnet.py` retains screenshots, responses and thread failures, but its
+completion is not an acceptance verdict. Missing targets or an empty page are
+not a pass. Retain kernel/controller identities and logs before restarting a
+failed session so an interrupted installation can be diagnosed.
 
 ## Working method
 
