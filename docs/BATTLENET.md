@@ -39,6 +39,43 @@ A session is not handed to John before this check passes. Structural checks
 
 ## Running the lab
 
+For an isolated run, set `BNET_PROFILE` to its profile directory and `BNET_LAB`
+to its log directory. The launcher holds `profile.lock` for the complete VM
+lifetime and checks process ownership before stopping anything. A failed guest
+volume flush retains the VM for diagnosis. Close the client and runner before
+`down`; a volume flush alone does not stop application writes.
+
+The November 11 authenticated diagnostic profile is
+`Build/w-bnet-agent-diff/profile` with logs in `Build/w-bnet-agent-diff/lab`.
+Its WORK volume is now 128 GiB, stored as a sparse image on AROSWORK. AROS
+reports 123.7 GiB free. `System-32g-authenticated.img` retains the stopped,
+authenticated 32 GiB image. `grow-lab-work.py` copies an offline FAT32 volume
+to a new image and compares its path inventory and configuration hashes. After
+switching images while stopped, update the boot ramdisk's mount geometry with
+`install-lab-kernel.py DIRECTORY --work-gib 128 --keep-kernel`; enlarging only
+the filesystem leaves the old mount bound and prevents startup.
+
+John completed account verification. The baseline session reached the connected
+client and Diablo IV's install dialog. Disabling High-Resolution Assets reduced
+the requested space from 181.00 GB to 97.40 GB. This is not yet an installation
+pass: the `storage128` relaunch encountered Chromium's `frame_impl.cc(666)`
+connection-retry fatal error before downloading the game. The Agent's 2123
+permission error also recurred for the Battle.net update. Do not conflate it
+with Diablo's disk-space check.
+
+The identical i386 `win-file-permissions.c` probe passes on D4Mac Wine and AROS:
+explicit file/directory DACL, readonly attributes, write/flush, rename,
+reopen/readback and deletion. Inherited Everyone rights are the same on both;
+the probe records that value rather than requiring world-write inheritance.
+These results narrow the permission investigation, not prove every Agent check.
+
+Core `e468e47af0` uses the existing mapping index for restricted page operations
+and reserved-fault identity. The allocation host test and 64 space test cases
+pass; `Build/w-linux-kernel-index1` reproduces the SDK baseline before linking
+the candidate. Its diagnostic boot selected slot 0, sequence 23 and launched
+Wine/Agent/Battle.net. The previous kernel remains in slot 1, sequence 22.
+Launch-time and sustained-rendering acceptance still require measurement.
+
 ```sh
 tools/bnet-lab.py up 14400        # boot, control server, watchdog (time bound and volume check)
 tools/bnet-lab.py session lab1    # LinuxHost + Wine + job runner
