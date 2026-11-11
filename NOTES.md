@@ -3,6 +3,27 @@
 
 # Journal
 
+## 2026-11-11 — Message queue delays and kernel alias invalidations
+
+`msgphase1` executes Wine queue0010 (message4 SHA4995c6ef…), preserving the
+deployed driver object. Main thread Win344 in clientWin340 reports up to
+1674ms in queue processing versus31ms in initial driver processing in the
+first intervals. Inclusive call time reaches9.4s per10s interval. This locates
+a delay but does not separate server roundtrips from synchronous callbacks.
+Independent QMP samples during startup and message processing put roughly
+63–69% of each CPU in kernel code, with memory invalidation/rendezvous and
+interrupt handling prominent. This is sampled occupancy, not a complete profile.
+
+The native alias propagation path used a full TLB invalidation for each
+remapped leaf in each domain. Core d910065f0c supplies the exact native VA to
+a broadcast all-ASID page invalidation instead. The helper accepts only existing
+leaves; no block splitting is reachable. The memory rendezvous and cache/code
+publication ordering are preserved. HOST alias propagation and generic mapping
+checks pass (7 and17 semantic negative controls respectively). The existing
+fixtures needed their range field/mutation and negative-control execution order
+updated. Kernel build w-linux-kernel-aliasva1 reproduces the SDK baseline and
+compiles the candidate; it is not yet deployed or performance-qualified.
+
 ## 2026-11-11 — Local CEF resources delayed despite successful responses
 
 `msgdiag1` uses LinuxHost-sigmask1, the corrected musl signal mask, NTSync,
