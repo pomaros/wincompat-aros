@@ -8,7 +8,7 @@ here=Path(__file__).resolve().parent
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,required=True)
 out=p.parse_args().out.resolve();out.mkdir(exist_ok=False)
 s=(here.parents[2]/'src/linux/host.c').read_text()
-a=s[s.index('static pthread_mutex_t big_gate'):s.index('/* Jobs for the first task')]
+a=s[s.index('static volatile int big_lock_word'):s.index('/* Jobs for the first task')]
 a='\n'.join(x for x in a.splitlines() if 'static struct thread *serving' not in x)+'\n'
 b=s[s.index('static void big_lock_first(void)'):s.index('static int complete_work')]
 (out/'actual.inc').write_text(a+b)
@@ -19,7 +19,7 @@ r=subprocess.run([str(out/'test')],capture_output=True,text=True,timeout=35)
 negative=False
 if r.returncode==0:
     mutant=out/'no-priority';mutant.mkdir()
-    bad=(a+b).replace('!__atomic_load_n(&first_task_waits, __ATOMIC_ACQUIRE) &&', '1 &&')
+    bad=(a+b).replace('!__atomic_load_n(&first_task_waits, __ATOMIC_RELAXED) &&', '1 &&')
     assert bad!=a+b
     (mutant/'actual.inc').write_text(bad)
     mcmd=[('-I'+str(mutant)) if x=='-I'+str(out) else str(mutant/'test') if x==str(out/'test') else x for x in cmd]

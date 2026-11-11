@@ -5,18 +5,15 @@
 
 ## Controller lock admission
 
-The served controller uses an atomic uncontended acquisition and parks ordinary
-contenders on a condition variable. Sequentially consistent waiter registration,
-ownership recheck, release and waiter-count reads close the wake-publication race;
-the admission mutex covers condition registration. The first task has admission
-priority and continues processing delegated native jobs while ownership is busy.
-It must not sleep waiting solely for ownership: the owner may need that task to
-finish an I/O job. Unlock signals one ordinary contender; every waiter rechecks
-both ownership and first-task priority.
+The served controller serializes handlers with an atomic lock. Contenders spin
+briefly, then yield through KrnSwitch. The first task has admission priority and
+continues processing delegated native jobs while ownership is busy. It must
+not sleep waiting solely for ownership: the owner may need that task to finish
+an I/O job. Both acquisition paths recheck ownership before exchanging it.
 
 `python3 tests/linux/served-lock-host/run.py --out FRESH_DIRECTORY` extracts the
 production functions. Host pthread tests cover20 first-task job/priority rounds,
-45,000 mutually exclusive acquisitions with eight workers, and absence of ordinary
+45,000 mutually exclusive acquisitions with eight workers, and reports ordinary
 worker yields. A compiled negative control removes admission priority and must
 fail the competitor assertion. These use modeled native jobs, not AROS pthread.
 Repeat the service-wake, signal-pending and memfd-private workloads on AROS and
@@ -80,6 +77,16 @@ Require all sixteen batch reports, the final 65,536-call PASS, root exit0 and
 controller rundown. A pass establishes completed transport, not a latency
 threshold. Retain the concurrent workload and controller/kernel identities;
 changing background load prevents a controlled speed comparison.
+
+`service-contention.c` releases eight workers through a barrier, each issuing
+4,096 explicit `getpid` syscalls and verifying the returned process ID. It
+reports each worker's monotonic duration and the total release-to-join time;
+the independent watchdog bounds the run to60 seconds. Require eight worker
+reports,32,768 completed calls, nine joins, root exit0 and controller rundown.
+Build with the static pthread toolchain used for `service-wake.c`. Run an
+alternating reference/candidate comparison after the application controller
+has fully retired. This measures concurrent transport, not Wine RPC latency
+or application responsiveness; retain both limits when interpreting it.
 
 LinuxHost's `API wall ms(count)` report separates `take_domain`, `complete` and
 `wake_thread` boundaries. These measurements are included in the enclosing

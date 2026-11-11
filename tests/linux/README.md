@@ -3,6 +3,10 @@
 
 # LinuxHost regression probes
 
+`service-contention.c` checks eight simultaneous syscall workers and reports
+per-worker and aggregate duration; see [service transport timing](SERVICE-WAKE.md#syscall-transport-timing)
+for comparison and full-retirement requirements.
+
 The [clock counter gate](CLOCK-COUNTER.md) checks Native syscall bounds,
 clock aliases, signals, fork/exec and dynamic TLS before Wine timing integration.
 

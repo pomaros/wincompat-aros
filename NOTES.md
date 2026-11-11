@@ -1,3 +1,37 @@
+## 2026-11-11 — Reject sleeping admission after concurrent transport regression
+
+The eight-worker service-contention probe releases32,768 verified explicit
+getpid calls through a barrier, reports worker and aggregate monotonic duration,
+and joins eight workers plus a60second watchdog. Same VM/API39, no Wine active,
+alternating cut1/sleepgate2/cut1/sleepgate2 totals are207763/289094/209099/329016us.
+All four runs pass and retire10 native workers with zero sockets/NTSync objects.
+Sleeping admission is39–57% slower on this contended workload despite comparable
+single-thread timings. Restore the preceding atomic spin/yield lock, preserving
+first-task priority and host-job pumping. All Linux source hashes match the
+existing cut1 receipt exactly; no rebuild is needed for that restored binary.
+The extracted production HOST priority/job/45,000-acquisition check passes
+ASan/UBSan and rejects its missing-priority mutant. Yield counts are diagnostic,
+not a zero-yield requirement. Artifacts: Build/w-service-contention1 (source/
+ELF/controller receipts, alternating runner and raw logs), w-served-lock-host-rollback1.
+
+Actual sleepgate-client1 does not produce a usable UI in600seconds. Only one
+of20 probes responds, at510.148s (1.218s, interactive resources home); later
+probes fail again. Viewed screenshot shows loading logo. CEF frame5,1 requests
+21:43:50.066UTC and times out21:44:00.582; its retry recovers sufficiently for
+that one reply. Frames5,6/5,7 later time out too. No fatal is observed before
+intentional closure. Twelve intrusive main-thread samples all resume: eight
+NtUserPeekMessage, four NtUserCallNextHookEx, with Qt stack candidates. These
+are consistent with earlier message-pump findings, not new proof of Qt fault.
+A Network.enable capture times out without events; it establishes no network
+cause. Verified main312 termination gives helper220 exit24; QUIT2 retires154
+native workers and all sockets/NTSync objects. No installation is attempted.
+Artifacts: lab/sleepgate-client1/trial-result.json and referenced raw captures.
+
+Next diagnostic hook-cut1 keeps API39 and vendor Qt, restores LinuxHost-cut1,
+and enables the existing bounded message/hook-stage traces to separate server
+RPC delay from callback execution after the page-copy removal. It is not a
+startup timing comparison because tracing changes the workload.
+
 ## 2026-11-11 — Park contending served handlers, retain atomic fast acquisition
 
 LinuxHost admission parks ordinary contending handlers instead of spinning and
