@@ -1,3 +1,28 @@
+## 2026-11-11 — Chunked slicing mechanism passes portable and adapter checks
+
+Common core now implements KrnMappingCutChunked and AROSRestrictedRegionCut.
+A chunk_offset lets each retained view reference the original page records and
+backing ledger. Cuts preserve physical backing, protections, page generations
+and native reservation identity; no retained PTE is reinstalled. Caller-owned
+metadata must outlive every view. Empty cut interval and drained request leases
+are required; shared/publication transactions are refused. Existing runtime
+APIs do not invoke this new mechanism yet.
+
+HOST ASan/UBSan: w-chunked-cut-host3 passes existing suites plus20 semantic
+negative controls, including new live-page/offset defects. w-region-cut-host3
+passes66 cases, including actual service-request pin refusal, hole reuse,
+unchanged synthetic PTE invalidation count, retained identities and peer detach.
+w-cut-allocation-regression1 passes existing allocation rollback/ownership.
+A first new fixture compile used uintptr_t* for a uint64_t* callback output;
+corrected. One mutant failed an earlier retained-identity assertion than the
+expected submit assertion; its designated detection was corrected and rerun.
+No sanitizer failure, compilation failure or timeout counted as a semantic pass.
+
+Not yet: native allocation shared-metadata lifetime/accounting, restricted API
+entry, LinuxHost split_private replacement, kernel/guest runtime or application
+speed qualification. VM remains unchanged and idle after prior clean retirement.
+No Diablo download. Exact source-bound receipts are in those Build directories.
+
 ## 2026-11-11 — Job-tree helper retires the actual client session
 
 slowmap-job1 main Win328/vendor Qt verified before exact termination. Helper
