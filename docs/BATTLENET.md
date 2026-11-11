@@ -318,3 +318,42 @@ produced the content loading-error panel. Its small visible-animation sample
 was 8.67 updates/s. Disabling NTSync alone does not meet acceptance. The session
 closed through the client's Exit menu, the runner QUIT and controller status 0.
 Evidence lives in `Build/w-bnet-tdstate/lab/{fsdiag-nosync1,clockfix-nosync1}`.
+
+
+### Access checks and a usable failure capture (2026-11-11)
+
+The `accessdiag1` warm session uses the corrected UTC controller, disabled
+NTSync, vendor Qt and wineserver diagnostic patch 0008 from wine-aros. The
+intentional open-target replacement refusal produces
+`set_fd_name_info() = ACCESS_DENIED`, validating the diagnostic path. Agent
+PID 256 nevertheless records permissions error 2123 without any of the five
+selected server refusal statuses. This does not exclude a wrong successful
+reply, an untraced status, or application-side permission validation.
+
+The same `file-permissions-security32.exe` passes on the isolated Mac prefix
+and AROS. Owner, group, DACL and attributes match for Agent, Agent/data and
+the client root. These are read-only observations of application directories;
+the write/rename/replace tests use their own disposable fixture. Missing
+client `.build.info` also occurs on the Mac reference. Neither observation
+justifies changing application permissions indiscriminately.
+
+CEF reports `frame_impl.cc(666)` at 17:02:14 UTC; the observer records
+`CAPTURED_CEF_FATAL` after 335.696 seconds. The Home carousel still animates,
+but a later click on the Diablo tab leaves Home displayed. Animation is not
+an acceptance result for navigation or CEF responsiveness.
+
+`win-minidump.c` captures the actual i386 client PID 376 using public dbghelp
+APIs: 149396 bytes, 114 modules, 54 thread entries, 53 nonempty i386 contexts
+and stacks. One thread has no context. The main thread's captured stack goes
+through Qt, PeekMessage and the Qt message hook; the hook's MSG is 0x401
+(WM_QT_SENDPOSTEDEVENTS). This single snapshot is a location, not proof of a
+permanent loop or its cause. The dump API reports success, but its launching
+cmd remains until the runner's 180-second AUX_STOP; do not treat that launcher
+status as either a quick capture or a clean helper-process exit. Dumping the
+ARM64 runner with the i386 helper fails with error 87. The helper self-capture
+passes separately (2864 bytes).
+
+Artifacts: `Build/w-bnet-tdstate/lab/accessdiag1/` contains the dump and its
+log, permissions observations, observer failure, screenshots before and after
+navigation, and Agent diagnostic log. `Build/w-bnet-file-swap1/mac-security.log`
+is the matching Mac observation. No game installation has been started.

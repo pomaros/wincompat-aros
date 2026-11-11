@@ -5,6 +5,7 @@
 #define _UNICODE
 #include <windows.h>
 #include <aclapi.h>
+#include <sddl.h>
 #include <stdio.h>
 #include <wchar.h>
 
@@ -43,6 +44,20 @@ static DWORD world_rights(const WCHAR *path, const char *label)
            acl ? acl->AceCount : 0);
     LocalFree(sd);
     return result == ERROR_SUCCESS ? rights : 0;
+}
+
+static void describe_security(const WCHAR *path, const char *label)
+{
+    PSECURITY_DESCRIPTOR sd = NULL;
+    WCHAR *sddl = NULL;
+    DWORD fields = OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION;
+    DWORD result = GetNamedSecurityInfoW((WCHAR *)path, SE_FILE_OBJECT, fields,
+                                        NULL, NULL, NULL, NULL, &sd);
+    printf("SECURITY %s result=%lu attributes=%08lx", label, result, GetFileAttributesW(path));
+    if (!result && ConvertSecurityDescriptorToStringSecurityDescriptorW(sd, SDDL_REVISION_1, fields, &sddl, NULL))
+        printf(" sddl=%ls", sddl);
+    printf("\n");
+    LocalFree(sddl); LocalFree(sd);
 }
 
 static void make_marker(const WCHAR *path, DWORD value)
@@ -101,7 +116,7 @@ static void replacement_checks(const WCHAR *directory)
     DeleteFileW(next); DeleteFileW(target); DeleteFileW(backup);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     WCHAR directory[MAX_PATH], file[MAX_PATH], renamed[MAX_PATH];
     BYTE sid[SECURITY_MAX_SID_SIZE]; DWORD size = sizeof(sid), wrote = 0;
@@ -168,6 +183,13 @@ int main(void)
     /* Observations only: never change an application's ACL or files. */
     world_rights(L"C:\\ProgramData\\Battle.net\\Agent", "agent-root");
     world_rights(L"C:\\ProgramData\\Battle.net\\Agent\\data", "agent-data");
+    describe_security(L"C:\\ProgramData\\Battle.net\\Agent", "agent-root");
+    describe_security(L"C:\\ProgramData\\Battle.net\\Agent\\data", "agent-data");
+    if (argc == 2) {
+        WCHAR root[MAX_PATH];
+        if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, argv[1], -1, root, MAX_PATH))
+            describe_security(root, "client-root");
+    }
     printf("RESULT %s failures=%u\n", failures ? "FAIL" : "PASS", failures);
     return failures ? 1 : 0;
 }

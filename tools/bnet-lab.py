@@ -344,11 +344,13 @@ def down():
     print('down')
 
 
-def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False):
+def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False, trace_denied=False):
     """switches: extra Chromium switches for Battle.net, separated by ';'."""
     save(session=name, job=0, aux=0, proxy=False)
     extra = f'--env BATTLE_EXTRA_ARGS={switches} ' if switches else ''
     options = ('--no-ntsync ' if no_ntsync else '') + ('--trace-file-changes ' if trace_files else '')
+    if trace_denied:
+        options += '--env WINE_AROS_TRACE_DENIED=1 '
     seed = LAB / 'seed.tmp'
     seed.write_bytes(os.urandom(64))
     control('put', str(seed), f'VMWORK0:{name}.seed')
@@ -362,7 +364,7 @@ def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False
     put_text(script, f'VMWORK0:{name}.script')
     control('run', f'Run >VMWORK0:{name}-native.log Execute VMWORK0:{name}.script')
     save(runner_deadline=time.time() + 3600, controller=controller,
-         expected_ntsync=0 if no_ntsync else None,
+         expected_ntsync=0 if no_ntsync else None, trace_denied=trace_denied,
          expected_mode={'served': 1, 'smp': 1, 'native_io': 1, 'audit': 0})
     journal('session', controller=controller, switches=switches)
     print('session', name, 'submitted; the runner is ready when its log says READY')
