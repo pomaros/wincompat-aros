@@ -130,19 +130,5 @@ nothing else running:
 A Battle.net launch: DevTools after 48 s and the login page after 182 s on
 AFS+, against 13.5 to 18.8 s and 84 s on FAT (one run each).
 
-Where the time goes:
-
-- LinuxHost resolves a path through about thirty DOS packets (a lock and an
-  examine per component, probes for the `.@sl` files that stand for symlinks
-  on FAT), and the POSIX layer spends five packets on a positional read.
-  This is above the filesystem and costs the same on any volume.
-- A packet costs about twice as much on AFS+ as on FAT, and the classic
-  directory enumeration twelve times as much.
-- LinuxHost uses none of what AFS+ offers to avoid those packets
-  (`../afsplus/api/afsplus_ext_packet.h`): positional read and write, lookup
-  and stat by object, batched directory reads, attributes, change
-  notification, commit policy.
-
-Next: an AFS+ backend in LinuxHost over those extension packets, real
-symlinks and modes instead of the FAT emulations, then the per-packet cost
-and SMP in the handler.
+These are the figures of the first run. What was measured and changed
+since is in [FILE-CALLS.md](FILE-CALLS.md).

@@ -54,6 +54,16 @@ int main(int argc, char **argv)
         InitSemaphore(&semaphore);
         BENCH("FindTask_self", n * 10, sink = FindTask(NULL));
         BENCH("Forbid_Permit", n * 10, Forbid(); Permit());
+        BENCH("Disable_Enable", n * 10, Disable(); Enable());
+        {
+            struct MsgPort *port = CreateMsgPort();
+            struct Message message = { .mn_Length = sizeof(message) };
+            if (port) {
+                BENCH("PutMsg_GetMsg_own_port", n * 10, PutMsg(port, &message); GetMsg(port));
+                SetSignal(0, 1UL << port->mp_SigBit);
+                DeleteMsgPort(port);
+            }
+        }
         BENCH("Obtain_ReleaseSemaphore", n * 10, ObtainSemaphore(&semaphore); ReleaseSemaphore(&semaphore));
         BENCH("AllocMem_FreeMem_32", n * 10, { APTR m = AllocMem(32, MEMF_ANY); sink = m; FreeMem(m, 32); });
         BENCH("AllocMem_FreeMem_4096", n * 10, { APTR m = AllocMem(4096, MEMF_ANY); sink = m; FreeMem(m, 4096); });

@@ -58,7 +58,8 @@ full SIMD saves. A positional read is five DOS packets in the POSIX layer
 Before the change a woken task waited for the running task's quantum. The
 change queues it first in its priority and lets it preempt a task of the
 same priority that has run 500 us. The thread round trip is repaired. A
-DOS packet under load still waits milliseconds; the cause is not found.
+DOS packet under load still waited milliseconds; the cause was found later
+and is in [FILE-CALLS.md](FILE-CALLS.md).
 The benchmark is itself a third compute-bound thread on two CPUs, which
 explains the doubled cost of the cheap calls.
 
@@ -84,6 +85,9 @@ Controller profile of the first AROS launch (70 s, 2.5 million calls):
 
 Linux makes 5.9 million calls for the same launch (clock_gettime 37%, read
 15%, rt_sigprocmask 13%).
+
+What was changed since, and the figures after it, are in
+[FILE-CALLS.md](FILE-CALLS.md).
 
 ## What follows from it
 
