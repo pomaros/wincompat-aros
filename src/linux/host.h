@@ -220,6 +220,8 @@ struct proc {
     uint64_t sig_ignored;       /* signals the process ignores (for kill) */
     uint64_t ncalls, last_nr, last_a0, last_a1; /* for the periodic report */
     uint32_t nr_n[512];  /* calls per syscall number since the last report */
+    uint64_t auxv[48];   /* the auxiliary vector of the last exec, AT_NULL included */
+    unsigned auxv_words;
     uint64_t exceptions; /* synchronous exceptions reported by musl */
     /* The last of them, kept when the log has stopped listing them: written
      * out when a debugger is started, which is what a crash does next. */

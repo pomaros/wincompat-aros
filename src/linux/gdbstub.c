@@ -400,7 +400,10 @@ static void monitor(const char *command)
         size_t n = 0;
         char *maps = p ? mm_maps_text(p->mm, &n) : NULL;
         if (maps) { o = n < sizeof(text) - 1 ? n : sizeof(text) - 1; memcpy(text, maps, o); free(maps); }
-    } else o = (size_t)snprintf(text, sizeof(text), "procs | target PID | faults on|off | maps\n");
+    } else if (!strncmp(command, "exe", 3)) {
+        struct proc *p = target();
+        if (p) o = (size_t)snprintf(text, sizeof(text), "%s\n", p->exe);
+    } else o = (size_t)snprintf(text, sizeof(text), "procs | target PID | exe | faults on|off | maps\n");
     if (o > (sizeof(out) - 1) / 2) o = (sizeof(out) - 1) / 2;
     put_hex(out, text, o);
     reply(out);
@@ -422,8 +425,25 @@ static void packet(char *p)
     case '?':
         tp = target(); report_stop(tp, tp ? thread_of(tp, cur_g) : NULL, 5);        return;
     case 'q':
-        if (!strncmp(p, "qSupported", 10)) { reply("PacketSize=10000;qXfer:features:read+;vContSupported+;QStartNoAckMode+;hwbreak+"); return; }
+        if (!strncmp(p, "qSupported", 10)) { reply("PacketSize=10000;qXfer:features:read+;qXfer:auxv:read+;qXfer:exec-file:read+;vContSupported+;QStartNoAckMode+;hwbreak+"); return; }
         if (!strncmp(p, "qXfer:features:read:target.xml:", 31)) { xfer(target_xml, sizeof(target_xml) - 1, p + 31); return; }
+        if (!strncmp(p, "qXfer:auxv:read::", 17)) {
+            if ((tp = target()) && tp->auxv_words) xfer((const char *)tp->auxv, tp->auxv_words * 8, p + 17); else reply("E01");
+            return;
+        }
+        if (!strncmp(p, "qXfer:exec-file:read:", 21)) {
+            char *range = strchr(p + 21, ':');
+            if ((tp = target()) && range) xfer(tp->exe, strlen(tp->exe), range + 1); else reply("E01");
+            return;
+        }
+        if (!strcmp(p, "qProcessInfo")) {
+            static const char triple[] = "aarch64-unknown-linux-musl";
+            int o = snprintf(out, sizeof(out), "pid:%x;ostype:linux;endian:little;ptrsize:8;triple:", gdb_attached_pid);
+            *put_hex(out + o, triple, sizeof(triple) - 1) = 0;
+            strcat(out, ";");
+            reply(out);
+            return;
+        }
         if (!strcmp(p, "qC")) { snprintf(out, sizeof(out), "QC%x", cur_g); reply(out); return; }
         if (!strcmp(p, "qAttached") || !strncmp(p, "qAttached:", 10)) { reply("1"); return; }
         if (!strcmp(p, "qfThreadInfo")) {
@@ -558,6 +578,7 @@ static int serve_input(void)
     static char in[70000];
     static size_t have;
     LONG k = recv(client, (APTR)(in + have), (LONG)(sizeof(in) - have - 1), 0);
+    if (k < 0) LOG("[LXGDB] receive failed, errno %ld (%lu bytes held)\n", (long)Errno(), (unsigned long)have);
     if (k <= 0) return 0;
     have += (size_t)k;
     for (;;) {
@@ -607,12 +628,15 @@ static void *gdb_main(void *unused)
         int attached = 0;
         on_first(attach_job, &attached);
         if (!attached) LOG("[LXGDB] no process to debug (pid %d, exe %s)\n", gdb_target_pid, gdb_target_exe ? gdb_target_exe : "-");
+        unsigned rounds = 0;
         while (attached) {
             fd_set readable;
             struct timeval wait = {0, 10000};
             FD_ZERO(&readable); FD_SET(client, &readable);
             LONG ready = WaitSelect(client + 1, &readable, NULL, NULL, &wait, NULL);
-            if (ready < 0 || (ready > 0 && !serve_input())) break;
+            if (ready < 0) { LOG("[LXGDB] wait failed, errno %ld, descriptor %d, round %u, attached %d\n", (long)Errno(), client, rounds, gdb_attached_pid); break; }
+            ++rounds;
+            if (ready > 0 && !serve_input()) break;
             if (running) on_first(poll_job, NULL);
         }
         if (gdb_attached_pid) on_first(detach_job, NULL);

@@ -1230,6 +1230,8 @@ static long do_clone(struct call *c)
     child->pgid = p->pgid;
     strcpy(child->cwd, p->cwd);
     strcpy(child->exe, p->exe);
+    memcpy(child->cmd, p->cmd, sizeof(child->cmd)); /* until it execs: a daemon that forks keeps its name */
+    memcpy(child->auxv, p->auxv, sizeof(child->auxv)); child->auxv_words = p->auxv_words;
     child->umask = p->umask;
     if (fd_copy(child, p) < 0) { child->exiting = child->zombie = 1; return -12; }
     if (flags & CLONE_VM) {

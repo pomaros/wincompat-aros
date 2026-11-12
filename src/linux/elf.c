@@ -150,6 +150,11 @@ long elf_exec(struct proc *p, const char *path, char *const argv[], char *const 
     for (size_t i = 0; i < envc; ++i) v[w++] = envpp[i];
     v[w++] = 0;
     for (size_t i = 0; i < naux; ++i) { v[w++] = aux[i][0]; v[w++] = aux[i][1]; }
+    /* kept for a debugger, which finds the program and its libraries from it */
+    p->auxv_words = 0;
+    for (size_t i = 0; i < naux && p->auxv_words + 2 <= sizeof(p->auxv) / sizeof(p->auxv[0]); ++i) {
+        p->auxv[p->auxv_words++] = aux[i][0]; p->auxv[p->auxv_words++] = aux[i][1];
+    }
     int ok = mm_write(p->mm, sp, v, words * 8);
     free(v); free(argp); free(envpp); free(env2);
     if (!ok) return -14;
