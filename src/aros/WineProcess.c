@@ -2270,7 +2270,18 @@ int main(int argc,char **argv)
                 CHECK(complete_work(&work));
             } else
 #endif
-            if(words[1]==0xd && words[2]==21) {
+            if((words[1]==0xc6 || words[1]==0xec) && words[2]==38) {
+                wine_aros_files_dispatch(&files,work.channel,work.bytes);CHECK(complete_work(&work));
+            } else if(words[1]==7 && words[2]==36) {
+                unsigned type=wine_aros_handle_type(&handles,words[4]);
+                uint32_t status=!type?0xc0000008u:
+                    (type==WINE_AROS_FILE || type==WINE_AROS_DIRECTORY || type==WINE_AROS_OUTPUT)?0xc0000010u:0xc0000024u;
+                if(words[5] || words[6] || words[7])status=0xc00000bbu;
+                /* These handles have no device control provider. In particular,
+                 * redirected stdout is not a ConDrv screen buffer. */
+                memset(work.bytes,0,256);memcpy(work.bytes,&status,4);
+                CHECK(complete_work(&work));
+            } else if(words[1]==0xd && words[2]==21) {
                 wine_aros_tls_dispatch(&tls,work.channel,work.bytes);
                 CHECK(!tls.failed_release);
                 CHECK(complete_work(&work));
@@ -2317,6 +2328,10 @@ int main(int argc,char **argv)
                 /* NtYieldExecution: the controller yields as well, so the
                  * native renderer threads the caller waits for can run */
                 memset(work.bytes,0,256);CHECK(complete_work(&work));KrnSwitch();
+            } else if(words[1]==0xb8 && words[2]==37) {
+                wine_aros_thread_open_dispatch(&threads,work.channel,work.bytes);
+                bug("[WCONTHREAD] open pid=%lx tid=%lx status=%x\n",(unsigned long)words[12],(unsigned long)words[13],(unsigned)le32(work.bytes));
+                CHECK(complete_work(&work));
             } else if(words[1]==0x9a && words[2]==1) {
                 wine_aros_thread_next_dispatch(&threads,work.channel,work.bytes);CHECK(complete_work(&work));
             } else if(words[1]==0x3c && words[2]==1) {
@@ -2349,7 +2364,14 @@ int main(int argc,char **argv)
                       (words[1]==0x35 && words[2]==0x4449) ||
                       ((words[1]==0x11 || words[1]==0x27) && words[2]==16) ||
                       ((words[1]==0x33 || words[1]==0x55 || words[1]==0x3d || words[1]==0xbe) && words[2]==4) || (words[1]==0x49 && words[2]==5) || ((words[1]==0xf || words[1]==0x39) && words[2]==1)) {
+                unsigned char requested_name[128];memcpy(requested_name,work.bytes+128,128);
                 wine_aros_files_dispatch(&files,work.channel,work.bytes);
+                if(le32(work.bytes)==0xc00000bbu && words[2]==4) {
+                    char text[65];for(unsigned i=0;i<64;i++)text[i]=requested_name[2*i+1]?'?':requested_name[2*i];text[64]=0;
+                    bug("[WCONFILE] refused id=%lx name=%s access=%lx options=%lx root=%lx attrs=%lx disposition=%lx share=%lx\n",
+                        (unsigned long)words[1],text,(unsigned long)words[5],(unsigned long)words[3],(unsigned long)words[12],
+                        (unsigned long)words[13],(unsigned long)words[11],(unsigned long)words[10]);
+                }
                 bug("[WCONPROCESS] file service id=%lx status=%lx\n",(unsigned long)words[1],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
             } else if(words[1]==0x6c && words[2]==1) {
@@ -2371,7 +2393,7 @@ int main(int argc,char **argv)
                 wine_aros_image_info_dispatch(&image_info,work.bytes);
                 bug("[WCONPROCESS] process image query status=%lx\n",(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
-            } else if((words[1]==0x21 || words[1]==0xb5) && words[2]==8) {
+            } else if((words[1]==0x21 || words[1]==0xb5 || words[1]==0x24 || words[1]==0x42) && words[2]==8) {
                 wine_aros_token_dispatch(&token,work.bytes);
                 bug("[WCONPROCESS] token query class=%lu status=%lx\n",(unsigned long)words[5],(unsigned long)le32(work.bytes));
                 CHECK(complete_work(&work));
@@ -2455,7 +2477,7 @@ int main(int argc,char **argv)
                 /* Exploration stop: leave the actual call pending for debugger
                  * inspection. Supervisor bounds the run; no synthetic NT success. */
                 bug("[WCONPROCESS] unsupported NT service held for debugger id=%lx\n",(unsigned long)words[1]);
-                for(;;) KrnSwitch();
+                for(;;) Delay(50);
             }
         }
     }

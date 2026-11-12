@@ -61,8 +61,10 @@ static uint32_t native_pixels_draw(struct native_window *w,const void *pixels,ui
     if(!CyberGfxBase)CyberGfxBase=OpenLibrary((CONST_STRPTR)"cybergraphics.library",0);
     if(!CyberGfxBase)return 0xc00000bbu;
     /* Entire copied backing is MEMF_PUBLIC. Coordinates/stride fit UWORD. */
+    struct wine_aros_root_info info;
+    int alpha=!vulkan && wine_aros_desktop_root_info(&server_desktops,w->hwnd,&info) && (info.ex_style&0x80000u);
     WritePixelArray((APTR)pixels,(UWORD)(l-x),(UWORD)(t-y),(UWORD)(width*4),w->window->RPort,
-                    (UWORD)l,(UWORD)t,(UWORD)(r-l),(UWORD)(b-t),RECTFMT_BGR032);
+                    (UWORD)l,(UWORD)t,(UWORD)(r-l),(UWORD)(b-t),alpha?RECTFMT_BGRA32:RECTFMT_BGR032);
 #ifdef WCON_VENUS
     native_surface_verify(w,(UWORD)l,(UWORD)t,(UWORD)(r-l),(UWORD)(b-t),vulkan);
 #endif
