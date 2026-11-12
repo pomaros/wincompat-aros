@@ -8,6 +8,7 @@
 The bundle of the newest slot is rebuilt with that kernel and written to the other slot with the
 next sequence; the newest slot stays as rollback. Receipts go to Build/<DIR>/install/.
 --component replaces an existing module with --keep-kernel.
+--stage2 replaces the stage-two payload the loader enters first.
 --prepare-only builds and verifies the candidate without writing the image.
 """
 import argparse, fcntl, hashlib, json, os, re, runpy, subprocess, sys, time
@@ -20,6 +21,8 @@ parser.add_argument('--component', action='append', default=[], metavar='NAME=FI
                     help='replace an existing non-kernel bundle component')
 parser.add_argument('--sys-file', action='append', default=[], metavar='RELATIVE_PATH=FILE',
                     help='replace an existing file inside the SYS ramdisk')
+parser.add_argument('--stage2', metavar='FILE',
+                    help='replace the stage-two payload (build-stage2-delta.py), for a kernel whose boot contract changed')
 parser.add_argument('--prepare-only', action='store_true', help='build the candidate without writing the image')
 args = parser.parse_args()
 if args.keep_kernel and args.work_gib is None and not args.component and not args.sys_file:
@@ -100,6 +103,10 @@ assert h(same) == h(source), 'bundle recipe does not reproduce the installed bun
 same.unlink()
 replace = {} if args.keep_kernel else {'kernel.resource': kernel}
 replace.update(components)
+if args.stage2:
+    stage2 = [it for it in items if it['type'] == 1]
+    assert len(stage2) == 1 and stage2[0]['name'] == 'aros-apple-stage2', 'unexpected stage-two item'
+    replace['aros-apple-stage2'] = Path(args.stage2).resolve(strict=True)
 if args.work_gib is not None or sys_files:
     item = next(it for it in items if it['type'] == 3 and it['name'] == 'SYS')
     ramdisk = out / 'ramdisk-grown.img'

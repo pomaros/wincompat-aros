@@ -45,6 +45,9 @@ try:
           and '/' not in f[len('arch/aarch64-native/kernel/'):]
           and (core/'arch/aarch64-apple/kernel'/Path(f).name).is_file()}
  names=sorted(set(names)|generic)
+ # Assembly sources are built by the same driver and flags (proved against the SDK below).
+ asm={Path(f).stem for f in changed if f.startswith('arch/aarch64-apple/kernel/') and f.endswith('.S') and '/' not in f[len('arch/aarch64-apple/kernel/'):]}
+ names=sorted(set(names)|asm)
  if 'arch/aarch64-apple/include/aros/apple/page_arena.h' in changed:
   names=sorted(set(names)|{'page_allocator'})
  r['headers']=headers;r['objects']=names
@@ -54,7 +57,7 @@ try:
    folder=source/'arch/aarch64-apple/kernel';cmd=[x.replace(str(base),str(source)) for x in common]
    if label=='candidate':cmd[1:1]=['-I'+str(out/'api-include')]
    target=out/(label+'-'+name+'.o');dep=out/(label+'-'+name+'.d')
-   cmd+=['-iquote',str(folder),'-iquote',str(b/'rom/kernel'),'-iquote',str(b/'arch/aarch64-apple/kernel'),'-D__SRCFILENAME__="arch/aarch64-apple/kernel/'+name+'.c"','-MD','-MF',str(dep),'-c',str(folder/(name+'.c')),'-o',str(target)]
+   cmd+=['-iquote',str(folder),'-iquote',str(b/'rom/kernel'),'-iquote',str(b/'arch/aarch64-apple/kernel'),'-D__SRCFILENAME__="arch/aarch64-apple/kernel/'+name+'.c"','-MD','-MF',str(dep),'-c',str(folder/(name+('.S' if name in asm else '.c'))),'-o',str(target)]
    run(cmd,label+'-'+name)
    dependencies.update(Path(x) for x in dep.read_text().replace('\\\n','').split(': ',1)[1].split())
    replacements[os.path.realpath(objects/'arch'/(name+'.o'))]=target

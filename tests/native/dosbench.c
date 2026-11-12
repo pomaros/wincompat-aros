@@ -70,6 +70,13 @@ int main(int argc, char **argv)
         BENCH("AllocVec_FreeVec_32", n * 10, { APTR m = AllocVec(32, MEMF_ANY); sink = m; FreeVec(m); });
         BENCH("malloc_free_32", n * 10, { void *m = malloc(32); sink = m; free(m); });
         BENCH("Signal_self_Wait", n * 10, Signal(FindTask(NULL), SIGBREAKF_CTRL_F); Wait(SIGBREAKF_CTRL_F));
+        /* What the kernel's own building blocks cost here: the counter read
+         * the scheduler and the CPU accounting make, with and without its
+         * barrier, and a system call the kernel refuses at once (the price
+         * of entering and leaving it: the whole register frame both ways). */
+        BENCH("counter_read", n * 10, { uint64_t v; __asm__ volatile("mrs %0, cntvct_el0" : "=r"(v)); sink = (APTR)v; });
+        BENCH("isb_counter_read", n * 10, sink = (APTR)ticks());
+        BENCH("refused_system_call", n * 10, { register uint64_t x0 __asm__("x0") = 0; __asm__ volatile("svc #0xa5ff" : "+r"(x0) : : "memory", "cc"); });
         (void)sink;
     }
 
