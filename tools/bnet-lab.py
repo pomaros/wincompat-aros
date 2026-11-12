@@ -144,7 +144,17 @@ def put_text(text, dest):
 def qmp(*messages):
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(15)
-        s.connect(str(PROFILE / 'qmp.sock'))
+        deadline = time.monotonic() + 15
+        while True:
+            try:
+                s.connect(str(PROFILE / 'qmp.sock'))
+                break
+            except ConnectionRefusedError:
+                # QEMU admits one monitor client at a time. Retry admission
+                # only; never replay a click/command that has been submitted.
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(.1)
         f = s.makefile('rw')
         f.readline()
         out = []
@@ -303,7 +313,8 @@ def up(seconds=14400):
                          stderr=subprocess.DEVNULL, start_new_session=True, pass_fds=(lock.fileno(),))
     lock.close()
     save(qemu=q.pid, watchdog=w.pid, control_pid=c.pid, control=str(out / 'control.sock'),
-         deadline=time.time() + seconds, session='boot', job=0, proxy=False)
+         deadline=time.time() + seconds, session='boot', job=0, proxy=False,
+         client_deadline=0, proxy_deadline=0, runner_deadline=0)
     for _ in range(120):
         if serial_has('WDEV] ready') and (out / 'connected.json').exists():
             print(f'up: qemu {q.pid}, agent connected, bound {seconds}s')
@@ -356,7 +367,7 @@ def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False
     # Execute treats an unquoted semicolon as a comment, truncating the
     # command before its executable. AmigaDOS escapes quotes with '*'.
     switch_env = ('BATTLE_EXTRA_ARGS=' + switches).replace('*', '**').replace('"', '*"')
-    save(session=name, job=0, aux=0, proxy=False)
+    save(session=name, job=0, aux=0, proxy=False, client_deadline=0, proxy_deadline=0)
     extra = f'--env "{switch_env}" ' if switches else ''
     options = ('--no-ntsync ' if no_ntsync else '') + ('--trace-file-changes ' if trace_files else '')
     if trace_denied:
@@ -414,13 +425,20 @@ def winget(windows_path, host_path):
     sys.exit('copy did not appear in 200 s')
 
 
-def proxy(seconds=3600):
+def proxy(seconds=3600, binary=None, port=None):
+    seconds = int(seconds)
     if not 60 <= seconds <= 43200:
         raise ValueError('relay lifetime must be between 60 and 43200 seconds')
-    control('run', f'Run >VMWORK0:{state()["session"]}-proxy.log VMWORK0:System/C/CefDebugProxy3 {seconds}')
+    binary = binary or state().get('proxy_binary', 'CefDebugProxy3')
+    port = int(port or state().get('proxy_port', 9224))
+    if not binary or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._' for c in binary):
+        raise ValueError('relay binary must be one System/C basename')
+    if not 1024 <= port <= 65535 or port == 9222:
+        raise ValueError('invalid relay port')
+    control('run', f'Run >VMWORK0:{state()["session"]}-proxy.log VMWORK0:System/C/{binary} {seconds} {port}')
     r = qmp({'execute': 'human-monitor-command',
-             'arguments': {'command-line': 'hostfwd_add net tcp:127.0.0.1:19224-:9224'}})
-    save(proxy=True, proxy_deadline=time.time() + seconds)
+             'arguments': {'command-line': f'hostfwd_add net tcp:127.0.0.1:19224-:{port}'}})
+    save(proxy=True, proxy_deadline=time.time() + seconds, proxy_binary=binary, proxy_port=port)
     print('proxy', r)
 
 

@@ -1,6 +1,15 @@
-# Linux system call path: why a launch takes ten minutes, and the plan
+# Linux system call path: original measurements and implementation plan
 
-Status: proposal, 2026-11-10. Nothing in this document is implemented.
+Historical proposal, 2026-11-10. The measurements and forecasts below describe
+the original queued transport, not the deployed served-mode transport.
+API38 `run_served` and LinuxHost `serve_call` implement same-task handling
+(commits `b332b4e`, `3f5d16d`, `0ecadf5`), with a global handler lock and
+pending-call retries. Native file operations also run on the calling task.
+Use [service transport timing](../tests/linux/SERVICE-WAKE.md#syscall-transport-timing)
+and the current session's configuration/profile for measurements. The remaining
+lock splitting, ASID and kernel fast-path ideas below are proposals; their
+forecast speedups are not measured results.
+
 Measurements are from the Battle.net lab VM (`docs/BATTLENET.md`, E10 and
 E11), two virtual CPUs, controller `3c96d4a`, kernel `d7a45f4fe5`.
 

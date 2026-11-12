@@ -1,3 +1,60 @@
+## 2026-11-12 — Isolate CEF under load and reject unqualified spinlock change
+
+After the external volume returned, cef-clean1 boots the reference kernel and
+runs CEF19 without Battle.net/Agent. Win220 loads the local fixture, executes
+JavaScript, saves the correct800x600 OSR image and closes normally: RESULT
+loaded1/error0/closed1/painted1/saved1; runner job1 exits0. DLL load tick28911,
+JavaScript tick38617. The saved bitmap is inspected. This qualifies this local
+paint/closure run only. The earlier ipv6-restart2 run reached WEBKIT_READY but
+never recorded page load or fixture paint before unplug; it was not a pass.
+
+cef-clean1 then launches actual Battle.net (Agent HTTP2262ms, creation2354ms).
+Its early target probes time out, then resources://home replies at120s and both
+targets reply at150/180s. Observation is deliberately stopped at184.695s for
+the kernel comparison; no permanent stall, fatal or stability pass follows.
+The browser's full thread sample resumes every captured thread. Renderer1116
+has already exited when its later helper runs (exit3); that is not a valid
+renderer stack. An incorrectly named earlier sample helper exits2. Preserve
+those failures rather than counting them as captures.
+
+Independent250-sample QMP observation during application startup puts CPU0/1
+at67/78percent kernel and3/1percent guest; frequent sites include spin unlock,
+GIC and exception dispatch. These are sampled occupancies, not causal shares.
+A QMP snapshot of existing IPI counters also shows heavy memory notifications.
+Core905b1865a2 removes DSB/SEV after spinlock release, using the architectural
+exclusive-monitor event. Isolated build w-linux-kernel-monitor-event1 reproduces
+the SDK baseline, and slot0/sequence37 boots and passes its native SMP controls.
+However monitor-event1's CEF local run is slower and has load/JavaScript without
+the fixture-paint/closure result within the60s observation. Reject the candidate;
+this does not prove an architectural or hypervisor defect. Core1589c2122d reverts
+it. w-linux-kernel-monitor-rollback1 reinstalls the exact reference bundle
+5a36b977db2c at slot1/sequence38 before further work.
+
+Core d999b350fd instead preflights unchanged NX data permissions in the native
+root and every retained restricted alias under PageMapLock/coordinator. Exact
+backing, AF and access bits must agree before omitting a remote rendezvous;
+executable requests and actual changes keep the mutation path. HOST production
+walkers pass both granules and17 existing negative controls; the alias/bridge
+fixture passes9 controls, including omitted native/alias checks. Its first two
+runs expose fixture expectation/unused-variable failures, corrected in host3.
+Build w-linux-kernel-data-noop1 reproduces baseline ELF sections/relocations;
+slot0/sequence39 boots without fallback and passes concurrent W^X/reclamation.
+Actual CEF/Battle.net testing is in progress in lab/data-noop1. Debugger counters
+AROSAppleProtectionNoopStats count attempted/avoided batches; no speedup claimed.
+
+WineDev reconnects after an unexpected transport break and exits on explicit
+close. The built reconnect2 agent is deployed and has reconnected after two
+failed path transfers in ipv6-restart2. This is development-transport recovery,
+not filesystem recovery after disk loss. The exact public content chunk fetch
+with winhttp-content.exe returned HTTP200/32919bytes/3400ms in that session;
+it establishes a working WinHTTP route, not CEF networking.
+
+The kernel builder includes changed generic AArch64 wrapper objects. Lab boot
+and session reset client/proxy deadlines so an observer cannot inherit a prior
+session's lifetime. Eleven existing lab-tool controls pass. The syscall proposal
+is explicitly historical: served-mode same-task handling is already deployed.
+No Diablo installation or download is started. All work remains local.
+
 ## 2026-11-11 — Presentation candidate stalls during real client startup
 
 wake-french-client1 does not qualify presentation or French input: the first

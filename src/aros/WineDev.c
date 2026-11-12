@@ -105,9 +105,11 @@ int main(void)
  SocketBase=OpenLibrary((CONST_STRPTR)"bsdsocket.library",0);if(!SocketBase)return 20;
  struct sockaddr_in address;memset(&address,0,sizeof(address));address.sin_len=sizeof(address);address.sin_family=AF_INET;
  address.sin_port=htons(18861);address.sin_addr.s_addr=htonl(UINT32_C(0x0a000202));
- int s=-1;
+ int stop=0,s;
+reconnect:
+ s=-1;
  for(unsigned i=0;i<120;++i){s=socket(AF_INET,SOCK_STREAM,0);if(s>=0&&!connect(s,(struct sockaddr *)&address,sizeof(address)))break;if(s>=0)CloseSocket(s);s=-1;Delay(50);}
- if(s<0){CloseLibrary(SocketBase);return 20;}
+ if(s<0){bug("[WDEV] reconnect retry\n");goto reconnect;}
  unsigned char buffer[4096],header[16];
  if(!reply(s,UINT32_C(0x57444556),1,0,0))goto done;
  bug("[WDEV] ready native_tcp=1 cpu=0 put_flush=1 final_readback=1\n");
@@ -187,9 +189,11 @@ int main(void)
    int ok=reply(s,0,got,sum,0)&&(!got||write_all(s,data,got));
    free(data);if(!ok)break;
   }else if(kind==3){if(length||names||!reply(s,0,0,0,0))break;
-  }else if(kind==4){reply(s,0,0,0,0);break;
+  }else if(kind==4){stop=1;reply(s,0,0,0,0);break;
   }else break;
  }
 done:
- CloseSocket(s);CloseLibrary(SocketBase);bug("[WDEV] closed\n");return 0;
+ CloseSocket(s);
+ if(!stop){bug("[WDEV] disconnected; reconnecting\n");Delay(10);goto reconnect;}
+ CloseLibrary(SocketBase);bug("[WDEV] closed\n");return 0;
 }
