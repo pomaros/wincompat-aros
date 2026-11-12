@@ -94,6 +94,37 @@ int main(int argc, char **argv)
         BENCH("stat_missing", n / 4, stat("/nonexistent-sysbench", &st));
         close(d);
     }
+    {
+        /* Every file of the directory once, twice over: what a first touch
+         * costs (no answer cached above the filesystem) and a second one. */
+        static char names[4096][64];
+        int count = 0, d = open(dir, O_RDONLY | O_DIRECTORY);
+        long got;
+        while (count < 4096 && (got = syscall(SYS_getdents64, d, buf, sizeof(buf))) > 0)
+            for (long o = 0; o < got && count < 4096; ) {
+                struct { uint64_t ino; int64_t off; unsigned short len; unsigned char type; char name[]; } *e = (void *)(buf + o);
+                if (e->type == 8 && strlen(e->name) < 64) strcpy(names[count++], e->name);
+                o += e->len;
+            }
+        close(d);
+        for (int pass = 1; pass <= 2 && count; ++pass) {
+            char path[640], label[32];
+            uint64_t t0 = now();
+            for (int i = 0; i < count; ++i) { snprintf(path, sizeof(path), "%s/%s", dir, names[i]); stat(path, &st); }
+            uint64_t t1 = now();
+            for (int i = 0; i < count; ++i) {
+                snprintf(path, sizeof(path), "%s/%s", dir, names[i]);
+                int f = open(path, O_RDONLY);
+                if (f >= 0) { if (read(f, buf, 4096) < 0) return 5; close(f); }
+            }
+            uint64_t t2 = now();
+            snprintf(label, sizeof(label), "each_file_stat_%d", pass);
+            printf("SYSBENCH %-22s %8llu %d\n", label, (unsigned long long)((t1 - t0) / count), count);
+            snprintf(label, sizeof(label), "each_file_open_read_%d", pass);
+            printf("SYSBENCH %-22s %8llu %d\n", label, (unsigned long long)((t2 - t1) / count), count);
+            fflush(stdout);
+        }
+    }
     BENCH("readlinkat", n / 4, readlink(sym, link, sizeof(link)));
 
     BENCH("mmap_munmap_64k", n / 4, { void *m = mmap(NULL, 65536, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); munmap(m, 65536); });

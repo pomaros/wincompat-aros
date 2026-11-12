@@ -41,7 +41,9 @@ VOLUME = Path('/Volumes/AROSWORK')
 PROFILE = Path(os.environ.get('BNET_PROFILE', BASE / 'Build/w-linux-launch')).resolve()
 LAB = Path(os.environ.get('BNET_LAB', BASE / 'Build/w-bnet-lab')).resolve()
 CONTROL = Path(__file__).with_name('wine-vm-control.py')
-CEF = 'VMWORK0:linux/home/aros/.wine/drive_c/cef-probe/'
+# The Linux tree LinuxHost serves (BNET_ROOT, a DOS path): the FAT work volume by default.
+ROOT = os.environ.get('BNET_ROOT', 'VMWORK0:linux')
+CEF = ROOT + '/home/aros/.wine/drive_c/cef-probe/'
 RUNNER = 'qt-control15'
 DEFAULT_CONTROLLER = 'LinuxHost-heldstat3'
 KEYS = {' ': 'spc', '.': 'dot', '-': 'minus', '@': 'shift-2', '\n': 'ret', '\t': 'tab'}
@@ -117,6 +119,19 @@ def control(*args, timeout=120):
     sock = state().get('control')
     if not sock:
         sys.exit('no control server; run `up` first')
+    # The guest agent transfers to and from VMWORK0: only. A file on another
+    # volume (the Linux tree on an AFS+ disk) goes through a staging name
+    # there and a guest Copy.
+    if args[0] in ('put', 'get') and not args[1 if args[0] == 'get' else 2].startswith(('VMWORK0:', 'RAM:WDev/')):
+        stage = f'VMWORK0:transfer-{os.getpid()}.tmp'
+        if args[0] == 'put':
+            reply = control('put', args[1], stage, timeout=timeout)
+            control('run', f'Copy "{stage}" TO "{args[2]}" CLONE QUIET', timeout=timeout)
+        else:
+            control('run', f'Copy "{args[1]}" TO "{stage}" CLONE QUIET', timeout=timeout)
+            reply = control('get', stage, args[2], timeout=timeout)
+        control('run', f'Delete >NIL: "{stage}" QUIET', timeout=timeout)
+        return reply
     r = subprocess.run([sys.executable, str(CONTROL), '--control', sock, *args],
                        capture_output=True, text=True, timeout=timeout)
     if r.returncode:
@@ -277,8 +292,10 @@ def up(seconds=14400):
     if '-qmp' not in cmd or cmd[cmd.index('-qmp') + 1] != expected_qmp:
         sys.exit('command.json QMP endpoint does not belong to this profile')
     disks = [json.loads(cmd[i + 1]) for i, arg in enumerate(cmd) if arg == '-blockdev']
-    if len(disks) != 1 or Path(disks[0]['file']['filename']).resolve() != PROFILE / 'runtime/System.img':
-        sys.exit('command.json disk does not belong to this profile')
+    # The first disk is the system image; a profile may add data disks of its own.
+    if not disks or Path(disks[0]['file']['filename']).resolve() != PROFILE / 'runtime/System.img' or \
+            any(Path(d['file']['filename']).resolve().parent != PROFILE / 'runtime' for d in disks):
+        sys.exit('command.json disks do not belong to this profile')
     # A control server left from an earlier VM keeps port 18861 and the new
     # guest connects to it; stop it, then check the port is free.
     if stop_owned(state().get('control_pid'), 'control'):
@@ -385,7 +402,8 @@ def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False
     # A stale request from an earlier session would be executed by the new runner.
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-request.txt')
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-aux-request.txt')
-    script = (f'Stack 262144\nVMWORK0:System/C/{controller} --no-audit --smp --served --native-io '
+    root = '' if ROOT == 'VMWORK0:linux' else f'--root {ROOT} '
+    script = (f'Stack 262144\nVMWORK0:System/C/{controller} {root}--no-audit --smp --served --native-io '
               f'{options}--entropy-seed VMWORK0:{name}.seed --file-faults '
               f'--host-log VMWORK0:{name}-host.log --log VMWORK0:{name}.log {extra}-- /home/aros/cef-session-root15 --quick\n')
     put_text(script, f'VMWORK0:{name}.script')
