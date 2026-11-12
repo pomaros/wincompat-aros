@@ -9,7 +9,7 @@ struct native_window {
     struct native_window *next;
     uint32_t hwnd;
     uint64_t channel;
-    unsigned shown,events,alpha;
+    unsigned shown,events;
     struct Window *window;
     char *title;
     /* The last Vulkan frame, top-down BGRX, drawn in place of the window's DIB */
@@ -87,13 +87,6 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
         int32_t x=(int32_t)le32(reply+8),y=(int32_t)le32(reply+12);
         int64_t width=(int64_t)(int32_t)le32(reply+16)-x,height=(int64_t)(int32_t)le32(reply+20)-y;
         if(x<INT16_MIN || x>INT16_MAX || y<INT16_MIN || y>INT16_MAX || width<0 || width>INT16_MAX || height<0 || height>INT16_MAX){status=0xc0000095u;goto failed;}
-        unsigned alpha=!!(info.ex_style&0x80000u);
-        /* Ordinary windows keep the established direct drawing path. A
-         * layered-style transition needs a native layer with matching storage. */
-        if(w->window && w->alpha!=alpha) {
-            native_input_detach(w);CloseWindow(w->window);++native_closed;
-            w->window=NULL;w->shown=0;
-        }
         /* A zero-size Windows window has no visible native extent. */
         if(!width || !height){if(w->window)HideWindow(w->window);w->shown=0;goto success;}
         if(!w->window) {
@@ -103,11 +96,11 @@ static uint32_t native_window_dispatch(uint64_t channel,uint64_t action,uint32_t
             memcpy(w->title,"Wine",5);
             struct TagItem tags[]={
                 {WA_Left,x},{WA_Top,y},{WA_Width,width},{WA_Height,height},
-                {WA_Borderless,TRUE},{WA_AlphaSurface,alpha},{WA_Hidden,TRUE},{WA_Activate,FALSE},
+                {WA_Borderless,TRUE},{WA_Hidden,TRUE},{WA_Activate,FALSE},
                 {WA_Title,(IPTR)w->title},{WA_IDCMP,0},{TAG_DONE,0}};
             w->window=OpenWindowTagList(NULL,tags);
             if(!w->window){status=0xc0000001u;goto failed;}
-            w->alpha=alpha;++native_opened;status=native_input_open(w);if(status)goto failed;
+            ++native_opened;status=native_input_open(w);if(status)goto failed;
             bug("[WGUIWINDOW] native-open hwnd=%lx rect=%ld,%ld,%ld,%ld\n",(unsigned long)hwnd,(long)x,(long)y,(long)width,(long)height);
         } else ChangeWindowBox(w->window,x,y,(LONG)width,(LONG)height);
         if(info.style&0x10000000) {
