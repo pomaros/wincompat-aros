@@ -27,6 +27,7 @@ compatibility and games have separate acceptance gates.
 |---|---|
 | [wincompat-aros](https://github.com/pomaros/wincompat-aros) (private) | Plan, roadmap, independent compatibility libraries, integration, acceptance specifications and source inventory |
 | [wine-aros](https://github.com/pomaros/wine-aros) (private) | Ordered AROS patches against pinned Wine, Wine-specific backends and build recipes |
+| cef-aros (private local queue) | Pinned Windows CEF application compatibility source patches and exact-vendor diagnostics for Wine |
 | [aros-core](https://github.com/pomaros/aros-core) | Canonical generic kernel, Exec and shared CRT/POSIX sources, after review; no second OS tree |
 | [pomaros-native](https://github.com/pomaros/pomaros-native) (private) | Apple platform sources, packaging and physical-hardware qualification |
 | Existing VM/QEMU products | Generic AArch64 runtime qualification |

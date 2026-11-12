@@ -42,6 +42,11 @@ Its lock selects the official Qt Base source; vendor DLL diagnostics require
 the exact recorded hash and stay separate from source-built Qt qualification.
 The delayed posted-event fixture and actual application execution live here.
 
+The private local `../cef-aros` queue owns the Windows CEF allocator correction
+for Wine. Its Chromium source-file pin and exact vendor diagnostic are separate
+from a full source-built CEF release and from the native AROS browser port.
+Application execution and lock-dependency diagnostics live here.
+
 We submit a fix upstream only to a project whose contribution policy accepts
 LLM-written code, and only with John's go-ahead for that submission. Check
 the policy again before proposing a submission. A project that refuses gets

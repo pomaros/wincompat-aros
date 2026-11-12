@@ -1,3 +1,37 @@
+## 2026-11-12 — Select Chromium's existing discard fallback in the lab
+
+The matching vendor disassembly confirms that main316 is making the lazy
+DiscardVirtualMemory lookup while discarding PartitionAlloc pages. The retained
+source/initializer select the same fallback when the optional function pointer
+is NULL. Our Wine DiscardVirtualMemory already implements MEM_RESET, so choosing
+that existing path avoids both module/procedure lookup without bypassing DLL
+notifications, changing locks or misreporting Windows version.
+
+Create private local ../cef-aros, separate from the existing native Chromium124
+port. It pins Chromium108.0.5359.125 commit5b477e094962242f87536cc5089044bd37c0f052
+and that exact source file, carries its BSD notice/source patch and an MIT
+hash-bound vendor diagnostic. Source-file replay passes; this is not a full
+Chromium build or a source-built CEF release. Diagnostic candidate changes only
+four bytes at initializer RVA9814618 fromFFFFFFFF to00000000; relocation scan
+proves ASLR cannot turn the NULL initializer into a different pointer.
+Original vendor SHA40a9dbe47f3a2b76d1065db8ac11a0f92bc0d5c0f938050ec252f8f28eeec91f;
+candidate36772f9ae4041f2d70395843a1cfc7624ad869aae58c6495550fcec5125e718e.
+
+Actual installed libcef.dll is copied through Native transport and matches the
+original hash exactly. Main312 termination gives wrapper exit24; QUIT2 retires89
+Native workers, libraries, sockets and NTSync. Only after this verified retirement
+is the candidate installed, with the agent's flushed-file CRC readback receipt.
+Build/w-cef-discard1/{candidate3/result.json,deployment-put.json,source-replay.json}
+are authoritative. candidate/candidate2 receipts predate patch-context cleanup;
+their bytes are identical but candidate3 binds the final source patch.
+
+frame-discard1 starts in the same live VM/kernel41/controllerframe2/NTSync with
+the same Qt diagnostic and message tracing. Its240second passive display and
+network captures run under /Users/jkn/Library/Logs/AROS/BattleNet/frame-discard1-display
+and lab/frame-discard1. Primary1/client2700s, proxy9235/2700s, auxiliary0.
+At73seconds it has three Native frames; no usable-homepage or stability pass yet.
+QEMU77927 remains supervised. No Diablo download; no source or branch pushed.
+
 ## 2026-11-12 — Identify a distinct Chromium allocator/loader lock inversion
 
 frame-qt1 fails the210second display observation: zero Native frames. Active
