@@ -125,7 +125,9 @@ Controller file failures include operation, offset, count and native/Linux
 error codes; the observer preserves event logs on a new failure. Deploy
 `install-snapshot32.exe` from `tests/linux/win-install-snapshot.c` and use the
 observer's `--install` option to retain guest space and bounded Agent log tails
-alongside these samples. This reserves the runner's auxiliary slot. Preserve Agent
+alongside these samples. Use `--out` with a fresh directory on the Mac's internal
+disk to keep this evidence accessible if the external VM disk disconnects.
+This reserves the runner's auxiliary slot. Preserve Agent
 logs across client restarts, and treat counter resets as phase changes rather
 than negative download rates. Observe resume behavior before treating downloaded
 data as reusable.

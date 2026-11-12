@@ -1,3 +1,37 @@
+## 2026-11-12 — Retain diagnostic evidence independently of the external disk
+
+John confirms Diablo belongs on the external disk. The live QEMU WORK image is
+/Volumes/AROSWORK/aros-project/Build/w-bnet-tdstate/profile/runtime/System.img;
+Wine's C: is inside that image. No game download is started. Internal Mac logs
+are independent of the external game/VM storage.
+
+fat-wide1's180second startup observation completes but fails the application
+responsiveness requirement: the homepage target replies, resources://home
+times out. No stability PASS follows from observer completion. Renderer776/
+TID780/client5 has eight identical NtWaitForAlertByThreadId captures, with
+RtlWaitOnAddress/RtlSleepConditionVariableSRW stack candidates. Browser360/
+TID364 varies through win32u/message APIs. Every suspension resumes and both
+helpers finish. This resembles the previously recorded startup symptom; a
+condition-variable wait alone does not establish a lost wake or deadlock.
+
+The actual installed i386 ntdll/kernelbase are copied and symbolized, avoiding
+guessed addresses. Identity,35-minute reference verdict, FAT construction/
+installation receipts, actual large-file PASS and thread records are also
+copied to /Users/jkn/Library/Logs/AROS/BattleNet/fat-wide1-20261112-1627.
+A300second --install observer writes fresh host/Agent samples there, pending
+completion. Its PID/session is recoverable from the command line and runtime
+state; the application remains live for inspection. VM PID57702, boot sequence40,
+controller LinuxHost-shared-posix2, no game installation. The one-hour runner/
+45-minute client limits remain explicit gates for a longer attempt.
+
+The observer accepts --out for a fresh independent host evidence directory.
+Subsequent observers retain screenshots there too, with unique staging names
+so another observation cannot overwrite their earlier images. The running
+300second observer predates that screenshot change; its screenshots remain on
+the external run directory. Host/Agent log copies already use the internal
+directory. This distinction is recorded rather than claiming full independent
+screenshot coverage for that running observer.
+
 ## 2026-11-12 — Complete35-minute observation and repair actual2GiB write failure
 
 data-noop1/observe-1794493800 completes2100.005s. All70 samples have four complete

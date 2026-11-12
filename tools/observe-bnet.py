@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--seconds', type=int, default=1800)
 parser.add_argument('--install', action='store_true',
                     help='reserve the runner auxiliary slot for installed install-snapshot32.exe')
+parser.add_argument('--out', type=Path, help='fresh host evidence directory, independent of the VM disk volume')
 args = parser.parse_args()
 if args.seconds <= 0:
     parser.error('duration must be positive')
@@ -24,8 +25,8 @@ for key in ('deadline', 'proxy_deadline', 'runner_deadline', 'client_deadline'):
     if state.get(key, 0) < time.time() + args.seconds + 60:
         parser.error(f'{key} does not cover observation plus 60 seconds')
 session = state['session']
-out = lab.rundir() / ('observe-' + str(int(time.time())))
-out.mkdir()
+out = args.out.expanduser().resolve() if args.out else lab.rundir() / ('observe-' + str(int(time.time())))
+out.mkdir(parents=True, mode=0o700, exist_ok=False)
 shutil.copy2(__file__, out / 'observer-source.py')
 (out / 'session-state.json').write_text(json.dumps(state, indent=2))
 started = time.monotonic()
@@ -75,7 +76,10 @@ try:
             row['transport_error'] = str(e)
             errors.add('transport')
         # QMP screenshots work independently of CEF and the guest control agent.
-        row['screenshot'] = str(lab.shot('observe-' + str(int(tick - started))))
+        staged_shot = lab.shot('observe-' + str(time.time_ns()))
+        retained_shot = out / ('screen-' + str(int(tick - started)) + '.png')
+        shutil.move(str(staged_shot), retained_shot)
+        row['screenshot'] = str(retained_shot)
         serial = (lab.PROFILE / 'runtime/serial.log').read_text(errors='replace')
         fatals = set(re.findall(fatal_pattern, serial, re.M))
         row['new_cef_fatals'] = sorted(fatals - seen_fatals)
