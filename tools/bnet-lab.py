@@ -442,7 +442,8 @@ def proxy(seconds=3600, binary=None, port=None):
     print('proxy', r)
 
 
-def cdp(method, params, timeout=60, browser=False, target=None, event_handler=None, after_reply=0):
+def cdp(method, params, timeout=60, browser=False, target=None, event_handler=None, after_reply=0,
+        before_commands=()):
     """One DevTools call on the first page target, or on the browser target (answered by
     the browser process alone, so it separates a stuck browser from a stuck renderer).
     An event_handler receives decoded notifications and the command reply;
@@ -501,6 +502,10 @@ def cdp(method, params, timeout=60, browser=False, target=None, event_handler=No
                 else bytes([0x80 | 127]) + struct.pack('!Q', n)
             s.sendall(h + mask + bytes(x ^ mask[i % 4] for i, x in enumerate(data)))
 
+        # Enable related diagnostic domains on this same connection. Separate
+        # Runtime/Network connections would consume twice as many relay slots.
+        for identity, (setup_method, setup_params) in enumerate(before_commands, 2):
+            send(json.dumps({'id': identity, 'method': setup_method, 'params': setup_params}).encode())
         send(json.dumps({'id': 1, 'method': method, 'params': params}).encode())
         while True:
             data = b''

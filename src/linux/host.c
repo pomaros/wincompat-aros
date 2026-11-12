@@ -132,6 +132,7 @@ extern const unsigned char LinuxServedStub[], LinuxServedStubEnd[];
  * display, sockets, deadlines, reaping, the report. */
 static int served_mode;
 static volatile int big_lock_word;
+uint64_t host_handler_wait_us;
 static struct thread *serving;      /* the thread whose handler holds the lock */
 /* The first task runs what has a clock: deadlines, the display, the sockets.
  * Handlers take the lock one after another without a pause, and a task that
@@ -2959,7 +2960,8 @@ static int serve_call(void *context, unsigned char bytes[256])
     int yield_after_reply = kind == 1 && nr == 124;
     uint64_t waited = profile_now();
     big_lock();
-    if (waited) { prof_api_us[API_TAKE] += now_us() - waited; ++prof_api_n[API_TAKE]; }
+    host_handler_wait_us = waited ? now_us() - waited : 0;
+    if (waited) { prof_api_us[API_TAKE] += host_handler_wait_us; ++prof_api_n[API_TAKE]; }
     ++loop_count;
     serving = kind == 2 ? NULL : t;     /* a start request names its thread by seed */
     t->reply_ready = 0;

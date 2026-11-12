@@ -26,6 +26,8 @@ extern const struct AROSRestrictedAPI *api;
 extern uint64_t now_us(void);
 void yield_cpu(void);        /* let another ready task run on this CPU */
 extern uint64_t realtime_us(void);
+/* Current served handler's admission delay; read only while ownership is held. */
+extern uint64_t host_handler_wait_us;
 extern void logf_(const char *fmt, ...);
 #define LOG(...) logf_(__VA_ARGS__)
 /* last native operation of the service loop, for the watchdog */

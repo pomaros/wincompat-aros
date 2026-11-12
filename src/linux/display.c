@@ -37,7 +37,17 @@ struct dwin {
     int32_t x, y, w, h;
     int visible;
     struct Window *win;
+    uint64_t last_flush_us;
 };
+/* Debugger-readable producer/draw timestamps. No per-frame log or guest IPC.
+ * Matching nonzero end markers reject a row overwritten during a snapshot. */
+enum { DISPLAY_FRAME_SLOTS = 1024 };
+struct display_frame_sample {
+    uint64_t sequence, received_us, finished_us, gap_us;
+    uint64_t pid, hwnd, width, height, bytes, drawn, handler_wait_us, end_sequence;
+};
+struct display_frame_sample display_frame_samples[DISPLAY_FRAME_SLOTS];
+static uint64_t display_frame_sequence;
 struct display {
     struct display *next;
     struct dwin *wins;
@@ -168,8 +178,26 @@ long display_write(void *opaque, const unsigned char *buf, size_t n)
         case DCMD_FLUSH: {
             size_t bytes = (size_t)c.stride * (size_t)(c.h > 0 ? c.h : 0);
             if (n - used < bytes) return -22;
-            if (w && w->win && c.w > 0 && c.h > 0)
+            uint64_t received = now_us();
+            if (!display_frame_sequence)
+                LOG("[LX] display frames=%p slots=%u stride=%u version=2\n", (void *)display_frame_samples,
+                    DISPLAY_FRAME_SLOTS, (unsigned)sizeof(display_frame_samples[0]));
+            int drawn = w && w->win && c.w > 0 && c.h > 0;
+            if (drawn)
                 WritePixelArray((APTR)(buf + used), 0, 0, c.stride, w->win->RPort, c.x, c.y, c.w, c.h, RECTFMT_BGRA32);
+            uint64_t sequence = ++display_frame_sequence;
+            struct display_frame_sample *sample = &display_frame_samples[(sequence - 1) % DISPLAY_FRAME_SLOTS];
+            __atomic_store_n(&sample->sequence, 0, __ATOMIC_RELAXED);
+            __atomic_thread_fence(__ATOMIC_SEQ_CST);
+            sample->received_us = received; sample->finished_us = now_us();
+            sample->gap_us = w && w->last_flush_us ? received - w->last_flush_us : 0;
+            sample->pid = (uint64_t)d->pid; sample->hwnd = c.hwnd;
+            sample->width = (uint64_t)c.w; sample->height = (uint64_t)c.h;
+            sample->bytes = bytes; sample->drawn = drawn;
+            sample->handler_wait_us = host_handler_wait_us;
+            sample->end_sequence = sequence;
+            __atomic_store_n(&sample->sequence, sequence, __ATOMIC_RELEASE);
+            if (w) w->last_flush_us = received;
             used += bytes;
             break;
         }

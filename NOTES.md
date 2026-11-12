@@ -1,3 +1,49 @@
+## 2026-11-12 — Locate slow loading before Native frame drawing
+
+The completed fat-wide1 internal300second observation fails root-page
+responsiveness. Restoring the old controller alone (fat-oldio1) does not restore
+startup: no CEF targets within180seconds and the adjacent local CEF fixture
+also fails to load. These are failed application attempts, not stability passes.
+
+Install the preserved reference kernel as boot sequence41, slot0, keeping the
+wide FAT handler. Bundle0799ac769b22a48f335066d43906795ee33c380111224a920ebfff418de28670
+uses Build/w-bnet-reference-kernel1; sequence40 is the rollback. The no-op page
+optimization remains in source. refkernel-posix1 passes the local CEF fixture
+and its real BMP, then actual Battle.net root/content targets answer by120seconds.
+Cold reboot and fixture ordering differ: this does not isolate a kernel cause.
+A small visible RAF marker achieves43.6 changes/s, not whole-page/game FPS.
+
+Runtime console history identifies two auth/token1500ms deadline failures at
+client117/203seconds and one fetch exception. A later token-presence probe
+answers in40.9ms. This is consistent with John's successful Reload, without
+proving that every Oops has the same cause. Original browser timestamps are
+retained to distinguish console history replay from new failures. Evidence:
+lab/refkernel-posix1/network-1794499784638686000. No raw console arguments,
+credentials, headers or bodies are retained by this metadata observer.
+
+Add an opt-in-independent Native display ring and a passive QMP observer.
+frame-start1 records actual loading-spinner interflush gaps of5.09/4.67/9.94s
+and later48.79s. Native draw time is mostly13–321us, so those stalls occur
+before drawing. The bounded ring changes no rendering behavior and logs no
+per-frame text. Runtime.enable shares each Network WebSocket rather than
+doubling relay admission. Python lab controls pass11 tests.
+
+The targeted NTSync-off comparison frame-server1 is worse: first frames at92s
+and only11 frames in210s. Its display handler admission is0–155us; this limited
+sample does not exclude delay on other RPCs. Reject disabling NTSync as a fix.
+Main Windows process296 terminates and runner QUIT is acknowledged, but Native
+controller retirement fails to finish. Preserve host-after-stop.log and the
+independent80-sample vCPU inspection before scoped guest flush/shutdown.
+Do not describe this as clean controller retirement. Internal evidence roots:
+/Users/jkn/Library/Logs/AROS/BattleNet/{frame-start1-display,frame-server1-display}.
+
+The next diagnostic restores NTSync, uses LinuxHost-frame2 and activates the
+existing bounded WINE_AROS_TRACE_MESSAGES counters for PeekMessage and hooks.
+Active win32u.so is source-bound to Build/w-wine-message6; logged module file
+offsets require adding PT_LOAD's0x10000 delta before addr2line. Earlier direct
+offset symbol guesses are not reliable. No game download has started; the
+initial-load Oops, spinner latency and long-session install bounds remain gates.
+
 ## 2026-11-12 — Retain diagnostic evidence independently of the external disk
 
 John confirms Diablo belongs on the external disk. The live QEMU WORK image is

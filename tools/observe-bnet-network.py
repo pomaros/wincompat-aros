@@ -6,6 +6,7 @@ import argparse
 import concurrent.futures
 import importlib.util
 import json
+import hashlib
 import re
 import time
 import urllib.request
@@ -36,6 +37,9 @@ def capture(target, seconds, out, attempt=1):
                 enabled = 'result' in message
                 print(json.dumps({'target': target['id'], 'network_enabled': enabled}), flush=True)
                 return
+            if message.get('id') == 2:
+                result['runtime_enabled'] = 'result' in message
+                return
             method = message.get('method', '')
             p = message.get('params', {})
             row = {'event': method, 'request': p.get('requestId'), 'host_time': time.time()}
@@ -59,6 +63,32 @@ def capture(target, seconds, out, attempt=1):
                            cancelled=p.get('canceled'), blocked_reason=p.get('blockedReason'))
             elif method == 'Network.loadingFinished':
                 row.update(timestamp=p.get('timestamp'), encoded_bytes=p.get('encodedDataLength'))
+            elif method == 'Runtime.exceptionThrown':
+                detail = p.get('exceptionDetails', {})
+                exception = detail.get('exception', {})
+                row.update(error_class=exception.get('className'),
+                           browser_time_ms=p.get('timestamp'),
+                           script=address(detail.get('url', '')),
+                           line=detail.get('lineNumber'), column=detail.get('columnNumber'))
+            elif method == 'Runtime.consoleAPICalled' and p.get('type') in ('error', 'warning', 'assert'):
+                # Error messages can contain tokens or account data. Retain
+                # classes/categories and a correlation hash, never raw values.
+                arguments = p.get('args', [])
+                summary = ' '.join(str(a.get('value', a.get('description', ''))) for a in arguments)
+                row.update(level=p.get('type'),
+                           browser_time_ms=p.get('timestamp'),
+                           error_classes=[a['className'] for a in arguments if a.get('subtype') == 'error' and a.get('className')],
+                           errors=re.findall(r'net::ERR_[A-Z0-9_]+', summary),
+                           timeout=bool(re.search(r'time.?out|timed out', summary, re.I)),
+                           network=bool(re.search(r'network|fetch|http', summary, re.I)),
+                           categories=[word for word in ('auth', 'token', 'bridge', 'fetch', 'bootstrap', 'connection')
+                                       if re.search(word, summary, re.I)],
+                           timeout_ms=re.findall(r'\b(\d{1,6})\s*(?:ms|milliseconds)\b', summary, re.I),
+                           stack=[{'function': frame.get('functionName') if re.fullmatch(r'[\w.$ <>:-]{0,120}', frame.get('functionName', '')) else None,
+                                   'script': address(frame.get('url', '')), 'script_id': frame.get('scriptId'),
+                                   'line': frame.get('lineNumber'), 'column': frame.get('columnNumber')}
+                                  for frame in p.get('stackTrace', {}).get('callFrames', [])[:6]],
+                           message_sha256=hashlib.sha256(summary.encode()).hexdigest())
             else:
                 return
             if count >= 10000:
@@ -68,7 +98,8 @@ def capture(target, seconds, out, attempt=1):
             log.flush()
         try:
             reply = lab.cdp('Network.enable', {}, timeout=seconds + 15, target=target,
-                            event_handler=event, after_reply=seconds)
+                            event_handler=event, after_reply=seconds,
+                            before_commands=[('Runtime.enable', {})])
             result['state'] = 'CAPTURE_COMPLETED' if 'result' in reply else 'COMMAND_REJECTED'
         except EOFError:
             result['state'] = 'TARGET_OR_CONNECTION_CLOSED'

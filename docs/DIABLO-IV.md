@@ -139,6 +139,21 @@ host copies bound evidence loss; an abrupt crash can still lose the interval
 since the last copy. Avoid high-volume syscall/HTTP-body tracing during the
 download unless a specific failure calls for it.
 
+For a loading animation, `tools/observe-bnet-display.py --seconds 210 --out
+FRESH_HOST_DIRECTORY` samples the framebuffer without input or injected
+JavaScript. Its center rectangle follows the loading spinner. A controller
+with the display-frame ring also records received/drawn timestamps and the
+served-handler admission delay. Match the visual phase and window identity
+before interpreting gaps: unchanged static content is not a low frame rate.
+QMP sampling is diagnostic and can perturb timing.
+
+`tools/observe-bnet-network.py` enables Network and Runtime on one connection
+per target. It retains statuses, request timing, failure codes, exception
+classes and classified console errors, excluding raw error values, headers,
+bodies and URL queries. Browser timestamps distinguish cached console history
+from new errors. Use first-load evidence as well as a successful reload when
+checking content/authentication deadlines.
+
 ### Functional gates
 
 1. **Dependency record:** reproducible application profile and full dependency
