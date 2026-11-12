@@ -1,3 +1,73 @@
+## 2026-11-12 — Apply the CEF allocator fallback in the actual loaded image
+
+John's10minute diagnostic limit replaces the premature35minute endurance
+wait. The preceding question-only turn made no runtime progress; revalidate the
+live VM74393 and resume the identified allocator/loader dependency.
+
+The bounded auth-route-reload2 experiment records a cached product auth/token
+timeout at18:28:29.009 local and a later root PHX:authToken receipt at18:28:37.411.
+There is no request ID or clock calibration, so this is a local-delay lead,
+not proof of an exact8.402second transport latency. Root instrumentation is
+confirmed stopped after its cleanup response timed out; do not replay cleanup
+mutations just because the acknowledgement arrived late. The revised observer
+enables Page on its persistent connection and pairs a controlled console clock
+with Date.now/performance.now. Its wrappers preserve callback/argument/return
+identity and expire after120seconds. HOST argument, secret-exclusion, rollback
+and cleanup controls pass. Earlier facade-wrapping and separate-session
+new-document attempts did not qualify capture.
+
+Retire frame-discard1 MAIN308, observe wrapper exit24, send QUIT2 and retain
+host-final.log:207 Native workers join, libraries close and sockets/NTSync are
+zero. Flush/down only the owned VM77927. Restore the previously qualified
+data-protection no-op kernel d999b350fd as boot sequence42 slot1, retain sequence41
+reference rollback, and boot VM74393. Serial confirms selected slot without
+fallback and SMP/compute/x18/FPSIMD/wake/W^X/reclamation controls. No application
+speedup is inferred from those controls.
+
+Native readback discovers ORIGINAL Qt bb171aea and CEF40a9dbe4 after restart.
+The cause of replacement is not established. Prior on-disk deployment receipts
+do not establish the loaded DLLs in frame-discard1, so that run cannot qualify
+the CEF fallback or an otherwise-identical Qt cohort.
+
+Wine Linux patch0013 applies the source-correlated fallback in private mapped
+CEF data before TLS and DLL initializers. WINE_AROS_CEF_MEM_RESET=1 explicitly
+enables a strict mapped-image fingerprint; the vendor file stays untouched.
+The i386 ntdll reference rebuild matches all loaded deployed sections except
+the debug timestamp. Candidate790b5120 replaces only loader.o and is installed
+and read back byte-identical through the Native agent before starting Wine.
+The actual selector executes on HOST with the original165MB vendor image at
+two addresses, validates the exact four-byte mutation and refusal controls.
+These controls do not qualify AROS copy-on-write or application speed.
+
+Fresh session cef-loader1 uses LinuxHost-frame2, NTSync, original Qt/CEF and
+the optimized kernel. The actual process prints AROS_CEF MEM_RESET selected
+at base6c8c0000 in multiple CEF processes. This establishes loaded selection,
+not Battle.net acceptance. Startup is observed passively; no game download.
+Build/deployment/replay/HOST receipts are in Build/w-wine-cef-reset1; display
+evidence is internal at ~/Library/Logs/AROS/BattleNet/cef-loader1-startup.
+
+The180second capture completes53 pixel changes and61 Native frames, but a
+56.316second unchanged spinner FAILs startup responsiveness. Win340/TID344 is
+confirmed CrBrowserMain by the sampler; three samples resume successfully and
+complete auxiliary1 with exit0. Its stack is in NtQueryAttributesFile through
+battle.net.dll, not the old CEF loader lookup. Message counters then reach
+390 timers/391 calls in10seconds and9984ms in PeekMessage; another interval
+586 timers/591 calls spends10010 of10086ms there. Original Qt's timer-drain
+defect persists. Combining its source-bound correction with the confirmed
+CEF selection is the next targeted candidate; do not qualify this launch.
+
+The independent vCPU sample remains busy in kernel/GIC/spin-unlock work.
+Kernel BSS has a separate runtime address because kernel.resource is ET_REL:
+the initial text-base-plus-BSS-offset counter attempt is explicitly invalid.
+Decode the relocated MOVZ/MOVK reference in AROSApplePageProtect to bind the
+real BSS. Over45.103seconds,98868 no-op checks avoid98863 rendezvous; memory
+notification deltas are330/74, while CPU1 requests97289 other notifications.
+Thus the no-op mechanism executes, but it does not eliminate scheduler/other
+IPI traffic or the application's timer flood. This is not an A/B speedup claim.
+Counters and invalid-address classification are retained alongside the build.
+functional-verdict.json records FAIL_STARTUP_RESPONSIVENESS; VM74393 and
+cef-loader1 remain live and bounded, primary1, auxiliary1 complete, relay9236.
+
 ## 2026-11-12 — User-visible Oops fails endurance; Diablo auth deadline captured
 
 frame-discard1's240second passive startup capture completes555 Native frames,

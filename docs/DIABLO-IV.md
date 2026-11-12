@@ -154,6 +154,29 @@ bodies and URL queries. Browser timestamps distinguish cached console history
 from new errors. Use first-load evidence as well as a successful reload when
 checking content/authentication deadlines.
 
+For a local authentication bridge delay, `tools/trace-bnet-auth.py --seconds 90
+--reload-product --out FRESH_HOST_DIRECTORY` records routing metadata in the
+root and Diablo webviews. It observes the mutable native service behind the
+nonextensible facade and the emitter before existing handlers. Original
+arguments, callback identities and return values are preserved; token data is
+never read. The optional reload is one recorded action. Future-document hooks
+and their notifications share one persistent DevTools session per target.
+Wrappers expire after120seconds and explicit cleanup acknowledgements are
+retained. A timed-out cleanup may execute later; verify stopped state rather
+than claiming failure or replaying mutations. Correlation uses message type,
+source and target without a request ID. Compare clock domains before attributing
+precise cross-renderer delay. HOST tool controls live in
+`tests/test-bnet-auth-trace.cjs`; they do not establish application acceptance.
+The capture pairs a controlled console timestamp with Date.now/performance.now
+in each renderer to record the clock-domain offset.
+
+For the recognized CEF108 allocator/loader inversion, the Python lab session
+API accepts cef_mem_reset=True with a Wine build containing Linux patch0013.
+Require the actual-process AROS_CEF selection marker
+and the matching ntdll identity. The diagnostic changes mapped data before CEF
+initializers; it leaves vendor DLLs intact. File deployment receipts alone do
+not prove the loaded variant, because vendor files can be replaced during a run.
+
 ### Functional gates
 
 1. **Dependency record:** reproducible application profile and full dependency
