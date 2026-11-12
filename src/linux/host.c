@@ -373,7 +373,7 @@ static int trace_syscalls, trace_from_pid, trace_pid, trace_net;
 static unsigned trace_file_changes;
 static const char *trace_exe; /* --trace-exe: trace the processes whose command line contains it */
 static const char *trace_exe2; /* --trace-exe2: a second command line to trace, such as the wineserver */
-static unsigned trace_exe_left = 400000;
+static unsigned trace_exe_left = 3000000;
 static uint64_t probe_addr;
 
 /* ---- utilities -------------------------------------------------------------------- */
@@ -1490,7 +1490,7 @@ static long inet_msg(struct call *c, struct file *f, uint64_t msgaddr, int flags
     size_t total = 0;
     for (uint64_t i = 0; i < iovlen; ++i) total += v[2 * i + 1];
     if (total > (4u << 20)) total = 4u << 20;
-    unsigned char *buf = scratch(SCR_IO, total), sa[16] = {0};
+    unsigned char *buf = scratch(SCR_IO, total), sa[28] = {0};
     if (send) {
         size_t o = 0;
         for (uint64_t i = 0; i < iovlen && o < total; ++i) {
@@ -1499,8 +1499,10 @@ static long inet_msg(struct call *c, struct file *f, uint64_t msgaddr, int flags
             o += k;
         }
         if (f->type == F_NETLINK) return net_netlink_send(f, buf, total, (uint32_t)c->p->pid);
-        if (name && namelen >= 8 && !mm_read(c->p->mm, name, sa, namelen < 16 ? namelen : 16)) return -14;
-        return net_send(f, buf, total, flags, name && namelen >= 8 ? sa : NULL, name ? 16 : 0);
+        size_t sl = namelen < sizeof(sa) ? (size_t)namelen : sizeof(sa);
+        if (name && namelen >= 8 && !mm_read(c->p->mm, name, sa, sl)) return -14;
+        return net_send(f, buf, total, flags, name && namelen >= 8 ? sa : NULL,
+                        name ? sl : 0);
     }
     uint32_t sl = 0;
     long r;
@@ -2248,7 +2250,7 @@ long sys_dispatch(struct call *c)
     }
     case 198: { /* socket */
         struct file *f;
-        if ((rc = a[0] == 2 ? net_socket(2, (int)a[1], (int)a[2], &f) :
+        if ((rc = (a[0] == 2 || a[0] == 10) ? net_socket((int)a[0], (int)a[1], (int)a[2], &f) :
                   a[0] == 16 ? net_netlink_socket((int)a[1], (int)a[2], &f) : sock_socket((int)a[0], (int)a[1], &f))) return rc;
         int fd = fd_alloc(p, 0, f, (a[1] & 02000000) != 0);
         if (fd < 0) file_put(f);
@@ -2269,9 +2271,10 @@ long sys_dispatch(struct call *c)
         if (!f) return -9;
         if (f->type == F_NETLINK) return 0;
         if (f->type == F_INET) {
-            unsigned char sa[16] = {0};
-            if (a[2] < 8 || !mm_read(mm, a[1], sa, a[2] < 16 ? a[2] : 16)) return -14;
-            return nr == 200 ? net_bind(f, sa, 16) : net_connect(f, sa, 16);
+            unsigned char sa[28] = {0};
+            size_t sl = a[2] < sizeof(sa) ? (size_t)a[2] : sizeof(sa);
+            if (sl < 8 || !mm_read(mm, a[1], sa, sl)) return -14;
+            return nr == 200 ? net_bind(f, sa, sl) : net_connect(f, sa, sl);
         }
         if (f->type != F_SOCK) return -88;
         if ((rc = read_sockaddr(c, a[1], a[2], path))) return rc;
@@ -2283,7 +2286,7 @@ long sys_dispatch(struct call *c)
         if (!f) return -9;
         struct file *nf;
         if (f->type == F_INET) {
-            unsigned char peer[16]; uint32_t pl = 0, cap;
+            unsigned char peer[28]; uint32_t pl = 0, cap;
             if ((rc = net_accept(f, &nf, peer, &pl))) return rc;
             if (nr == 242 && (a[3] & 04000)) nf->flags |= 04000;
             int fd = fd_alloc(p, 0, nf, nr == 242 && (a[3] & 02000000));
@@ -2309,7 +2312,7 @@ long sys_dispatch(struct call *c)
             return mm_write(mm, a[2], &l, 4) ? 0 : -14;
         }
         if (f->type == F_INET) {
-            unsigned char sa[16]; uint32_t l = 0, cap;
+            unsigned char sa[28]; uint32_t l = 0, cap;
             if ((rc = net_name(f, nr == 205, sa, &l))) return rc;
             if (!mm_read(mm, a[2], &cap, 4)) return -14;
             mm_write(mm, a[1], sa, cap < l ? cap : l);
@@ -2329,10 +2332,11 @@ long sys_dispatch(struct call *c)
         }
         if (f->type == F_INET) {
             size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
-            unsigned char *b = scratch(SCR_IO, n), sa[16] = {0};
+            unsigned char *b = scratch(SCR_IO, n), sa[28] = {0};
             if (n && !mm_read(mm, a[1], b, n)) return -14;
-            if (a[4] && (a[5] < 8 || !mm_read(mm, a[4], sa, a[5] < 16 ? a[5] : 16))) return -14;
-            return net_send(f, b, n, (int)a[3], a[4] ? sa : NULL, a[4] ? 16 : 0);
+            size_t sl = a[5] < sizeof(sa) ? (size_t)a[5] : sizeof(sa);
+            if (a[4] && (sl < 8 || !mm_read(mm, a[4], sa, sl))) return -14;
+            return net_send(f, b, n, (int)a[3], a[4] ? sa : NULL, a[4] ? sl : 0);
         }
         if (f->type != F_SOCK) return -88;
         size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
@@ -2359,7 +2363,7 @@ long sys_dispatch(struct call *c)
         }
         if (f->type == F_INET) {
             size_t n = a[2] > (4u << 20) ? (4u << 20) : a[2];
-            unsigned char *b = scratch(SCR_IO, n), sa[16]; uint32_t sl = 0, cap;
+            unsigned char *b = scratch(SCR_IO, n), sa[28]; uint32_t sl = 0, cap;
             rc = net_recv(f, b, n, (int)a[3], a[4] ? sa : NULL, &sl);
             if (rc > 0 && !mm_write(mm, a[1], b, (size_t)rc)) return -14;
             if (rc >= 0 && a[4] && a[5] && mm_read(mm, a[5], &cap, 4)) { mm_write(mm, a[4], sa, cap < sl ? cap : sl); mm_write(mm, a[5], &sl, 4); }
@@ -2773,7 +2777,7 @@ static void handle(struct AROSRestrictedWork *work)
     if (by_exe) --trace_exe_left;
     if ((by_exe || (trace_from_pid && c->p->pid >= trace_from_pid) || c->p->pid == trace_pid) && (by_exe || r != BLOCK) && (!trace_net || net_nr)) {
         char name[96] = "";
-        if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 || w[1] == 34) mm_string(c->p->mm, w[3], name, sizeof(name));
+        if (w[1] == 56 || w[1] == 79 || w[1] == 48 || w[1] == 78 || w[1] == 34 || w[1] == 35 || w[1] == 38 || w[1] == 276) mm_string(c->p->mm, w[3], name, sizeof(name));
         else if ((w[1] == 64 || w[1] == 66) && c->p->mm) {
             /* A Wine server request starts with its request code: name it in the trace. */
             uint64_t a = w[2 + 1]; uint32_t code = 0;

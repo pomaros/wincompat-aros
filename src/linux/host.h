@@ -116,6 +116,7 @@ struct file {
     void *nl;                   /* F_NETLINK: queued route replies */
     void *nt;                   /* F_NTSYNC/F_NTOBJ: device context or object */
     int inet_type, inet_state;  /* F_INET: SOCK_STREAM/SOCK_DGRAM, connect state; native = bsdsocket descriptor */
+    int inet_domain;            /* F_INET: Linux AF_INET (2) or AF_INET6 (10) */
     int inet_shut_wr;           /* F_INET: this end has shut its sending side down */
     int inet_err;               /* F_INET: failed connect (negative errno), reported once by SO_ERROR or connect */
     /* F_DIR / F_PROCDIR: a snapshot of entries */

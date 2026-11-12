@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 John Knipper
  *
- * AF_INET sockets for the Linux personality, backed by bsdsocket.library.
+ * AF_INET and AF_INET6 sockets for the Linux personality, backed by
+ * bsdsocket.library.
  *
  * Every native socket is non-blocking and owned by the controller's main
  * Process (bsdsocket descriptors belong to the opener). A Linux blocking call
@@ -146,10 +147,11 @@ static void untrack(struct file *f)
 static long net_socket_here(int domain, int type, int proto, struct file **out)
 {
     int base = type & 0xf;
-    if (domain != 2) return -97;
+    if (domain != 2 && domain != 10) return -97;
     if (!SocketBase) return -97;
     if (base != 1 && base != 2) return -94; /* ESOCKTNOSUPPORT */
-    LONG s = socket(AF_INET, base == 1 ? SOCK_STREAM : SOCK_DGRAM, proto);
+    LONG s = socket(domain == 2 ? AF_INET : AF_INET6,
+                    base == 1 ? SOCK_STREAM : SOCK_DGRAM, proto);
     if (s < 0) return lerr();
     LONG one = 1;
     IoctlSocket(s, FIONBIO, (char *)&one);
@@ -157,6 +159,7 @@ static long net_socket_here(int domain, int type, int proto, struct file **out)
     if (!f) { CloseSocket(s); return -12; }
     f->native = (int)s;
     f->inet_type = base;
+    f->inet_domain = domain;
     f->inet_state = N_NEW;
     f->flags |= 2;
     if (type & 04000) f->flags |= 04000;
@@ -172,28 +175,57 @@ static void net_close_here(struct file *f)
     f->native = -1;
 }
 
-/* Linux struct sockaddr_in (family u16 LE) to the BSD layout (len, family). */
-static long to_bsd(const unsigned char *l, size_t len, struct sockaddr_in *b)
+union net_address {
+    struct sockaddr address;
+    struct sockaddr_in v4;
+    struct sockaddr_in6 v6;
+};
+
+/* Linux sockaddr layouts use a 16-bit family. BSD uses the same first two
+ * bytes for length and its native family number. The remaining IPv4 and IPv6
+ * fields have matching layouts. */
+static long to_bsd(int domain, const unsigned char *l, size_t len,
+                   union net_address *b, socklen_t *bl)
 {
     uint16_t fam;
     if (len < 8) return -22;
     memcpy(&fam, l, 2);
-    if (fam != 2) return -97;
+    if (fam != domain) return -97;
     memset(b, 0, sizeof(*b));
-    b->sin_len = sizeof(*b);
-    b->sin_family = AF_INET;
-    memcpy(&b->sin_port, l + 2, 2);
-    memcpy(&b->sin_addr, l + 4, 4);
+    if (domain == 2) {
+        b->v4.sin_len = sizeof(b->v4);
+        b->v4.sin_family = AF_INET;
+        memcpy(&b->v4.sin_port, l + 2, 2);
+        memcpy(&b->v4.sin_addr, l + 4, 4);
+        *bl = sizeof(b->v4);
+    } else {
+        if (len < 28) return -22;
+        b->v6.sin6_len = sizeof(b->v6);
+        b->v6.sin6_family = AF_INET6;
+        memcpy(&b->v6.sin6_port, l + 2, 2);
+        memcpy(&b->v6.sin6_flowinfo, l + 4, 4);
+        memcpy(&b->v6.sin6_addr, l + 8, 16);
+        memcpy(&b->v6.sin6_scope_id, l + 24, 4);
+        *bl = sizeof(b->v6);
+    }
     return 0;
 }
-static size_t to_linux(const struct sockaddr_in *b, unsigned char l[16])
+static size_t to_linux(int domain, const union net_address *b, unsigned char l[28])
 {
-    memset(l, 0, 16);
-    uint16_t fam = 2;
+    size_t len = domain == 2 ? 16 : 28;
+    uint16_t fam = (uint16_t)domain;
+    memset(l, 0, len);
     memcpy(l, &fam, 2);
-    memcpy(l + 2, &b->sin_port, 2);
-    memcpy(l + 4, &b->sin_addr, 4);
-    return 16;
+    if (domain == 2) {
+        memcpy(l + 2, &b->v4.sin_port, 2);
+        memcpy(l + 4, &b->v4.sin_addr, 4);
+    } else {
+        memcpy(l + 2, &b->v6.sin6_port, 2);
+        memcpy(l + 4, &b->v6.sin6_flowinfo, 4);
+        memcpy(l + 8, &b->v6.sin6_addr, 16);
+        memcpy(l + 24, &b->v6.sin6_scope_id, 4);
+    }
+    return len;
 }
 
 /* bsdsocket numbers come from fd.library and are system-wide, so they pass
@@ -224,12 +256,14 @@ static unsigned native_ready(int s, unsigned want)
 
 static long net_bind_here(struct file *f, const unsigned char *sa, size_t len)
 {
-    struct sockaddr_in b;
-    long rc = to_bsd(sa, len, &b);
+    union net_address b; socklen_t bl;
+    long rc = to_bsd(f->inet_domain, sa, len, &b, &bl);
     if (rc) return rc;
-    rc = bind(f->native, (struct sockaddr *)&b, sizeof(b)) < 0 ? lerr() : 0;
-    if (net_trace_http) LOG("[LXNET] bind fd=%d address=%08x port=%u result=%ld\n",
-        f->native, (unsigned)ntohl(b.sin_addr.s_addr), (unsigned)ntohs(b.sin_port), rc);
+    rc = bind(f->native, &b.address, bl) < 0 ? lerr() : 0;
+    if (net_trace_http && f->inet_domain == 2)
+        LOG("[LXNET] bind fd=%d address=%08x port=%u result=%ld\n",
+            f->native, (unsigned)ntohl(b.v4.sin_addr.s_addr),
+            (unsigned)ntohs(b.v4.sin_port), rc);
     return rc;
 }
 
@@ -240,7 +274,7 @@ static long net_listen_here(struct file *f, int backlog)
         if (net_trace_http) LOG("[LXNET] listen fd=%d result=%ld\n", f->native, rc);
         return rc;
     }
-    if (net_trace_http) {
+    if (net_trace_http && f->inet_domain == 2) {
         struct sockaddr_in local;
         socklen_t len = sizeof(local);
         if (!getsockname(f->native, (struct sockaddr *)&local, &len))
@@ -275,16 +309,18 @@ static long net_connect_here(struct file *f, const unsigned char *sa, size_t len
     }
     if (f->inet_err) { long e = f->inet_err; f->inet_err = 0; return e; }
     if (f->inet_state == N_CONNECTED && f->inet_type == 1) return -106;
-    struct sockaddr_in b;
-    long rc = to_bsd(sa, len, &b);
+    union net_address b; socklen_t bl;
+    long rc = to_bsd(f->inet_domain, sa, len, &b, &bl);
     if (rc) return rc;
-    if (http_forward.sin_port && f->inet_type == 1 && b.sin_port == htons(80) &&
-        (ntohl(b.sin_addr.s_addr) >> 24) != 127) b = http_forward;
-    int connected = connect(f->native, (struct sockaddr *)&b, sizeof(b)) == 0;
+    if (f->inet_domain == 2 && http_forward.sin_port && f->inet_type == 1 &&
+        b.v4.sin_port == htons(80) &&
+        (ntohl(b.v4.sin_addr.s_addr) >> 24) != 127) b.v4 = http_forward;
+    int connected = connect(f->native, &b.address, bl) == 0;
     rc = connected ? 0 : lerr();
-    if (net_trace_http && (ntohl(b.sin_addr.s_addr) >> 24) == 127)
+    if (net_trace_http && f->inet_domain == 2 &&
+        (ntohl(b.v4.sin_addr.s_addr) >> 24) == 127)
         LOG("[LXNET] connect fd=%d port=%u result=%ld\n", f->native,
-            (unsigned)ntohs(b.sin_port), rc);
+            (unsigned)ntohs(b.v4.sin_port), rc);
     if (connected) { f->inet_state = N_CONNECTED; return 0; }
     if (rc == -115) {
         f->inet_state = N_CONNECTING;
@@ -296,9 +332,9 @@ static long net_connect_here(struct file *f, const unsigned char *sa, size_t len
 
 static long net_accept_here(struct file *f, struct file **out, unsigned char *peer, uint32_t *peerlen)
 {
-    struct sockaddr_in b;
+    union net_address b;
     socklen_t bl = sizeof(b);
-    LONG s = accept(f->native, (struct sockaddr *)&b, &bl);
+    LONG s = accept(f->native, &b.address, &bl);
     if (s < 0) {
         long rc = lerr();
         if (rc == -11) await_native(f->native, P_IN);
@@ -308,9 +344,10 @@ static long net_accept_here(struct file *f, struct file **out, unsigned char *pe
     IoctlSocket(s, FIONBIO, (char *)&one);
     struct file *n = file_new(F_INET);
     if (!n) { CloseSocket(s); return -12; }
-    n->native = (int)s; n->inet_type = 1; n->inet_state = N_CONNECTED; n->flags |= 2;
+    n->native = (int)s; n->inet_type = 1; n->inet_domain = f->inet_domain;
+    n->inet_state = N_CONNECTED; n->flags |= 2;
     track(n);
-    if (peer) *peerlen = (uint32_t)to_linux(&b, peer);
+    if (peer) *peerlen = (uint32_t)to_linux(f->inet_domain, &b, peer);
     *out = n;
     return 0;
 }
@@ -318,21 +355,27 @@ static long net_accept_here(struct file *f, struct file **out, unsigned char *pe
 /* Optional local HTTP start-line diagnostics; never log headers or bodies. */
 static void trace_http(struct file *f, const void *data, size_t n, LONG sent)
 {
-    if (!net_trace_http || n < 5 || sent <= 0) return;
+    if (!net_trace_http || f->inet_domain != 2 || n == 0) return;
     const char *s = data;
-    if (memcmp(s, "GET ", 4) && memcmp(s, "POST ", 5) &&
+    int start = n >= 5 && !(memcmp(s, "GET ", 4) && memcmp(s, "POST ", 5) &&
         memcmp(s, "PUT ", 4) && memcmp(s, "HTTP/", 5) &&
-        (n < 7 || memcmp(s, "DELETE ", 7))) return;
+        (n < 7 || memcmp(s, "DELETE ", 7)));
     struct sockaddr_in peer, local;
     socklen_t len = sizeof(peer);
-    if (getpeername(f->native, (struct sockaddr *)&peer, &len) ||
-        ((const unsigned char *)&peer.sin_addr)[0] != 127) return;
+    if (getpeername(f->native, (struct sockaddr *)&peer, &len)) return;
+    if (!start) {
+        /* A short or failed send on any socket: a request the peer may never see whole. */
+        if (sent < (LONG)n)
+            LOG("[LXHTTP] short send fd=%d peer=%08x:%u sent=%ld/%lu\n", f->native,
+                (unsigned)ntohl(peer.sin_addr.s_addr), (unsigned)ntohs(peer.sin_port), (long)sent, (unsigned long)n);
+        return;
+    }
     len = sizeof(local);
     if (getsockname(f->native, (struct sockaddr *)&local, &len)) return;
     size_t count = 0;
     while (count < n && count < 160 && s[count] != '\r' && s[count] != '\n') ++count;
-    LOG("[LXHTTP] %u -> %u sent=%ld/%lu %.*s\n", (unsigned)ntohs(local.sin_port),
-        (unsigned)ntohs(peer.sin_port), (long)sent, (unsigned long)n, (int)count, s);
+    LOG("[LXHTTP] %llu %u -> %08x:%u sent=%ld/%lu %.*s\n", (unsigned long long)now_us(), (unsigned)ntohs(local.sin_port),
+        (unsigned)ntohl(peer.sin_addr.s_addr), (unsigned)ntohs(peer.sin_port), (long)sent, (unsigned long)n, (int)count, s);
 }
 
 static long net_send_here(struct file *f, const void *data, size_t n, int lflags, const unsigned char *sa, size_t salen)
@@ -340,13 +383,16 @@ static long net_send_here(struct file *f, const void *data, size_t n, int lflags
     LONG flags = (lflags & 1) ? MSG_OOB : 0;
     LONG r;
     if (sa && salen) {
-        struct sockaddr_in b;
-        long rc = to_bsd(sa, salen, &b);
+        union net_address b; socklen_t bl;
+        long rc = to_bsd(f->inet_domain, sa, salen, &b, &bl);
         if (rc) return rc;
-        r = sendto(f->native, (APTR)data, (LONG)n, flags, (struct sockaddr *)&b, sizeof(b));
+        r = sendto(f->native, (APTR)data, (LONG)n, flags, &b.address, bl);
     } else r = send(f->native, (APTR)data, (LONG)n, flags);
     if (r >= 0) { trace_http(f, data, n, r); changed(); return r; }
     long rc = lerr();
+    if (net_trace_http && rc == -11)
+        LOG("[LXHTTP] %llu send fd=%d would block, %lu bytes%s\n", (unsigned long long)now_us(), f->native,
+            (unsigned long)n, (f->flags & 04000) || (lflags & 0x40) ? " (nonblocking)" : "");
     if (rc == -11) await_native(f->native, P_OUT);
     if (rc == -11 && !(f->flags & 04000) && !(lflags & 0x40)) return BLOCK;
     return rc;
@@ -355,12 +401,12 @@ static long net_send_here(struct file *f, const void *data, size_t n, int lflags
 static long net_recv_here(struct file *f, void *data, size_t n, int lflags, unsigned char *from, uint32_t *fromlen)
 {
     LONG flags = ((lflags & 2) ? MSG_PEEK : 0) | ((lflags & 1) ? MSG_OOB : 0);
-    struct sockaddr_in b;
+    union net_address b;
     socklen_t bl = sizeof(b);
-    LONG r = from ? recvfrom(f->native, data, (LONG)n, flags, (struct sockaddr *)&b, &bl)
+    LONG r = from ? recvfrom(f->native, data, (LONG)n, flags, &b.address, &bl)
                   : recv(f->native, data, (LONG)n, flags);
     if (r >= 0) {
-        if (from) *fromlen = (uint32_t)to_linux(&b, from);
+        if (from) *fromlen = (uint32_t)to_linux(f->inet_domain, &b, from);
         return r;
     }
     long rc = lerr();
@@ -378,11 +424,12 @@ static long net_shutdown_here(struct file *f, int how)
 
 static long net_name_here(struct file *f, int peer, unsigned char *out, uint32_t *len)
 {
-    struct sockaddr_in b;
+    union net_address b;
     socklen_t bl = sizeof(b);
-    LONG r = peer ? getpeername(f->native, (struct sockaddr *)&b, &bl) : getsockname(f->native, (struct sockaddr *)&b, &bl);
+    LONG r = peer ? getpeername(f->native, &b.address, &bl) :
+                    getsockname(f->native, &b.address, &bl);
     if (r < 0) return lerr();
-    *len = (uint32_t)to_linux(&b, out);
+    *len = (uint32_t)to_linux(f->inet_domain, &b, out);
     return 0;
 }
 
@@ -405,6 +452,7 @@ static int map_opt(int level, int opt, LONG *bl, LONG *bo)
         }
     }
     if (level == 6 && (opt == 1)) { *bl = IPPROTO_TCP; *bo = TCP_NODELAY; return 1; }
+    if (level == 41 && opt == 26) { *bl = IPPROTO_IPV6; *bo = IPV6_V6ONLY; return 1; }
     return 0;
 }
 
@@ -525,16 +573,18 @@ static void net_report_here(void)
         struct file *f = inet_files[i];
         if (!f) continue;
         ++n;
-        struct sockaddr_in peer; socklen_t pl = sizeof(peer);
+        union net_address peer; socklen_t pl = sizeof(peer);
         LONG pending = -1;
         memset(&peer, 0, sizeof(peer));
-        if (f->native >= 0) { getpeername(f->native, (struct sockaddr *)&peer, &pl); IoctlSocket(f->native, FIONREAD, (char *)&pending); }
+        if (f->native >= 0) { getpeername(f->native, &peer.address, &pl); IoctlSocket(f->native, FIONREAD, (char *)&pending); }
         char holders[256], watches[512];
         file_holders_text(f, holders, sizeof(holders));
         epoll_watch_text(f, watches, sizeof(watches));
-        LOG("[LX]   socket %d native %d type %d state %d err %d ready %x polled %x waiting %x unread %ld peer %08x:%u refs %d held%s watched%s\n", i, f->native,
-            f->inet_type, f->inet_state, f->inet_err, inet_ready[i], inet_polled_valid[i] ? inet_polled[i] : 0xffu, inet_waiting[i], (long)pending,
-            (unsigned)ntohl(peer.sin_addr.s_addr), (unsigned)ntohs(peer.sin_port), f->refs, holders, watches);
+        LOG("[LX]   socket %d native %d domain %d type %d state %d err %d ready %x polled %x waiting %x unread %ld peer %08x:%u refs %d held%s watched%s\n", i, f->native,
+            f->inet_domain, f->inet_type, f->inet_state, f->inet_err, inet_ready[i], inet_polled_valid[i] ? inet_polled[i] : 0xffu, inet_waiting[i], (long)pending,
+            f->inet_domain == 2 ? (unsigned)ntohl(peer.v4.sin_addr.s_addr) : 0,
+            f->inet_domain == 2 ? (unsigned)ntohs(peer.v4.sin_port) : 0,
+            f->refs, holders, watches);
     }
     LOG("[LX] sockets: %d of %d slots\n", n, MAX_INET);
 }

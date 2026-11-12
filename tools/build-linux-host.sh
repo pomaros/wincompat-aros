@@ -8,9 +8,13 @@ B=$BASE/Build/w-gfx-main-sdk
 SDK=$B/bin/apple-aarch64/AROS/Developer
 HOST=$B/bin/darwin-aarch64/tools
 CROSS=$BASE/aros-crosstools
-API=${API_INCLUDE:-$BASE/Build/w-linux-kernel-api37a/api-include}
+API=${API_INCLUDE:-$BASE/aros-core/arch/aarch64-apple/include}
 SRC=$BASE/wincompat-aros/src/linux
 OUT=${1:-$BASE/Build/w-linux-host}
+if [ ! -f "$API/aros/apple/restricted.h" ]; then
+  echo "missing restricted-domain API header under $API" >&2
+  exit 2
+fi
 mkdir -p "$OUT"
 "$CROSS/bin/clang" --target=aarch64-unknown-aros -O2 -g -Wall -Wno-unused-function -mcmodel=large -fno-pic -fno-pie \
   -I"$API" -isystem "$SDK/include/aros/posixc" -isystem "$SDK/include/aros/stdc" -isystem "$SDK/include" \
