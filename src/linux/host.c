@@ -149,6 +149,8 @@ static void big_lock(void)
     }
 }
 static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELEASE); }
+void host_lock(void) { big_lock(); }
+void host_unlock(void) { big_unlock(); }
 
 /* Jobs for the first task (hostio.h, net.c): the caller holds the lock and
  * waits, so there is one job at a time and the job sees the state it would
@@ -2955,6 +2957,15 @@ static int serve_call(void *context, unsigned char bytes[256])
     struct AROSRestrictedWork work;
     uint64_t kind, channel;
     memcpy(&kind, bytes, 8);
+    if (kind == AROS_RESTRICTED_DEBUG_EVENT) {
+        /* The kernel stopped this thread for the debugger: it waits here,
+         * outside the lock, until the debugger lets it go. */
+        uint64_t event[4], deliver;
+        memcpy(event, bytes, sizeof(event));
+        deliver = (uint64_t)gdb_event(t, event);
+        memcpy(bytes, &deliver, 8);
+        return 1;
+    }
     memcpy(&channel, bytes + 16, 8);
     memcpy(work.bytes, bytes, 256);
     work.length = 256; work.token = 0;
@@ -3138,7 +3149,8 @@ int main(int argc, char **argv)
     intptr_t pointer = KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);
     if (!pointer || pointer == -1) { bug("[LX] no restricted API\n"); return 20; }
     api = (const void *)pointer;
-    if (api->version < 39 || api->size < sizeof(*api)) { bug("[LX] restricted API %u lacks reservation slicing (need 39)\n", api->version); return 20; }
+    /* The debug service (API 40) is optional: only --gdb needs it. */
+    if (api->version < 39 || api->size < offsetof(struct AROSRestrictedAPI, debug_domain)) { bug("[LX] restricted API %u lacks reservation slicing (need 39)\n", api->version); return 20; }
     /* Convert the native wall clock to a monotonic origin exactly once.
      * Subtracting uptime twice makes every warm launch move UTC backwards. */
     epoch_us = (uint64_t)time(NULL) * 1000000ULL - now_us();
@@ -3171,6 +3183,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
         else if (!strcmp(argv[i], "--trace-exe2") && i + 1 < argc) trace_exe2 = argv[++i];
         else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
+        else if (!strcmp(argv[i], "--gdb") && i + 1 < argc) gdb_port = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--gdb-pid") && i + 1 < argc) gdb_target_pid = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--gdb-exe") && i + 1 < argc) gdb_target_exe = argv[++i];
         else if (!strcmp(argv[i], "--http-forward") && i + 1 < argc) {
             if (!net_http_forward(argv[++i])) { bug("[LX] invalid HTTP forward endpoint\n"); return 10; }
         }
@@ -3235,6 +3250,8 @@ int main(int argc, char **argv)
     LOG("[LX] ntsync enabled=%d\n", !host_no_ntsync);
     LOG("[LX] clock realtime_us=%llu uptime_us=%llu\n",
         (unsigned long long)realtime_us(), (unsigned long long)now_us());
+    if (served_mode) gdb_start();
+    else if (gdb_port) LOG("[LXGDB] --gdb needs --served\n");
     if (served_mode) { big_unlock(); serve_clockwork(); } else serve();
     /* The controller's text must remain loaded until its observer exits. */
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);

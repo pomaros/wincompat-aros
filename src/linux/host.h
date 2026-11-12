@@ -191,6 +191,11 @@ struct thread {
     volatile int reply_ready;
     void *reply_lock, *reply_wake; /* pthread_mutex_t *, pthread_cond_t * */
     uint64_t last_nr, last_args[3]; /* retained until reaping, including failed runs */
+    /* gdbstub.c: a stop the kernel reported for the debugger (under its own
+     * lock), and whether the stub suspended the thread. */
+    volatile int dbg_stop;
+    int dbg_reported, dbg_deliver, dbg_suspended;
+    uint64_t dbg_esr, dbg_far, dbg_pc;
 };
 struct child_wait { struct child_wait *next; int pid, status; };
 struct proc {
@@ -229,6 +234,15 @@ void fd_destroy(struct proc *p);
 long fd_set_limits(struct proc *p, uint64_t soft, uint64_t hard);
 extern struct proc *procs;
 extern struct thread *all_threads;
+
+/* gdbstub.c: the debugger's door (--gdb PORT). */
+extern int gdb_port, gdb_target_pid;
+extern const char *gdb_target_exe;
+void gdb_start(void);
+int gdb_event(struct thread *t, const uint64_t event[4]);
+/* The controller's lock, for a task that is neither a handler nor the first task. */
+void host_lock(void);
+void host_unlock(void);
 
 /* ---- work ------------------------------------------------------------------ */
 /* A syscall either completes now (returns a value) or blocks: the handler
