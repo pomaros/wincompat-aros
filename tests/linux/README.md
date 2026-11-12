@@ -41,6 +41,35 @@ reading EOF at3GiB in a delete-on-close empty file. It never writes data or
 extends the file. Require zero final size and verified removal even on failure;
 this does not qualify large writes, allocation, available capacity or recovery.
 
+`file-provider.c` exercises the controller's file provider with two concurrent
+workers sharing a descriptor, independent positional I/O, shared dup cursors,
+EOF at3GiB, zero-length writes, zero-filled gaps, flush and reopen/readback.
+It writes2049bytes and removes its fixture on success. Require its full PASS
+marker, process exit0 and native controller cleanup under an external deadline.
+It does not qualify data writes beyond2GiB or actual Wine/application behavior.
+
+`win-install-snapshot.c` builds as an i386 Windows executable with llvm-mingw.
+Given an output basename, it writes `.txt` guest-space/source metadata and an
+`.agent.log` snapshot of at most256KiB from the newest Agent log, using Windows
+share modes. Run in the bounded auxiliary slot; require result0 and both
+closed output files. `tools/observe-bnet.py --install` reserves that slot,
+submits snapshots and copies them to the host on subsequent samples. Keep the
+logs private: they are original application diagnostics, not sanitized output.
+This observes the Agent; it does not establish game-file durability or recovery.
+
+`win-large-file.c` writes a disposable3GiB+1MiB file sequentially, flushes it,
+closes/reopens it and verifies size plus selected complete1MiB blocks around
+the2GiB and3GiB boundaries. Require the final PASS marker, removed1 and runner
+exit0. The auxiliary runner supplies a180second bound. On forced termination,
+inspect the logged fixture path and remove only that owned file. This verifies
+selected readback, not every byte or survival of a power failure.
+
+`fat-file-position.c` includes the production core FAT position helper. Build
+on the host with `-I../aros-core/rom/filesys/fat` and ASan/UBSan. Its128-bit
+oracle checks signed64-bit offset extremes, the2GiB/4GiB boundaries, invalid
+origins and unchanged output on failure. This is arithmetic evidence, separate
+from the actual native packet and Wine file-I/O runs.
+
 The [clock counter gate](CLOCK-COUNTER.md) checks Native syscall bounds,
 clock aliases, signals, fork/exec and dynamic TLS before Wine timing integration.
 

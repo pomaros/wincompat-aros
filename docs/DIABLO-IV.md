@@ -107,6 +107,38 @@ tokens or private Wine prefixes belong in source control.
 
 ## Acceptance ladder
 
+### Installation observation
+
+Before a download, verify the selected Wine/controller/kernel identities and
+large-file behavior through Wine. Check the actual guest filesystem's per-file
+limit rather than relying on Wine's reported filesystem name. Check both guest
+free space and the host volume backing the sparse VM disk, including room for
+staging and logs. A small past-EOF read is not a large-write qualification.
+
+Set explicit bounds covering the whole attempt on the VM, session runner,
+client wrapper and diagnostic relay. Record them with the run artifacts: an
+expired harness must be distinguishable from an application crash.
+
+Use `tools/observe-bnet.py` for timestamped CEF responses, independent QMP
+screenshots, host free-space samples and controller logs copied to the host.
+Controller file failures include operation, offset, count and native/Linux
+error codes; the observer preserves event logs on a new failure. Deploy
+`install-snapshot32.exe` from `tests/linux/win-install-snapshot.c` and use the
+observer's `--install` option to retain guest space and bounded Agent log tails
+alongside these samples. This reserves the runner's auxiliary slot. Preserve Agent
+logs across client restarts, and treat counter resets as phase changes rather
+than negative download rates. Observe resume behavior before treating downloaded
+data as reusable.
+
+On a failure, retain the last progress sample, controller/Wine/Agent logs,
+serial output, screenshot and exact process identities before restarting.
+Inspect an unresponsive guest through the independent debugger. The periodic
+host copies bound evidence loss; an abrupt crash can still lose the interval
+since the last copy. Avoid high-volume syscall/HTTP-body tracing during the
+download unless a specific failure calls for it.
+
+### Functional gates
+
 1. **Dependency record:** reproducible application profile and full dependency
    manifest, actual PE architectures, imported APIs, CPU features,
    D3D/Vulkan requirements, launcher dependencies and memory/storage budget.

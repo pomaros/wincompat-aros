@@ -1,3 +1,91 @@
+## 2026-11-12 — Complete35-minute observation and repair actual2GiB write failure
+
+data-noop1/observe-1794493800 completes2100.005s. All70 samples have four complete
+CEF targets,280 replies, median26ms/max102ms, no captured thread-run failure,
+CEF fatal, Wine protocol error or capture failure. Its verdict.json is PASS
+for that responsiveness/error scope only, not memory growth, download or game
+FPS. Controlled main-process termination followed by runner QUIT drains211
+native workers, sockets and NTSync; controller exits0. No download starts.
+
+win-install-snapshot32 actually runs under Wine, exits0 and copies the newest
+Agent log's75805bytes plus guest-space metadata to the Mac. The observer's
+--install mode also captures successive closed Agent snapshots during startup.
+Evidence is Build/w-install-snapshot1/ready.* and
+lab/shared-posix1/observe-1794495985. These raw application logs stay private.
+
+The shared-POSIX controller passes the actual Windows3GiB empty-file seek/EOF
+probe, unlike the old DOS shim. But real sequential writes expose a second
+problem exactly at2147483648: native errno1207 (DOS ERROR_OBJECT_TOO_LARGE
+encoded with1000), returned Linux EIO5 and Windows21. LXFSIO preserves the
+operation/count/offset/path. The3GiB+1MiB fixture stops at block2048 and is
+removed. Thus past-EOF success alone was insufficient. Source file-provider
+alarm removal does not change that distinction.
+
+Core a043a79215 adds MorphOS-style wide seek/resize packets to FAT, wide
+examination metadata, AROS64 size/position queries and checked signed64-bit
+offset arithmetic over FAT's unsigned32-bit storage range. It preserves the
+physical4GiB-minus-one per-file limit. Resize uses the same allocation/rollback
+path, including read-only refusal. The HOST128-bit oracle passes101800 ASan/
+UBSan boundary/random cases. Three changed objects compile and link in isolated
+Build/w-fat-large1; the rebuilt prechange handler is byte-identical to the
+actual installed878269c2e7cb, although it differs from the older SDK module.
+The build receipt records both references rather than claiming SDK equality.
+
+The stopped lab receives both bundle and SYS:L/fat-handler copies, readback
+verified. Slot1/sequence40 boots without fallback, keeping sequence39 rollback
+and the unchanged data-noop kernel. Native SMP/W^X/reclamation controls pass.
+Actual i386 Wine large-file diagnostic writes3222274048bytes, FlushFileBuffers,
+closes/reopens, verifies size and selected full blocks around2GiB/3GiB, removes
+the fixture and exits0. Evidence: lab/fat-wide1/host-large-file.log and
+w-fat-large1/{build.json,install/result.json}. This is selected readback, not
+power-failure recovery or a complete game installation.
+
+shared-posix1 eventually paints authenticated Home but startup exceeds the
+reference. Its wrapper is terminated directly before QUIT, unlike data-noop1's
+main-process stop. Native cleanup does not finish and logs refused memory
+faults; independent CPU capture is cpu-retirement.txt and crash collection finds
+no completed crash report. Preserve that failure; do not attribute it solely
+to the provider or call it clean rundown. Guest flush and scoped QEMU shutdown
+complete before changing FAT. fat-wide1 subsequently launches actual Battle.net
+with the new provider/FAT; its startup observation is pending. VM bound21600s,
+runner3600s/client2700s; extend runner/client before a longer download.
+
+## 2026-11-12 — Prepare large-download diagnostics and shared file provider
+
+The actual Windows storage-readiness32 probe in data-noop1 reports about123GiB
+available but fails a read at the empty file's3GiB position with error21.
+The file remains size0 and is removed. No Diablo download is started.
+The direct DOS shim has32-bit offset checks and duplicated file semantics;
+the selected shared POSIX provider already owns64-bit positions, shared
+descriptor admission/locking, logical past-EOF reads and flush semantics.
+
+LinuxHost-shared-posix2 uses that provider on admitted native workers. Queued
+I/O uses genuine pread/pwrite rather than moving a shared descriptor cursor.
+Gap extension keeps ftruncate, which the selected POSIX pwrite requires;
+failed extension no longer falls through to an unbounded manual zero loop.
+Read/write/truncate failures retain native errno and map the actual Linux error,
+with LXFSIO operation/offset/count/path records rather than reporting every
+write failure as full disk. The old application session stays unchanged during
+its35-minute observation; Wine integration of the candidate is pending.
+
+The isolated native candidate runs file-provider under served/SMP/native-I/O
+beside the application: two workers, shared descriptor, dup cursor, positional
+I/O,3GiB EOF, zero-length writes, small zero gap, flush and reopen pass. It writes
+2049bytes, removes the fixture, exits0 and drains workers/sockets/NTSync.
+Evidence: Build/w-file-provider1/{guest.log,host.log}; candidate binary in
+Build/w-linux-host-shared-posix2. The unsupported alarm call is subsequently
+removed from the probe source; the outer controller/VM bounds apply. This
+does not qualify actual multi-GB writes or Wine.
+
+observe-bnet records host free bytes as well as controller failures, preserving
+event logs when new LXFSIO records appear. Optional --install reserves the aux
+slot for win-install-snapshot: Windows shared opens read the newest Agent log's
+last256KiB and record guest space; subsequent observer samples copy the closed
+files to the host. Raw application tails remain private. Snapshot compilation
+passes Wall/Wextra/Werror as i386; binary81520af13dda is delivered. Runtime
+snapshot qualification is pending. Existing runner/client one-hour limits must
+be extended and independently recorded before a long download.
+
 ## 2026-11-12 — Isolate CEF under load and reject unqualified spinlock change
 
 Actual data-noop1 subsequently passes the complete local CEF paint/closure

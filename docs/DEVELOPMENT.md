@@ -803,6 +803,11 @@ relocations equal. Its receipt proves component construction, not execution.
 WORK mounts `L:fat-handler` from the SYS ramdisk. Replace that file in a disposable
 SYS copy, verify the extracted replacement hash, and override both SYS and
 fat-handler. A bundle-only override leaves the mounted handler unchanged.
+For the stopped persistent lab image, `install-lab-kernel.py --keep-kernel`
+accepts `--component fat-handler=FILE --sys-file L/fat-handler=FILE` to replace
+both copies with verified readback while preserving the latest boot slot as
+rollback. `--sys-file` replaces an existing relative path in SYS; it refuses
+missing paths and directory traversal.
 Use repeated `restricted-vm-diagnostic.py --diagnostic-component NAME=PATH` with
 a verified `--coherent` base. Overrides are hashed and classify success as
 `DIAGNOSTIC_PASS`, never coherent qualification. Preserve original SDK/image

@@ -14,6 +14,8 @@ lab = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lab)
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--seconds', type=int, default=1800)
+parser.add_argument('--install', action='store_true',
+                    help='reserve the runner auxiliary slot for installed install-snapshot32.exe')
 args = parser.parse_args()
 if args.seconds <= 0:
     parser.error('duration must be positive')
@@ -30,16 +32,22 @@ started = time.monotonic()
 result = {'state': 'RUNNING', 'scope': 'CEF responsiveness and thread exits; not display FPS', 'seconds_required': args.seconds}
 (out / 'result.json').write_text(json.dumps(result, indent=2))
 seen_exits = set()
+seen_io_errors = set()
 previous_errors = set()
 fatal_pattern = r'^.*\[LXOUT\].*:FATAL:[^\r\n]*'
 seen_fatals = set(re.findall(fatal_pattern, (lab.PROFILE / 'runtime/serial.log').read_text(errors='replace'), re.M))
 protocol_pattern = r'wine client error:[^\r\n]*'
 seen_protocol_errors = set(re.findall(protocol_pattern, (lab.PROFILE / 'runtime/serial.log').read_text(errors='replace')))
 capture_failures = 0
+pending_snapshot = None
 try:
     while time.monotonic() - started < args.seconds:
         tick = time.monotonic()
         row = {'elapsed': round(tick - started, 3), 'targets': []}
+        # The guest disk is a sparse image: guest free space alone does not
+        # establish that the host can back the next downloaded GB.
+        usage = shutil.disk_usage(lab.PROFILE)
+        row['host_storage'] = {'total': usage.total, 'used': usage.used, 'free': usage.free}
         if lab.state().get('session') != session or not lab.alive('qemu.pid'):
             result['state'] = 'SESSION_ENDED_OR_CHANGED'
             break
@@ -79,6 +87,33 @@ try:
         try:
             lab.control('get', f'VMWORK0:{session}-host.log', str(out / 'host.log'), timeout=15)
             log = (out / 'host.log').read_text(errors='replace')
+            io_errors = set(re.findall(r'^\[LXFSIO\].*$', log, re.M))
+            row['new_file_io_errors'] = sorted(io_errors - seen_io_errors)
+            seen_io_errors = io_errors
+            if args.install:
+                if pending_snapshot:
+                    name, submitted = pending_snapshot
+                    try:
+                        lab.control('get', lab.CEF + name + '.txt', str(out / (name + '.txt')), timeout=15)
+                    except lab.ControlError as e:
+                        if e.response.get('error') != 'guest file unavailable':
+                            raise
+                        row['install_snapshot_pending_seconds'] = round(time.monotonic() - submitted, 3)
+                        if time.monotonic() - submitted > 120:
+                            raise RuntimeError('installation snapshot did not complete in 120 seconds')
+                    else:
+                        report = (out / (name + '.txt')).read_text(errors='replace')
+                        row['install_snapshot'] = name
+                        row['install_storage_and_agent'] = report
+                        if not re.search(r'\bresult=0\b', report):
+                            raise RuntimeError('Agent snapshot failed; see retained report')
+                        lab.control('get', lab.CEF + name + '.agent.log',
+                                    str(out / (name + '.agent.log')), timeout=15)
+                        pending_snapshot = None
+                if not pending_snapshot:
+                    name = 'install-' + str(time.time_ns())
+                    lab.aux(f'C:\\cef-probe\\install-snapshot32.exe C:\\cef-probe\\{name}')
+                    pending_snapshot = (name, time.monotonic())
             expected_mode = state.get('expected_mode')
             mode = re.search(r'^\[LX\] configuration served=(\d+) smp=(\d+) native_io=(\d+) audit=(\d+)$', log, re.M)
             if expected_mode:
@@ -98,7 +133,7 @@ try:
             seen_exits = exits
             lost = [line for line in exits if ' ran 0 ' in line]
             row['failed_thread_runs'] = lost
-            if lost or row['new_cef_fatals'] or row['new_wine_protocol_errors'] or errors - previous_errors:
+            if lost or row['new_cef_fatals'] or row['new_wine_protocol_errors'] or row['new_file_io_errors'] or errors - previous_errors:
                 stamp = str(int(tick - started))
                 (out / ('host-event-' + stamp + '.log')).write_text(log)
                 shutil.copy2(lab.PROFILE / 'runtime/serial.log', out / ('serial-event-' + stamp + '.log'))

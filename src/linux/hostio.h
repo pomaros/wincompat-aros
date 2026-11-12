@@ -1,16 +1,13 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 John Knipper
  *
- * The AROS C library's file calls, run on the controller's first task.
+ * The shared AROS POSIX file provider, on the caller in native-I/O mode.
  *
- * In served mode a Linux call is handled by the task of the thread that makes
- * it. The C library resolves paths against the program's working directory,
- * and for a task that is not the program's own it does so by starting a
- * temporary DOS process for each call; many tasks doing that at once on two
- * CPUs brought the kernel down. So the file calls below are handed to the
- * first task, which makes them exactly as the service loop always did, and
- * the caller waits for the result. Include after the system headers, in the
- * files that touch the native file system. */
+ * Native pthread admission shares the creator's descriptor namespace. The
+ * controller/worker entry disables the path resolver and passes absolute DOS
+ * paths, so these calls need no temporary DOS context Process. POSIX owns
+ * 64-bit positions, past-EOF semantics, dup locking and durable flushes.
+ * The queued mode retains first-task dispatch. Include after system headers. */
 #ifndef LINUX_HOSTIO_H
 #define LINUX_HOSTIO_H
 #include <errno.h>
@@ -22,9 +19,8 @@
 #include <unistd.h>
 #include <utime.h>
 
-#include "dosio.h"
 void host_run(void (*job)(void *), void *argument);
-/* --native-io: file calls go to DOS on the calling task (dosio.c), not to the first task */
+/* --native-io: the calling task uses the shared POSIX provider directly. */
 extern int host_native_io;
 extern int host_no_ntsync; /* --no-ntsync: no /dev/ntsync, Wine waits through its server */
 /* Counts every call below that can change what a path names or what stat
@@ -43,29 +39,6 @@ struct io_job {
     const struct utimbuf *times;
     long long result;
 };
-static void io_native(struct io_job *j)
-{
-    errno = 0;
-    switch (j->op) {
-    case IO_OPEN: j->result = dio_open(j->path, j->flags, j->mode); break;
-    case IO_CLOSE: j->result = dio_close(j->fd); break;
-    case IO_READ: j->result = dio_read(j->fd, j->buffer, j->size); break;
-    case IO_WRITE: j->result = dio_write(j->fd, j->buffer, j->size); break;
-    case IO_LSEEK: j->result = dio_lseek(j->fd, j->offset, j->flags); break;
-    case IO_FSTAT: j->result = dio_fstat(j->fd, j->status); break;
-    case IO_STAT: j->result = dio_stat(j->path, j->status); break;
-    case IO_FTRUNCATE: j->result = dio_ftruncate(j->fd, j->offset); break;
-    case IO_FSYNC: j->result = dio_fsync(j->fd); break;
-    case IO_MKDIR: j->result = dio_mkdir(j->path, j->mode); break;
-    case IO_RMDIR: case IO_UNLINK: j->result = dio_unlink(j->path); break;
-    case IO_RENAME: j->result = dio_rename(j->path, j->other); break;
-    case IO_DUP: j->result = dio_dup(j->fd); break;
-    case IO_UTIME: j->result = dio_utime(j->path, j->times); break;
-    case IO_PREAD: j->result = dio_pread(j->fd, j->buffer, j->size, j->offset); break;
-    case IO_PWRITE: j->result = dio_pwrite(j->fd, j->buffer, j->size, j->offset); break;
-    }
-    j->error = errno;
-}
 static void io_do(void *opaque)
 {
     struct io_job *j = opaque;
@@ -86,9 +59,8 @@ static void io_do(void *opaque)
     case IO_UNLINK: j->result = unlink(j->path); break;
     case IO_RENAME: j->result = rename(j->path, j->other); break;
     case IO_DUP: j->result = dup(j->fd); break;
-    /* seek and transfer in one trip to the first task */
-    case IO_PREAD: j->result = lseek(j->fd, j->offset, SEEK_SET) < 0 ? -1 : read(j->fd, j->buffer, j->size); break;
-    case IO_PWRITE: j->result = lseek(j->fd, j->offset, SEEK_SET) < 0 ? -1 : write(j->fd, j->buffer, j->size); break;
+    case IO_PREAD: j->result = pread(j->fd, j->buffer, j->size, j->offset); break;
+    case IO_PWRITE: j->result = pwrite(j->fd, j->buffer, j->size, j->offset); break;
     case IO_UTIME: j->result = utime(j->path, j->times); break;
     }
     j->error = errno;
@@ -97,7 +69,7 @@ static inline long long io_call(struct io_job *j)
 {
     /* Volume queries use the shared POSIX provider on its owning task. In
      * particular fstatvfs is not a substitute: its current AROS entry is a stub. */
-    if (host_native_io && j->op != IO_STATVFS) io_native(j);
+    if (host_native_io && j->op != IO_STATVFS) io_do(j);
     else host_run(io_do, j);
     errno = j->error;
     return j->result;

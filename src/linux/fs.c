@@ -98,6 +98,26 @@ static int disk_share(const char *lp, int want_write)
 #define LX_ELOOP 40
 #define LX_EXDEV 18
 
+static long disk_io_error(struct file *f,const char *operation,uint64_t offset,size_t count,int native_error)
+{
+    long error;
+    switch (native_error) {
+    case ENOSPC: error=28;break;
+    case EFBIG: error=27;break;
+    case EOVERFLOW: error=75;break;
+    case EINVAL: error=22;break;
+    case EACCES: error=13;break;
+    case EBADF: error=9;break;
+    case EROFS: error=30;break;
+    case ENOMEM: error=12;break;
+    case EINTR: error=4;break;
+    default: error=5;break;
+    }
+    LOG("[LXFSIO] op=%s offset=%llu count=%llu native_errno=%d linux_errno=%ld path=%s\n",
+        operation,(unsigned long long)offset,(unsigned long long)count,native_error,error,f->path);
+    return -error;
+}
+
 #define S_DIR 0040000
 #define S_REG 0100000
 #define S_LNK 0120000
@@ -1551,7 +1571,7 @@ long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
     switch (f->type) {
     case F_DISK:
         r = io_pread(f->native, buf, n, (off_t)at);
-        if (r < 0) return fs_fail(-LX_EIO, "read", f->path);
+        if (r < 0) return disk_io_error(f,"pread",at,n,errno);
         if (r > 0) shmap_overlay(f, buf, at, (size_t)r, 0);
         break;
     case F_MEM: r = memfile_pread(f->mf, buf, n, at); break;
@@ -1583,21 +1603,18 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
     switch (f->type) {
     case F_DISK: {
         uint64_t at = pos ? *pos : f->pos;
+        if (!n) return 0;
         if (!disk_known(f)) return fs_fail(-LX_EIO, "write stat", f->path);
         uint64_t size = f->known_size;
         if (!pos && (f->flags & LO_APPEND)) at = size;
         /* AmigaDOS cannot seek past the end of a file: a write there (Wine's
          * grow_file extends files this way) first extends the file */
         if (at > size && ftruncate(f->native, (off_t)at)) {
-            static const char zeros[4096];
-            for (uint64_t have = size; have < at;) {
-                size_t k = at - have < sizeof(zeros) ? (size_t)(at - have) : sizeof(zeros);
-                if (io_pwrite(f->native, zeros, k, (off_t)have) != (ssize_t)k) { disk_forget(f); return fs_fail(-LX_ENOSPC, "extend write", f->path); }
-                have += k;
-            }
+            int error=errno;disk_forget(f);
+            return disk_io_error(f,"extend",at,n,error);
         }
         r = io_pwrite(f->native, buf, n, (off_t)at);
-        if (r < 0) { disk_forget(f); return fs_fail(-LX_ENOSPC, "write", f->path); }
+        if (r < 0) { int error=errno;disk_forget(f);return disk_io_error(f,"pwrite",at,n,error); }
         disk_changed(f, at + (uint64_t)r > size ? at + (uint64_t)r : size);
         if (r > 0) shmap_overlay(f, (void *)buf, at, (size_t)r, 1);
         if (!pos) f->pos = at + (uint64_t)r;
@@ -1620,7 +1637,9 @@ long fs_truncate(struct file *f, uint64_t size)
 {
     if (f->type == F_MEM) return memfile_resize(f->mf, size) ? 0 : -LX_ENOSPC;
     if (f->type == F_DISK) {
-        if (ftruncate(f->native, (off_t)size)) { disk_forget(f); return fs_fail(-LX_EIO, "ftruncate", f->path); }
+        if (ftruncate(f->native, (off_t)size)) {
+            int error=errno;disk_forget(f);return disk_io_error(f,"ftruncate",size,0,error);
+        }
         disk_changed(f, size);
         shmap_truncate(f, size);
         return 0;

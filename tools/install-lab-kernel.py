@@ -18,11 +18,13 @@ parser.add_argument('--work-gib', type=int, help='update the boot ramdisk WORK m
 parser.add_argument('--keep-kernel', action='store_true', help='retain the kernel while changing components or WORK geometry')
 parser.add_argument('--component', action='append', default=[], metavar='NAME=FILE',
                     help='replace an existing non-kernel bundle component')
+parser.add_argument('--sys-file', action='append', default=[], metavar='RELATIVE_PATH=FILE',
+                    help='replace an existing file inside the SYS ramdisk')
 parser.add_argument('--prepare-only', action='store_true', help='build the candidate without writing the image')
 args = parser.parse_args()
-if args.keep_kernel and args.work_gib is None and not args.component:
+if args.keep_kernel and args.work_gib is None and not args.component and not args.sys_file:
     parser.error('--keep-kernel requires a component or WORK change')
-def replacements(values):
+def replacements(values, allow_paths=False):
     result = {}
     for value in values:
         name, sep, path = value.partition('=')
@@ -30,13 +32,14 @@ def replacements(values):
             parser.error('invalid or duplicate replacement: '+value)
         if any(p in ('', '.', '..') for p in name.split('/')) or ':' in name or chr(92) in name:
             parser.error('invalid replacement name: '+name)
-        if '/' in name:
+        if '/' in name and not allow_paths:
             parser.error('bundle component name must not contain a path')
         source = Path(path).resolve(strict=True)
         if not source.is_file(): parser.error('replacement must be a regular file')
         result[name] = source
     return result
 components = replacements(args.component)
+sys_files = replacements(args.sys_file, allow_paths=True)
 base = Path('/Users/jkn/Source/aros-project')
 profile = Path(os.environ.get('BNET_PROFILE', base / 'Build/w-linux-launch')).resolve()
 out = base / 'Build' / args.directory
@@ -97,10 +100,23 @@ assert h(same) == h(source), 'bundle recipe does not reproduce the installed bun
 same.unlink()
 replace = {} if args.keep_kernel else {'kernel.resource': kernel}
 replace.update(components)
-if args.work_gib is not None:
+if args.work_gib is not None or sys_files:
     item = next(it for it in items if it['type'] == 3 and it['name'] == 'SYS')
     ramdisk = out / 'ramdisk-grown.img'
     ramdisk.write_bytes(data[item['offset']:item['offset'] + item['size']])
+    for index, (name, source) in enumerate(sys_files.items()):
+        # A typo must not silently add an unused module to the ramdisk.
+        previous = out / ('sys-before-' + str(index))
+        subprocess.run(['/opt/homebrew/bin/mcopy', '-n', '-i', str(ramdisk),
+                        '::/' + name, str(previous)], env=env, check=True)
+        subprocess.run(['/opt/homebrew/bin/mcopy', '-o', '-i', str(ramdisk),
+                        str(source), '::/' + name], env=env, check=True)
+        readback = out / ('sys-readback-' + str(index))
+        subprocess.run(['/opt/homebrew/bin/mcopy', '-n', '-i', str(ramdisk),
+                        '::/' + name, str(readback)], env=env, check=True)
+        assert h(readback) == h(source), 'SYS file readback differs'
+    replace['SYS'] = ramdisk
+if args.work_gib is not None:
     mount = subprocess.check_output(['/opt/homebrew/bin/mtype', '-i', str(ramdisk),
                                 '::/Devs/WORK.mount'], env=env, text=True)
     if not re.search(r'^LowCyl\s*=\s*131072\s*$', mount, re.M):
@@ -137,6 +153,7 @@ for n in [f'BOOT{live}.ID', f'GEN{live}.BND']:
 kernel_hash = next(it['sha256'] for it in items if it['name'] == 'kernel.resource') if args.keep_kernel else h(kernel)
 result = {'state': 'INSTALLED_NOT_BOOT_QUALIFIED', 'time': time.time(), 'image': str(image), 'kernel_sha256': kernel_hash,
           'components': {name: {'source':str(path), 'sha256':h(path)} for name,path in components.items()},
+          'sys_files': {name: {'source':str(path), 'sha256':h(path)} for name,path in sys_files.items()},
           'work_gib': args.work_gib, 'keep_kernel': args.keep_kernel,
           'bundle_sha256': h(bundle), 'rollback_slot': live, 'target_slot': target,
           'record': bg(record.read_bytes(), expected_slot=target), 'previous': slot}
