@@ -1,3 +1,34 @@
+## 2026-11-12 — Remote Signal candidate passes the Native SMP control; close for handover
+
+At John's request, finish this control and hand over rather than launching
+another Battle.net trial. qt-cef-loader1 retires MAIN336, wrapper220 exit24,
+QUIT2,179 Native workers joined, libraries closed and sockets/NTSync zero.
+
+Run the unchanged core smpsigrace program on baseline VM74393:137 PASS,
+0 FAIL,0 INVALID. Status subsequently shows its CLI absent. The background
+Execute wrapper does not produce its post-command Echo return-code marker;
+retain that limitation rather than claiming an independently captured exit0.
+The two-CPU workload exercises cross-CPU wake, Signal versus foreign RemTask,
+and signal storms versus suicide exit. Its three-CPU-only pool-exhaustion
+phase is not exercised.
+
+After flush/down, install only candidate exec7dc0109efd7e with keep-kernel.
+The installer reproduces the selected bundle and preserves sequence42 slot1
+as rollback. Sequence43 slot0 bundle d9f279a0d9bb selects without fallback.
+QEMU63790 boots the same data-noop kernel, passes boot SMP/x18/FPSIMD/wake and
+page W^X/reclamation controls, then runs the identical smpsigrace binary in
+the foreground.137 PASS,0 FAIL,0 INVALID and Native command_rc0;29.798seconds
+for that command. This is component execution, not an application speedup
+comparison. No Battle.net run on this Exec candidate.
+
+Retain candidate-verdict.json, actual boot/serial, return-code receipt and
+closed.json in ~/Library/Logs/AROS/BattleNet/signal-running-ipi1. Flush/down
+the owned VM and control server; verify neither63790 nor63789 remains live.
+No background observer, Wine session or game download is left running.
+The shared external image retains candidate43 and unchanged WORK contents.
+Source/commands/limitations and the next application trial are in
+HANDOVER-BATTLENET-2026-11-12.md. The full Battle.net goal is unachieved.
+
 ## 2026-11-12 — Confirm both loaded selectors; prepare a remote Signal improvement
 
 The previous goal turn made concrete progress: a source-owned Wine selector,
