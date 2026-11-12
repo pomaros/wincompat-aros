@@ -62,7 +62,10 @@ debugger before adding speculative fixes.
 Use the locked development VM for application debugging. Compile the affected
 controller with `restricted-vm-diagnostic.py --wine-build-only`; deliver it or a
 DLL using `wine-vm-control.py --control PATH put SOURCE VMWORK0:DEST`. The guest
-WineDev agent verifies CRC32 by rereading the installed file before acknowledging.
+WineDev agent flushes the destination volume after rename, then verifies CRC32
+by rereading the final installed filename before acknowledging.
+Use a fresh script filename for each running attempt: Execute can retain its
+script lock while the program runs. Do not overwrite an executing script.
 Use `run 'Run Execute VMWORK0:System/C/Launch.script'` with Stack262144 and a
 unique stdout destination in each script. The command receipt acknowledges
 submission; the application serial/framebuffer establishes its actual result.
