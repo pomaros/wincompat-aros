@@ -1,5 +1,37 @@
 ## 2026-11-12 — Isolate CEF under load and reject unqualified spinlock change
 
+Actual data-noop1 subsequently passes the complete local CEF paint/closure
+control and starts Battle.net. The first all-complete two-target sample is
+about87.7s after client request versus200.4s in cef-clean1; these are two single
+runs with30s observation intervals, not a controlled startup distribution.
+Home and Diablo IV render with images and content; Install is visible and not
+clicked. No CEF fatal is captured. The public auth bridge reply takes44.5ms,
+with only token presence retained. Actual framebuffer samples without input
+motion observe46.78 and50.55 updates/s on the small root/Diablo markers;
+JavaScript counters440/482. These are small-overlay observations, not game FPS.
+Physical USB input through the French keymap/Wine/CEF yields exactly
+"azerty éèçàù", "ê" and "@" in a temporary diagnostic field, then removes it.
+This does not qualify every application's editing/shortcut behavior.
+
+QMP counter window2 records310247 attempted unchanged-data batches, all avoided,
+over15.006s of the actual client. The total stats also contain real mutations.
+Readback binds LinuxHost to SHA f414fb52d6e3. The first counter window's no-op
+address is invalid: kernel text and BSS relocations differ. Window2 derives the
+address from the logged IPI counters and both symbols' shared ELF section5.
+Its JSON retains the correction. The250-sample application CPU snapshot has
+48/36percent kernel and23/22percent guest; phase differences prevent attributing
+the whole change from cef-clean1's67/78percent kernel solely to this patch.
+
+The old four-slot DevTools relay saturates when four persistent Network.enable
+connections are open; concurrent discovery errors are observation failures,
+not client failures. Deployed the already-qualified slots8 relay782ce8831ffd
+at guest9226 and migrated host19224 without restarting the application. All
+four targets then answer in roughly20–64ms. The long observer restarts from
+that migration (observe-1794493800,2100s); its final stability verdict is pending.
+The interrupted earlier observer explicitly records KeyboardInterrupt. Lab proxy
+selection persists the chosen binary/port across boots; QMP retries connection
+admission only, never a submitted action. No30-minute acceptance is claimed.
+
 After the external volume returned, cef-clean1 boots the reference kernel and
 runs CEF19 without Battle.net/Agent. Win220 loads the local fixture, executes
 JavaScript, saves the correct800x600 OSR image and closes normally: RESULT
