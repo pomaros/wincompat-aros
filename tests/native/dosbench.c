@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 John Knipper
  *
- * dosbench FILE [COUNT]: what the file operations of a volume cost a native
+ * dosbench FILE [COUNT [NAME]]: what the file operations of a volume cost a native
  * AROS program, in nanoseconds per call, without LinuxHost in between.
  * FILE is an existing file of at least 4 KiB; its directory is listed.
- * Lines: DOSBENCH name ns calls. Compare volumes by running it on each. */
+ * Lines: DOSBENCH name ns calls. Compare volumes by running it on each.
+ * NAME runs that one line only, for a sampler. */
 #include <dirent.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -13,6 +14,8 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <exec/memory.h>
+#include <exec/semaphores.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <dos/dos.h>
@@ -28,18 +31,37 @@ static void report(const char *name, uint64_t t0, long calls)
     printf("DOSBENCH %-24s %10llu %ld\n", name, (unsigned long long)(ns / (uint64_t)calls), calls);
     fflush(stdout);
 }
-#define BENCH(name, n, body) do { uint64_t t0 = ticks(); for (long i = 0; i < (n); ++i) { body; } report(name, t0, (n)); } while (0)
+static const char *only;
+#define BENCH(name, n, body) do { if (only && strcmp(only, name)) break; uint64_t t0 = ticks(); for (long i = 0; i < (n); ++i) { body; } report(name, t0, (n)); } while (0)
 
 int main(int argc, char **argv)
 {
     if (argc < 2) { printf("usage: dosbench FILE [COUNT]\n"); return 5; }
     const char *file = argv[1];
     long n = argc > 2 ? atol(argv[2]) : 2000;
+    only = argc > 3 ? argv[3] : NULL;
     static char dir[1024], buffer[65536];
     struct stat st;
     frequency = hz();
     snprintf(dir, sizeof(dir), "%s", file);
     *PathPart((STRPTR)dir) = 0;
+
+    /* what the system's own primitives cost a caller: the floor under
+     * every handler and every library */
+    {
+        static struct SignalSemaphore semaphore;
+        volatile APTR sink;
+        InitSemaphore(&semaphore);
+        BENCH("FindTask_self", n * 10, sink = FindTask(NULL));
+        BENCH("Forbid_Permit", n * 10, Forbid(); Permit());
+        BENCH("Obtain_ReleaseSemaphore", n * 10, ObtainSemaphore(&semaphore); ReleaseSemaphore(&semaphore));
+        BENCH("AllocMem_FreeMem_32", n * 10, { APTR m = AllocMem(32, MEMF_ANY); sink = m; FreeMem(m, 32); });
+        BENCH("AllocMem_FreeMem_4096", n * 10, { APTR m = AllocMem(4096, MEMF_ANY); sink = m; FreeMem(m, 4096); });
+        BENCH("AllocVec_FreeVec_32", n * 10, { APTR m = AllocVec(32, MEMF_ANY); sink = m; FreeVec(m); });
+        BENCH("malloc_free_32", n * 10, { void *m = malloc(32); sink = m; free(m); });
+        BENCH("Signal_self_Wait", n * 10, Signal(FindTask(NULL), SIGBREAKF_CTRL_F); Wait(SIGBREAKF_CTRL_F));
+        (void)sink;
+    }
 
     BPTR lock = Lock((CONST_STRPTR)file, SHARED_LOCK);
     if (!lock) { printf("cannot lock %s\n", file); return 10; }
