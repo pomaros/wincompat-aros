@@ -70,20 +70,28 @@ int main(int argc,char **argv)
       }
       for(unsigned n=0;n<rounds;++n) {
         CONTEXT c={0};c.ContextFlags=CONTEXT_CONTROL;
-        DWORD words[64]={0};SIZE_T bytes=0;
+        DWORD words[512]={0};SIZE_T bytes=0;
         ULONGLONG start=GetTickCount64();
         printf("THREAD_SAMPLE begin pid=%lu tid=%lu round=%u\n",pid,tid,n);fflush(stdout);
         DWORD previous=SuspendThread(thread);
         if(previous==(DWORD)-1) return 6;
         BOOL context_ok=GetThreadContext(thread,&c);
         DWORD context_error=context_ok?0:GetLastError();
-        BOOL read_ok=context_ok && ReadProcessMemory(process,(void*)(ULONG_PTR)c.Esp,words,sizeof(words),&bytes);
+        /* Bound the larger stack capture at the committed region's end. */
+        MEMORY_BASIC_INFORMATION region={0};SIZE_T wanted=0;
+        if(context_ok && VirtualQueryEx(process,(void*)(ULONG_PTR)c.Esp,&region,sizeof(region))==sizeof(region) &&
+            region.State==MEM_COMMIT && c.Esp>=(uintptr_t)region.BaseAddress &&
+            c.Esp-(uintptr_t)region.BaseAddress<region.RegionSize) {
+            SIZE_T available=region.RegionSize-(c.Esp-(uintptr_t)region.BaseAddress);
+            wanted=available<sizeof(words)?available:sizeof(words);
+        }
+        BOOL read_ok=wanted && ReadProcessMemory(process,(void*)(ULONG_PTR)c.Esp,words,wanted,&bytes);
         /* Resume before formatting or output: neither can strand the target. */
         DWORD resumed=ResumeThread(thread);
         ULONGLONG elapsed=GetTickCount64()-start;
         printf("THREAD_SAMPLE end tid=%lu round=%u ms=%llu previous=%lu resumed=%lu context=%d error=%lu stack=%d bytes=%lu pc=",
                tid,n,elapsed,previous,resumed,context_ok,context_error,read_ok,bytes);
-        address(c.Eip);printf(" sp=%08lx candidates=",c.Esp);
+        address(c.Eip);printf(" sp=%08lx bp=%08lx candidates=",c.Esp,c.Ebp);
         if(read_ok) for(unsigned w=0;w<bytes/sizeof(DWORD);++w)
             for(unsigned i=0;i<module_count;++i) {
                 DWORD base=(DWORD)(ULONG_PTR)modules[i].modBaseAddr;
@@ -91,6 +99,19 @@ int main(int argc,char **argv)
                     printf(" [%u]",w);address(words[w]);break;
                 }
             }
+        printf(" frame_chain=");
+        DWORD frame=c.Ebp;
+        for(unsigned depth=0;read_ok && depth<64 && frame>=c.Esp;depth++) {
+            SIZE_T offset=(SIZE_T)(frame-c.Esp);
+            if(offset>bytes || bytes-offset<2*sizeof(DWORD) || offset%sizeof(DWORD)) break;
+            DWORD *pair=(DWORD*)((unsigned char*)words+offset);
+            printf(" {%08lx:",frame);address(pair[1]);
+            if(bytes-offset>=6*sizeof(DWORD))
+                printf(" slots=%08lx/%08lx/%08lx/%08lx",pair[2],pair[3],pair[4],pair[5]);
+            putchar('}');
+            if(pair[0]<=frame) break;
+            frame=pair[0];
+        }
         puts("");fflush(stdout);
         if(resumed==(DWORD)-1 || resumed!=previous+1 || !context_ok) return 7;
         if(n+1<rounds) Sleep(500);

@@ -15,6 +15,7 @@ address sampled most often that puts the kernel's only WFI on a 2 KiB boundary.
 
 Each sample reads PC and PSTATE of every vCPU ("info registers -a"). A sample is
   idle     EL1 in the WFI loop
+  idle_poll EL1 in the busy idle poll, separate from useful kernel work and WFI
   kernel   any other EL1 address, named by function
   native   EL0 in the code window or the resident modules (AROS programs: LinuxHost, system tasks)
   guest    EL0 below the code window (the Linux/Wine processes)
@@ -76,6 +77,8 @@ for _ in range(n):
     time.sleep(gap)
 el1 = collections.Counter(pc for v in samples.values() for el, pc in v if el)
 symbols = dict((name, a) for a, name in syms)
+idle_poll = symbols.get('AROSAppleKernelIdlePoll')
+idle_poll_end = next((a for a in starts if idle_poll is not None and a > idle_poll), idle_poll)
 resident = re.findall(r'resident kernel.resource at 0x([0-9a-f]+) init 0x([0-9a-f]+)', serial)
 base = None
 if resident and 'Kernel_resident' in symbols and 'Kernel_Init' in symbols:
@@ -95,12 +98,13 @@ for cpu in sorted(samples):
     cls = collections.Counter(); top = collections.defaultdict(collections.Counter)
     for el, pc in samples[cpu]:
         idle = base is not None and pc - base in (wfi, wfi + 4)
+        polling = base is not None and idle_poll is not None and idle_poll <= pc - base < idle_poll_end
         rom = base is not None and base - 0x100000 <= pc < base + 0x1000000  # resident modules follow the kernel
-        c = ('idle' if idle else 'kernel') if el else ('native' if pc >= WINDOW or rom else 'guest')
+        c = ('idle' if idle else 'idle_poll' if polling else 'kernel') if el else ('native' if pc >= WINDOW or rom else 'guest')
         cls[c] += 1
         top[c][name(pc) if c == 'kernel' or rom else lx_name(pc) or f'{pc >> 16 << 16:x}'] += 1
     total = len(samples[cpu])
-    print(f'CPU{cpu}: ' + '  '.join(f'{c} {100 * cls[c] // total}%' for c in ('idle', 'kernel', 'native', 'guest')))
-    for c in ('kernel', 'native', 'guest'):
+    print(f'CPU{cpu}: ' + '  '.join(f'{c} {100 * cls[c] // total}%' for c in ('idle', 'idle_poll', 'kernel', 'native', 'guest')))
+    for c in ('idle_poll', 'kernel', 'native', 'guest'):
         if cls[c]:
-            print(f'   {c:7s}' + ' '.join(f'{k}:{v}' for k, v in top[c].most_common(24 if exact else 8)))
+            print(f'   {c:9s} ' + ' '.join(f'{k}:{v}' for k, v in top[c].most_common(24 if exact else 8)))

@@ -1,3 +1,91 @@
+## 2026-11-12 — Identify a distinct Chromium allocator/loader lock inversion
+
+frame-qt1 fails the210second display observation: zero Native frames. Active
+Win312 Qt branch bytes match397f4542; the correction was actually loaded, but
+this attempt never reaches its GUI message loop. Do not call this a Qt speed
+regression or use the missing timer counters as evidence of corrected delivery.
+Agent HTTP readiness6234ms and Battle.net creation7538ms precede the stall.
+
+Eight main-thread captures and an all-thread capture resume every suspension.
+Win312/TID316 waits in NtWaitForAlertByThreadId/RtlpWaitForCriticalSection.
+The independently read i386 loader_section, exact RVA851d8 from the deployed
+ntdll's symbol table, has lock_count2/recursion1/owner444. Two earlier reads
+at851e8 are invalid: that stack address is the semaphore member, not the start
+of the critical section. Discard their nonsensical owner values.
+
+Larger stack snapshots bounded by VirtualQueryEx and EBP chains distinguish
+real callers from stale stack candidates. Main316's chain is RtlEnterCriticalSection,
+LdrGetDllHandleEx, GetModuleHandleW, libcef19e589b/37481de/3747de8. The module
+argument resolves to Kernel32.dll in the retained client image. Owner444's chain
+is RtlAcquireSRWLockExclusive, libcef37482f0/3731a86/3730591/3a7363f/3a4bc97/
+3a4bd6c, MODULE_InitDLL, loader_init, LdrInitializeThunk. Repeated captures stay
+there. This is a concrete allocator/loader lock-dependency stall, not proof
+that every Oops is the same failure. Earlier GetVersionExW/heap guesses from
+untyped stack words are discarded; they are not in the EBP chain.
+
+Chromium108's page_allocator_internals_win.h matches the lazy
+DiscardVirtualMemory lookup and MEM_RESET fallback in that disassembly:
+https://github.com/chromium/chromium/blob/108.0.5359.125/base/allocator/partition_allocator/page_allocator_internals_win.h
+Our Wine DiscardVirtualMemory itself calls NtAllocateVirtualMemory(MEM_RESET).
+Investigate selecting the allocator's existing MEM_RESET fallback in a
+source-bound lab variant, avoiding lazy module lookup under its lock, rather
+than bypassing DLL notifications or weakening the loader lock. No such variant
+has been built or deployed yet. CrossOver26.1's inspected loader/SRW source
+does not supply a simple different GetModuleHandle locking path.
+
+The CPU sampler previously grouped AROSAppleKernelIdlePoll as useful kernel
+work. Disassembly proves it is busy idle polling. It now reports idle_poll
+separately: live80-sample observation shows CPU0/1 at83/80percent polling,
+13/10percent other kernel, rather than interpreting the old97/93percent total
+as productive kernel work. Polling is not WFI and can still consume host CPU.
+Raw previous summaries remain retained with this correction.
+
+Evidence and matching DLL readbacks are internal:
+/Users/jkn/Library/Logs/AROS/BattleNet/frame-qt1-display/{host-args.log,
+host-main-chain.log,host-chain.log,cpu-idle-classified.txt,ntdll-active32.dll,
+kernelbase-active32.dll,ws2_32-active32.dll}. ntdll matches the earlier copied
+d96d32336b8a DLL exactly. Build/w-lock-owner1 holds diagnostic binaries. Main
+Win312 remains live for inspection; auxiliary11 is the last submitted command,
+primary1, QEMU77927, sequence41, frame2 controller/NTSync, Qt diagnostic.
+No game download. Scoped retirement and a recorded Qt selection are required
+before changing its loaded DLLs; no kernel change is justified by this capture.
+
+## 2026-11-12 — Measure main-thread timer saturation and trial the existing Qt correction
+
+frame-msg1 uses reference kernel sequence41, shared POSIX controller
+LinuxHost-frame2, NTSync enabled and the installed bounded message/hook counters.
+Actual Win340/TID344 is independently identified as CrBrowserMain by the
+role helper. One10009ms interval removes227 timers, zero other messages, zero
+empty peeks, spending9881ms in PeekMessage. Another11262ms interval spends
+7335ms there. Hook start/next/finish RPCs dominate callback-only time; inclusive
+callback timing must subtract nested next-hook RPCs before interpretation.
+This is a measured saturated native-message drain, consistent with the Qt
+posted-event starvation defect already reproduced by the public-API fixture.
+It does not establish that every spinner/Oops shares this cause.
+
+Passive210second capture finishes with27 Native frames and a93second unchanged
+center region. The viewed framebuffer is blank/dark, not a usable homepage;
+unchanged pixels alone are not a frame-rate metric. Network observation has
+80 discovery failures, only one late target enabled and6 events: not evidence
+of healthy HTTP. The last role helper overlaps the end of this capture and
+finishes normally without thread suspension. Preserve the80-sample independent
+CPU inspection, host-before-stop.log and final logs in
+/Users/jkn/Library/Logs/AROS/BattleNet/frame-msg1-display.
+
+Verified main-process termination340 yields wrapper exit24. QUIT2 retires156
+Native workers, closes libraries and leaves zero sockets/NTSync resources.
+Only after this retirement, Native readback verifies vendor Qt bb171aea9b12;
+the existing qt-aros source-correlated eight-byte diagnostic397f45420b92 is
+installed and fully read back. qt-deployment.json records both hashes and
+the pre-write retirement. This is not a source-built Qt or a new patch.
+
+frame-qt1 keeps this VM/kernel/controller/NTSync and bounded message tracing;
+only the selected Qt differs. Its passive210second display/network capture is
+running. Warm session ordering is a timing confound; do not call a faster
+launch an isolated speedup. The earlier Qt trial failed to stabilize CEF, so
+acceptance requires actual progress and the disappearance of timer saturation,
+not merely successful deployment. No game installation is requested.
+
 ## 2026-11-12 — Locate slow loading before Native frame drawing
 
 The completed fat-wide1 internal300second observation fails root-page

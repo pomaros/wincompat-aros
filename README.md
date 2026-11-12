@@ -60,6 +60,11 @@ same rule. This keeps each change in one authoritative home.
 
 - [Windows thread context](tests/linux/THREAD-CONTEXT.md): suspend/query/resume
   controls for ARM64 and translated i386 workers.
+- [Windows critical-section owner reader](tests/linux/win-lock-owner.c): read an
+  identified i386 ntdll lock with `PID RVA`, bound to the matching DLL symbols.
+  [Thread sampler](tests/linux/win-thread-sample.c) resumes before formatting,
+  bounds stack reads by committed memory and reports available EBP frame chains;
+  untyped stack words alone are not an unwind or a wait-owner proof.
 
 - [Reserved-page alignment](tests/linux/RESERVED-DEVICE-ALIGNMENT.md): first-touch
   repair over privileged Device aliases and resident/protection controls.
