@@ -1,3 +1,47 @@
+## 2026-11-12 — User-visible Oops fails endurance; Diablo auth deadline captured
+
+frame-discard1's240second passive startup capture completes555 Native frames,
+but it does not qualify usable startup speed. A later direct probe and fresh
+QMP screenshot show connected Home with74 loaded images. One initial DOM error
+indicator was wrong: the unbounded /oups/i expression matched Groups. Preserve
+page-state.json as invalid error classification; page-state-corrected.json uses
+word boundaries and reports no error phrase. Do not use this false positive
+to dismiss John's real observations at startup or opening Diablo.
+
+Physical click111,115 selects Diablo without clicking Install. Start the
+2100second --install observer with internal evidence in
+/Users/jkn/Library/Logs/AROS/BattleNet/discard-stability-20261112-1813. Early
+transition samples time out; later product/news/root reply in22–115ms while
+the retained old homepage target continues to time out. Screenshots reach the
+Diablo install page. These replies are not a visible-error/stability PASS.
+
+John reports actual Oops both at startup and opening Diablo, and challenges
+the35minute wait. Endurance was premature: stop the owned observer40656 via
+SIGINT only after checking it has no control subprocess in flight. The guest,
+client and relay remain live. functional-verdict.json explicitly FAILs visible
+stability; result.json's KeyboardInterrupt is intentional observer termination,
+not a VM crash. Use at most10minutes for this diagnostic and stop judging a run
+as healthy as soon as Oops occurs; long game-session criteria are separate.
+
+Attach Runtime/Network directly to the known product and root target IDs,
+avoiding repeated discovery of the stuck old homepage. Product's first attach
+resets; its bounded second attach succeeds. Runtime console history records
+auth/token timeout1500ms at2026-11-12 17:15:32.280869UTC (18:15:32 local) on
+product target73F8D64DF9ED3CE3E0186E70E7AF9EBF. Attachment is later; this is
+cached history, not a newly generated request. Metadata is in
+/Users/jkn/Library/Logs/AROS/BattleNet/frame-discard1-product-errors-1817/
+73F8D64DF9ED3CE3E0186E70E7AF9EBF-2.jsonl. No token/header/body retained.
+Earlier Home history has a fetch TypeError at18:11:11 local; startup Oops is
+not yet completely correlated. Source MEM_RESET change resolves a separate
+observed loader dependency; it does not fix these authentication deadlines.
+
+Live cohort remains frame-discard1, QEMU77927, kernel sequence41, frame2
+controller/NTSync, Qt397f diagnostic and CEF36772f diagnostic. Primary1,
+auxiliary8 belongs to the last Agent snapshot; do not steal its slot until
+runner completion is verified. Proxy9235. Client/proxy deadline1794505857
+(18:50:57 local); runner bound is longer. New short product/root CDP captures
+are bounded30seconds, unified exec handles73542/27218. No game download.
+
 ## 2026-11-12 — Select Chromium's existing discard fallback in the lab
 
 The matching vendor disassembly confirms that main316 is making the lazy
