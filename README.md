@@ -66,6 +66,9 @@ same rule. This keeps each change in one authoritative home.
   [Thread sampler](tests/linux/win-thread-sample.c) resumes before formatting,
   bounds stack reads by committed memory and reports available EBP frame chains;
   untyped stack words alone are not an unwind or a wait-owner proof.
+- [Windows file-read sampler](tests/linux/win-file-hot.c): sample a verified
+  i386 NtReadFile return context and identify its duplicated handle after
+  resuming the thread; retains file names and lengths, never file contents.
 
 - [Reserved-page alignment](tests/linux/RESERVED-DEVICE-ALIGNMENT.md): first-touch
   repair over privileged Device aliases and resident/protection controls.

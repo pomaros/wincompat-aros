@@ -147,7 +147,7 @@ served-handler admission delay. Match the visual phase and window identity
 before interpreting gaps: unchanged static content is not a low frame rate.
 QMP sampling is diagnostic and can perturb timing.
 
-`tools/observe-bnet-network.py` enables Network and Runtime on one connection
+`tools/observe-bnet-network.py --out FRESH_INTERNAL_DIRECTORY` enables Network and Runtime on one connection
 per target. It retains statuses, request timing, failure codes, exception
 classes and classified console errors, excluding raw error values, headers,
 bodies and URL queries. Browser timestamps distinguish cached console history
@@ -176,6 +176,13 @@ Require the actual-process AROS_CEF selection marker
 and the matching ntdll identity. The diagnostic changes mapped data before CEF
 initializers; it leaves vendor DLLs intact. File deployment receipts alone do
 not prove the loaded variant, because vendor files can be replaced during a run.
+The independent qt_timer_yield=True session option requires Wine Linux
+patch0014 and an actual AROS_QT selection marker. It applies the source-bound
+Qt timer-loop correction before module initialization through Wine protection
+and cache-invalidation APIs. Require both markers for a combined trial;
+component controls and successful selection are separate from startup speed,
+visible-error and reload acceptance. Retire the old Wine session completely
+before deploying a new ntdll; the same VM can host the next session.
 
 ### Functional gates
 

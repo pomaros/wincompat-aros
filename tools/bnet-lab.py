@@ -360,7 +360,7 @@ def down():
     print('down')
 
 
-def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False, trace_denied=False, trace_messages=False, cef_mem_reset=False):
+def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False, trace_files=False, trace_denied=False, trace_messages=False, cef_mem_reset=False, qt_timer_yield=False):
     """switches: extra Chromium switches for Battle.net, separated by ';'."""
     if '\n' in switches or '\r' in switches:
         raise ValueError('Chromium switches must fit one native command line')
@@ -376,6 +376,8 @@ def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False
         options += '--env WINE_AROS_TRACE_MESSAGES=1 '
     if cef_mem_reset:
         options += '--env WINE_AROS_CEF_MEM_RESET=1 '
+    if qt_timer_yield:
+        options += '--env WINE_AROS_QT_TIMER_YIELD=1 '
     seed = LAB / 'seed.tmp'
     seed.write_bytes(os.urandom(64))
     control('put', str(seed), f'VMWORK0:{name}.seed')
@@ -388,10 +390,10 @@ def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False
               f'--host-log VMWORK0:{name}-host.log --log VMWORK0:{name}.log {extra}-- /home/aros/cef-session-root15 --quick\n')
     put_text(script, f'VMWORK0:{name}.script')
     control('run', f'Run >VMWORK0:{name}-native.log Execute VMWORK0:{name}.script')
-    save(runner_deadline=time.time() + 3600, controller=controller, cef_mem_reset=cef_mem_reset,
+    save(runner_deadline=time.time() + 3600, controller=controller, cef_mem_reset=cef_mem_reset, qt_timer_yield=qt_timer_yield,
          expected_ntsync=0 if no_ntsync else 1, trace_denied=trace_denied, trace_messages=trace_messages,
          expected_mode={'served': 1, 'smp': 1, 'native_io': 1, 'audit': 0})
-    journal('session', controller=controller, switches=switches, cef_mem_reset=cef_mem_reset)
+    journal('session', controller=controller, switches=switches, cef_mem_reset=cef_mem_reset, qt_timer_yield=qt_timer_yield)
     print('session', name, 'submitted; the runner is ready when its log says READY')
 
 

@@ -1,3 +1,63 @@
+## 2026-11-12 — Confirm both loaded selectors; prepare a remote Signal improvement
+
+The previous goal turn made concrete progress: a source-owned Wine selector,
+actual CEF process markers and a failed startup capture. Revalidate VM74393,
+retire cef-loader1 MAIN340, wrapper220 exits24, QUIT2, then confirm173 workers
+joined, libraries closed and sockets/NTSync zero. Replace i386 ntdll through
+the Native agent only after this retirement. AROS stays running.
+
+Wine Linux0014/source37b511e1 adds independent WINE_AROS_QT_TIMER_YIELD=1.
+It recognizes the original Qt5Core image and both branches, changes eight
+relative-displacement bytes before TLS/entry initialization, restores protection
+and flushes the instruction cache. The source fix stays owned by qt-aros;
+vendor files stay original. Unknown versions are refused; NT protection/cache
+failures abort initialization. HOST controls execute the actual selector with
+real write-permission protection and injected NT failures, verify branch targets
+and all changed bytes. They do not qualify executable cache behavior on AROS.
+An initial HOST fixture RX/RWX request was refused by macOS; adjust the HOST
+model to exercise write permissions without executing vendor code. The CEF
+selector regression passes. All14 Linux patches replay to tree00174ca8bb7f.
+
+Candidate ntdll c947dc1220c5 is read back byte-identical. Session qt-cef-loader1
+uses the same QEMU/kernel/controller/NTSync with both opt-ins, main Win336/TID340,
+relay9237. Actual markers show Qt at77da0000 with restored protection20 and CEF
+at6c8c0000. This verifies selected loaded code, not a useful startup speed.
+The180second display capture completes14 pixel changes and18 Native records.
+Its136.881second unchanged interval includes blank display before the real
+window; do not label that entire interval a spinner stall. Initial network
+observation cannot discover any target (80 failures). A later capture attaches
+and records a cached auth/token1500ms timeout plus a successful cached image200.
+functional-verdict.json FAILs startup responsiveness and the auth deadline.
+No game download or prolonged stability PASS.
+
+Qt main-message counters eventually include empty and application messages:
+485 calls/187 empty/124 timers/174 user1 in10.013s, spending7.475s in PeekMessage;
+another911 calls/469 empty/127 timers/315 user1 spends6.798s in10.064s.
+The near-total timer drain changes, but message/hook/server latency remains.
+The independent CPU sample is dominated by GIC/kernel work. Early actual EBP
+chains include NtReadFile through Battle.net; a bounded file-read sampler then
+resumes all16 samples before metadata queries and captures no NtReadFile call.
+Do not turn one earlier read into a claim that file IO is the dominant cause.
+Follow-up stacks place the thread in win32u. No negative file cache was added.
+
+Inspecting remote Signal finds an unnecessary IPI for an already-RUN task
+without a pending exception. Generic core ff1c712c14 publishes the signal under
+the same lock as Wait's pending-bit/state check, then aborts the unused IPI entry
+for that case; waiting tasks and exceptions keep their callback. Actual Signal
+and signal_hook pass ASan/UBSan HOST controls, with all three compiling mutants
+failing. This is not a real inter-CPU scheduling proof. An isolated signal.o
+delta rebuild matches the SDK baseline object and full exec.library semantics;
+candidate exec7dc0109efd7e is compiled, NOT installed or runtime qualified.
+The recipe query regenerated SDK dependency files; deployed/reference SDK
+binaries remain unchanged, and the complete resource equivalence check passes.
+Prepare the existing smpsigrace Native control with source/compile receipt;
+six existing RawDoFmt-style format warnings are retained. Runtime is pending.
+
+Build receipts: Build/w-wine-qt-cef1 and Build/w-signal-running-ipi1.
+Internal evidence: ~/Library/Logs/AROS/BattleNet/qt-cef-loader1. Native cleanup
+of qt-cef-loader1 is requested after MAIN336/wrapper220 exit24 and QUIT2.
+Do not deploy exec or restart until cleanup is independently confirmed.
+
 ## 2026-11-12 — Apply the CEF allocator fallback in the actual loaded image
 
 John's10minute diagnostic limit replaces the premature35minute endurance

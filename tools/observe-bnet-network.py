@@ -114,6 +114,7 @@ def capture(target, seconds, out, attempt=1):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seconds', type=int, default=90)
+    parser.add_argument('--out', type=Path, help='fresh host evidence directory')
     args = parser.parse_args()
     if not 1 <= args.seconds <= 300:
         parser.error('capture must last 1 to 300 seconds')
@@ -121,8 +122,8 @@ def main():
     for key in ('deadline', 'proxy_deadline', 'runner_deadline', 'client_deadline'):
         if state.get(key, 0) < time.time() + args.seconds + 30:
             parser.error(key + ' does not cover the capture')
-    out = lab.rundir() / ('network-' + str(time.time_ns()))
-    out.mkdir()
+    out = args.out.expanduser().resolve() if args.out else lab.rundir() / ('network-' + str(time.time_ns()))
+    out.mkdir(parents=True, mode=0o700, exist_ok=False)
     (out / 'capture-source.py').write_bytes(Path(__file__).read_bytes())
     (out / 'session-state.json').write_text(json.dumps(state, indent=2) + '\n')
     print(str(out), flush=True)
