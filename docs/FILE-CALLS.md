@@ -163,7 +163,7 @@ AFS+ volume, under LinuxHost, the Mac quiet, 2026-11-13:
 | pread 4 KiB, both CPUs busy | 7 200 us | 4.4 us | 100 us |
 | list system32 | 3 503 us | 110 us | 300 us |
 | open, read 4 KiB, close, first access | 1 160 us | 24 us | |
-| Battle.net login page, three launches | 182 s | 40.2, 41.4, 38.8 s | 30 s |
+| Battle.net login page, nine launches | 182 s | 34.1 to 38.7 s, one stalled | 30 s |
 
 The same launch takes 13 to 17 s on Linux. After a dozen launches and as
 many stops of the VM the checker finds the volume clean.
@@ -192,6 +192,33 @@ every phase. What remains is the share of the CPUs the program gets: stop
 only a CPU that runs the address space concerned, give each domain an
 ASID instead of emptying the TLB at every switch, and spread the
 program's threads over both CPUs.
+
+Second step: a CPU with nothing to run no longer takes part in the memory
+rendezvous (it parks, the owner claims it instead of interrupting it). A
+change of protection of one page went from 12.6 to 4.2 us, the rendezvous
+left the profile, and eight launches gave 34.1, 34.5, 35.1, 37.2, 38.0,
+38.4, 38.7 and 38.7 s. A ninth showed its first page and never completed
+the login page; the same had happened once before this change, and is not
+explained.
+
+No regression on the other lines of the bench (median of three runs
+against the first AFS+ run, same controller, `--no-profile`): every line is
+equal or better except getrusage, 1 454 ns against 1 303, a call the
+controller refuses at once and which costs what getpid costs (1 456); its
+earlier runs ranged from 1 279 to 1 512.
+
+Linux measured again the same day, three launches: 16.1, 14.4, 14.2 s.
+
+What the profile shows now, first CPU: kernel 40% (exception entry and
+return, task switches), controller 32% (among it `retry_pending`, the
+rescan of every blocked call after each change, 5% of the CPU), program
+26%. The largest known cost is not in a sample: the kernel empties the
+whole TLB at every switch between the native root and a domain's root
+(`runtime_vectors.S`, "ASID zero first implementation"), twice per system
+call of the program, 2.9 million calls in a launch, and under a
+hypervisor every refill is a two-stage walk. Giving each domain an ASID
+needs the native mappings to be non-global, from the stage-two loader on,
+or a native translation would be usable inside a domain.
 
 LinuxHost has a read-ahead window and shared directory listings
 (`--readahead`, `--dircache`), off by default: they pass their tests but a
