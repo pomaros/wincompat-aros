@@ -9,7 +9,9 @@ The stage-two payload checks the kernel's boot proofs against constants of
 the kernel headers (the runtime proof's call counts among them), so a kernel
 whose boot contract changed needs the payload of the same core revision.
 stage2_loader.c and stage2_main.c, the two sources that include those
-headers, are compiled from the core; every other object comes from the SDK.
+headers, and stage2_mmu.c, which builds the native translation tables the
+kernel relies on (every leaf not global), are compiled from the core; every
+other object comes from the SDK.
 The same recipe applied to the baseline sources must reproduce the SDK's
 payload byte for byte: that proves it. Result: DIR/aros-apple-stage2.
 Install with install-lab-kernel.py KERNELDIR --stage2 DIR/aros-apple-stage2.
@@ -30,7 +32,7 @@ tools = ROOT / 'aros-crosstools/bin'
 objects = sdk / 'bin/apple-aarch64/gen/arch/aarch64-apple/bootstrap'
 reference = sdk / 'bin/apple-aarch64/AROS/boot/apple/Boot/aros-apple-stage2.bin'
 sha = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
-REBUILT = ['stage2_loader', 'stage2_main']
+REBUILT = ['stage2_loader', 'stage2_main', 'stage2_mmu']
 # Link order of arch/aarch64-apple/mmakefile.src for the VM payload.
 ORDER = ('stage2_entry early_fdt pci_ecam libfdt_fdt libfdt_fdt_ro libfdt_fdt_check bootinfo_validate '
          'boot_memory_map stage2_loader stage2_module_map stage2_ownership memory_plan_contract '
