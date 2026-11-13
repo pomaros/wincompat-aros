@@ -173,6 +173,20 @@ of waiting for its lock per call): mprotect 46 us each (62 000 calls),
 write 19 us, getdents64 54 us, close 38 us, pread64 82 us. The rest is the
 translated program itself and the network.
 
+Where the CPUs are during a launch (`tools/vcpu-sample.py`, 900 samples):
+the first CPU is never idle, 47% in the kernel, 27% in the controller, 23%
+in the program; the second is idle 46% of the time, 35% in the kernel, 10%
+in the program. The kernel's time is exception entry, inter-processor
+interrupts (`AROSAppleSMPHandleIPI`, `AROSGICSendIPI`), the memory
+rendezvous (`memory_participate`), the invalidation of a native page's
+alias in every domain (`r_alias_invalidate`, `r_clean`: one broadcast TLB
+invalidation per domain and per page) and clock reads at every dispatch
+(`AROSAppleSMPTimeUS`). A change of memory protection by the program
+(56 000 `mprotect` calls, 56 us each) stops the other CPU each time. The
+next step is there: invalidate once for all domains, stop only a CPU that
+runs the address space concerned, and spread the program's threads over
+both CPUs.
+
 LinuxHost has a read-ahead window and shared directory listings
 (`--readahead`, `--dircache`), off by default: they pass their tests but a
 launch with both did not complete, which is not explained yet.
