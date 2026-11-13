@@ -127,15 +127,16 @@ static long disk_io_error(struct file *f,const char *operation,uint64_t offset,s
 
 #define SYMSUFFIX ".@sl"
 
-/* Read-ahead window and shared directory listings (below). Both pass their
- * tests (tests/linux/readwin.c, dirlist.c) but are off until a launch of a
- * large program is shown to be right and faster with them: one launch with
- * both on did not complete. --readahead and --dircache turn them on. */
+/* Shared directory listings are on (--no-dircache turns them off): with
+ * disk transfers out of the lock, listings were the first thing left under
+ * it, and launches from the same starting state went from 25-31 s to 24-25 s.
+ * The read-ahead window is off (--readahead): it passes its test but showed
+ * no gain. */
 #ifndef FS_READAHEAD
 #define FS_READAHEAD 0
 #endif
 #ifndef FS_DIRCACHE
-#define FS_DIRCACHE 0
+#define FS_DIRCACHE 1
 #endif
 int fs_no_readahead = !FS_READAHEAD, fs_no_dircache = !FS_DIRCACHE;
 static char root[256] = "VMWORK0:linux";
@@ -1648,6 +1649,24 @@ long fs_faccessat(struct proc *p, int dirfd, const char *path, int mode)
 }
 
 /* ---- data --------------------------------------------------------------------- */
+/* The transfer itself, a packet to the file system and its answer, does not
+ * need the controller's lock: every other thread waited for it meanwhile,
+ * and file transfers were a third of the time the lock was held. What the
+ * controller knows of the file is read before and updated after, under the
+ * lock; two transfers on one file may now cross, as they may on Linux. */
+int fs_unlocked_io;
+static long disk_transfer(int write, int native, void *buf, size_t n, uint64_t at, int unlocked)
+{
+    if (!unlocked || !host_native_io) return write ? io_pwrite(native, buf, n, (off_t)at) : io_pread(native, buf, n, (off_t)at);
+    if (write) ++host_fs_generation;
+    void *token = host_io_leave();
+    long r = write ? pwrite(native, buf, n, (off_t)at) : pread(native, buf, n, (off_t)at);
+    int error = errno;
+    host_io_enter(token);
+    errno = error;
+    return r;
+}
+
 /* Read-ahead. A program that reads a file in small pieces, one after the
  * other, made one native read per piece: a packet to the file system each,
  * a million for a large program's start. From the second piece on, the
@@ -1662,9 +1681,9 @@ long fs_faccessat(struct proc *p, int dirfd, const char *path, int mode)
  * system as before. */
 #define RA_WINDOW 65536u
 #define RA_FRESH_US 50000u
-static long disk_pread(struct file *f, void *buf, size_t n, uint64_t at)
+static long disk_pread(struct file *f, void *buf, size_t n, uint64_t at, int unlocked)
 {
-    if (n >= RA_WINDOW / 4 || fs_no_readahead) { f->ra_follow = 0; return io_pread(f->native, buf, n, (off_t)at); }
+    if (n >= RA_WINDOW / 4 || fs_no_readahead) { f->ra_follow = 0; return disk_transfer(0, f->native, buf, n, at, unlocked); }
     if (f->ra_valid && f->ra_gen == DISK_GEN(f->ino) && at >= f->ra_at &&
         now_us() - f->ra_when < RA_FRESH_US) {
         uint64_t end = f->ra_at + f->ra_len;
@@ -1696,9 +1715,11 @@ long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
 {
     uint64_t at = pos ? *pos : f->pos;
     long r;
+    int unlocked = fs_unlocked_io;
+    fs_unlocked_io = 0;
     switch (f->type) {
     case F_DISK:
-        r = disk_pread(f, buf, n, at);
+        r = disk_pread(f, buf, n, at, unlocked);
         if (r < 0) return disk_io_error(f,"pread",at,n,errno);
         if (r > 0) shmap_overlay(f, buf, at, (size_t)r, 0);
         break;
@@ -1728,6 +1749,8 @@ long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
 long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
 {
     long r;
+    int unlocked = fs_unlocked_io;
+    fs_unlocked_io = 0;
     switch (f->type) {
     case F_DISK: {
         uint64_t at = pos ? *pos : f->pos;
@@ -1741,8 +1764,12 @@ long fs_write(struct file *f, const void *buf, size_t n, uint64_t *pos)
             int error=errno;disk_forget(f);
             return disk_io_error(f,"extend",at,n,error);
         }
-        r = io_pwrite(f->native, buf, n, (off_t)at);
+        /* An append, or a write beyond the end, depends on the size from
+         * one end to the other: those keep the lock. */
+        r = disk_transfer(1, f->native, (void *)buf, n, at, unlocked && !(f->flags & LO_APPEND) && at <= size);
         if (r < 0) { int error=errno;disk_forget(f);return disk_io_error(f,"pwrite",at,n,error); }
+        /* another writer may have grown the file meanwhile */
+        if (f->known && f->known_gen == DISK_GEN(f->ino) && f->known_size > size) size = f->known_size;
         disk_changed(f, at + (uint64_t)r > size ? at + (uint64_t)r : size);
         if (r > 0) shmap_overlay(f, (void *)buf, at, (size_t)r, 1);
         if (!pos) f->pos = at + (uint64_t)r;

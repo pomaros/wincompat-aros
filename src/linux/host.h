@@ -140,6 +140,12 @@ struct file {
 extern unsigned disk_ino_gen[4096];
 #define DISK_GEN(ino) disk_ino_gen[(ino) & 4095]
 void disk_untrack(struct file *f);
+/* A disk transfer leaves the controller's lock (host.c) when its caller set
+ * fs_unlocked_io: the buffer is the calling thread's own and the file is
+ * held. fs_read and fs_write take the permission at entry. */
+extern int fs_unlocked_io;
+void *host_io_leave(void);
+void host_io_enter(void *token);
 void dirsnap_put(struct dirsnap *s);
 struct fdslot { struct file *f; int cloexec; };
 struct file *file_new(enum ftype t);
@@ -180,6 +186,8 @@ char *net_proc_text(const char *p, size_t *len);
 /* ---- processes and threads --------------------------------------------- */
 struct proc;
 struct thread {
+    unsigned char *io_buf;      /* disk transfers made without the controller's lock */
+    size_t io_cap;
     struct thread *next;        /* in proc */
     struct thread *all_next;
     struct proc *p;

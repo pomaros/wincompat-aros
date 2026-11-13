@@ -150,6 +150,23 @@ static void big_lock(void)
 }
 static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELEASE); }
 void host_lock(void) { big_lock(); }
+/* A handler steps out of the lock for a native call that needs none of the
+ * controller's state, and back in. The thread it serves stays the one being
+ * served: other handlers set and clear `serving` meanwhile. */
+void *host_io_leave(void)
+{
+    struct thread *me = serving;
+    if (!served_mode || !me) return NULL;
+    serving = NULL;
+    big_unlock();
+    return me;
+}
+void host_io_enter(void *token)
+{
+    if (!token) return;
+    big_lock();
+    serving = token;
+}
 void host_unlock(void) { big_unlock(); }
 
 /* Jobs for the first task (hostio.h, net.c): the caller holds the lock and
@@ -1390,12 +1407,30 @@ static long sys_rw(struct call *c, long fd, uint64_t addr, size_t n, int write, 
         return (long)total;
     }
     if (n > (8u << 20)) n = 8u << 20;
-    unsigned char *buf = scratch(SCR_IO, n);
+    /* A disk transfer leaves the lock (fs.c): its buffer must be this
+     * thread's own, and the file must outlive a close by another thread. */
+    int outside = f->type == F_DISK && served_mode && c->t;
+    unsigned char *buf;
+    if (outside) {
+        if (n > c->t->io_cap) {
+            size_t want = n < 65536 ? 65536 : n;
+            unsigned char *grown = realloc(c->t->io_buf, want);
+            if (!grown) return -12;
+            c->t->io_buf = grown; c->t->io_cap = want;
+        }
+        buf = c->t->io_buf;
+    } else buf = scratch(SCR_IO, n);
     if (!buf) return -12;
     uint64_t t0 = profile_now();
     if (write && n && !mm_read(c->p->mm, addr, buf, n)) return -14;
     if (write) profile_detail(PD_COPY_IN, t0);
+    if (outside) file_get(f);
+    fs_unlocked_io = outside;
     long r = profile_rw(c, f, write, buf, n, pos);
+    fs_unlocked_io = 0;
+    if (outside) file_put(f);
+    /* The process may have been ended by another thread meanwhile. */
+    if (outside && (c->p->exiting || !c->p->mm)) return r;
     t0 = profile_now();
     if (!write && r > 0 && !mm_write(c->p->mm, addr, buf, (size_t)r)) r = -14;
     if (!write) profile_detail(PD_COPY_OUT, t0);
@@ -2918,6 +2953,7 @@ static void reap_threads(void)
             if (!p->nthreads && !p->exiting && p->pid != -1) proc_exit(p, t->result.status < 0 ? 0x80 | 11 : 0);
         }
         *l = t->all_next;
+        free(t->io_buf);
         if (t->reply_lock) {
             pthread_mutex_destroy(t->reply_lock); pthread_cond_destroy(t->reply_wake);
             free(t->reply_lock); free(t->reply_wake);
@@ -3188,6 +3224,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--no-ntsync")) host_no_ntsync = 1;
         else if (!strcmp(argv[i], "--readahead")) fs_no_readahead = 0;
         else if (!strcmp(argv[i], "--dircache")) fs_no_dircache = 0;
+        else if (!strcmp(argv[i], "--no-dircache")) fs_no_dircache = 1;
         else if (!strcmp(argv[i], "--trace-file-changes")) trace_file_changes = 20000;
         else if (!strcmp(argv[i], "--epoll-cap-ms") && i + 1 < argc) epoll_cap_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
