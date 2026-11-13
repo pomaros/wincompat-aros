@@ -163,7 +163,7 @@ AFS+ volume, under LinuxHost, the Mac quiet, 2026-11-13:
 | pread 4 KiB, both CPUs busy | 7 200 us | 4.4 us | 100 us |
 | list system32 | 3 503 us | 110 us | 300 us |
 | open, read 4 KiB, close, first access | 1 160 us | 24 us | |
-| Battle.net login page, three launches | 182 s | 37.2, 39.8, 43.5 s | 30 s |
+| Battle.net login page, three launches | 182 s | 40.2, 41.4, 38.8 s | 30 s |
 
 The same launch takes 13 to 17 s on Linux. After a dozen launches and as
 many stops of the VM the checker finds the volume clean.
@@ -183,9 +183,15 @@ alias in every domain (`r_alias_invalidate`, `r_clean`: one broadcast TLB
 invalidation per domain and per page) and clock reads at every dispatch
 (`AROSAppleSMPTimeUS`). A change of memory protection by the program
 (56 000 `mprotect` calls, 56 us each) stops the other CPU each time. The
-next step is there: invalidate once for all domains, stop only a CPU that
-runs the address space concerned, and spread the program's threads over
-both CPUs.
+first step is done: the alias of a native page is invalidated once for all
+domains instead of once per domain, and mprotect left the top of the
+controller's profile. The launch did not get shorter (38.8 to 41.4 s): its
+milestones are DevTools at 14 s, first page at 21 to 28 s, login page at
+39 to 41 s, against 6, 10 and 13 to 17 s on Linux, a factor of 2.5 in
+every phase. What remains is the share of the CPUs the program gets: stop
+only a CPU that runs the address space concerned, give each domain an
+ASID instead of emptying the TLB at every switch, and spread the
+program's threads over both CPUs.
 
 LinuxHost has a read-ahead window and shared directory listings
 (`--readahead`, `--dircache`), off by default: they pass their tests but a
