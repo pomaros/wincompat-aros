@@ -163,7 +163,7 @@ AFS+ volume, under LinuxHost, the Mac quiet, 2026-11-13:
 | pread 4 KiB, both CPUs busy | 7 200 us | 4.5 us | 100 us |
 | list system32 | 3 503 us | 160 to 230 us | 300 us |
 | open, read 4 KiB, close, first access | 1 160 us | 24 us | |
-| Battle.net login page | 182 s | 26 to 40 s, median about 32; one launch in six stalls | 30 s |
+| Battle.net login page, same starting state as Linux | 182 s | 33.4 to 36.3 s | 30 s |
 
 The same launch takes 13 to 17 s on Linux. After a dozen launches and as
 many stops of the VM the checker finds the volume clean.
@@ -242,6 +242,40 @@ CPU (a caller then migrates at each packet: a positional read went from 2
 to 8.6 us), and offering only when the running task computes (no gain
 within the spread). The goal of three launches under 30 s in a row is not
 reached; what stands in the way is that spread and that stall.
+
+### The same starting state for every launch
+
+The spread and the stall had one cause, and it was in the measurement. The
+AFS+ volume kept what the previous launches had left, while the Linux
+reference starts each launch from the same tree. Depending on that state
+the Battle.net agent either serves at once or updates itself first
+(Agent.9852 starts Agent.9873, an installer and a console); Linux always
+takes the second path, and the stall happens in it. `Build/w-gdb-lab/fresh.sh`
+now restores the volume from a golden image (a copy-on-write clone,
+`cp -c`, taken with the VM stopped) before each launch. From the same
+state, six launches: 34.0, 36.3, 35.0, 33.4, 34.3, 35.0 s, DevTools at
+13.3 s every time, no stall. Linux, same path: 14.2 to 16.1 s.
+
+That is the figure to compare: about 34.5 s against the goal of 30. The
+earlier launches under 30 s took the short path and do not count.
+
+Tried from that state, each a general change, none shortens the launch
+beyond the 3 s spread, and none is kept: the read-ahead window and the
+shared directory listings (33.3 to 40.0 s), waiting longer before a lock
+waiter yields, yielding less often, and putting lock waiters to sleep
+(37.0 to 38.6 s: the lock stands free while the one woken waits for a
+CPU).
+
+Where the time is, from first page (17 s) to login page (34 s; 4 s on
+Linux): both CPUs busy, half of each in the kernel, the program itself at
+20%. The scheduler trace shows a CPU making 2.7 million task switches a
+second there: threads waiting for the controller's one lock pass the CPU
+around. The lock is held 17 s in all (directory listings 3.2 s, file
+writes 2.9 s, closes 2.2 s) and calls wait 74 s for it in total; the Wine
+server alone makes half of the 3.2 million calls. What would close the gap
+is in the controller's structure: not holding the lock across file
+transfers, and waking the calls that wait on an object instead of
+retrying every blocked call after each change.
 
 LinuxHost has a read-ahead window and shared directory listings
 (`--readahead`, `--dircache`), off by default: they pass their tests but a

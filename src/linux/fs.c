@@ -131,7 +131,13 @@ static long disk_io_error(struct file *f,const char *operation,uint64_t offset,s
  * tests (tests/linux/readwin.c, dirlist.c) but are off until a launch of a
  * large program is shown to be right and faster with them: one launch with
  * both on did not complete. --readahead and --dircache turn them on. */
-int fs_no_readahead = 1, fs_no_dircache = 1;
+#ifndef FS_READAHEAD
+#define FS_READAHEAD 0
+#endif
+#ifndef FS_DIRCACHE
+#define FS_DIRCACHE 0
+#endif
+int fs_no_readahead = !FS_READAHEAD, fs_no_dircache = !FS_DIRCACHE;
 static char root[256] = "VMWORK0:linux";
 
 void fs_init(const char *r) { if (r && *r) snprintf(root, sizeof(root), "%s", r); }
