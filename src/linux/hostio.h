@@ -22,10 +22,14 @@
 void host_run(void (*job)(void *), void *argument);
 /* --native-io: the calling task uses the shared POSIX provider directly. */
 extern int host_native_io;
+extern int fs_no_readahead, fs_no_dircache; /* fs.c: read-ahead window, shared directory listings */
 extern int host_no_ntsync; /* --no-ntsync: no /dev/ntsync, Wine waits through its server */
 /* Counts every call below that can change what a path names or what stat
  * says of it. fs.c keeps answers about paths only as long as it stands. */
 extern unsigned host_fs_generation;
+/* A name was added to or removed from the directory of this native path
+ * (fs.c keeps directory listings). */
+void fs_dir_changed(const char *native_path);
 
 enum { IO_OPEN, IO_CLOSE, IO_READ, IO_WRITE, IO_LSEEK, IO_FSTAT, IO_STAT, IO_FTRUNCATE, IO_FSYNC,
        IO_MKDIR, IO_RMDIR, IO_UNLINK, IO_RENAME, IO_DUP, IO_UTIME, IO_PREAD, IO_PWRITE, IO_STATVFS };
@@ -79,6 +83,7 @@ static inline int io_open(const char *path, int flags, ...)
     struct io_job j = {.op = IO_OPEN, .path = path, .flags = flags};
     if (flags & O_CREAT) { va_list a; va_start(a, flags); j.mode = va_arg(a, int); va_end(a); }
     if (flags & (O_CREAT | O_TRUNC | O_WRONLY | O_RDWR)) ++host_fs_generation;
+    if (flags & O_CREAT) fs_dir_changed(path);
     return (int)io_call(&j);
 }
 static inline int io_close(int fd) { struct io_job j = {.op = IO_CLOSE, .fd = fd}; return (int)io_call(&j); }
@@ -102,11 +107,11 @@ static inline int io_ftruncate(int fd, off_t size)
 { struct io_job j = {.op = IO_FTRUNCATE, .fd = fd, .offset = size}; ++host_fs_generation; return (int)io_call(&j); }
 static inline int io_fsync(int fd) { struct io_job j = {.op = IO_FSYNC, .fd = fd}; return (int)io_call(&j); }
 static inline int io_mkdir(const char *path, mode_t mode)
-{ struct io_job j = {.op = IO_MKDIR, .path = path, .mode = (int)mode}; ++host_fs_generation; return (int)io_call(&j); }
-static inline int io_rmdir(const char *path) { struct io_job j = {.op = IO_RMDIR, .path = path}; ++host_fs_generation; return (int)io_call(&j); }
-static inline int io_unlink(const char *path) { struct io_job j = {.op = IO_UNLINK, .path = path}; ++host_fs_generation; return (int)io_call(&j); }
+{ struct io_job j = {.op = IO_MKDIR, .path = path, .mode = (int)mode}; ++host_fs_generation; fs_dir_changed(path); return (int)io_call(&j); }
+static inline int io_rmdir(const char *path) { struct io_job j = {.op = IO_RMDIR, .path = path}; ++host_fs_generation; fs_dir_changed(path); return (int)io_call(&j); }
+static inline int io_unlink(const char *path) { struct io_job j = {.op = IO_UNLINK, .path = path}; ++host_fs_generation; fs_dir_changed(path); return (int)io_call(&j); }
 static inline int io_rename(const char *from, const char *to)
-{ struct io_job j = {.op = IO_RENAME, .path = from, .other = to}; ++host_fs_generation; return (int)io_call(&j); }
+{ struct io_job j = {.op = IO_RENAME, .path = from, .other = to}; ++host_fs_generation; fs_dir_changed(from); fs_dir_changed(to); return (int)io_call(&j); }
 static inline int io_dup(int fd) { struct io_job j = {.op = IO_DUP, .fd = fd}; return (int)io_call(&j); }
 static inline int io_utime(const char *path, const struct utimbuf *times)
 { struct io_job j = {.op = IO_UTIME, .path = path, .times = times}; ++host_fs_generation; return (int)io_call(&j); }

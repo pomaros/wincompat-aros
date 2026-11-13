@@ -500,9 +500,12 @@ void file_put(struct file *f)
     case F_NTSYNC: case F_NTOBJ: ntsync_release(f); break;
     default: break;
     }
-    for (size_t i = 0; i < f->nnames; ++i) free(f->names[i]);
-    free(f->names);
-    free(f->types);
+    if (f->snap) dirsnap_put(f->snap);
+    else {
+        for (size_t i = 0; i < f->nnames; ++i) free(f->names[i]);
+        free(f->names);
+        free(f->types);
+    }
     free(f);
     changed();
 }
@@ -3180,6 +3183,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-net")) trace_net = 1;
         else if (!strcmp(argv[i], "--native-io")) host_native_io = 1;
         else if (!strcmp(argv[i], "--no-ntsync")) host_no_ntsync = 1;
+        else if (!strcmp(argv[i], "--readahead")) fs_no_readahead = 0;
+        else if (!strcmp(argv[i], "--dircache")) fs_no_dircache = 0;
         else if (!strcmp(argv[i], "--trace-file-changes")) trace_file_changes = 20000;
         else if (!strcmp(argv[i], "--epoll-cap-ms") && i + 1 < argc) epoll_cap_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];

@@ -127,6 +127,11 @@ static long disk_io_error(struct file *f,const char *operation,uint64_t offset,s
 
 #define SYMSUFFIX ".@sl"
 
+/* Read-ahead window and shared directory listings (below). Both pass their
+ * tests (tests/linux/readwin.c, dirlist.c) but are off until a launch of a
+ * large program is shown to be right and faster with them: one launch with
+ * both on did not complete. --readahead and --dircache turn them on. */
+int fs_no_readahead = 1, fs_no_dircache = 1;
 static char root[256] = "VMWORK0:linux";
 
 void fs_init(const char *r) { if (r && *r) snprintf(root, sizeof(root), "%s", r); }
@@ -946,6 +951,72 @@ long fs_statfs(struct proc *p, struct file *f, const char *path, uint64_t st[15]
 }
 
 /* ---- directories ---------------------------------------------------------------- */
+/* Listings of disk directories, shared by the descriptors that list the same
+ * directory. A program that looks names up without regard to case lists a
+ * directory for every name it does not find at once, the same few
+ * directories thousands of times. A listing stands until a name is added to
+ * or removed from the directory through the controller (hostio.h tells), a
+ * directory above it is renamed or removed, or it is a second old: names
+ * also arrive from outside. Keyed by native path, compared without case as
+ * the native volumes do. */
+struct dirsnap { int refs; char *path; char **names; unsigned char *types; size_t n; uint64_t when; };
+#define DCACHE 256
+static struct dirsnap *dcache[DCACHE];
+static unsigned dhash(const char *s, size_t n)
+{
+    unsigned h = 2166136261u;
+    for (size_t i = 0; i < n; ++i) { unsigned char c = (unsigned char)s[i]; if (c >= 'A' && c <= 'Z') c += 32; h = (h ^ c) * 16777619u; }
+    return h;
+}
+void dirsnap_put(struct dirsnap *s)
+{
+    if (!s || --s->refs > 0) return;
+    for (size_t i = 0; i < s->n; ++i) free(s->names[i]);
+    free(s->names); free(s->types); free(s->path); free(s);
+}
+static void dcache_drop(unsigned slot) { dirsnap_put(dcache[slot]); dcache[slot] = NULL; }
+void fs_dir_changed(const char *np)
+{
+    /* the directory that holds the name */
+    const char *cut = strrchr(np, '/');
+    size_t parent = cut ? (size_t)(cut - np) : 0, n = strlen(np);
+    if (parent) {
+        unsigned slot = dhash(np, parent) % DCACHE;
+        struct dirsnap *s = dcache[slot];
+        if (s && strlen(s->path) == parent && !strncasecmp(s->path, np, parent)) dcache_drop(slot);
+    }
+    /* and, when the name is a directory, itself and everything below it */
+    for (unsigned i = 0; i < DCACHE; ++i) {
+        struct dirsnap *s = dcache[i];
+        if (s && !strncasecmp(s->path, np, n) && (!s->path[n] || s->path[n] == '/')) dcache_drop(i);
+    }
+}
+static struct dirsnap *dcache_find(const char *np)
+{
+    struct dirsnap *s = dcache[dhash(np, strlen(np)) % DCACHE];
+    if (fs_no_dircache || !s || strcasecmp(s->path, np) || now_us() - s->when > 1000000) return NULL;
+    return s;
+}
+static void dir_share(struct file *f, struct dirsnap *s)
+{
+    ++s->refs;
+    f->snap = s; f->names = s->names; f->types = s->types; f->nnames = s->n;
+}
+/* f holds a listing of its own: make it the directory's shared one. */
+static void dcache_keep(struct file *f, const char *np)
+{
+    struct dirsnap *s = calloc(1, sizeof(*s));
+    if (!s) return;
+    s->path = strdup(np);
+    if (!s->path) { free(s); return; }
+    s->names = f->names; s->types = f->types; s->n = f->nnames; s->when = now_us();
+    s->refs = 2;                /* the table and f */
+    f->snap = s;
+    unsigned slot = dhash(np, strlen(np)) % DCACHE;
+    dcache_drop(slot);
+    dcache[slot] = s;
+}
+
 static void dir_add(struct file *f, const char *name, unsigned char type)
 {
     if (!(f->nnames & 63)) {
@@ -1017,6 +1088,13 @@ done:
 }
 static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
 {
+    char np[MAX_PATH * 2];
+    int disk = !is_mem_path(lp) && strncmp(lp, "/proc", 5) && strncmp(lp, "/sys", 4) && strcmp(lp, "/dev");
+    if (disk) {
+        native_path(lp, np, sizeof(np));
+        struct dirsnap *kept = dcache_find(np);
+        if (kept) { dir_share(f, kept); return 0; }
+    }
     dir_add(f, ".", 4);
     dir_add(f, "..", 4);
     if (is_mem_path(lp)) {
@@ -1038,8 +1116,6 @@ static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
     }
     if (!strcmp(lp, "/dev")) { dir_add(f, "null", 2); dir_add(f, "zero", 2); dir_add(f, "urandom", 2); dir_add(f, "shm", 4); return 0; }
     if (!strncmp(lp, "/proc", 5) || !strncmp(lp, "/sys", 4)) return 0;
-    char np[MAX_PATH * 2];
-    native_path(lp, np, sizeof(np));
     DOING(np, 0x0d);
     long result = disk_dir_snapshot(f, np);
     if (result) return result;
@@ -1050,6 +1126,7 @@ static long dir_snapshot(struct proc *p, struct file *f, const char *lp)
         for (size_t k = 0; k < f->nnames && !listed; ++k) listed = !strcmp(f->names[k], o->path + ll + 1);
         if (!listed) dir_add(f, o->path + ll + 1, 8);
     }
+    dcache_keep(f, np);
     return 0;
 }
 
@@ -1377,6 +1454,7 @@ long fs_unlinkat(struct proc *p, int dirfd, const char *path, int flags)
  * lost), renames, and reopens them under the new name. */
 void disk_untrack(struct file *f)
 {
+    free(f->ra_buf); f->ra_buf = NULL; f->ra_valid = 0;
     for (struct file **l = &disk_files; *l; l = &(*l)->disk_next)
         if (*l == f) { *l = f->disk_next; break; }
     if (f->orphan) {
@@ -1564,13 +1642,57 @@ long fs_faccessat(struct proc *p, int dirfd, const char *path, int mode)
 }
 
 /* ---- data --------------------------------------------------------------------- */
+/* Read-ahead. A program that reads a file in small pieces, one after the
+ * other, made one native read per piece: a packet to the file system each,
+ * a million for a large program's start. From the second piece on, the
+ * controller reads a window ahead and serves the following pieces from it,
+ * as a kernel's page cache does. A window belongs to one open file and
+ * stands while nothing has changed the file through the controller
+ * (DISK_GEN); a window that stopped short of its size saw the end of the
+ * file, and says so for as long. A file can also change behind the
+ * controller's back (another AROS program writes it), so a window is used
+ * for 50 ms at most: long enough for a run of reads, short for a program
+ * that polls a file. Reads that jump about, and large ones, go to the file
+ * system as before. */
+#define RA_WINDOW 65536u
+#define RA_FRESH_US 50000u
+static long disk_pread(struct file *f, void *buf, size_t n, uint64_t at)
+{
+    if (n >= RA_WINDOW / 4 || fs_no_readahead) { f->ra_follow = 0; return io_pread(f->native, buf, n, (off_t)at); }
+    if (f->ra_valid && f->ra_gen == DISK_GEN(f->ino) && at >= f->ra_at &&
+        now_us() - f->ra_when < RA_FRESH_US) {
+        uint64_t end = f->ra_at + f->ra_len;
+        if (at + n <= end || (f->ra_len < RA_WINDOW && at <= end)) {
+            size_t k = at + n <= end ? n : (size_t)(end - at);
+            memcpy(buf, f->ra_buf + (at - f->ra_at), k);
+            f->ra_follow = at + k + 1;
+            return (long)k;
+        }
+    }
+    int follows = f->ra_follow && at + 1 == f->ra_follow;
+    if (follows && !f->ra_buf) f->ra_buf = malloc(RA_WINDOW);
+    if (!follows || !f->ra_buf) {
+        long r = io_pread(f->native, buf, n, (off_t)at);
+        f->ra_follow = r > 0 ? at + (uint64_t)r + 1 : 0;
+        return r;
+    }
+    f->ra_valid = 0;
+    long got = io_pread(f->native, f->ra_buf, RA_WINDOW, (off_t)at);
+    if (got < 0) return got;
+    f->ra_at = at; f->ra_len = (unsigned)got; f->ra_gen = DISK_GEN(f->ino); f->ra_valid = 1;
+    f->ra_when = now_us();
+    size_t k = (size_t)got < n ? (size_t)got : n;
+    memcpy(buf, f->ra_buf, k);
+    f->ra_follow = at + k + 1;
+    return (long)k;
+}
 long fs_read(struct file *f, void *buf, size_t n, uint64_t *pos)
 {
     uint64_t at = pos ? *pos : f->pos;
     long r;
     switch (f->type) {
     case F_DISK:
-        r = io_pread(f->native, buf, n, (off_t)at);
+        r = disk_pread(f, buf, n, at);
         if (r < 0) return disk_io_error(f,"pread",at,n,errno);
         if (r > 0) shmap_overlay(f, buf, at, (size_t)r, 0);
         break;

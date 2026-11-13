@@ -121,6 +121,7 @@ struct file {
     int inet_err;               /* F_INET: failed connect (negative errno), reported once by SO_ERROR or connect */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
+    struct dirsnap *snap;       /* F_DIR on disk: names and types belong to this shared listing */
     int dir_pending;            /* F_DIR on disk: the entries are read at the first getdents */
     uint64_t ino;
     struct file *disk_next;     /* F_DISK: every open disk file, for renames */
@@ -129,11 +130,17 @@ struct file {
     uint64_t known_size, known_mtime;
     unsigned known_gen;
     int known;
+    /* F_DISK: read-ahead window (fs.c), valid while DISK_GEN(ino) equals ra_gen */
+    unsigned char *ra_buf;
+    uint64_t ra_at, ra_when;
+    uint64_t ra_follow;         /* where the last read ended, plus one; 0 none */
+    unsigned ra_len, ra_gen, ra_valid;
 };
 /* Bumped for an inode whenever its data, size or time changes through any descriptor. */
 extern unsigned disk_ino_gen[4096];
 #define DISK_GEN(ino) disk_ino_gen[(ino) & 4095]
 void disk_untrack(struct file *f);
+void dirsnap_put(struct dirsnap *s);
 struct fdslot { struct file *f; int cloexec; };
 struct file *file_new(enum ftype t);
 struct file *file_get(struct file *f);
