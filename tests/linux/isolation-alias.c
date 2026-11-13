@@ -9,14 +9,18 @@
  * the pages, and forking short-lived children that map their own pattern at
  * the same address, check it and exit. Hundreds of children per minute make
  * restricted domains, and the translation identifiers they use, come and go.
- * Any word that is not the reader's own is a failure.
+ * Any word that is not the reader's own is a failure. HOLDERS more processes
+ * map and check their own pattern every 50 ms for the whole run: with more
+ * live processes than the kernel has ASIDs (255), some domains share ASID 0
+ * with the native root, and their switches must still keep them apart.
  *
- *   /bench/isolation-alias [SECONDS [PAGES]]
+ *   /bench/isolation-alias [SECONDS [PAGES [HOLDERS]]]
  *   Lines: "ALIASTEST FAIL ...", "ALIASTEST worker ..." and
  *   "ALIASTEST DONE seconds S checks N children C failures M".
  *
  * Build: as isolation-native.c. */
 #define _GNU_SOURCE
+#include <poll.h>
 #include <sched.h>
 #include <signal.h>
 #include <stdint.h>
@@ -88,6 +92,20 @@ static void child(void)
     }
     _exit(bad ? 1 : 0);
 }
+static void holder(int done)
+{
+    uint64_t tag = (uint64_t)getpid() | 0x40000;
+    unsigned long checks = 0, bad = 0;
+    if (!map_fresh()) _exit(3);
+    fill(tag, 1);
+    for (;;) {
+        struct pollfd wait = { done, POLLIN, 0 };
+        bad += check("holder", tag, 1, &checks);
+        if (poll(&wait, 1, 50) != 0) break;   /* the parent closed the pipe */
+    }
+    bad += check("holder", tag, 1, &checks);
+    _exit(bad ? 1 : 0);
+}
 static void worker(int index, int in, int out, uint64_t deadline)
 {
     uint64_t tag = (uint64_t)getpid(), generation = 1;
@@ -136,11 +154,23 @@ int main(int argc, char **argv)
 {
     unsigned long seconds = argc > 1 ? strtoul(argv[1], NULL, 0) : 60;
     pages = argc > 2 ? (unsigned)strtoul(argv[2], NULL, 0) : 64;
-    int a[2], b[2];
+    unsigned holders = argc > 3 ? (unsigned)strtoul(argv[3], NULL, 0) : 0;
+    int a[2], b[2], hold[2];
     setvbuf(stdout, NULL, _IOLBF, 0);
     void *p = mmap(NULL, (size_t)pages * 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (p == MAP_FAILED || pipe(a) || pipe(b)) { printf("ALIASTEST FAIL setup\n"); return 2; }
+    /* Holders first: they must not keep the workers' pipes open. */
+    if (p == MAP_FAILED || pipe(hold)) { printf("ALIASTEST FAIL setup\n"); return 2; }
     base = (uintptr_t)p;
+    pid_t *held = calloc(holders + 1, sizeof *held);
+    unsigned started = 0;
+    for (; started < holders; ++started) {
+        held[started] = fork();
+        if (held[started] == 0) { close(hold[1]); holder(hold[0]); }
+        if (held[started] < 0) break;
+    }
+    close(hold[0]);
+    if (holders) printf("ALIASTEST holders %u\n", started);
+    if (pipe(a) || pipe(b)) { printf("ALIASTEST FAIL setup\n"); return 2; }
     printf("ALIASTEST address 0x%lx pages %u seconds %lu\n", (unsigned long)base, pages, seconds);
     uint64_t deadline = seconds_now() + seconds;
     pid_t first = fork();
@@ -157,6 +187,15 @@ int main(int argc, char **argv)
     int s1 = 0, s2 = 0;
     waitpid(first, &s1, 0); waitpid(second, &s2, 0);
     unsigned long failures = !(WIFEXITED(s1) && !WEXITSTATUS(s1)) + !(WIFEXITED(s2) && !WEXITSTATUS(s2));
+    close(hold[1]);
+    for (unsigned i = 0; i < started; ++i) {
+        int status = 0;
+        if (waitpid(held[i], &status, 0) != held[i] || !WIFEXITED(status) || WEXITSTATUS(status)) {
+            printf("ALIASTEST FAIL holder %d status %04x\n", (int)held[i], (unsigned)status);
+            ++failures;
+        }
+    }
+    if (started < holders) { printf("ALIASTEST FAIL started %u of %u holders\n", started, holders); ++failures; }
     printf("ALIASTEST DONE seconds %lu status %04x %04x failures %lu\n", seconds, (unsigned)s1, (unsigned)s2, failures);
     return failures != 0;
 }
