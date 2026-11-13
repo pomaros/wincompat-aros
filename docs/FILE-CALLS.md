@@ -22,6 +22,9 @@ handlers), not in a program.
 | `tools/module-sample.py MODULE` | where vCPU samples fall inside a disk-loaded module |
 | `tools/vcpu-sample.py KERNEL` | share of idle, kernel, native and guest time per CPU |
 | `../afsplus/crates/afsplus-aros-ffi/tests/zz_hotpaths.rs` | ns and cached block reads per AFS+ library call, on the Mac |
+| `tests/linux/iostress.c` (guest `/bench/iostress DIR SECONDS`) | whether transfers from several threads and processes read what was written, with truncations and kills; run 150 s or more |
+| `tests/linux/holes.c` (guest `/bench/holes DIR`) | whether a shortened and regrown file reads as zeros where nothing was written |
+| `../afsplus/crates/afsplus-aros-ffi/tests/random_io.rs` | the same transfers against the AFS+ library with a model of every block, on a new volume or a copy of an existing one (`RANDOM_IO_IMAGE`) |
 
 Lab helpers (not versioned, `Build/w-gdb-lab`): `bench.sh TAG ROOT CALLS DIR`
 runs sysbench under LinuxHost rooted at `ROOT`, with `SPIN=SECONDS` while two
@@ -158,15 +161,24 @@ AFS+ volume, under LinuxHost, the Mac quiet, 2026-11-13:
 
 | | Start | Now | Goal |
 |---|---|---|---|
-| stat of a file, first access | 505 us | 7.4 us | 20 us |
-| pread 4 KiB | 47 us | 2.1 us | 10 us |
-| pread 4 KiB, both CPUs busy | 7 200 us | 4.5 us | 100 us |
-| list system32 | 3 503 us | 160 to 230 us | 300 us |
+| stat of a file, first access | 505 us | 7.7 to 8.8 us | 20 us |
+| pread 4 KiB | 47 us | 2.0 us | 10 us |
+| pread 4 KiB, both CPUs busy | 7 200 us | 2.1 us | 100 us |
+| list system32 | 3 503 us | 49 to 57 us | 300 us |
 | open, read 4 KiB, close, first access | 1 160 us | 24 us | |
-| Battle.net login page, same starting state as Linux | 182 s | 33.4 to 36.3 s | 30 s |
+| Battle.net login page, same starting state as Linux | 182 s | 23.5 to 25.8 s, one of fourteen at 30.1 s | 30 s |
 
-The same launch takes 13 to 17 s on Linux. After a dozen launches and as
-many stops of the VM the checker finds the volume clean.
+The same launch takes 14.0 to 16.2 s on Linux, measured the same day. The
+listing figure is the bench's line of 25 listings once the directory has
+been read since the boot; the very first listing of a boot, every object
+record read from the disk, takes 124 ms (4.9 ms on that line). No other
+line of the bench is slower than at the start (median of three runs, every
+line at 0.82 of its first figure or less, the C library's clock equal).
+After the launches, 300 s of `iostress` and as many stops of the VM, the
+checker finds the volume clean.
+
+The figures are those of LinuxHost `fbab675` with the AFS+ handler of
+afsplus `e0d4eed`, kernel and Exec as in the sections below.
 
 What a launch still spends in the controller (16 s of handler time, 27 us
 of waiting for its lock per call): mprotect 46 us each (62 000 calls),
@@ -277,6 +289,60 @@ is in the controller's structure: not holding the lock across file
 transfers, and waking the calls that wait on an object instead of
 retrying every blocked call after each change.
 
-LinuxHost has a read-ahead window and shared directory listings
-(`--readahead`, `--dircache`), off by default: they pass their tests but a
-launch with both did not complete, which is not explained yet.
+### Transfers outside the lock
+
+A file transfer is a packet to the file system and its answer, and the
+controller held its lock across it. A positional or sequential read or
+write of a disk file now leaves the lock for the native call
+(`disk_transfer` in `fs.c`, `host_io_leave` and `host_io_enter` in
+`host.c`): the buffer is the calling thread's own, the file is held across
+the call, and what the controller knows of the file is read before and
+updated after, under the lock. Appends and writes beyond the end keep the
+lock. Shared directory listings are on by default (`--no-dircache`): with
+transfers out of the lock they were the first thing left under it. The
+read-ahead window stays off (`--readahead`); it showed no gain.
+
+Login page from the same starting state: 33.4 to 36.3 s before, 25.1 to
+32.7 s with the transfers outside the lock, and with the listings too
+fourteen launches in two series: 24.8, 25.1, 24.7, 23.8, 23.5, 24.4, 24.7,
+30.1, 24.9, 24.4 s, then 23.9, 25.0, 25.2, 25.8 s with the last AFS+
+handler. None stalled. The stall of one launch in six seen before is not
+explained; it has not come back in these fourteen.
+
+`tests/linux/iostress.c` is the test of this change: six threads in each of
+two processes transfer on shared files while they are truncated, grown,
+opened and closed, and one process is killed in every round.
+`tests/linux/holes.c` checks what a shortened and regrown file holds. Both
+pass on FAT and on AFS+, 300 s of `iostress` each.
+
+### What the stress test found in AFS+
+
+On AFS+ `iostress` read another file's block, in the 29th round of every
+run. Three defects of the file system, fixed there (`../afsplus`, ADR-121,
+amendments of 2026-11-13):
+
+- A delayed mount returned superseded blocks in idle time only. Written
+  without a pause, the volume filled its reclaim queue in two minutes; the
+  commit of the next window was refused and the window was abandoned with
+  every file created in it. A commit now returns blocks too when the queue
+  grows.
+- The files created after that loss were given the object identifiers of
+  the lost ones, and the handles still open on those read and wrote the new
+  files. A lost window now keeps its identifiers.
+- A listing of a directory just written to committed the window first, a
+  checkpoint and a device flush of 5 to 11 ms. That was the fixed cost of
+  the bench's listing line (224 to 460 us on it). The directory is now
+  listed through the window.
+
+How it was found: a model test against the library on the Mac
+(`afsplus-aros-ffi/tests/random_io.rs`) passed, so the handler was built
+with a journal of its packets, printed at the first name found on two
+objects; the journal showed `ACTION_SET_FILE_SIZE64` answering error 100
+and every later read answering "object not found"; a handler that printed
+the error the library swallowed named it, "reclaim backlog exceeds
+prototype capacity"; the model test, asked for commits the way a handler
+that is never idle asks, then reproduced it on a copy of the lab's volume.
+
+One trap on the way: a reference controller built the evening before
+(`w-linux-host-ref1`) corrupted the system's memory lists under this test.
+The committed controller does not; an old build is not a reference.

@@ -134,3 +134,18 @@ AFS+, against 13.5 to 18.8 s and 84 s on FAT (one run each).
 
 These are the figures of the first run. What was measured and changed
 since is in [FILE-CALLS.md](FILE-CALLS.md).
+
+## After a change to the handler or to the file path
+
+Build the handler as above, put it in `VMWORK0:System/L`, restore the
+volume and reboot (`Build/w-gdb-lab/fresh.sh`), then:
+
+1. `tests/linux/iostress.c` for 300 s on `WINE0:linux` (two runs of 150 s),
+   then `tests/linux/holes.c`: no failure, no alert on the serial log. The
+   defect it found in AFS+ appeared after 120 s, not before.
+2. The bench (`bench.sh`) against the first figures.
+3. Stop the VM and run `../afsplus/target/release/afsplus-check` on
+   `profile/runtime/Wine.afs`: `clean`.
+
+A handler that must say what it does prints with `bug()` to the serial
+log; the script that builds it refuses a static object above 64 KiB.
