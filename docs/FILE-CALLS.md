@@ -158,12 +158,12 @@ AFS+ volume, under LinuxHost, the Mac quiet, 2026-11-13:
 
 | | Start | Now | Goal |
 |---|---|---|---|
-| stat of a file, first access | 505 us | 10.5 us | 20 us |
-| pread 4 KiB | 47 us | 4.2 us | 10 us |
-| pread 4 KiB, both CPUs busy | 7 200 us | 4.4 us | 100 us |
-| list system32 | 3 503 us | 110 us | 300 us |
+| stat of a file, first access | 505 us | 7.4 us | 20 us |
+| pread 4 KiB | 47 us | 2.1 us | 10 us |
+| pread 4 KiB, both CPUs busy | 7 200 us | 4.5 us | 100 us |
+| list system32 | 3 503 us | 160 to 230 us | 300 us |
 | open, read 4 KiB, close, first access | 1 160 us | 24 us | |
-| Battle.net login page, nine launches | 182 s | 34.1 to 38.7 s, one stalled | 30 s |
+| Battle.net login page | 182 s | 26 to 40 s, median about 32; one launch in six stalls | 30 s |
 
 The same launch takes 13 to 17 s on Linux. After a dozen launches and as
 many stops of the VM the checker finds the volume clean.
@@ -219,6 +219,29 @@ call of the program, 2.9 million calls in a launch, and under a
 hypervisor every refill is a two-stage walk. Giving each domain an ASID
 needs the native mappings to be non-global, from the stage-two loader on,
 or a native translation would be usable inside a domain.
+
+Third step: each restricted domain has its own ASID and no translation
+is global any more (set by the stage-two loader, so nothing changes while
+translation is live); the two TLB flushes per system call are gone. An
+empty call went from 1 450 to 430 ns, a pipe round trip from 3.6 to 1.2 us,
+a positional read on AFS+ from 3.7 to 2.0 us, first-access stat to 7.4 us.
+Isolation is tested by three guest programs (`tests/linux/isolation-*.c`,
+run by `Build/w-isolation-tests/suite.sh`): 184 704 probes of native
+memory, two processes with different pages at the same address for three
+minutes with fork churn, accesses racing unmap and mprotect on the other
+CPU; no failure, before and after, nor in `daif-denied`.
+
+Launches after it, login page: 29.4, 29.7, 25.9 s, then series between 27
+and 40 s (median about 32). They vary by ten seconds from one run to the
+next with the same binaries, and about one in six stops for good: a Wine
+thread that holds the loader lock waits for an ntsync object that never
+comes, while the process it has just created waits too. The controller's
+audit of blocked calls does not prevent it and makes launches slower.
+Two things were tried and withdrawn: offering every ready task to an idle
+CPU (a caller then migrates at each packet: a positional read went from 2
+to 8.6 us), and offering only when the running task computes (no gain
+within the spread). The goal of three launches under 30 s in a row is not
+reached; what stands in the way is that spread and that stall.
 
 LinuxHost has a read-ahead window and shared directory listings
 (`--readahead`, `--dircache`), off by default: they pass their tests but a
