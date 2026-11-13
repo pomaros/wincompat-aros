@@ -108,34 +108,71 @@ middle of 793 entries.
 
 ## What exec's primitives cost
 
-| Pair | ns |
-|---|---|
-| Forbid, Permit | 100 |
-| ObtainSemaphore, ReleaseSemaphore | 415 |
-| AllocMem, FreeMem | 410 |
-| Signal to self, Wait | 600 |
-| malloc, free (stdc.library) | 1 600 |
+A native task runs in user mode on this port. Masking interrupts, restoring
+them and asking whether the caller is in supervisor mode were each a system
+call (`arch/aarch64-apple/kernel/runtime.c`), and `Disable()` and `Enable()`
+are inside almost every primitive. A spin lock also executed `wfe` on every
+acquisition and `dsb` and `sev` on every release. Now a native task masks
+interrupts with the instruction itself (`SCTLR_EL1.UMA`, withdrawn whenever
+the kernel returns under a restricted domain's translation root), the
+supervisor test reads no kernel state, and a free spin lock is taken and
+released without waiting or waking anybody.
 
-A native task runs in user mode on this port, and masking interrupts,
-restoring them and asking whether the caller is in supervisor mode are each
-a system call (`arch/aarch64-apple/kernel/runtime.c`). `Disable()` and
-`Enable()` are inside almost every primitive. A spin lock also executes
-`dsb` and `sev` on every release. An empty packet round trip is 5.4 us where
-a pipe round trip on Linux is 0.3 us; this is the next cost to remove.
+| Pair, ns | Before | Now |
+|---|---|---|
+| Forbid, Permit | 100 | 13 |
+| Disable, Enable | about 300 | 14 |
+| ObtainSemaphore, ReleaseSemaphore | 415 | 48 |
+| AllocMem, FreeMem | 410 | 67 |
+| Signal to self, Wait | 600 | 54 |
+| malloc, free (stdc.library) | 1 600 | 220 |
+| empty packet round trip, FAT | 5 400 | 853 |
 
-## State and next steps
+A Linux process must not reach the interrupt masks: `tests/linux/daif-denied.c`
+tries on every way into a domain (at once, after a system call, after
+another thread ran, in a signal handler, after a preemption, in a new
+thread); 72 probes, none got through.
 
-On an AFS+ volume, under LinuxHost, the Mac not quiet (figures to be taken
-again):
+## The AFS+ library
+
+Measured on the Mac by `zz_hotpaths` and `zz_dataio`
+(`../afsplus/crates/afsplus-aros-ffi/tests`), then in the lab:
+
+| | Before | Now |
+|---|---|---|
+| find a file through eight directories | 12.3 us, 93 block reads | 2.2 us, none |
+| information of a file | 750 ns, 7 block reads | 91 ns, none |
+| one entry of a directory listing | | 0.4 us |
+| sequential read in 64 KiB calls | one device request per 4 KiB | one per call |
+| device requests in a Battle.net launch | 1 100 000 | 43 000 |
+
+Decoded index nodes, object records and directory lookups stay in memory
+with the cached block they came from, file data no longer evicts them, a
+contiguous run is read in one device request, small sequential reads are
+read ahead, and the handler no longer reads the clock after a packet that
+changed nothing.
+
+## State
+
+AFS+ volume, under LinuxHost, the Mac quiet, 2026-11-13:
 
 | | Start | Now | Goal |
 |---|---|---|---|
-| stat of a file, first access | 505 us | 150 us | 20 us |
-| pread 4 KiB | 47 us | 13 us | 10 us |
-| pread 4 KiB, both CPUs busy | 7 200 us | 17 us | 100 us |
-| list system32 | 3 503 us | 620 us | 300 us |
+| stat of a file, first access | 505 us | 10.5 us | 20 us |
+| pread 4 KiB | 47 us | 4.2 us | 10 us |
+| pread 4 KiB, both CPUs busy | 7 200 us | 4.4 us | 100 us |
+| list system32 | 3 503 us | 110 us | 300 us |
+| open, read 4 KiB, close, first access | 1 160 us | 24 us | |
+| Battle.net login page, three launches | 182 s | 37.2, 39.8, 43.5 s | 30 s |
 
-1. The number of cached block reads per AFS+ operation, and the handler
-   loop's clock read after every packet.
-2. System calls inside `Disable()` and `Enable()`.
-3. LinuxHost's single lock and its own use of `malloc`.
+The same launch takes 13 to 17 s on Linux. After a dozen launches and as
+many stops of the VM the checker finds the volume clean.
+
+What a launch still spends in the controller (16 s of handler time, 27 us
+of waiting for its lock per call): mprotect 46 us each (62 000 calls),
+write 19 us, getdents64 54 us, close 38 us, pread64 82 us. The rest is the
+translated program itself and the network.
+
+LinuxHost has a read-ahead window and shared directory listings
+(`--readahead`, `--dircache`), off by default: they pass their tests but a
+launch with both did not complete, which is not explained yet.

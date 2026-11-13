@@ -66,7 +66,7 @@ BlocksPerTrack = 1
 LowCyl = 0
 HighCyl = 8388607
 Reserved = 0
-Buffers = 64
+Buffers = 65536
 BufMemType = 1
 MaxTransfer = 0x100000
 Mask = 0
@@ -78,7 +78,9 @@ Activate = 1
 #
 ```
 
-`HighCyl` is the image size in 4096-byte blocks minus one. After each boot:
+`HighCyl` is the image size in 4096-byte blocks minus one. `Buffers` is the
+read cache in blocks: 65536 is 256 MiB. With 64 the handler takes 1/256 of
+the machine's memory, 20 MiB here, and a large tree does not fit. After each boot:
 
 ```sh
 export BNET_PROFILE=.../Build/w-gdb-lab/profile BNET_LAB=.../Build/w-gdb-lab/lab
