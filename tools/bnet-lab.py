@@ -403,7 +403,7 @@ def session(name, controller=DEFAULT_CONTROLLER, switches='', *, no_ntsync=False
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-request.txt')
     put_text('0\nNONE\nEND\n', CEF + RUNNER + '-aux-request.txt')
     root = '' if ROOT == 'VMWORK0:linux' else f'--root {ROOT} '
-    script = (f'Stack 262144\nVMWORK0:System/C/{controller} {root}--no-audit --smp --served --native-io '
+    script = (f'Stack 262144\nVMWORK0:System/C/{controller} {root}--audit --smp --served --native-io '
               f'{options}--entropy-seed VMWORK0:{name}.seed --file-faults '
               f'--host-log VMWORK0:{name}-host.log --log VMWORK0:{name}.log {extra}-- /home/aros/cef-session-root15 --quick\n')
     put_text(script, f'VMWORK0:{name}.script')

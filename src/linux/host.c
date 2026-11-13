@@ -2821,7 +2821,10 @@ static void handle(struct AROSRestrictedWork *work)
     ntsync_forget(c); call_free(c);
 }
 
-static int audit_enabled = 0; /* --audit */
+#ifndef FORCE_AUDIT
+#define FORCE_AUDIT 0
+#endif
+static int audit_enabled = FORCE_AUDIT; /* --audit; FORCE_AUDIT builds ignore --no-audit */
 static uint64_t rescued_calls;
 static void retry_pending(int force)
 {
@@ -3172,7 +3175,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
         else if (!strcmp(argv[i], "--no-profile")) profile_enabled = 0;
-        else if (!strcmp(argv[i], "--no-audit")) audit_enabled = 0;
+        else if (!strcmp(argv[i], "--no-audit")) audit_enabled = FORCE_AUDIT;
         else if (!strcmp(argv[i], "--audit")) audit_enabled = 1;
         else if (!strcmp(argv[i], "--no-clock-counter")) clock_counter_enabled = 0;
         else if (!strcmp(argv[i], "--file-faults")) file_faults = 1;
