@@ -1168,6 +1168,24 @@ and unqualified. Source changes remain in the working tree. No Diablo download.
 
 # Journal
 
+## 2026-11-17 — comparable Wine and login probes
+
+The same Wine loader, ntdll.so, wineserver, process relay and FEX WoW64 module
+match by SHA-256 in the Linux reference VM and the staged AFS+ tree. The AROS
+QEMU clone passes the six common LinuxHost probes. Linux passes the Windows
+console and both user32 loader probes. The installed M1 passes the 53 NTSync
+checks. Linux uses native fork and the AROS controller enables the Wine relay.
+
+With the [shared clock and login check](docs/REFERENCE-MEASUREMENTS.md),
+Linux on the M5 returned ready in 16.245, 13.897 and 13.495 seconds (editable
+input). AROS/QEMU returned ready in 29.333 and 29.777 seconds (passkey form
+submit). The intervening run timed out at 200 seconds before DevTools answered.
+Multiple Wine threads reported waiting for loader_section. Each VM run used
+a fresh prefix overlay or a fresh clone of the golden volume. This workload
+selects Qt software rendering. Native hardware graphics and audio have their
+own acceptance. Earlier measurements used different clocks or input predicates.
+
+
 ## 2026-11-11 — Remove scanned client backups and prepare scheduler comparison
 
 The Agent actually traverses .battle.net-before-fsync under the client root;

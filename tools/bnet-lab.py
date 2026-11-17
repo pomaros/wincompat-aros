@@ -465,7 +465,7 @@ def proxy(seconds=3600, binary=None, port=None):
 
 
 def cdp(method, params, timeout=60, browser=False, target=None, event_handler=None, after_reply=0,
-        before_commands=()):
+        before_commands=(), port=19224):
     """One DevTools call on the first page target, or on the browser target (answered by
     the browser process alone, so it separates a stuck browser from a stuck renderer).
     An event_handler receives decoded notifications and the command reply;
@@ -479,20 +479,20 @@ def cdp(method, params, timeout=60, browser=False, target=None, event_handler=No
     if target is not None:
         u = urlsplit(target['webSocketDebuggerUrl'])
     elif browser:
-        with urllib.request.urlopen('http://127.0.0.1:19224/json/version', timeout=remaining()) as response:
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/version', timeout=remaining()) as response:
             u = urlsplit(json.load(response)['webSocketDebuggerUrl'])
     else:
-        with urllib.request.urlopen('http://127.0.0.1:19224/json/list', timeout=remaining()) as response:
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/list', timeout=remaining()) as response:
             pages = [t for t in json.load(response) if t.get('type') == 'page' and t.get('webSocketDebuggerUrl')]
         if not pages:
             raise RuntimeError('no page target')
         u = urlsplit(pages[0]['webSocketDebuggerUrl'])
-    s = socket.create_connection(('127.0.0.1', 19224), timeout=remaining())
+    s = socket.create_connection(('127.0.0.1', port), timeout=remaining())
     s.settimeout(remaining())
     acknowledged = None
     try:
         key = base64.b64encode(os.urandom(16)).decode()
-        s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: 127.0.0.1:19224\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+        s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                    f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
         buf = b''
         while b'\r\n\r\n' not in buf:
@@ -651,7 +651,7 @@ def main():
                           'job': s.get('job'), 'minutes_left': round((s.get('deadline', 0) - time.time()) / 60)}, indent=1))
     elif op == 'session': session(*a)
     elif op == 'client': client(*a)
-    elif op == 'proxy': proxy()
+    elif op == 'proxy': proxy(*a)
     elif op == 'aux': aux(a[0])
     elif op == 'winget': winget(a[0], a[1])
     elif op == 'eval':

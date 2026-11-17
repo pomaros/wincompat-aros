@@ -9,6 +9,36 @@ CPUs, 2026-11-12. Linux is the reference VM `Build/w-linux-ref` (kernel
 `LinuxHost --no-audit --smp --served --native-io`, core `fc7302ae97` unless
 a column says otherwise.
 
+## Comparing a launch across hosts
+
+Use [wine-host-profile.py](../tools/wine-host-profile.py) to render the console,
+ARM64 and x86 loader probes for Linux or LinuxHost. Give Linux the prepared
+chroot. On AROS give each run an explicit controller, filesystem root, a fresh
+64-byte entropy file and an unused log prefix. Execute the generated script.
+The sibling `.rc` file captures LinuxHost's return code. Require the guest's
+expected output and, on AROS, its resource rundown in the host log.
+
+Both AROS products use the small Wine process relay. Linux uses its normal
+process creation path as in the reference VM. Record these settings, hashes
+of the controller and shared payload, the initial prefix, guest CPU/RAM,
+translator, rendering path and audio backend with each comparison.
+
+[measure-bnet-login.py](../tools/measure-bnet-login.py) starts a monotonic
+clock just before the host dispatches a fresh Wine launch. The VM is already
+booted and the prefix prepared. Pass a short command that submits the launch
+and a local DevTools port. A previous session answering before dispatch
+invalidates the measurement. First target-list response, first page and ready
+login all use the same clock. The final check evaluates the matching login
+document and requires a complete, visible page with an enabled editable field
+or submit control at its actual screen position. It does not submit credentials.
+An authenticated home page requires a separate readiness observation.
+
+Keep all three individual times, any timeout and the prefix reuse policy.
+A comparison against Linux on the Mac uses the Linux ARM64 guest under HVF.
+The physical M1 additionally includes different CPU, storage and graphics
+hardware. Historical AROS times measured from the client request have a separate
+origin from total Wine launch time.
+
 ## Tools
 
 - `tests/linux/sysbench.c [CALLS [DIRECTORY]]`: nanoseconds per call for the
