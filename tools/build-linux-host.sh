@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 # Build the native LinuxHost controller (Linux personality for restricted domains).
+# AROS_BUILD selects the SDK; API_INCLUDE must match its composed core headers.
 set -e
 BASE=/Users/jkn/Source/aros-project
-B=$BASE/Build/w-gfx-main-sdk
+B=${AROS_BUILD:-$BASE/Build/w-gfx-main-sdk}
 SDK=$B/bin/apple-aarch64/AROS/Developer
 HOST=$B/bin/darwin-aarch64/tools
 CROSS=$BASE/aros-crosstools
@@ -13,6 +14,10 @@ SRC=$BASE/wincompat-aros/src/linux
 OUT=${1:-$BASE/Build/w-linux-host}
 if [ ! -f "$API/aros/apple/restricted.h" ]; then
   echo "missing restricted-domain API header under $API" >&2
+  exit 2
+fi
+if [ ! -f "$SDK/lib/startup.o" ]; then
+  echo "missing SDK startup under $SDK; select AROS_BUILD" >&2
   exit 2
 fi
 mkdir -p "$OUT"

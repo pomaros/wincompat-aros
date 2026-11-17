@@ -1595,3 +1595,8 @@ This enables the real CryptSIPLoad dispatch; it does not verify or trust a file 
 itself. The actual client reads its embedded signed-data block after this factory
 configuration. Signature/chain verification, client UI and HTTPS need their own
 results. Historical schema1 evidence replays with its recorded source revision.
+
+Build LinuxHost for a selected native SDK with `AROS_BUILD=/path/to/sdk` and
+`API_INCLUDE=/path/to/matching/source/arch/aarch64-apple/include` when invoking
+`tools/build-linux-host.sh OUTPUT`. The default SDK remains the graphics lab.
+Retain the SDK/source identities with the binary; compilation is not execution.
