@@ -1,3 +1,14 @@
+## 2026-11-18 — Windows component probes on installed AROS
+
+With Wine Linux queue 8c2c2f2, the strict ARM64 console passes on the M1.
+A Windows GDI program read back its three painted bands and the physical
+screen capture showed them while its window was open. The window closed,
+the guest exited zero and LinuxHost released its workers, sockets and ntsync
+state. A separate waveOut run on the same machine enumerated zero devices and
+returned 2. The deployed Wine configure command disabled OSS, ALSA and Pulse.
+The portable fixtures and host-profile cases are described in
+[Reference measurements](docs/REFERENCE-MEASUREMENTS.md).
+
 ## 2026-11-17 — Reject unsupported lazy mapping permissions at the system call
 
 On installed generation 12, the restricted kernel reports JIT mode NONE.

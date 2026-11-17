@@ -22,6 +22,9 @@ CASES = {
     "console": ["/usr/bin/wine", "cmd.exe", "/c", "echo", "WINE_PROFILE_CONSOLE_PASS"],
     "arm64": ["/usr/bin/wine", "/home/aros/tools/loadtest-aarch64.exe", "user32.dll"],
     "x86": ["/usr/bin/wine", "/home/aros/tools/loadtest-i386.exe", "user32.dll"],
+    "pool": ["/usr/bin/wine", "/home/aros/tools/drvpool.exe"],
+    "window": ["/usr/bin/wine", "/home/aros/tools/gdi-present.exe"],
+    "audio": ["/usr/bin/wine", "/home/aros/tools/waveout.exe"],
     "login": ["/usr/bin/wine", "C:/cef-probe/agent-ipc-lab.exe", "--battle-debug", "180"],
 }
 

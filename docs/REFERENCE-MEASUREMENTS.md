@@ -41,6 +41,21 @@ The physical M1 additionally includes different CPU, storage and graphics
 hardware. Historical AROS times measured from the client request have a separate
 origin from total Wine launch time.
 
+The `pool`, `window` and `audio` cases use the same ARM64 Windows
+executables on either host. Build `tests/linux/win-driver-pool.c`,
+`win-gdi-present.c` and `win-waveout.c` with Windows headers, entry point
+`entry` and the console subsystem. Link kernel32 for all three, user32 and
+gdi32 for the window, and winmm for audio. Install them under
+`/home/aros/tools` as `drvpool.exe`, `gdi-present.exe` and `waveout.exe`.
+
+The pool case checks 150 allocations, zeroing, alignment and both executable
+request APIs against the platform's executable-heap capability. For the
+window, capture the physical framebuffer when the guest prints
+`WINE_GDI_PAINT_OK`. Check the three color bands and confirm disappearance
+after exit. For audio, collect the waveOut status, system playback level
+and device activity. The probe exits 2 on zero endpoints and 6 on mute.
+An audible result needs an observation at the speakers.
+
 ## Tools
 
 - `tests/linux/sysbench.c [CALLS [DIRECTORY]]`: nanoseconds per call for the
