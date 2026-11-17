@@ -1,3 +1,19 @@
+## 2026-11-17 — Full native M1 syscall bench from installed AFS+
+
+The installed M1 generation9 passes all 26 sysbench lines on DATA: (AFS+,
+internal NVMe) in three 20000-iteration runs. Genuine LinuxHost executes the
+unchanged Linux benchmark with SMP, served/native IO, audit/profile disabled;
+each run exits zero and joins both workers with no retained NTSync resources.
+Kernel `d5f0035f5d` has separately passed native arena growth/readback/trim;
+controller is rebuilt against that selected SDK. Exact identities, all rows
+and medians: [native evidence](docs/desktop/m1-sysbench-evidence.json).
+
+This is not the complete QEMU comparison: AROSWORK holding the lab is absent.
+The available historical page records selected metrics against a different
+system32 directory workload. Native median pread4k is 8.76 us, pwrite4k 2.092 ms,
+open/close 112 us and thread roundtrip 13.43 us. Investigate these costs before
+attributing them to a layer; no performance parity or Battle.net result is claimed.
+
 ## 2026-11-12 — Remote Signal candidate passes the Native SMP control; close for handover
 
 At John's request, finish this control and hand over rather than launching

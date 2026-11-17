@@ -1,0 +1,439 @@
+{
+  "result": "PASS",
+  "scope": "native installed generation9, DATA AFS+ NVMe; QEMU comparison pending",
+  "iterations": 20000,
+  "runs": [
+    {
+      "result": "PASS",
+      "rows": {
+        "getpid": {
+          "ns": 986,
+          "calls": 20000
+        },
+        "clock_gettime_boot": {
+          "ns": 1307,
+          "calls": 20000
+        },
+        "clock_gettime_libc": {
+          "ns": 31,
+          "calls": 20000
+        },
+        "rt_sigprocmask": {
+          "ns": 26,
+          "calls": 20000
+        },
+        "getrusage": {
+          "ns": 983,
+          "calls": 20000
+        },
+        "sched_yield": {
+          "ns": 1467,
+          "calls": 20000
+        },
+        "pipe_write_read_1": {
+          "ns": 2612,
+          "calls": 20000
+        },
+        "pipe_write_read_4k": {
+          "ns": 11868,
+          "calls": 20000
+        },
+        "epoll_wait_empty": {
+          "ns": 1004,
+          "calls": 20000
+        },
+        "pread_4k": {
+          "ns": 8757,
+          "calls": 20000
+        },
+        "pwrite_4k": {
+          "ns": 2098203,
+          "calls": 5000
+        },
+        "fstat": {
+          "ns": 2949,
+          "calls": 20000
+        },
+        "stat_path": {
+          "ns": 4084,
+          "calls": 5000
+        },
+        "open_close": {
+          "ns": 112074,
+          "calls": 5000
+        },
+        "getdents_dir": {
+          "ns": 7291,
+          "calls": 1250
+        },
+        "stat_missing": {
+          "ns": 3526,
+          "calls": 5000
+        },
+        "each_file_stat_1": {
+          "ns": 29619,
+          "calls": 7
+        },
+        "each_file_open_read_1": {
+          "ns": 154285,
+          "calls": 7
+        },
+        "each_file_stat_2": {
+          "ns": 23881,
+          "calls": 7
+        },
+        "each_file_open_read_2": {
+          "ns": 136500,
+          "calls": 7
+        },
+        "readlinkat": {
+          "ns": 3315,
+          "calls": 5000
+        },
+        "mmap_munmap_64k": {
+          "ns": 5917,
+          "calls": 5000
+        },
+        "mmap_touch_munmap_64k": {
+          "ns": 42409,
+          "calls": 2500
+        },
+        "mprotect_64k_toggle": {
+          "ns": 41286,
+          "calls": 5000
+        },
+        "mprotect_4k_toggle": {
+          "ns": 6096,
+          "calls": 5000
+        },
+        "thread_ping_pong": {
+          "ns": 13218,
+          "calls": 5000
+        }
+      },
+      "output_sha256": "1665fc66600718c550f5c07d64eda02e219d544a4feb72500c419e1af7482add",
+      "host_log_sha256": "499992219c2378c7e77292c6bd84b37901aba415879deb10ae86b910d770b242"
+    },
+    {
+      "result": "PASS",
+      "rows": {
+        "getpid": {
+          "ns": 1545,
+          "calls": 20000
+        },
+        "clock_gettime_boot": {
+          "ns": 2050,
+          "calls": 20000
+        },
+        "clock_gettime_libc": {
+          "ns": 32,
+          "calls": 20000
+        },
+        "rt_sigprocmask": {
+          "ns": 35,
+          "calls": 20000
+        },
+        "getrusage": {
+          "ns": 1539,
+          "calls": 20000
+        },
+        "sched_yield": {
+          "ns": 2488,
+          "calls": 20000
+        },
+        "pipe_write_read_1": {
+          "ns": 4187,
+          "calls": 20000
+        },
+        "pipe_write_read_4k": {
+          "ns": 38310,
+          "calls": 20000
+        },
+        "epoll_wait_empty": {
+          "ns": 1561,
+          "calls": 20000
+        },
+        "pread_4k": {
+          "ns": 9469,
+          "calls": 20000
+        },
+        "pwrite_4k": {
+          "ns": 2090986,
+          "calls": 5000
+        },
+        "fstat": {
+          "ns": 2711,
+          "calls": 20000
+        },
+        "stat_path": {
+          "ns": 4070,
+          "calls": 5000
+        },
+        "open_close": {
+          "ns": 111199,
+          "calls": 5000
+        },
+        "getdents_dir": {
+          "ns": 7295,
+          "calls": 1250
+        },
+        "stat_missing": {
+          "ns": 2904,
+          "calls": 5000
+        },
+        "each_file_stat_1": {
+          "ns": 26166,
+          "calls": 7
+        },
+        "each_file_open_read_1": {
+          "ns": 153440,
+          "calls": 7
+        },
+        "each_file_stat_2": {
+          "ns": 23619,
+          "calls": 7
+        },
+        "each_file_open_read_2": {
+          "ns": 138101,
+          "calls": 7
+        },
+        "readlinkat": {
+          "ns": 3402,
+          "calls": 5000
+        },
+        "mmap_munmap_64k": {
+          "ns": 6037,
+          "calls": 5000
+        },
+        "mmap_touch_munmap_64k": {
+          "ns": 42353,
+          "calls": 2500
+        },
+        "mprotect_64k_toggle": {
+          "ns": 36952,
+          "calls": 5000
+        },
+        "mprotect_4k_toggle": {
+          "ns": 6163,
+          "calls": 5000
+        },
+        "thread_ping_pong": {
+          "ns": 13431,
+          "calls": 5000
+        }
+      },
+      "output_sha256": "07bff9d61eb4115867088812894f37b217d7f53f93d99093a6000e3dea682b56",
+      "host_log_sha256": "492f8f86fc418331f9a0be3e123fd8153e6a50e853d5761e0cf8ad32ebe4be51"
+    },
+    {
+      "result": "PASS",
+      "rows": {
+        "getpid": {
+          "ns": 1541,
+          "calls": 20000
+        },
+        "clock_gettime_boot": {
+          "ns": 2074,
+          "calls": 20000
+        },
+        "clock_gettime_libc": {
+          "ns": 32,
+          "calls": 20000
+        },
+        "rt_sigprocmask": {
+          "ns": 35,
+          "calls": 20000
+        },
+        "getrusage": {
+          "ns": 1535,
+          "calls": 20000
+        },
+        "sched_yield": {
+          "ns": 2266,
+          "calls": 20000
+        },
+        "pipe_write_read_1": {
+          "ns": 2615,
+          "calls": 20000
+        },
+        "pipe_write_read_4k": {
+          "ns": 11868,
+          "calls": 20000
+        },
+        "epoll_wait_empty": {
+          "ns": 1000,
+          "calls": 20000
+        },
+        "pread_4k": {
+          "ns": 8109,
+          "calls": 20000
+        },
+        "pwrite_4k": {
+          "ns": 2091983,
+          "calls": 5000
+        },
+        "fstat": {
+          "ns": 2995,
+          "calls": 20000
+        },
+        "stat_path": {
+          "ns": 4016,
+          "calls": 5000
+        },
+        "open_close": {
+          "ns": 114188,
+          "calls": 5000
+        },
+        "getdents_dir": {
+          "ns": 7240,
+          "calls": 1250
+        },
+        "stat_missing": {
+          "ns": 3703,
+          "calls": 5000
+        },
+        "each_file_stat_1": {
+          "ns": 27952,
+          "calls": 7
+        },
+        "each_file_open_read_1": {
+          "ns": 156863,
+          "calls": 7
+        },
+        "each_file_stat_2": {
+          "ns": 26523,
+          "calls": 7
+        },
+        "each_file_open_read_2": {
+          "ns": 149369,
+          "calls": 7
+        },
+        "readlinkat": {
+          "ns": 3480,
+          "calls": 5000
+        },
+        "mmap_munmap_64k": {
+          "ns": 6173,
+          "calls": 5000
+        },
+        "mmap_touch_munmap_64k": {
+          "ns": 34476,
+          "calls": 2500
+        },
+        "mprotect_64k_toggle": {
+          "ns": 36836,
+          "calls": 5000
+        },
+        "mprotect_4k_toggle": {
+          "ns": 4294,
+          "calls": 5000
+        },
+        "thread_ping_pong": {
+          "ns": 13450,
+          "calls": 5000
+        }
+      },
+      "output_sha256": "5d4533c0ea21437ccc827aabb0973afde447813e9343aa1f772377dabab0cf79",
+      "host_log_sha256": "8abef51ff5683bb5b7b1edc88dd7669eff95a66636dba2c088764cd0f78d9b8e"
+    }
+  ],
+  "row_count": 26,
+  "median_ns": {
+    "clock_gettime_boot": 2050,
+    "clock_gettime_libc": 32,
+    "each_file_open_read_1": 154285,
+    "each_file_open_read_2": 138101,
+    "each_file_stat_1": 27952,
+    "each_file_stat_2": 23881,
+    "epoll_wait_empty": 1004,
+    "fstat": 2949,
+    "getdents_dir": 7291,
+    "getpid": 1541,
+    "getrusage": 1535,
+    "mmap_munmap_64k": 6037,
+    "mmap_touch_munmap_64k": 42353,
+    "mprotect_4k_toggle": 6096,
+    "mprotect_64k_toggle": 36952,
+    "open_close": 112074,
+    "pipe_write_read_1": 2615,
+    "pipe_write_read_4k": 11868,
+    "pread_4k": 8757,
+    "pwrite_4k": 2091983,
+    "readlinkat": 3402,
+    "rt_sigprocmask": 35,
+    "sched_yield": 2266,
+    "stat_missing": 3526,
+    "stat_path": 4070,
+    "thread_ping_pong": 13431
+  },
+  "benchmark_sha256": "0fee09fb4176a62a9bf6d014fb45b3f4929461759798cae150816c8dd2cdf13f",
+  "kernel": {
+    "schema": "aros-system-boot-info-v1",
+    "observation": "mounted-sys-root",
+    "device": "applenvme.device",
+    "unit": 2,
+    "gpt_identity": "validated-at-driver-init",
+    "block_bytes": 4096,
+    "first_lba": 40187910,
+    "last_lba": 40351749,
+    "partition_guid_gpt_hex": "29f0411b31333e4b87667c77ba358614",
+    "serial_sha256": "4db6d3adabd2449a739222c8edca109c9c32afb2cf0d0cf0407aee29844d335d",
+    "payload": {
+      "producer": 1,
+      "slot": 1,
+      "flags": 0,
+      "reserved": 0,
+      "generation_sequence": 9,
+      "bytes": 95617024,
+      "sha256": "05928eadf5abc16fcee99f07713368dc26d66d2e530cb1e6fd226c40c0d35725"
+    },
+    "autonomous_boot_proven": false,
+    "persistence_proven": false,
+    "acceptance_performed": false
+  },
+  "controller": {
+    "source_revision": "15c2d74e677aa4f469b0f73632583d31fd8a54aa",
+    "source_files": {
+      "display.c": "4d58cd8dfeaea5f1ad524088b91df9d29bfa46391e24d44124cf24bf3d6b0029",
+      "dosio.c": "05c8286906b5f2cd5436f149bbd85306c6c438f6243b672a8d76ccb2d3de4852",
+      "dosio.h": "28e1135fb3fc79f4526185391b42ac865cd80c4112e3d437240f8b756e15511f",
+      "elf.c": "0e07e861967913531ac59e31a74d2d9930a196ad677a3640653730ff886e4170",
+      "fdtable.c": "cf7349a77e2a3ce98903da8423662675299bc3fa904f729e554b1c30ee83844b",
+      "fs.c": "c286b3eb6f1d0b2b148a78ebdc6b8be11e4a835f17eda43ccf1bcde0512dd88f",
+      "gdbstub.c": "7014e483ef2bdccea90aa51617e04076ad96bc7f90eac92f7a304c8097b3fe55",
+      "host.c": "1c86c81598199e0a987df56e644130b9b9f3bbb176b959766c20831f30e53b87",
+      "host.h": "0e97a1eb56adc43159f292ef367bc588ec8580ded701811dc5a2314bae8a0012",
+      "hostio.h": "2287051bd179d2211fbac5a2f9b735f0b945cc69d737f08256f365cf41133471",
+      "ipc.c": "f77ec007d578ca11f01cfc1553409f418d2495e5435903ff6d4e4c151ead847c",
+      "mem.c": "edb66a3fb66e34a6c4f4cd593358890f416e3647caabc4341d6adae49f4c12c4",
+      "net.c": "3f77618df4343f6f196f6142c046dc253f6c809319702d938c2989f07d5a731e",
+      "ntsync.c": "c0d21856f7f65a080d53d2cd7a9b57fe37bbd9e2fbb2e4ef7078e67d332560d0",
+      "stub.S": "0dc8d6fd01f0ae5bd48911be07d7203f3a110e31b79e5064f0e51fde7bef52e0"
+    },
+    "binary_sha256": "2fb1c184324fa57acf731c40173978acfd6b787139cbd68a1ba67a0253e233d7",
+    "sdk": "../BuildLocal/w-native-wine1/sdk",
+    "sdk_source": {
+      "core_revision": "d5f0035f5d4abac649c8097c8e5ef9f3952e8470",
+      "core_url": "https://github.com/pomaros/aros-core.git",
+      "native_revision": "39db8ecabc85d01a6f3ab9de5204b640eb38ec88",
+      "provenance_sha256": "b2764a36ca6ad174208f16c4dbc224d1010048e30fdbd07eda18c67edaf7d8b0",
+      "schema": 2,
+      "tree_sha256": "70743a5a07cb68947bdceac86b81a23981b2bbba5a1004b701cf6dce614c6661"
+    }
+  },
+  "machine": {
+    "model": "Apple M1 MacBook Air J313",
+    "native_cpus": 8,
+    "controller_smp": true,
+    "root": "DATA:linuxhost/linux",
+    "filesystem": "AFS+",
+    "medium": "internal NVMe",
+    "benchmark_directory": "/bench",
+    "directory_regular_files": 7
+  },
+  "comparison": {
+    "status": "PENDING",
+    "reason": "AROSWORK external volume holding QEMU lab and complete raw baseline is disconnected",
+    "available_reference": "docs/FILE-CALLS.md: selected historical measurements; different directory workload for per-file/listing rows"
+  }
+}
