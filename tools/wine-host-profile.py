@@ -34,7 +34,7 @@ def aros_path(value):
 
 def check_console(host_log, status_file):
     checks = dict(marker=False, main_exit=False, workers=False, ntsync=False,
-                  network=False, shell=False, crash_free=True)
+                  network=False, shell=False, crash_free=True, services=True)
     with host_log.open(errors="replace") as stream:
         for line in stream:
             line = line.rstrip()
@@ -53,6 +53,9 @@ def check_console(host_log, status_file):
             if line.startswith("[LX] CRASH BEGIN") or re.search(
                     r"^\[LXOUT\] (?:wine: )?Unhandled (?:page fault|exception)\b", line, re.I):
                 checks["crash_free"] = False
+            if line.startswith("[LXOUT] ") and re.search(
+                    r":err:service:.*failed to start|:err:module:loader_init .*failed to initialize", line):
+                checks["services"] = False
     statuses = [line for line in status_file.read_text().splitlines()
                 if line.startswith("WINE_PROFILE_RC=")]
     checks["shell"] = statuses == ["WINE_PROFILE_RC=0"]

@@ -18,7 +18,7 @@ chroot. On AROS give each run an explicit controller, filesystem root, a fresh
 The sibling `.rc` file captures LinuxHost's return code. Require the guest's
 expected output and, on AROS, its resource rundown in the host log. For the
 AROS console, run `tools/wine-host-profile.py check-console PREFIX-host.log PREFIX.rc`.
-This also fails when a child enters the crash debugger after cmd succeeds.
+This also fails when a service cannot start or a child enters the crash debugger after cmd succeeds.
 
 Both AROS products use the small Wine process relay. Linux uses its normal
 process creation path as in the reference VM. Record these settings, hashes
