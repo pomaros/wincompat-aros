@@ -205,6 +205,7 @@ struct thread {
     unsigned char reply[256];
     volatile int reply_ready;
     void *reply_lock, *reply_wake; /* pthread_mutex_t *, pthread_cond_t * */
+    uint64_t refused_faults;        /* total service refusals for this thread */
     uint64_t last_nr, last_args[3]; /* retained until reaping, including failed runs */
     /* gdbstub.c: a stop the kernel reported for the debugger (under its own
      * lock), and whether the stub suspended the thread. */

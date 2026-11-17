@@ -1,3 +1,14 @@
+## 2026-11-17 — Bound demand-fault diagnostics per thread
+
+An installed console run printed its expected output, then service threads
+generated over 1 GiB of repeated fault diagnostics in RAM. LinuxHost records
+the first sixteen refusals per thread and then each doubling of its count.
+The log names the guest command and mapped instruction when known. In the
+same native workload the 213635-byte log identified three winedevice.exe
+processes repeatedly reaching ntdll.dll at file offset 0x39b24. The pinned
+PE symbols place the instruction in RtlCreateHeap. The installed kernel
+reported JIT mode NONE. The earlier supervised boot used SPRR.
+
 ## 2026-11-17 — Full native sysbench comparison with retained QEMU runs
 
 All 26 rows are compared across three native generation9 runs and the three

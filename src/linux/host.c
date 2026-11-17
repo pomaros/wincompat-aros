@@ -2729,10 +2729,20 @@ static void handle(struct AROSRestrictedWork *work)
         struct thread *t = serving ? serving : thread_by_channel(work->channel);
         int ok = t && t->p && mm_fault(t->p->mm, w[1], (w[2] >> 6) & 1);
         if (!ok && t) {
-            char why[160] = "no process";
-            if (t->p && t->p->mm) mm_describe(t->p->mm, w[1], why, sizeof(why));
-            LOG("[LX] pid %d tid %d %s fault at %llx pc %llx refused: %s\n", t->p ? t->p->pid : 0, t->tid,
-                (w[2] >> 6) & 1 ? "write" : "read", (unsigned long long)w[1], (unsigned long long)w[3], why);
+            /* Keep the first faults and periodic evidence of a loop. The fault
+             * reply is independent of how often its diagnostic is written. */
+            uint64_t count = ++t->refused_faults;
+            if (count <= 16 || (count & (count - 1)) == 0) {
+                char why[160] = "no process", location[80] = "";
+                if (t->p && t->p->mm) {
+                    mm_describe(t->p->mm, w[1], why, sizeof(why));
+                    maplog_name(t->p->mm, w[3], location, sizeof(location));
+                }
+                LOG("[LX] pid %d tid %d %s fault at %llx pc %llx refused: %s count=%llu at=%s cmd=%.100s\n",
+                    t->p ? t->p->pid : 0, t->tid, (w[2] >> 6) & 1 ? "write" : "read",
+                    (unsigned long long)w[1], (unsigned long long)w[3], why,
+                    (unsigned long long)count, location, t->p ? t->p->cmd : "");
+            }
         }
         uint64_t r[32] = {ok ? 0u : 1u};
         memcpy(work->bytes, r, 256);
