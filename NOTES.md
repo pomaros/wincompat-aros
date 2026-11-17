@@ -1,3 +1,20 @@
+## 2026-11-17 — Reject unsupported lazy mapping permissions at the system call
+
+On installed generation 12, the restricted kernel reports JIT mode NONE.
+The previous controller returned success for a write/execute mmap, MAP_FIXED
+and mprotect of a page outside the fault-ahead window. The module could only
+discover the refusal on access. LinuxHost now returns EACCES before changing
+any mapping. The same dynamically linked Linux regression on the same kernel
+returned errno 13 for all three calls, preserved existing data and RW access,
+and exited zero. The original controller failed the regression.
+
+Wine cmd then returned zero, its output was correct, and the controller joined
+workers and closed its libraries. The session fails full qualification because
+winedevice.exe launched the crash debugger after a heap allocation failure.
+Wine 11.0 ntoskrnl creates its pool heap with HEAP_CREATE_ENABLE_EXECUTE at
+process attach and continues even when creation returns NULL. No Windows
+service success or Battle.net readiness is inferred from cmd's exit code.
+
 ## 2026-11-17 — Bound demand-fault diagnostics per thread
 
 An installed console run printed its expected output, then service threads

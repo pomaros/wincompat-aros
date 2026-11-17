@@ -11,6 +11,7 @@
 #include <proto/task.h>
 #include <aros/debug.h>
 #include <aros/apple/startup.h>
+#include <aros/apple/jit.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -36,6 +37,15 @@ static void unpin(void)
     if (all_cpus && use_all_cpus) SetTaskAffinity(NULL, all_cpus);
 }
 const struct AROSRestrictedAPI *api;
+static intptr_t kernel_jit_mode;
+
+int host_denies_protection(int prot)
+{
+    /* Older kernels do not report a JIT mode. On those kernels the memory
+     * service remains authoritative for the protections it implements. */
+    return (prot & 6) == 6 && kernel_jit_mode == AROS_APPLE_JIT_NONE;
+}
+
 /* Elapsed API boundaries include scheduling, not only kernel CPU time. */
 static uint64_t profile_now(void);
 enum { API_TAKE, API_COMPLETE, API_WAKE, API_COUNT };
@@ -2491,6 +2501,9 @@ long sys_dispatch(struct call *c)
         uint64_t addr = a[0], len = a[1], off = a[5];
         int prot = (int)a[2], flags = (int)a[3];
         long fd = (long)(int)a[4];
+        /* Check before MAP_FIXED can replace an existing file or anonymous
+         * mapping. A lazy reservation must not promise a forbidden access. */
+        if (len && host_denies_protection(prot)) return -13; /* EACCES */
         if (flags & 0x20) {
             if (flags & 1) { /* shared anonymous: backed by a memory file so fork shares it */
                 struct memfile *m = memfile_new();
@@ -3203,6 +3216,7 @@ int main(int argc, char **argv)
     intptr_t pointer = KrnGetSystemAttr(AROS_RESTRICTED_KATTR_API);
     if (!pointer || pointer == -1) { bug("[LX] no restricted API\n"); return 20; }
     api = (const void *)pointer;
+    kernel_jit_mode = KrnGetSystemAttr(AROS_APPLE_KATTR_JIT_MODE);
     /* The debug service (API 40) is optional: only --gdb needs it. */
     if (api->version < 39 || api->size < offsetof(struct AROSRestrictedAPI, debug_domain)) { bug("[LX] restricted API %u lacks reservation slicing (need 39)\n", api->version); return 20; }
     /* Convert the native wall clock to a monotonic origin exactly once.

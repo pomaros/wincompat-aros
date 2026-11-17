@@ -3,6 +3,11 @@
 
 # LinuxHost regression probes
 
+On a kernel reporting JIT mode NONE, `no-jit-mapping.c` checks that
+anonymous mmap, fixed replacement and mprotect on an untouched page return
+EACCES for a write/execute request. It verifies that both the existing data
+and the write permission of the original mapping survive the refusal.
+
 `service-contention.c` checks eight simultaneous syscall workers and reports
 per-worker and aggregate duration; see [service transport timing](SERVICE-WAKE.md#syscall-transport-timing)
 for comparison and full-retirement requirements.

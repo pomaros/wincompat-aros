@@ -664,6 +664,7 @@ long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)
         if (!r) return -ENOMEM_;
         a = r->start + r->len;
     }
+    if (len && host_denies_protection(prot)) return -13; /* EACCES, including untouched pages */
     unsigned k = kprot(prot);
     for (uint64_t a = addr; a < end;) {
         struct region *r = find(mm, a);

@@ -23,6 +23,7 @@ extern uint64_t mm_stat[MS_COUNT];
 #define MAX_PATH 1024
 
 extern const struct AROSRestrictedAPI *api;
+int host_denies_protection(int prot);
 extern uint64_t now_us(void);
 void yield_cpu(void);        /* let another ready task run on this CPU */
 extern uint64_t realtime_us(void);
