@@ -145,3 +145,25 @@ What was changed since, and the figures after it, are in
 3. A positional read should not cost five packets.
 4. ASIDs and lazy SIMD save would cut the 1.4 us entry; they are worth about
    5% of a launch today and more once the file path is fixed.
+
+## Playback under LinuxHost
+
+Build Wine's OSS4 module for the same musl and PE ABIs as the reference. Use
+the reference cross toolchain in PATH, including GNU bison and make. Run
+`tools/build-wine-oss.py --source WINE --reference REFERENCE_BUILD --include OSS4_INCLUDE --out NEW_BUILD`.
+The OSS4 development header used on M1 was the BSD-licensed 4Front header
+in GStreamer 1.24.13, `subprojects/gst-plugins-good/sys/oss4/oss4-soundcard.h`
+as `sys/soundcard.h`, SHA-256
+`fe02b7174bad370a3993b0db416c1aff66aa30b9aa85a012e11d9e63ec19aa21`.
+Install wineoss.so in the aarch64-unix Wine directory and each wineoss.drv
+in its matching PE directory. Also update the corresponding system32 and
+syswow64 copies in already-created prefixes.
+
+Run the `audio` host profile from a fresh process. Check the native mixer
+before playback. Run `tools/wine-host-profile.py check-audio HOST_LOG RC_FILE`
+afterwards. The check requires the Windows completion and the full test signal
+at AHI, including the expected number of nonzero samples at full guest mixer
+gain. LinuxHost provides 44.1/48 kHz mono/stereo S16 output. Recording is
+unsupported. Use `tests/linux/oss-playback.c` to test the Linux API
+independently of Wine. On Linux use the machine's normal backend and record
+it with the measurement.

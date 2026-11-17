@@ -89,7 +89,7 @@ long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off);
 long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off);
 
 /* ---- files ------------------------------------------------------------ */
-enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET, F_NETLINK, F_NTSYNC, F_NTOBJ };
+enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET, F_NETLINK, F_NTSYNC, F_NTOBJ, F_OSS };
 struct pipebuf {
     int refs;
     unsigned char *data;
@@ -113,6 +113,7 @@ struct file {
     struct sock *sock;          /* F_SOCK */
     struct epoll *ep;           /* F_EPOLL */
     uint64_t counter;           /* F_EVENTFD */
+    struct pcm *pcm;            /* F_OSS playback stream, NULL for the mixer */
     void *disp;                 /* F_DISPLAY */
     void *nl;                   /* F_NETLINK: queued route replies */
     void *nt;                   /* F_NTSYNC/F_NTOBJ: device context or object */
@@ -344,6 +345,13 @@ long epoll_ctl_(struct epoll *ep, int op, int fd, struct file *f, uint32_t event
 long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t *datas, int max);
 void epoll_release(struct epoll *ep);
 void epoll_forget_file(struct file *f);
+
+void oss_pump(void);
+long oss_open(struct file *f, int mixer);
+void oss_close(struct file *f);
+long oss_write(struct file *f, const uint8_t *data, size_t length);
+int oss_poll(struct file *f);
+long oss_ioctl(struct file *f, struct mm *mm, uint32_t request, uint64_t addr);
 
 /* display.c */
 void *display_new(int pid);

@@ -1,3 +1,14 @@
+## 2026-11-18 — Windows PCM reaches the installed AROS audio device
+
+Three fresh ARM64 waveOut processes on generation 12 opened the OSS endpoint
+on internal AFS+. Each completed 192000 bytes of stereo S16 at 48 kHz through
+AHI unit zero, including 94080 nonzero samples. The program checked volume,
+received its completion, closed and exited zero. Native volume was 50%.
+The physical listening check for the Windows program is pending. PCM writes
+larger than the queue initially stalled until asynchronous AHI completions
+woke the LinuxHost syscall scheduler. The independent Linux OSS regression
+drained 96000 bytes. The same Wine root previously had zero endpoints.
+
 ## 2026-11-18 — Windows component probes on installed AROS
 
 With Wine Linux queue 8c2c2f2, the strict ARM64 console passes on the M1.

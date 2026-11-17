@@ -292,6 +292,7 @@ unsigned file_poll(struct file *f)
         return epoll_collect(NULL, f->ep, &ev, &d, 1) > 0 ? P_IN : 0;
     }
     case F_CONSOLE: return P_OUT;
+    case F_OSS: return oss_poll(f);
     case F_DISPLAY: return display_poll(f->disp);
     case F_INET: return net_poll(f);
     case F_NETLINK: return net_netlink_poll(f);

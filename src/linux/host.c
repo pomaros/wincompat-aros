@@ -521,6 +521,7 @@ void file_put(struct file *f)
         break;
     case F_SOCK: sock_release(f->sock); break;
     case F_EPOLL: epoll_release(f->ep); break;
+    case F_OSS: oss_close(f); break;
     case F_DISPLAY: display_release(f->disp); break;
     case F_INET: net_close(f); break;
     case F_NETLINK: net_netlink_close(f); break;
@@ -1370,6 +1371,7 @@ static long rw_file(struct call *c, struct file *f, int write, unsigned char *bu
     case F_CONSOLE:
         if (write) { console_write(buf, n); return (long)n; }
         return 0;
+    case F_OSS: return write ? oss_write(f, buf, n) : -9;
     case F_DISPLAY:
         if (write) return display_write(f->disp, buf, n);
         {
@@ -2007,6 +2009,7 @@ long sys_dispatch(struct call *c)
         if (c->nt_wait) return ntsync_ioctl(c, NULL, (uint32_t)a[1], a[2]);
         struct file *f = fd_get(p, (long)a[0]);
         if (!f) return -9;
+        if (f->type == F_OSS) return oss_ioctl(f, mm, (uint32_t)a[1], a[2]);
         if (f->type == F_NTSYNC || f->type == F_NTOBJ)
             return ntsync_ioctl(c, f, (uint32_t)a[1], a[2]);
         switch (a[1]) {
@@ -2887,6 +2890,7 @@ static uint64_t rescued_calls;
 static void retry_pending(int force)
 {
     static uint64_t seen;
+    oss_pump();
     uint64_t t = now_us();
     int due = force || seen != world_changes;
     pending_deadline = 0;

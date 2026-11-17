@@ -35,14 +35,25 @@ def aros_path(value):
     return value
 
 
-def check_console(host_log, status_file):
+def check_run(host_log, status_file, audio=False):
     checks = dict(marker=False, main_exit=False, workers=False, ntsync=False,
                   network=False, shell=False, crash_free=True, services=True)
+    if audio:
+        checks.update(volume=False, pcm=False)
+    marker = "WAVEOUT_PLAYED_AND_CLOSED" if audio else "WINE_PROFILE_CONSOLE_PASS"
     with host_log.open(errors="replace") as stream:
         for line in stream:
             line = line.rstrip()
-            if line == "[LXOUT] WINE_PROFILE_CONSOLE_PASS":
+            if line == "[LXOUT] " + marker:
                 checks["marker"] = True
+            elif audio and line == "[LXOUT] WAVEOUT_VOLUME_NONZERO":
+                checks["volume"] = True
+            elif audio and line.startswith("[LX] OSS output "):
+                checks["pcm"] |= bool(re.fullmatch(
+                    r"\[LX\] OSS output rate=48000 channels=2 completed_bytes=192000 "
+                    r"nonzero_samples=94080 error=0", line))
+                if not line.endswith(" error=0"):
+                    checks["crash_free"] = False
             elif line.startswith("[LX] process 100 exits status "):
                 checks["main_exit"] = line == "[LX] process 100 exits status 0"
             elif line.startswith("[LX] native cleanup "):
@@ -75,12 +86,13 @@ def main():
         aros.add_argument("--" + option, required=True, type=aros_path)
     for mode in (linux, aros):
         mode.add_argument("case", choices=CASES)
-    check = modes.add_parser("check-console", help="qualify a completed LinuxHost console run")
-    check.add_argument("host_log", type=Path)
-    check.add_argument("status_file", type=Path)
+    for name in ("check-console", "check-audio"):
+        check = modes.add_parser(name, help="qualify a completed LinuxHost probe")
+        check.add_argument("host_log", type=Path)
+        check.add_argument("status_file", type=Path)
     args = parser.parse_args()
-    if args.backend == "check-console":
-        checks = check_console(args.host_log, args.status_file)
+    if args.backend.startswith("check-"):
+        checks = check_run(args.host_log, args.status_file, args.backend == "check-audio")
         passed = all(checks.values())
         print(json.dumps({"result": "PASS" if passed else "FAIL", "checks": checks}, indent=2))
         return 0 if passed else 1
