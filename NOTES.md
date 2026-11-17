@@ -1,3 +1,16 @@
+## 2026-11-17 — Full native sysbench comparison with retained QEMU runs
+
+All 26 rows are compared across three native generation9 runs and the three
+QEMU/HVF f8 runs. The benchmark binary is identical; the controllers have the
+same src/linux code but different SDK builds. Native uses 8 CPUs and internal
+NVMe AFS+ (20000 iterations), QEMU uses 2 CPUs and virtio AFS+ (8000 iterations).
+Both directory workloads cover seven regular files. Ratios describe these
+recorded workloads, not an isolated platform A/B experiment. Native pwrite4k
+median2.092 ms versus48.830 us in QEMU needs attribution; no parity is claimed.
+See [complete table](docs/desktop/M1-SYSBENCH.md) and its linked raw row/count
+artifact. QEMU logs, transfer/run receipts and binary hashes were copied and
+verified from AROSWORK to the private native evidence root before ejecting it.
+
 ## 2026-11-17 — Full native M1 syscall bench from installed AFS+
 
 The installed M1 generation9 passes all 26 sysbench lines on DATA: (AFS+,

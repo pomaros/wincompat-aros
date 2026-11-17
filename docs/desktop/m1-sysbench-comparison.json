@@ -1,0 +1,1040 @@
+{
+  "result": "PASS",
+  "scope": "complete 26-row comparison of three retained runs per platform; not performance parity or an isolated hardware A/B test",
+  "benchmark_sha256": "0fee09fb4176a62a9bf6d014fb45b3f4929461759798cae150816c8dd2cdf13f",
+  "native": {
+    "date": "2026-11-17",
+    "installed_generation": 9,
+    "cpus": 8,
+    "filesystem": "DATA AFS+ internal NVMe",
+    "iterations": 20000,
+    "linuxhost_sha256": "2fb1c184324fa57acf731c40173978acfd6b787139cbd68a1ba67a0253e233d7"
+  },
+  "qemu": {
+    "date": "2026-11-13",
+    "accelerator": "HVF",
+    "cpus": 2,
+    "filesystem": "WINE0 AFS+ via virtio-blk",
+    "iterations": 8000,
+    "linuxhost_sha256": "68b537dadcd8b337992dd1e5d820ad1bf0d73cd36566e68aadbcad6c4bcae5d7",
+    "runs": [
+      {
+        "path": "bench/f8-1.txt",
+        "sha256": "32cfc89789cd6fe225c7957506bc43708db20d61338a4f25f4e8ac029c2ffdde",
+        "rows": {
+          "getpid": {
+            "ns": 429,
+            "calls": 8000
+          },
+          "clock_gettime_boot": {
+            "ns": 613,
+            "calls": 8000
+          },
+          "clock_gettime_libc": {
+            "ns": 15,
+            "calls": 8000
+          },
+          "rt_sigprocmask": {
+            "ns": 9,
+            "calls": 8000
+          },
+          "getrusage": {
+            "ns": 428,
+            "calls": 8000
+          },
+          "sched_yield": {
+            "ns": 659,
+            "calls": 8000
+          },
+          "pipe_write_read_1": {
+            "ns": 1222,
+            "calls": 8000
+          },
+          "pipe_write_read_4k": {
+            "ns": 5892,
+            "calls": 8000
+          },
+          "epoll_wait_empty": {
+            "ns": 436,
+            "calls": 8000
+          },
+          "pread_4k": {
+            "ns": 2061,
+            "calls": 8000
+          },
+          "pwrite_4k": {
+            "ns": 109451,
+            "calls": 2000
+          },
+          "fstat": {
+            "ns": 583,
+            "calls": 8000
+          },
+          "stat_path": {
+            "ns": 1123,
+            "calls": 2000
+          },
+          "open_close": {
+            "ns": 7183,
+            "calls": 2000
+          },
+          "getdents_dir": {
+            "ns": 6072,
+            "calls": 500
+          },
+          "stat_missing": {
+            "ns": 783,
+            "calls": 2000
+          },
+          "each_file_stat_1": {
+            "ns": 7202,
+            "calls": 7
+          },
+          "each_file_open_read_1": {
+            "ns": 227381,
+            "calls": 7
+          },
+          "each_file_stat_2": {
+            "ns": 5226,
+            "calls": 7
+          },
+          "each_file_open_read_2": {
+            "ns": 12476,
+            "calls": 7
+          },
+          "readlinkat": {
+            "ns": 885,
+            "calls": 2000
+          },
+          "mmap_munmap_64k": {
+            "ns": 1629,
+            "calls": 2000
+          },
+          "mmap_touch_munmap_64k": {
+            "ns": 16073,
+            "calls": 1000
+          },
+          "mprotect_64k_toggle": {
+            "ns": 18556,
+            "calls": 2000
+          },
+          "mprotect_4k_toggle": {
+            "ns": 2351,
+            "calls": 2000
+          },
+          "thread_ping_pong": {
+            "ns": 3683,
+            "calls": 2000
+          }
+        }
+      },
+      {
+        "path": "bench/f8-2.txt",
+        "sha256": "70c4a73cd9f1ff5106014e8ab70488b8d8d80a44c007804ae132b7b97a7f7932",
+        "rows": {
+          "getpid": {
+            "ns": 434,
+            "calls": 8000
+          },
+          "clock_gettime_boot": {
+            "ns": 632,
+            "calls": 8000
+          },
+          "clock_gettime_libc": {
+            "ns": 15,
+            "calls": 8000
+          },
+          "rt_sigprocmask": {
+            "ns": 8,
+            "calls": 8000
+          },
+          "getrusage": {
+            "ns": 432,
+            "calls": 8000
+          },
+          "sched_yield": {
+            "ns": 659,
+            "calls": 8000
+          },
+          "pipe_write_read_1": {
+            "ns": 1195,
+            "calls": 8000
+          },
+          "pipe_write_read_4k": {
+            "ns": 5890,
+            "calls": 8000
+          },
+          "epoll_wait_empty": {
+            "ns": 450,
+            "calls": 8000
+          },
+          "pread_4k": {
+            "ns": 2014,
+            "calls": 8000
+          },
+          "pwrite_4k": {
+            "ns": 46803,
+            "calls": 2000
+          },
+          "fstat": {
+            "ns": 567,
+            "calls": 8000
+          },
+          "stat_path": {
+            "ns": 1058,
+            "calls": 2000
+          },
+          "open_close": {
+            "ns": 7870,
+            "calls": 2000
+          },
+          "getdents_dir": {
+            "ns": 1871,
+            "calls": 500
+          },
+          "stat_missing": {
+            "ns": 796,
+            "calls": 2000
+          },
+          "each_file_stat_1": {
+            "ns": 7345,
+            "calls": 7
+          },
+          "each_file_open_read_1": {
+            "ns": 14553,
+            "calls": 7
+          },
+          "each_file_stat_2": {
+            "ns": 4613,
+            "calls": 7
+          },
+          "each_file_open_read_2": {
+            "ns": 12583,
+            "calls": 7
+          },
+          "readlinkat": {
+            "ns": 873,
+            "calls": 2000
+          },
+          "mmap_munmap_64k": {
+            "ns": 1696,
+            "calls": 2000
+          },
+          "mmap_touch_munmap_64k": {
+            "ns": 16837,
+            "calls": 1000
+          },
+          "mprotect_64k_toggle": {
+            "ns": 19049,
+            "calls": 2000
+          },
+          "mprotect_4k_toggle": {
+            "ns": 2041,
+            "calls": 2000
+          },
+          "thread_ping_pong": {
+            "ns": 3759,
+            "calls": 2000
+          }
+        }
+      },
+      {
+        "path": "bench/f8-3.txt",
+        "sha256": "2decf9b0b6afa2a7a19a841f33e86e92a32371c3ea04318e560ded8b4826d818",
+        "rows": {
+          "getpid": {
+            "ns": 470,
+            "calls": 8000
+          },
+          "clock_gettime_boot": {
+            "ns": 618,
+            "calls": 8000
+          },
+          "clock_gettime_libc": {
+            "ns": 15,
+            "calls": 8000
+          },
+          "rt_sigprocmask": {
+            "ns": 9,
+            "calls": 8000
+          },
+          "getrusage": {
+            "ns": 482,
+            "calls": 8000
+          },
+          "sched_yield": {
+            "ns": 658,
+            "calls": 8000
+          },
+          "pipe_write_read_1": {
+            "ns": 1195,
+            "calls": 8000
+          },
+          "pipe_write_read_4k": {
+            "ns": 5914,
+            "calls": 8000
+          },
+          "epoll_wait_empty": {
+            "ns": 449,
+            "calls": 8000
+          },
+          "pread_4k": {
+            "ns": 2042,
+            "calls": 8000
+          },
+          "pwrite_4k": {
+            "ns": 48830,
+            "calls": 2000
+          },
+          "fstat": {
+            "ns": 564,
+            "calls": 8000
+          },
+          "stat_path": {
+            "ns": 1042,
+            "calls": 2000
+          },
+          "open_close": {
+            "ns": 7813,
+            "calls": 2000
+          },
+          "getdents_dir": {
+            "ns": 1895,
+            "calls": 500
+          },
+          "stat_missing": {
+            "ns": 872,
+            "calls": 2000
+          },
+          "each_file_stat_1": {
+            "ns": 8470,
+            "calls": 7
+          },
+          "each_file_open_read_1": {
+            "ns": 13523,
+            "calls": 7
+          },
+          "each_file_stat_2": {
+            "ns": 4565,
+            "calls": 7
+          },
+          "each_file_open_read_2": {
+            "ns": 14762,
+            "calls": 7
+          },
+          "readlinkat": {
+            "ns": 866,
+            "calls": 2000
+          },
+          "mmap_munmap_64k": {
+            "ns": 1656,
+            "calls": 2000
+          },
+          "mmap_touch_munmap_64k": {
+            "ns": 16698,
+            "calls": 1000
+          },
+          "mprotect_64k_toggle": {
+            "ns": 19002,
+            "calls": 2000
+          },
+          "mprotect_4k_toggle": {
+            "ns": 2235,
+            "calls": 2000
+          },
+          "thread_ping_pong": {
+            "ns": 3694,
+            "calls": 2000
+          }
+        }
+      }
+    ],
+    "command_receipts": "lab/control-1794567037/operation-{0004,0009,0014}.json",
+    "controller_receipt": "lab/control-1794567037/operation-0002.json",
+    "machine_command": "profile/command.json"
+  },
+  "limitations": [
+    "Different machines/platforms, CPU counts, kernels, SDKs and storage paths; these ratios do not isolate a cause.",
+    "Identical benchmark binary and seven regular files for each_file rows; different repetition counts and cache histories.",
+    "Controller source under src/linux is unchanged between documented QEMU fbab675 and native15c2d74, but binaries use different SDKs.",
+    "No performance parity threshold is claimed."
+  ],
+  "rows": [
+    {
+      "name": "getpid",
+      "native_ns": [
+        986,
+        1545,
+        1541
+      ],
+      "qemu_ns": [
+        429,
+        434,
+        470
+      ],
+      "native_median_ns": 1541,
+      "qemu_median_ns": 434,
+      "native_over_qemu": 3.551,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "clock_gettime_boot",
+      "native_ns": [
+        1307,
+        2050,
+        2074
+      ],
+      "qemu_ns": [
+        613,
+        632,
+        618
+      ],
+      "native_median_ns": 2050,
+      "qemu_median_ns": 618,
+      "native_over_qemu": 3.317,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "clock_gettime_libc",
+      "native_ns": [
+        31,
+        32,
+        32
+      ],
+      "qemu_ns": [
+        15,
+        15,
+        15
+      ],
+      "native_median_ns": 32,
+      "qemu_median_ns": 15,
+      "native_over_qemu": 2.133,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "rt_sigprocmask",
+      "native_ns": [
+        26,
+        35,
+        35
+      ],
+      "qemu_ns": [
+        9,
+        8,
+        9
+      ],
+      "native_median_ns": 35,
+      "qemu_median_ns": 9,
+      "native_over_qemu": 3.889,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "getrusage",
+      "native_ns": [
+        983,
+        1539,
+        1535
+      ],
+      "qemu_ns": [
+        428,
+        432,
+        482
+      ],
+      "native_median_ns": 1535,
+      "qemu_median_ns": 432,
+      "native_over_qemu": 3.553,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "sched_yield",
+      "native_ns": [
+        1467,
+        2488,
+        2266
+      ],
+      "qemu_ns": [
+        659,
+        659,
+        658
+      ],
+      "native_median_ns": 2266,
+      "qemu_median_ns": 659,
+      "native_over_qemu": 3.439,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "pipe_write_read_1",
+      "native_ns": [
+        2612,
+        4187,
+        2615
+      ],
+      "qemu_ns": [
+        1222,
+        1195,
+        1195
+      ],
+      "native_median_ns": 2615,
+      "qemu_median_ns": 1195,
+      "native_over_qemu": 2.188,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "pipe_write_read_4k",
+      "native_ns": [
+        11868,
+        38310,
+        11868
+      ],
+      "qemu_ns": [
+        5892,
+        5890,
+        5914
+      ],
+      "native_median_ns": 11868,
+      "qemu_median_ns": 5892,
+      "native_over_qemu": 2.014,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "epoll_wait_empty",
+      "native_ns": [
+        1004,
+        1561,
+        1000
+      ],
+      "qemu_ns": [
+        436,
+        450,
+        449
+      ],
+      "native_median_ns": 1004,
+      "qemu_median_ns": 449,
+      "native_over_qemu": 2.236,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "pread_4k",
+      "native_ns": [
+        8757,
+        9469,
+        8109
+      ],
+      "qemu_ns": [
+        2061,
+        2014,
+        2042
+      ],
+      "native_median_ns": 8757,
+      "qemu_median_ns": 2042,
+      "native_over_qemu": 4.288,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "pwrite_4k",
+      "native_ns": [
+        2098203,
+        2090986,
+        2091983
+      ],
+      "qemu_ns": [
+        109451,
+        46803,
+        48830
+      ],
+      "native_median_ns": 2091983,
+      "qemu_median_ns": 48830,
+      "native_over_qemu": 42.842,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "fstat",
+      "native_ns": [
+        2949,
+        2711,
+        2995
+      ],
+      "qemu_ns": [
+        583,
+        567,
+        564
+      ],
+      "native_median_ns": 2949,
+      "qemu_median_ns": 567,
+      "native_over_qemu": 5.201,
+      "native_calls": [
+        20000,
+        20000,
+        20000
+      ],
+      "qemu_calls": [
+        8000,
+        8000,
+        8000
+      ]
+    },
+    {
+      "name": "stat_path",
+      "native_ns": [
+        4084,
+        4070,
+        4016
+      ],
+      "qemu_ns": [
+        1123,
+        1058,
+        1042
+      ],
+      "native_median_ns": 4070,
+      "qemu_median_ns": 1058,
+      "native_over_qemu": 3.847,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "open_close",
+      "native_ns": [
+        112074,
+        111199,
+        114188
+      ],
+      "qemu_ns": [
+        7183,
+        7870,
+        7813
+      ],
+      "native_median_ns": 112074,
+      "qemu_median_ns": 7813,
+      "native_over_qemu": 14.345,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "getdents_dir",
+      "native_ns": [
+        7291,
+        7295,
+        7240
+      ],
+      "qemu_ns": [
+        6072,
+        1871,
+        1895
+      ],
+      "native_median_ns": 7291,
+      "qemu_median_ns": 1895,
+      "native_over_qemu": 3.847,
+      "native_calls": [
+        1250,
+        1250,
+        1250
+      ],
+      "qemu_calls": [
+        500,
+        500,
+        500
+      ]
+    },
+    {
+      "name": "stat_missing",
+      "native_ns": [
+        3526,
+        2904,
+        3703
+      ],
+      "qemu_ns": [
+        783,
+        796,
+        872
+      ],
+      "native_median_ns": 3526,
+      "qemu_median_ns": 796,
+      "native_over_qemu": 4.43,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "each_file_stat_1",
+      "native_ns": [
+        29619,
+        26166,
+        27952
+      ],
+      "qemu_ns": [
+        7202,
+        7345,
+        8470
+      ],
+      "native_median_ns": 27952,
+      "qemu_median_ns": 7345,
+      "native_over_qemu": 3.806,
+      "native_calls": [
+        7,
+        7,
+        7
+      ],
+      "qemu_calls": [
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "name": "each_file_open_read_1",
+      "native_ns": [
+        154285,
+        153440,
+        156863
+      ],
+      "qemu_ns": [
+        227381,
+        14553,
+        13523
+      ],
+      "native_median_ns": 154285,
+      "qemu_median_ns": 14553,
+      "native_over_qemu": 10.602,
+      "native_calls": [
+        7,
+        7,
+        7
+      ],
+      "qemu_calls": [
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "name": "each_file_stat_2",
+      "native_ns": [
+        23881,
+        23619,
+        26523
+      ],
+      "qemu_ns": [
+        5226,
+        4613,
+        4565
+      ],
+      "native_median_ns": 23881,
+      "qemu_median_ns": 4613,
+      "native_over_qemu": 5.177,
+      "native_calls": [
+        7,
+        7,
+        7
+      ],
+      "qemu_calls": [
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "name": "each_file_open_read_2",
+      "native_ns": [
+        136500,
+        138101,
+        149369
+      ],
+      "qemu_ns": [
+        12476,
+        12583,
+        14762
+      ],
+      "native_median_ns": 138101,
+      "qemu_median_ns": 12583,
+      "native_over_qemu": 10.975,
+      "native_calls": [
+        7,
+        7,
+        7
+      ],
+      "qemu_calls": [
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "name": "readlinkat",
+      "native_ns": [
+        3315,
+        3402,
+        3480
+      ],
+      "qemu_ns": [
+        885,
+        873,
+        866
+      ],
+      "native_median_ns": 3402,
+      "qemu_median_ns": 873,
+      "native_over_qemu": 3.897,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "mmap_munmap_64k",
+      "native_ns": [
+        5917,
+        6037,
+        6173
+      ],
+      "qemu_ns": [
+        1629,
+        1696,
+        1656
+      ],
+      "native_median_ns": 6037,
+      "qemu_median_ns": 1656,
+      "native_over_qemu": 3.646,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "mmap_touch_munmap_64k",
+      "native_ns": [
+        42409,
+        42353,
+        34476
+      ],
+      "qemu_ns": [
+        16073,
+        16837,
+        16698
+      ],
+      "native_median_ns": 42353,
+      "qemu_median_ns": 16698,
+      "native_over_qemu": 2.536,
+      "native_calls": [
+        2500,
+        2500,
+        2500
+      ],
+      "qemu_calls": [
+        1000,
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "mprotect_64k_toggle",
+      "native_ns": [
+        41286,
+        36952,
+        36836
+      ],
+      "qemu_ns": [
+        18556,
+        19049,
+        19002
+      ],
+      "native_median_ns": 36952,
+      "qemu_median_ns": 19002,
+      "native_over_qemu": 1.945,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "mprotect_4k_toggle",
+      "native_ns": [
+        6096,
+        6163,
+        4294
+      ],
+      "qemu_ns": [
+        2351,
+        2041,
+        2235
+      ],
+      "native_median_ns": 6096,
+      "qemu_median_ns": 2235,
+      "native_over_qemu": 2.728,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    {
+      "name": "thread_ping_pong",
+      "native_ns": [
+        13218,
+        13431,
+        13450
+      ],
+      "qemu_ns": [
+        3683,
+        3759,
+        3694
+      ],
+      "native_median_ns": 13431,
+      "qemu_median_ns": 3694,
+      "native_over_qemu": 3.636,
+      "native_calls": [
+        5000,
+        5000,
+        5000
+      ],
+      "qemu_calls": [
+        2000,
+        2000,
+        2000
+      ]
+    }
+  ]
+}
