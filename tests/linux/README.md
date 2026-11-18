@@ -95,6 +95,15 @@ binary with LinuxHost's default affinity and explicit --smp; retain Native exit0
 and both mode records. Its timings describe this small IPC workload, not Wine
 API latency or general SMP qualification.
 
+`unix-shared-buffer.c` exercises the descriptor lifetime used by Vulkan
+clients. A Unix stream carries a memory file and an eventfd to a child
+using individual SCM_RIGHTS messages. Both processes map the same 16 KiB
+buffer, close their descriptors and verify each other's writes across all
+4096 words. Build statically with musl, then run the same binary on Linux
+and under LinuxHost. Require `UNIX_SHARED_BUFFER PASS words=4096` and exit 0.
+This fixture exercises the shared-memory transport. The device-memory path
+also requires a mapping of the DMA-BUF's original backing pages.
+
 The [Linux NTSync bridge](NTSYNC.md) supplies Wine's NT synchronization ioctl
 contract. Its Native parent/child workload and independent sanitized HOST checks
 qualify mechanism behavior separately from Windows/Qt/application integration.
