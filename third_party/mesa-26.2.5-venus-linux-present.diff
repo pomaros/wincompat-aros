@@ -193,3 +193,23 @@
 +#endif
     return vn_GetInstanceProcAddr(instance, pName);
  }
+--- a/src/virtio/vulkan/vn_renderer_vtest.c
++++ b/src/virtio/vulkan/vn_renderer_vtest.c
+@@ -104,7 +104,9 @@
+ vtest_read(struct vtest *vtest, void *buf, size_t size)
+ {
+-   do {
++   while (size) {
+       const ssize_t ret = read(vtest->sock_fd, buf, size);
+-      if (unlikely(ret < 0)) {
++      if (unlikely(ret <= 0)) {
++         if (ret < 0 && errno == EINTR)
++            continue;
+          vn_log(vtest->instance,
+                 "lost connection to rendering server on %zu read %zi %d",
+@@ -115,4 +117,4 @@
+       buf += ret;
+       size -= ret;
+-   } while (size);
++   }
+ }
