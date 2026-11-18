@@ -1,3 +1,19 @@
+## 2026-11-18 — Wine Vulkan presentation in an AROS window on M1
+
+The Linux Venus ICD forwards the completed BGRA image to the Linux Wine
+display driver. Wine uses the existing LinuxHost display descriptor, with row
+bands for frames larger than a controller write. The headless surface keeps
+its ordinary behavior when the caller supplies no callback.
+
+The Linux ARM64 reference passes synchronous and asynchronous presentation
+with a 4096-pixel check. The same Linux client verifies 4096 pixels on M1 AGX
+under m1n1. A Windows ARM64 PE then presents to an AROS window through the
+Linux Wine driver and the same ICD. The PE identifies Apple M1 G13G B1 and
+exits 0. The native screen capture contains the expected solid red frame.
+The matching Windows PE also passes on the M5 Linux ARM64 VM with llvmpipe.
+The reference, compiled identities and native console are indexed in
+`venus-wsi/stage-result.json` in the native AGX export run directory.
+
 ## 2026-11-18 — Windows Vulkan pixel readback through Wine on M1 AGX
 
 The same AArch64 Windows PE as the Linux ARM64 reference ran from an isolated
