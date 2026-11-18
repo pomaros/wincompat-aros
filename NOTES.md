@@ -1,3 +1,19 @@
+## 2026-11-18 — Windows Vulkan pixel readback through Wine on M1 AGX
+
+The same AArch64 Windows PE as the Linux ARM64 reference ran from an isolated
+Wine root on the M1's internal AFS+ volume with LinuxHost b8eeb9a. Its three
+rendering cycles each verified 4096 pixels and exercised timeline and fence
+synchronization. The selected device was Apple M1 G13G B1 and the PE exited
+with status 0. AROS was running under m1n1 for this diagnostic. The console
+and exact inputs are indexed by `venus-wsi/stage-result.json` in the native
+AGX export run directory.
+
+The new Wine prefix spent most of the run in WoW64 installation. LLDB
+snapshots identify the waiting application, the installer and wineserver,
+and record changes in their syscall counts. Wine services were still alive
+after the PE exited. Windows window presentation and Battle.net launch
+measurement have their own remaining checks.
+
 ## 2026-11-18 — Linux Vulkan compute through LinuxHost and M1 AGX
 
 LinuxHost's optional `--venus /tmp/aros-venus.sock` listener speaks Mesa
