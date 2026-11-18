@@ -307,6 +307,7 @@ static void decode_component(const char *in, char *out, size_t cap)
 int native_path(const char *lp, char *out, size_t cap)
 {
     size_t o = (size_t)snprintf(out, cap, "%s", root);
+    if (o >= cap) return 0;
     const char *p = lp;
     while (*p == '/') ++p;
     while (*p) {
@@ -316,7 +317,9 @@ int native_path(const char *lp, char *out, size_t cap)
         if (len >= sizeof(comp)) return 0;
         memcpy(comp, p, len); comp[len] = 0;
         encode_component(comp, enc, sizeof(enc));
-        o += (size_t)snprintf(out + o, cap > o ? cap - o : 0, "/%s", enc);
+        /* In DOS a slash immediately after a device or assign means parent. */
+        const char *separator = o && (out[o - 1] == ':' || out[o - 1] == '/') ? "" : "/";
+        o += (size_t)snprintf(out + o, cap - o, "%s%s", separator, enc);
         if (o >= cap) return 0;
         p += len;
         while (*p == '/') ++p;
