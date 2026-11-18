@@ -3170,6 +3170,7 @@ static void serve_clockwork(void)
         big_lock_first();
         ++loop_count;
         display_pump();
+        linux_venus_pump();
         net_tick();
         log_flush(0);
         retry_pending(0);
@@ -3207,6 +3208,7 @@ static void serve(void)
             while (profile_take_domain(d->mm->domain, &work)) { handle(&work); did = 1; }
         t1 = profile_now(); prof_phase_us[PH_TAKE] += t1 - t0; t0 = t1;
         if (display_pump()) did = 1;
+        if (linux_venus_pump()) did = 1;
         net_tick();
         t1 = profile_now(); prof_phase_us[PH_DISPLAY] += t1 - t0; t0 = t1;
         log_flush(0);
@@ -3283,7 +3285,7 @@ int main(int argc, char **argv)
     int envc = 0;
     struct inherited_dma inherited[16];
     size_t inherited_count = 0;
-    const char *cwd = "/", *logname = NULL, *entropy_seed = NULL;
+    const char *cwd = "/", *logname = NULL, *entropy_seed = NULL, *venus_socket = NULL;
     /* Before --root opens anything: every descriptor comes from one file layer */
     for (int k = 1; k < argc && strcmp(argv[k], "--"); ++k)
         if (!strcmp(argv[k], "--native-io")) host_native_io = 1;
@@ -3291,6 +3293,7 @@ int main(int argc, char **argv)
     for (; i < argc; ++i) {
         if (!strcmp(argv[i], "--")) { ++i; break; }
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
+        else if (!strcmp(argv[i], "--venus") && i + 1 < argc) venus_socket = argv[++i];
         else if (!strcmp(argv[i], "--dma-fd")) {
             if (i + 1 >= argc || inherited_count == sizeof(inherited) / sizeof(inherited[0]) ||
                 !parse_inherited_dma(argv[++i], &inherited[inherited_count])) {
@@ -3386,6 +3389,14 @@ int main(int argc, char **argv)
     long rc = path_resolve(p, -100, argv[i], lp, 1);
     if (!rc) rc = elf_exec(p, lp, argv + i, envv, start);
     if (rc) { bug("[LX] exec %s failed: %ld\n", argv[i], rc); return 20; }
+    if (venus_socket && !linux_venus_start(p, venus_socket)) {
+        bug("[LX] cannot start Venus on %s\n", venus_socket);
+        proc_exit(p, 20 << 8);
+        net_finish();
+        if (served_mode) big_unlock();
+        log_flush(1);
+        return 20;
+    }
     thread_new(p, p->pid, start);
     pthread_t wd;
     main_task = FindTask(NULL);
@@ -3403,6 +3414,7 @@ int main(int argc, char **argv)
     __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);
     if (wd_started) pthread_join(wd, NULL);
     unsigned joined_workers = worker_pool_close();
+    linux_venus_finish();
     display_finish();
     net_finish();
     if (DebugBase) { CloseLibrary(DebugBase); DebugBase = NULL; }

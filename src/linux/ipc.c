@@ -124,6 +124,7 @@ long sock_socket(int domain, int type, struct file **out)
     struct file *f = file_new(F_SOCK);
     if (!f) return -12;
     f->sock = sock_alloc(base);
+    if (!f->sock) { file_put(f); return -12; }
     if (type & 04000) f->flags |= 04000;
     f->flags |= 2;
     *out = f;
@@ -164,10 +165,10 @@ long sock_accept(struct file *f, struct file **out)
     struct sock *s = f->sock;
     if (s->state != S_LISTEN) return -LX_EINVAL;
     if (!s->nbacklog) return (f->flags & 04000) ? -LX_EAGAIN : BLOCK;
-    struct sock *c = s->backlog[0];
-    memmove(s->backlog, s->backlog + 1, (size_t)(--s->nbacklog) * sizeof(*s->backlog));
     struct file *nf = file_new(F_SOCK);
     if (!nf) return -12;
+    struct sock *c = s->backlog[0];
+    memmove(s->backlog, s->backlog + 1, (size_t)(--s->nbacklog) * sizeof(*s->backlog));
     nf->sock = c;
     nf->flags = 2;
     snprintf(c->path, sizeof(c->path), "%s", s->path);
@@ -214,6 +215,7 @@ long sock_sendmsg(struct proc *p, struct file *f, const void *data, size_t n, st
     m->len = n;
     if (nfds) {
         m->fds = calloc((size_t)nfds, sizeof(*m->fds));
+        if (!m->fds) { msg_free(m); return -12; }
         for (int i = 0; i < nfds; ++i) m->fds[i] = file_get(fds[i]);
         m->nfds = nfds;
     }

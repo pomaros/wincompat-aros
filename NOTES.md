@@ -1,3 +1,18 @@
+## 2026-11-18 — Linux Vulkan compute through LinuxHost and M1 AGX
+
+LinuxHost's optional `--venus /tmp/aros-venus.sock` listener speaks Mesa
+vtest v3 and passes shared command memory, device buffers and timeline wait
+descriptors through the guest Unix socket namespace. The listener uses
+restricted API 41 and venusrenderer.library 1.1.
+
+The same AArch64 Vulkan compute binary and Mesa ICD were exercised on the
+M5's Linux ARM64 VM and the M1 under m1n1. Each M1 run identified Apple M1
+G13G B1 and checked all 4096 returned words, with zero mismatches and exit
+status 0. The Linux VM used llvmpipe. The M1 receipt is
+`linux-venus-agx-m1-result.json` in the native AGX export run directory.
+Qualification of Windows Vulkan presentation and the installed Battle.net
+workload is pending.
+
 ## 2026-11-18 — Windows Vulkan compared on the Linux ARM64 reference
 
 The reference PE passes three device lifetimes, 4096 pixels per draw and

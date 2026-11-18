@@ -21,10 +21,17 @@ if [ ! -f "$SDK/lib/startup.o" ]; then
   exit 2
 fi
 mkdir -p "$OUT"
+MESA_PORT=${MESA_PORT:-$B/bin/apple-aarch64/Ports/mesa/mesa-26.2.5}
+set --
+if [ -f "$MESA_PORT/src/virtio/vtest/vtest_protocol.h" ] &&
+    grep -qs avs_blob_create_export "$SDK/include/clib/venusrenderer_protos.h"; then
+  set -- -DLINUXHOST_VENUS -I"$MESA_PORT/src/virtio/vtest" -I"$MESA_PORT/src/virtio/virtio-gpu" \
+    "$BASE/aros-core/workbench/hidds/vulkan/vulkan_loader.c" -loop
+fi
 "$CROSS/bin/clang" --target=aarch64-unknown-aros -O2 -g -Wall -Wno-unused-function -mcmodel=large -fno-pic -fno-pie \
   -I"$API" -I"$BASE/aros-core/workbench/devs/AHI/Include/C" -isystem "$SDK/include/aros/posixc" -isystem "$SDK/include/aros/stdc" -isystem "$SDK/include" \
   -nostartfiles -nodefaultlibs -B"$HOST" -L"$SDK/lib" -L"$CROSS/lib/generic" "$SDK/lib/startup.o" \
-  "$SRC/host.c" "$SRC/fdtable.c" "$SRC/mem.c" "$SRC/fs.c" "$SRC/ipc.c" "$SRC/ntsync.c" "$SRC/elf.c" "$SRC/display.c" "$SRC/oss.c" "$SRC/net.c" "$SRC/dosio.c" "$SRC/gdbstub.c" "$SRC/stub.S" \
+  "$SRC/host.c" "$SRC/fdtable.c" "$SRC/mem.c" "$SRC/fs.c" "$SRC/ipc.c" "$SRC/ntsync.c" "$SRC/elf.c" "$SRC/display.c" "$SRC/oss.c" "$SRC/net.c" "$SRC/dosio.c" "$SRC/gdbstub.c" "$SRC/venus.c" "$SRC/stub.S" "$@" \
   -o "$OUT/LinuxHost" \
   -Wl,--start-group -lpthread -lposixc -lstdcio -lstdc -ldos -lexec -laros -lautoinit -llibinit -lutility -lamiga -larossupport -lintuition -lkeymap -lgraphics -lcybergraphics -Wl,--end-group \
   -lclang_rt.builtins-aarch64

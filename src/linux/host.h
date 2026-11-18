@@ -143,6 +143,7 @@ struct file {
 /* Import a borrowed native fd on the LinuxHost controller task. Share or
  * duplicate the resulting file description to transfer it again. */
 long dma_import_file(int native_fd, struct file **out);
+long dma_import_memory(void *base, uint64_t size, int writable, struct file **out);
 /* Bumped for an inode whenever its data, size or time changes through any descriptor. */
 extern unsigned disk_ino_gen[4096];
 #define DISK_GEN(ino) disk_ino_gen[(ino) & 4095]
@@ -345,6 +346,9 @@ long sock_shutdown(struct file *f, int how);
 void sock_release(struct sock *s);
 unsigned sock_poll(struct sock *s);
 const char *sock_name(struct sock *s, int peer);
+int linux_venus_start(struct proc *proc, const char *path);
+int linux_venus_pump(void);
+void linux_venus_finish(void);
 unsigned file_poll(struct file *f);
 struct epoll *epoll_new(void);
 long epoll_ctl_(struct epoll *ep, int op, int fd, struct file *f, uint32_t events, uint64_t data);

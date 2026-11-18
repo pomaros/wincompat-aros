@@ -908,11 +908,31 @@ struct memfile *memfile_new(void)
     return m;
 }
 
-long dma_import_file(int native_fd, struct file **out)
+long dma_import_memory(void *base, uint64_t size, int writable, struct file **out)
 {
     if (api->version < 41 ||
         api->size < offsetof(struct AROSRestrictedAPI, import_dma) + sizeof(api->import_dma))
         return -38; /* ENOSYS */
+    if (!base || !size || size > DYN_END - DYN_BASE || (size & (PAGE - 1))) return -EINVAL_;
+    struct memfile *m = memfile_new();
+    struct file *f = file_new(F_DMA);
+    if (!m || !f || !(m->dma_object = api->import_dma(base, size, writable))) {
+        memfile_put(m);
+        file_put(f);
+        return -ENOMEM_;
+    }
+    m->size = size;
+    m->dma_writable = writable;
+    f->mf = m;
+    f->flags = writable ? 2 : 0;
+    f->ino = m->dma_object;
+    strcpy(f->path, "anon_inode:dmabuf");
+    *out = f;
+    return 0;
+}
+
+long dma_import_file(int native_fd, struct file **out)
+{
     struct Library *FDBase = OpenLibrary((CONST_STRPTR)"fd.library", 53);
     if (!FDBase) return -38;
     /* Keep descriptor identity stable across the POSIX queries and the
@@ -928,25 +948,7 @@ long dma_import_file(int native_fd, struct file **out)
     long rc = -19; /* ENODEV */
     if (flags >= 0 && !FD_AcquireBufferMapping(fd, &range, &lease, &base)) {
         off_t size = lseek(fd, 0, SEEK_END);
-        rc = -EINVAL_;
-        if (size > 0 && (uint64_t)size <= DYN_END - DYN_BASE && !(size & (PAGE - 1))) {
-            struct memfile *m = memfile_new();
-            struct file *f = file_new(F_DMA);
-            rc = -ENOMEM_;
-            if (m && f && (m->dma_object = api->import_dma(base, size, writable))) {
-                m->size = size;
-                m->dma_writable = writable;
-                f->mf = m;
-                f->flags = writable ? 2 : 0;
-                f->ino = m->dma_object;
-                strcpy(f->path, "anon_inode:dmabuf");
-                *out = f;
-                rc = 0;
-            } else {
-                memfile_put(m);
-                file_put(f);
-            }
-        }
+        rc = size > 0 ? dma_import_memory(base, size, writable, out) : -EINVAL_;
         FD_Release(&lease);
     }
     close(fd);
