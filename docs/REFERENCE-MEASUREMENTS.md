@@ -30,7 +30,9 @@ clock just before the host dispatches a fresh Wine launch. The VM is already
 booted and the prefix prepared. Pass a short command that submits the launch
 and a local DevTools port. A previous session answering before dispatch
 invalidates the measurement. First target-list response, first page and ready
-login all use the same clock. The final check evaluates the matching login
+login all use the same clock. The command reports first contact, the first page
+and a visible browser navigation error to stderr as they occur. A recovered
+login can still pass, with the first error time retained in its result. The final check evaluates the matching login
 document and requires a complete, visible page with an enabled editable field
 or submit control at its actual screen position. It does not submit credentials.
 An authenticated home page requires a separate readiness observation.

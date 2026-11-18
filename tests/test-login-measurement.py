@@ -19,6 +19,20 @@ class LoginMeasurement(unittest.TestCase):
                 measure.measure(24000, 10, ["submit"])
             run.assert_not_called()
 
+    def test_committed_navigation_error_is_reported_while_recovery_can_pass(self):
+        page = {"type": "page", "id": "login", "title": "Login", "url": "https://example.test/login",
+                "webSocketDebuggerUrl": "ws://localhost/devtools/page/login"}
+        replies = [{"result": {"result": {"value": value}}}
+                   for value in ("navigation_error", "navigation_error", "submit")]
+        stages = []
+        with patch.object(measure, "targets", side_effect=[OSError(), [page], [page], [page]]), \
+             patch.object(measure.subprocess, "run"), patch.object(measure.time, "sleep"), \
+             patch.object(measure.lab, "cdp", side_effect=replies):
+            result = measure.measure(24000, 10, ["submit"], lambda stage, elapsed: stages.append(stage))
+        self.assertEqual(stages, ["devtools", "first_page", "navigation_error"])
+        self.assertEqual(result["result"], "PASS")
+        self.assertLessEqual(result["navigation_error_s"], result["login_ready_s"])
+
     def test_checks_the_login_document_even_if_the_first_page_is_unrelated(self):
         page = {"type": "page", "id": "login", "title": "Login", "url": "https://example.test/login",
                 "webSocketDebuggerUrl": "ws://localhost/devtools/page/login"}
