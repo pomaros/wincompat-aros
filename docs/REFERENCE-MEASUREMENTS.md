@@ -167,3 +167,12 @@ gain. LinuxHost provides 44.1/48 kHz mono/stereo S16 output. Recording is
 unsupported. Use `tests/linux/oss-playback.c` to test the Linux API
 independently of Wine. On Linux use the machine's normal backend and record
 it with the measurement.
+
+## i386 interpreter control
+
+Use a separate Wine prefix for the WOW64 interpreter. Select wowbox64.dll
+as the default value under HKLM\Software\Microsoft\Wow64\x86 and set
+BOX64_DYNAREC=0. Run loadtest-i386.exe user32.dll on each host. Record the
+DLL hash and source revision from the banner, the successful guest library
+load and process exit. On LinuxHost also verify socket, worker and ntsync
+cleanup. Keep the default prefix available for the FEX comparison.

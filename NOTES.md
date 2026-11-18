@@ -1,3 +1,12 @@
+## 2026-11-18 — i386 Wine thread state verified on Linux ARM64 and installed AROS
+
+Both hosts reproduced the Box64 WOW64 interpreter losing FS during user32
+loading. Queue a6eb5d8 preserves the 32-bit thread environment and corrects
+the module build identity. Three M1 launches passed with the interpreter
+enabled and the dynarec disabled. A final source-stamped build passed again.
+The direct client on the Linux ARM64 reference also exposed a visible submit
+control on its login page. That observation has no launch timing.
+
 ## 2026-11-18 — Windows PCM reaches the installed AROS audio device
 
 Three fresh ARM64 waveOut processes on generation 12 opened the OSS endpoint
