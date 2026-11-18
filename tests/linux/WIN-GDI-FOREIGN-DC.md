@@ -25,6 +25,12 @@ win32u/dce.c update_visible_region calls pGetDC, but takes a window surface only
 from a locally-owned top-level WND. The minimal AROS driver has no pGetDC/GDI
 foreign-drawable backend. Ordinary in-process GDI works.
 
+On installed M1 generation 12, the same PE32 test under LinuxHost d2e4abe
+read dc3c1e for its own blue rectangle. The worker read ffffffff after
+drawing green through the foreign child DC. The owner read f5f5f5 both
+before and after the worker. The native log contains the FAIL verdict.
+The QEMU and M1 results agree at all three pixel checks.
+
 Chromium108's software_output_device_win.cc chooses WinDirect for ordinary
 non-layered windows. That code calls GetDC(hwnd) and copies the software canvas.
 Its layered-window alternative delegates drawing to the browser process.
