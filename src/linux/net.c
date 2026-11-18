@@ -11,7 +11,9 @@
  * travel between processes with SCM_RIGHTS like any other, which wineserver
  * needs to wait on sockets for its clients. */
 #include <proto/exec.h>
+#define BSDSOCKET_ROADSHOW_DNS
 #include <proto/bsdsocket.h>
+#include <libraries/bsdsocket.h>
 #include <aros/debug.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
@@ -46,6 +48,7 @@ static unsigned inet_ready[MAX_INET];
 static unsigned inet_waiting[MAX_INET];
 static uint64_t last_tick;
 static struct sockaddr_in http_forward;
+static int nifs;
 
 /* Explicit development proxy for repeatable HTTP CDN downloads. TLS and
  * loopback traffic (including Wine/Agent IPC) retain their original route. */
@@ -62,11 +65,21 @@ int net_http_forward(const char *endpoint)
     return 1;
 }
 
+/* Called on the socket owner. AROSTCP may start after the controller. */
+static int open_socket_library(void)
+{
+    if (SocketBase) return 1;
+    SocketBase = OpenLibrary((CONST_STRPTR)"bsdsocket.library", 4);
+    if (!SocketBase) return 0;
+    nifs = 0; /* Refresh any interface table built while offline. */
+    return 1;
+}
+
 static int net_init_here(void)
 {
-    SocketBase = OpenLibrary((CONST_STRPTR)"bsdsocket.library", 4);
-    if (!SocketBase) LOG("[LX] no bsdsocket.library: AF_INET sockets unavailable\n");
-    return SocketBase != NULL;
+    if (open_socket_library()) return 1;
+    LOG("[LX] bsdsocket.library unavailable at startup\n");
+    return 0;
 }
 
 void net_finish(void)
@@ -148,7 +161,7 @@ static long net_socket_here(int domain, int type, int proto, struct file **out)
 {
     int base = type & 0xf;
     if (domain != 2 && domain != 10) return -97;
-    if (!SocketBase) return -97;
+    if (!open_socket_library()) return -97;
     if (base != 1 && base != 2) return -94; /* ESOCKTNOSUPPORT */
     LONG s = socket(domain == 2 ? AF_INET : AF_INET6,
                     base == 1 ? SOCK_STREAM : SOCK_DGRAM, proto);
@@ -598,13 +611,13 @@ static void net_report_here(void)
 
 struct lx_if { char name[16]; int index; uint32_t addr, mask; uint8_t mac[6]; int loopback; };
 static struct lx_if ifs[2];
-static int nifs;
 
 static void load_interfaces_here(void);
 static void load_interfaces_thunk(void *unused) { (void)unused; load_interfaces_here(); }
 static void load_interfaces(void) { net_run(load_interfaces_thunk, NULL); }
 static void load_interfaces_here(void)
 {
+    open_socket_library();
     if (nifs) return;
     memset(ifs, 0, sizeof(ifs));
     strcpy(ifs[0].name, "lo"); ifs[0].index = 1; ifs[0].loopback = 1;
@@ -806,6 +819,32 @@ static long net_if_ioctl_here(unsigned long req, unsigned char ifr[40])
 /* /proc/net text */
 static char * net_proc_text_here(const char *p, size_t *len)
 {
+    if (!strcmp(p, "/proc/net/pnp")) {
+        /* This Linux proc file can be the target of /etc/resolv.conf.
+         * Snapshot the live native resolver configuration on every open. */
+        const char header[] = "# nameservers from AROSTCP\n";
+        struct List *servers = NULL;
+        if (open_socket_library() && SocketBase->lib_NegSize >= 89 * LIB_VECTSIZE)
+            servers = ObtainDomainNameServerList();
+        size_t bytes = sizeof(header);
+        struct DomainNameServerNode *node;
+        if (servers) {
+            ForeachNode(servers, node)
+                bytes += strlen((char *)node->dnsn_Address) + sizeof("nameserver\n");
+        }
+        char *text = malloc(bytes);
+        if (text) {
+            memcpy(text, header, sizeof(header));
+            char *end = text + sizeof(header) - 1;
+            if (servers) {
+                ForeachNode(servers, node)
+                    end += sprintf(end, "nameserver %s\n", (char *)node->dnsn_Address);
+            }
+            *len = (size_t)(end - text);
+        }
+        if (servers) ReleaseDomainNameServerList(servers);
+        return text;
+    }
     load_interfaces();
     char *b = malloc(2048);
     if (!b) return NULL;
