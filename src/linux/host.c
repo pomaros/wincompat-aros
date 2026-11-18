@@ -13,6 +13,7 @@
 #include <aros/apple/startup.h>
 #include <aros/apple/jit.h>
 #include <pthread.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -537,7 +538,7 @@ void file_put(struct file *f)
     epoll_forget_file(f);
     switch (f->type) {
     case F_DISK: disk_untrack(f); break;
-    case F_MEM: memfile_put(f->mf); break;
+    case F_MEM: case F_DMA: memfile_put(f->mf); break;
     case F_PIPE:
         if (f->pipe_write) --f->pipe->writers; else --f->pipe->readers;
         if (--f->pipe->refs <= 0) { free(f->pipe->data); free(f->pipe); }
@@ -2551,7 +2552,7 @@ long sys_dispatch(struct call *c)
         /* Linux keeps an unwritten MAP_PRIVATE page coherent with its file, and
          * Wine's read-only section views rely on it: memory files are mapped
          * as views of the same pages, private or shared. */
-        if (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1))) {
+        if (f->type == F_DMA || (f->type == F_MEM && !(prot & 4) && !(off & (PAGE - 1)))) {
             rc = mm_mmap(mm, addr, len, prot, flags, f->mf, off);
             if (rc >= 0) maplog_add(mm, (uint64_t)rc, len, off, f->path);
             profile_detail(PD_MAP_MEMFILE, t0);
@@ -3224,7 +3225,32 @@ static void serve(void)
     }
 }
 
-/* LinuxHost [--root DIR] [--trace] [--env K=V]... [--cwd DIR] [--log FILE] -- /linux/path args... */
+struct inherited_dma { int native_fd; unsigned guest_fd; };
+
+static int parse_inherited_dma(const char *spec, struct inherited_dma *entry)
+{
+    char *sep, *end;
+    long native_fd = strtol(spec, &sep, 10);
+    if (sep == spec || *sep != ':' || native_fd < 3 || native_fd > INT_MAX) return 0;
+    long guest_fd = strtol(sep + 1, &end, 10);
+    if (end == sep + 1 || *end || guest_fd < 3 || guest_fd >= MAX_FDS) return 0;
+    *entry = (struct inherited_dma){ .native_fd = (int)native_fd, .guest_fd = (unsigned)guest_fd };
+    return 1;
+}
+
+static long inherit_dma(struct proc *p, const struct inherited_dma *entry)
+{
+    if (fd_get(p, entry->guest_fd)) return -17;
+    struct file *f = NULL;
+    long rc = dma_import_file(entry->native_fd, &f);
+    if (rc) return rc;
+    rc = fd_install(p, entry->guest_fd, f, 0);
+    file_put(f);
+    if (rc < 0) return rc;
+    return close(entry->native_fd) == 0 ? 0 : -5;
+}
+
+/* LinuxHost [--root DIR] [--dma-fd NATIVE:GUEST]... [options] -- /linux/path args... */
 int main(int argc, char **argv)
 {
     KernelBase = OpenResource((CONST_STRPTR)"kernel.resource");
@@ -3255,6 +3281,8 @@ int main(int argc, char **argv)
     __asm__ volatile("mrs %0,cntfrq_el0" : "=r"(clock_counter_frequency));
     char *envv[128];
     int envc = 0;
+    struct inherited_dma inherited[16];
+    size_t inherited_count = 0;
     const char *cwd = "/", *logname = NULL, *entropy_seed = NULL;
     /* Before --root opens anything: every descriptor comes from one file layer */
     for (int k = 1; k < argc && strcmp(argv[k], "--"); ++k)
@@ -3263,6 +3291,14 @@ int main(int argc, char **argv)
     for (; i < argc; ++i) {
         if (!strcmp(argv[i], "--")) { ++i; break; }
         if (!strcmp(argv[i], "--root") && i + 1 < argc) fs_init(argv[++i]);
+        else if (!strcmp(argv[i], "--dma-fd")) {
+            if (i + 1 >= argc || inherited_count == sizeof(inherited) / sizeof(inherited[0]) ||
+                !parse_inherited_dma(argv[++i], &inherited[inherited_count])) {
+                bug("[LX] expected --dma-fd NATIVE:GUEST\n");
+                return 10;
+            }
+            ++inherited_count;
+        }
         else if (!strcmp(argv[i], "--trace")) trace_syscalls = 1;
         else if (!strcmp(argv[i], "--no-profile")) profile_enabled = 0;
         else if (!strcmp(argv[i], "--no-audit")) audit_enabled = FORCE_AUDIT;
@@ -3335,6 +3371,15 @@ int main(int argc, char **argv)
         struct file *f = file_new(F_CONSOLE);
         f->flags = fd ? 1 : 0;
         if (!f || fd_alloc(p, 0, f, 0) != fd) { file_put(f); return 20; }
+    }
+    for (size_t n = 0; n < inherited_count; ++n) {
+        long error = inherit_dma(p, &inherited[n]);
+        if (error) {
+            bug("[LX] DMA fd %d -> %u failed: %ld\n",
+                inherited[n].native_fd, inherited[n].guest_fd, error);
+            fd_destroy(p);
+            return 20;
+        }
     }
     uint64_t start[6];
     char lp[MAX_PATH];

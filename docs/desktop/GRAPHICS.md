@@ -75,6 +75,28 @@ over a socket. The native side embeds virglrenderer's `vkr_renderer_*` API in
 a resident service. The transport can carry a GPU driver once native driver admission and selection
 are implemented and qualified.
 
+## LinuxHost device buffers on M1
+
+An AROS producer can hand LinuxHost a mapped native DMA descriptor at startup
+with `--dma-fd NATIVE:GUEST`. LinuxHost imports the backing on its controller
+task and consumes the native descriptor after installing the Linux descriptor.
+The Linux file description retains a fixed-size buffer. Descriptor transfer
+uses the same Unix socket queue as memfd. Each live mapping retains the
+import independently of the file description.
+
+The physical M1 RAM diagnostic on core `bcb6944fb4` used an AGX export in both
+polling mode and `--served --smp --native-io`. The Linux fixture checked
+20,480 words, a 64 KiB file offset, access modes, preservation of page
+protection across partial unmap and fork, and transfer through `SCM_RIGHTS`.
+It observed the child's update after both Linux descriptors were closed.
+The kernel's page, domain and shared object counts returned to zero. The
+existing 4096-word memfd fixture also passed in served mode.
+[Linux fixture](../../tests/linux/dma-buffer.c).
+
+The Venus socket endpoint still needs to supply these file descriptions
+during resource creation. A Linux Venus Vulkan workload and Wine's window
+presentation are subsequent integration checks.
+
 ## Venus in a Windows process
 
 A Windows program loads Wine's `vulkan-1.dll` and `winevulkan.dll`, the guest

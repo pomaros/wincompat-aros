@@ -910,6 +910,7 @@ long fs_fstat(struct file *f, unsigned char st[128])
         return 0;
     }
     case F_MEM: fill_stat(st, f->ino, S_REG | 0600, f->mf->size, 0, 0); return 0;
+    case F_DMA: fill_stat(st, f->ino, S_REG | (f->mf->dma_writable ? 0600 : 0400), f->mf->size, 0, 0); return 0;
     case F_DIR: fill_stat(st, f->ino, pmode_of(f->path, S_DIR | 0755), 4096, 0, 0); return 0;
     case F_PROCDIR: fill_stat(st, f->ino, S_DIR | 0755, 4096, 0, 0); return 0;
     case F_PIPE: fill_stat(st, (uintptr_t)f->pipe, S_FIFO | 0600, 0, 0, 0); return 0;
@@ -1815,6 +1816,9 @@ long fs_lseek(struct file *f, int64_t off, int whence)
     int64_t base;
     switch (f->type) {
     case F_DISK: case F_MEM: case F_NULL: case F_ZERO: break;
+    case F_DMA:
+        if (off || (whence != 0 && whence != 2)) return -LX_EINVAL;
+        return whence == 2 ? (long)f->mf->size : 0;
     case F_DIR: case F_PROCDIR:
         if (whence == 0 && off == 0) { f->dirpos = 0; return 0; }
         if (whence == 0 && off >= 0) { f->dirpos = (size_t)off; return off; }

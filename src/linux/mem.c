@@ -9,6 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <proto/exec.h>
+#include <proto/fd.h>
 #include "host.h"
 
 #define LOW_BASE 0x10000ULL
@@ -41,9 +44,9 @@ static long munmap_rebuild(struct mm *mm, uint64_t addr, uint64_t len);
 /* Per-page state is kept in blocks of STATE_CHUNK pages, allocated on first
  * commit, so huge PROT_NONE reservations cost almost nothing. */
 struct state_blocks { size_t n; unsigned char **block; };
-static struct state_blocks *blocks_of(struct region *r) { return (struct state_blocks *)r->state; }
+static struct state_blocks *blocks_of(const struct region *r) { return (struct state_blocks *)r->state; }
 
-static unsigned char page_state(struct region *r, uint64_t page)
+static unsigned char page_state(const struct region *r, uint64_t page)
 {
     struct state_blocks *b = blocks_of(r);
     size_t i = page / STATE_CHUNK;
@@ -296,15 +299,22 @@ static uint64_t pick(struct mm *mm, uint64_t len, uint64_t align)
 
 /* A shared mapping is one reservation per piece of a 64 KiB chunk of the
  * file, attached at the piece's page offset inside that chunk's object. */
-static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct memfile *mf, uint64_t offset, int private_file)
+static unsigned shared_kprot(int prot, int private_file)
 {
-    if (mf->nchunks * CHUNK < offset + len) {
+    if (private_file) return kprot((prot & ~2) | ((prot & 2) ? 1 : 0));
+    return (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
+}
+
+static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot,
+                       struct memfile *mf, uint64_t offset, int private_file,
+                       const struct region *source)
+{
+    if (!mf->dma_object && mf->nchunks * CHUNK < offset + len) {
         uint64_t keep = mf->size;
         if (!memfile_resize(mf, offset + len)) return -ENOMEM_;
         mf->size = keep;
     }
-    unsigned k = private_file ? kprot((prot & ~2) | ((prot & 2) ? 1 : 0)) :
-        (prot & 2) ? 3 : (prot & 1) ? 1 : 0;
+    unsigned k = shared_kprot(prot, private_file);
     /* The caller has cleared this interval. Its pieces arrive in address
      * order: find the insertion point once instead of walking all earlier
      * regions again for every private page. */
@@ -313,6 +323,8 @@ static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct
     uint64_t done = 0;
     while (done < len) {
         uint64_t pos = offset + done, in = pos % CHUNK, n = CHUNK - in;
+        uint64_t object = mf->dma_object ? mf->dma_object : mf->obj[pos / CHUNK];
+        uint64_t first = (mf->dma_object ? pos : in) / PAGE;
         if (n > len - done) n = len - done;
         /* Independent page reservations let a private write detach just its
          * page without replacing untouched pages or their live file backing. */
@@ -320,23 +332,30 @@ static long map_shared(struct mm *mm, uint64_t a, uint64_t len, int prot, struct
         uint64_t va = a + done;
         struct region *r = calloc(1, sizeof(*r));
         if (!r) { if (done) mm_munmap(mm, a, done); return -ENOMEM_; }
-        if (!api->reserve_memory(mm->domain, va, n) ||
-            !api->attach_shared_at(mm->domain, va, mf->obj[pos / CHUNK], in / PAGE)) {
+        int reserved = api->reserve_memory(mm->domain, va, n);
+        if (!reserved ||
+            !api->attach_shared_at(mm->domain, va, object, first)) {
             LOG("[LX] shared attach failed at %llx offset %llx\n", (unsigned long long)va, (unsigned long long)pos);
-            api->release_memory(mm->domain, va);
+            if (reserved) api->release_memory(mm->domain, va);
             free(r);
             if (done) mm_munmap(mm, a, done);
             return -ENOMEM_;
         }
-        if (k || private_file) for (uint64_t pg = 0; pg < n; pg += PAGE)
-            if (!api->commit_shared(mm->domain, va + pg, k)) {
+        r->start = va; r->len = n; r->mf = mf; r->mf_off = pos; r->shared_prot = prot;
+        r->private_file = private_file;
+        if (k || private_file || mf->dma_object || (source && source->state)) {
+            for (uint64_t pg = 0; pg < n; pg += PAGE) {
+                unsigned char state = source ? page_state(source, (va + pg - source->start) / PAGE) : 0;
+                unsigned access = state ? shared_kprot(state & 7, private_file) : k;
+                if ((!state || set_state(r, pg / PAGE, state)) &&
+                    api->commit_shared(mm->domain, va + pg, access)) continue;
                 api->release_memory(mm->domain, va);
+                free_state(r);
                 free(r);
                 if (done) mm_munmap(mm, a, done);
                 return -ENOMEM_;
             }
-        r->start = va; r->len = n; r->mf = mf; r->mf_off = pos; r->shared_prot = prot;
-        r->private_file = private_file;
+        }
         ++mf->refs;
         r->next = *insert;
         *insert = r;
@@ -406,8 +425,17 @@ static int remap_in_place(struct mm *mm, uint64_t a, uint64_t len, int prot)
 long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, struct memfile *shared, uint64_t offset)
 {
     const int FIXED = 0x10, NOREPLACE = 0x100000;
-    if (!len) return -EINVAL_;
+    if (!len || len > UINT64_MAX - (PAGE - 1)) return -EINVAL_;
     len = (len + PAGE - 1) & ~(PAGE - 1);
+    if (shared && offset > UINT64_MAX - len) return -EINVAL_;
+    if (shared && shared->dma_object) {
+        /* Linux MAP_SHARED_VALIDATE has type 3, as opposed to MAP_PRIVATE=2. */
+        if (((flags & 0xf) != 1 && (flags & 0xf) != 3) ||
+            (offset & (PAGE - 1)) || offset >= shared->size ||
+            len > shared->size - offset)
+            return -EINVAL_;
+        if ((prot & 4) || ((prot & 2) && !shared->dma_writable)) return -13;
+    }
     uint64_t align = PAGE;
     uint64_t a;
     if (flags & (FIXED | NOREPLACE)) {
@@ -436,7 +464,8 @@ long mm_mmap(struct mm *mm, uint64_t addr, uint64_t len, int prot, int flags, st
         mm_stat[MS_PICK_US] += now_us() - t0;
         if (!a) return -ENOMEM_;
     }
-    if (shared) return map_shared(mm, a, len, prot, shared, offset, !!(flags & 2));
+    if (shared) return map_shared(mm, a, len, prot, shared, offset,
+                                 !shared->dma_object && !!(flags & 2), NULL);
     uint64_t t_reserve = now_us();
     int reserved = api->reserve_memory(mm->domain, a, len);
     mm_stat[MS_RESERVE_US] += now_us() - t_reserve;
@@ -544,13 +573,20 @@ static long munmap_held(struct mm *mm, uint64_t addr, uint64_t len)
             struct memfile *mf = hit->mf;
             uint64_t off = hit->mf_off;
             int prot = hit->shared_prot;
-            ++mf->refs;
+            if (!api->release_memory(mm->domain, hit->start)) return -ENOMEM_;
             region_unlink(mm, hit);
-            release_region(mm, hit);
+            long left = ua > s ? map_shared(mm, s, ua - s, prot, mf, off, 0, hit) : 0;
+            long right = left >= 0 && ub < e ?
+                map_shared(mm, ub, e - ub, prot, mf, off + (ub - s), 0, hit) : 0;
+            if (left < 0 || right < 0) {
+                if (left > 0) mm_munmap(mm, s, ua - s);
+                if (map_shared(mm, s, e - s, prot, mf, off, 0, hit) < 0)
+                    LOG("[LX] could not restore shared reservation at %llx\n", (unsigned long long)s);
+            }
+            free_state(hit);
             free(hit);
-            if (ua > s) map_shared(mm, s, ua - s, prot, mf, off, 0);
-            if (ub < e) map_shared(mm, ub, e - ub, prot, mf, off + (ub - s), 0);
             memfile_put(mf);
+            if (left < 0 || right < 0) return left < 0 ? left : right;
             continue;
         }
         long rc = split_private(mm, hit, ua, ub);
@@ -655,13 +691,16 @@ static long munmap_rebuild(struct mm *mm, uint64_t addr, uint64_t len)
 
 long mm_mprotect(struct mm *mm, uint64_t addr, uint64_t len, int prot)
 {
-    if (addr & (PAGE - 1)) return -EINVAL_;
+    if ((addr & (PAGE - 1)) || len > UINT64_MAX - (PAGE - 1)) return -EINVAL_;
     len = (len + PAGE - 1) & ~(PAGE - 1);
+    if (addr > UINT64_MAX - len) return -EINVAL_;
     uint64_t end = addr + len;
     /* the whole range must be mapped */
     for (uint64_t a = addr; a < end;) {
         struct region *r = find(mm, a);
         if (!r) return -ENOMEM_;
+        if (r->mf && r->mf->dma_object &&
+            ((prot & 4) || ((prot & 2) && !r->mf->dma_writable))) return -13;
         a = r->start + r->len;
     }
     if (len && host_denies_protection(prot)) return -13; /* EACCES, including untouched pages */
@@ -789,19 +828,9 @@ int mm_fork(struct mm *parent, struct mm *child)
     child->next_dynamic = parent->next_dynamic;
     for (struct region *r = parent->regions; r; r = r->next) {
         if (r->mf) {
-            long rc = map_shared(child, r->start, r->len, r->shared_prot, r->mf, r->mf_off, r->private_file);
+            long rc = map_shared(child, r->start, r->len, r->shared_prot, r->mf,
+                                 r->mf_off, r->private_file, r);
             if (rc < 0) { free(buf); return 0; }
-            /* Preserve per-page protection changes within a shared chunk. */
-            struct state_blocks *shared_states = blocks_of(r);
-            for (size_t bi = 0; shared_states && bi < shared_states->n; ++bi) {
-                if (!shared_states->block[bi]) continue;
-                for (uint64_t i = 0; i < STATE_CHUNK; ++i) {
-                    unsigned char state = shared_states->block[bi][i];
-                    if (!state) continue;
-                    uint64_t a = r->start + (bi * STATE_CHUNK + i) * PAGE;
-                    if (mm_mprotect(child, a, PAGE, state & 7)) { free(buf); return 0; }
-                }
-            }
             continue;
         }
         if (!api->reserve_memory(child->domain, r->start, r->len)) {
@@ -878,9 +907,58 @@ struct memfile *memfile_new(void)
     if (m) m->refs = 1;
     return m;
 }
+
+long dma_import_file(int native_fd, struct file **out)
+{
+    if (api->version < 41 ||
+        api->size < offsetof(struct AROSRestrictedAPI, import_dma) + sizeof(api->import_dma))
+        return -38; /* ENOSYS */
+    struct Library *FDBase = OpenLibrary((CONST_STRPTR)"fd.library", 53);
+    if (!FDBase) return -38;
+    /* Keep descriptor identity stable across the POSIX queries and the
+     * mapping lease, even if the native producer closes its original. */
+    int fd = fcntl(native_fd, F_DUPFD_CLOEXEC, 3);
+    if (fd < 0) { CloseLibrary(FDBase); return -9; }
+
+    int flags = fcntl(fd, F_GETFL);
+    int writable = (flags & O_ACCMODE) == O_RDWR;
+    struct fd_buffer_range range = { .length = PAGE, .write = writable };
+    struct fd_lease lease = {0};
+    APTR base = NULL;
+    long rc = -19; /* ENODEV */
+    if (flags >= 0 && !FD_AcquireBufferMapping(fd, &range, &lease, &base)) {
+        off_t size = lseek(fd, 0, SEEK_END);
+        rc = -EINVAL_;
+        if (size > 0 && (uint64_t)size <= DYN_END - DYN_BASE && !(size & (PAGE - 1))) {
+            struct memfile *m = memfile_new();
+            struct file *f = file_new(F_DMA);
+            rc = -ENOMEM_;
+            if (m && f && (m->dma_object = api->import_dma(base, size, writable))) {
+                m->size = size;
+                m->dma_writable = writable;
+                f->mf = m;
+                f->flags = writable ? 2 : 0;
+                f->ino = m->dma_object;
+                strcpy(f->path, "anon_inode:dmabuf");
+                *out = f;
+                rc = 0;
+            } else {
+                memfile_put(m);
+                file_put(f);
+            }
+        }
+        FD_Release(&lease);
+    }
+    close(fd);
+    CloseLibrary(FDBase);
+    return rc;
+}
+
 void memfile_put(struct memfile *m)
 {
     if (!m || --m->refs > 0) return;
+    if (m->dma_object && !api->close_shared(m->dma_object))
+        LOG("[LX] imported DMA object still busy at final release\n");
     for (size_t i = 0; i < m->nchunks; ++i)
         for (int t = 0; t < 1000 && !api->close_shared(m->obj[i]); ++t) ;
     free(m->obj);
@@ -888,6 +966,8 @@ void memfile_put(struct memfile *m)
 }
 int memfile_resize(struct memfile *m, uint64_t size)
 {
+    if (m->dma_object) return size == m->size;
+    if (size > UINT64_MAX - (CHUNK - 1)) return 0;
     size_t need = (size + CHUNK - 1) / CHUNK;
     if (need > m->nchunks) {
         uint64_t *o = realloc(m->obj, need * sizeof(*o));

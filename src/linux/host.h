@@ -42,7 +42,7 @@ struct region {
     struct region *next;
     uint64_t start, len;
     unsigned char *state;      /* per page: 0 uncommitted, else 0x80|prot */
-    struct memfile *mf;        /* shared mapping: one piece inside one 64 KiB chunk */
+    struct memfile *mf;        /* retained shared backing */
     uint64_t mf_off;           /* file offset of the region start */
     int shared_prot;
     int private_file;         /* memfd MAP_PRIVATE: detach on first write */
@@ -81,6 +81,8 @@ struct memfile {
     uint64_t size;
     size_t nchunks;
     uint64_t *obj;
+    uint64_t dma_object;
+    int dma_writable;
 };
 struct memfile *memfile_new(void);
 void memfile_put(struct memfile *m);
@@ -89,7 +91,7 @@ long memfile_pread(struct memfile *m, void *buf, size_t n, uint64_t off);
 long memfile_pwrite(struct memfile *m, const void *buf, size_t n, uint64_t off);
 
 /* ---- files ------------------------------------------------------------ */
-enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET, F_NETLINK, F_NTSYNC, F_NTOBJ, F_OSS };
+enum ftype { F_DISK, F_DIR, F_MEM, F_PIPE, F_SOCK, F_EPOLL, F_EVENTFD, F_NULL, F_ZERO, F_RANDOM, F_CONSOLE, F_PROCDIR, F_DISPLAY, F_INET, F_NETLINK, F_NTSYNC, F_NTOBJ, F_OSS, F_DMA };
 struct pipebuf {
     int refs;
     unsigned char *data;
@@ -107,7 +109,7 @@ struct file {
     char path[MAX_PATH];        /* Linux path, for fstat/readlink/proc */
     int native;                 /* F_DISK: posixc descriptor */
     struct disk_orphan *orphan; /* unlinked disk backing, shared until last close */
-    struct memfile *mf;         /* F_MEM */
+    struct memfile *mf;         /* F_MEM, F_DMA */
     struct pipebuf *pipe;       /* F_PIPE */
     int pipe_write;
     struct sock *sock;          /* F_SOCK */
@@ -138,6 +140,9 @@ struct file {
     uint64_t ra_follow;         /* where the last read ended, plus one; 0 none */
     unsigned ra_len, ra_gen, ra_valid;
 };
+/* Import a borrowed native fd on the LinuxHost controller task. Share or
+ * duplicate the resulting file description to transfer it again. */
+long dma_import_file(int native_fd, struct file **out);
 /* Bumped for an inode whenever its data, size or time changes through any descriptor. */
 extern unsigned disk_ino_gen[4096];
 #define DISK_GEN(ino) disk_ino_gen[(ino) & 4095]
