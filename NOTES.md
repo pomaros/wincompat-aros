@@ -1,3 +1,15 @@
+## 2026-11-18 — Windows Vulkan compared on the Linux ARM64 reference
+
+The reference PE passes three device lifetimes, 4096 pixels per draw and
+the fence/timeline checks through Wine 11 and Linux llvmpipe. Relinking the
+original win32u reproduced its installed hash before the Vulkan object was
+replaced with one built by Wine's normal Vulkan-enabled configuration. That
+change alone exposed a segmentation fault in the LLVM backend. The same
+Linux draw failed outside Wine at a stack probe in LLVM AsmPrinter. Both
+the native Linux draw and Wine pass with a 2 MiB musl thread stack.
+The test ran on the M5's isolated Linux VM. On the M1, Windows graphics
+transport and shared GPU allocation require independent qualification.
+
 ## 2026-11-18 — Lock-owner diagnostics and direct client comparison
 
 During a direct launch on installed AROS the main controller stopped making

@@ -178,3 +178,21 @@ BOX64_DYNAREC=0. Run loadtest-i386.exe user32.dll on each host. Record the
 DLL hash and source revision from the banner, the successful guest library
 load and process exit. On LinuxHost also verify socket, worker and ntsync
 cleanup. Keep the default prefix available for the FEX comparison.
+
+## Windows Vulkan control
+
+Use the same `tests/w-gfx/vktri.c` ARM64 PE on both hosts, installed as
+`/home/aros/tools/reference-vktri.exe`. The `graphics` workload loads
+the system Vulkan DLL, submits a draw and checks pixels and synchronization
+across three device lifetimes. Qualify with `tools/wine-host-profile.py
+check-graphics --device "EXPECTED DEVICE" HOST_LOG RC_FILE`. On Linux, add
+`--linux` and supply raw Wine output and its numeric exit status.
+
+For the Linux musl software reference, build Wine with `--with-vulkan`
+against the target Vulkan loader and include the corresponding win32u Unix
+module. Use a target LLVM/llvmpipe installation and record the ICD identity.
+Link the Wine ELF launcher with `-Wl,-z,stack-size=2097152` for this musl
+reference. The 2 MiB RW GNU_STACK reservation sets the default stack for
+its native threads. LLVM 22.1.3 exhausted the smaller default during shader
+compilation in both the direct Linux draw and Wine. AROS graphics qualification
+requires the installed AGX device name and full LinuxHost rundown.
