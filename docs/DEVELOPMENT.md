@@ -1414,6 +1414,12 @@ actual core packet cases against sparse host IO/models and fails on the old
 handlers. It is HOST evidence. Main promotion requires the new runtime receipts;
 product pins, Native AGX admission and hardware tests have their own gates.
 
+The [Linux Venus EOF test](../tests/linux/test-venus-vtest-eof.py) closes a
+local vtest connection after the pinned client's startup frames. Run
+`python3 tests/linux/test-venus-vtest-eof.py ICD.json vulkaninfo --summary`
+with a loader manifest pointing to the freshly built Venus ICD. The client must
+terminate within five seconds of EOF. The test disables core dumps.
+
 
 ## IPv4 Winsock resolver diagnostic
 
