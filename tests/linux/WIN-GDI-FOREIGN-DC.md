@@ -11,6 +11,24 @@ child. The parent pumps messages while waiting, independently reads the pixels,
 prints a result, and leaves the window visible for10seconds. An unresponsive
 owned worker is bounded to15seconds.
 
+## Installed M1 acceptance after the driver change
+
+Wine Linux patch 0017 shares the backing section of an ordinary window with
+foreign DCs. The worker and parent must both read the expected green value.
+The GDI probe exits 0 only when the local and foreign checks pass. On
+generation 12 the native panel independently showed both rectangles.
+
+    DRAW pid=32 hwnd=0001006C ok=1 pixel=dc3c1e expected=dc3c1e
+    DRAW pid=220 hwnd=0001006C ok=1 pixel=46be14 expected=46be14
+    GDI-FOREIGN local=1 before=f5f5f5 after=46be14 expected=46be14 worker=0 PASS
+
+The direct scanout sampled RGB (30,60,219) and (20,189,70) in the interiors
+of the two rectangles. The tested win32u.so SHA-256 is
+508f3bea21ea87d63b3ecce1b1ffe572a595a3679c5d1ea9dd1b2b9bc56a0de6.
+The fixed driver still needs the same check on QEMU.
+
+## Earlier controls
+
 Actual api36s/LinuxHost/Wine result in persistent runner1, job4:
 
 ```text
