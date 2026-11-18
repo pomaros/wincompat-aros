@@ -650,6 +650,10 @@ void gdb_start(void)
 {
     pthread_t thread;
     if (gdb_port <= 0) return;
-    if (api->version < 40 || api->size < sizeof(*api)) { LOG("[LXGDB] the kernel has no debug service (restricted API %u, need 40)\n", api->version); return; }
+    if (api->version < 40 ||
+        api->size < offsetof(struct AROSRestrictedAPI, debug_breakpoints) + sizeof(api->debug_breakpoints)) {
+        LOG("[LXGDB] the kernel has no debug service (restricted API %u, need 40)\n", api->version);
+        return;
+    }
     if (pthread_create(&thread, NULL, gdb_main, NULL)) LOG("[LXGDB] cannot start\n");
 }
