@@ -142,6 +142,7 @@ extern const unsigned char LinuxServedStub[], LinuxServedStubEnd[];
  * display, sockets, deadlines, reaping, the report. */
 static int served_mode;
 static volatile int big_lock_word;
+static struct Task *served_worker;  /* sampled by the independent watchdog */
 uint64_t host_handler_wait_us;
 static struct thread *serving;      /* the thread whose handler holds the lock */
 /* The first task runs what has a clock: deadlines, the display, the sockets.
@@ -158,7 +159,11 @@ static void big_lock(void)
         if (spins > 400) KrnSwitch();
     }
 }
-static void big_unlock(void) { __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELEASE); }
+static void big_unlock(void)
+{
+    __atomic_store_n(&served_worker, NULL, __ATOMIC_RELAXED);
+    __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELEASE);
+}
 void host_lock(void) { big_lock(); }
 /* A handler steps out of the lock for a native call that needs none of the
  * controller's state, and back in. The thread it serves stays the one being
@@ -176,6 +181,7 @@ void host_io_enter(void *token)
     if (!token) return;
     big_lock();
     serving = token;
+    __atomic_store_n(&served_worker, serving->worker_task, __ATOMIC_RELEASE);
 }
 void host_unlock(void) { big_unlock(); }
 
@@ -303,9 +309,8 @@ static void log_call_stack(struct call *c)
 }
 /* Print where the stuck main Process waits: its saved context and the
  * frame-pointer chain of its stack (return addresses to symbolize). */
-static void dump_main_stack(void)
+static void dump_task_stack(struct Task *t, const char *role)
 {
-    struct Task *t = main_task;
     if (!t || !(t->tc_Flags & TF_ETASK) || !t->tc_UnionETask.tc_ETask) return;
     struct ExceptionContext *ctx = t->tc_UnionETask.tc_ETask->et_RegFrame;
     if (!ctx) return;
@@ -313,8 +318,10 @@ static void dump_main_stack(void)
     if (!DebugBase) DebugBase = OpenLibrary((CONST_STRPTR)"debug.library", 0);
     char w1[128];
     where(ctx->pc, w1, sizeof(w1));
-    bug("[LXWD] main state %u sigwait %08lx sigrecvd %08lx pc %s\n", (unsigned)t->tc_State, (unsigned long)t->tc_SigWait,
+    bug("[LXWD] %s state %u sigwait %08lx sigrecvd %08lx pc %s\n", role, (unsigned)t->tc_State, (unsigned long)t->tc_SigWait,
         (unsigned long)t->tc_SigRecvd, w1);
+    /* A running task can change its stack while it is being observed. */
+    if (t != main_task && t->tc_State != TS_WAIT) return;
     where(ctx->lr, w1, sizeof(w1));
     bug("[LXWD]   lr %s\n", w1);
     bug("[LXWD]   x0 %llx x1 %llx x2 %llx x3 %llx x8 %llx x16 %llx x17 %llx sp %llx\n", (unsigned long long)ctx->x[0],
@@ -340,7 +347,16 @@ static void *watchdog(void *unused)
     while (!__atomic_load_n(&watchdog_stop, __ATOMIC_ACQUIRE)) {
         usleep(1000000);
         if (__atomic_load_n(&watchdog_stop, __ATOMIC_ACQUIRE)) break;
-        if (loop_count == last) { if (++still == 5) { bug("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); dump_main_stack(); } if (still > 5 && !(still % 30)) bug("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg); }
+        if (loop_count == last) {
+            if (++still == 5) {
+                bug("[LXWD] service loop stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg);
+                dump_task_stack(main_task, "main");
+                struct Task *owner = __atomic_load_n(&served_worker, __ATOMIC_ACQUIRE);
+                if (owner) dump_task_stack(owner, "served worker");
+            } else if (still > 5 && !(still % 30)) {
+                bug("[LXWD] still stuck in %s (%llx)\n", host_doing, (unsigned long long)host_doing_arg);
+            }
+        }
         else { still = 0; last = loop_count; }
     }
     return NULL;
@@ -634,6 +650,7 @@ static int serve_call(void *context, unsigned char bytes[256]);
 static void *worker_main(void *opaque)
 {
     struct worker *w = opaque;
+    struct Task *task = FindTask(NULL);
     unpin();
     /* As in main(): this Process resolves its absolute AROS paths itself.
      * With the C library's resolver, every DOS path call of this task ran in
@@ -645,6 +662,7 @@ static void *worker_main(void *opaque)
         if (w->stop) { pthread_mutex_unlock(&w->lock); break; }
         struct thread *t = w->job;
         pthread_mutex_unlock(&w->lock);
+        t->worker_task = task;
         t->ran = served_mode ?
             api->run_served(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result, serve_call, t) :
             api->run_domain_stacks(t->p->mm->domain, t->seed, KSTACK, FSTACK, &t->result);
@@ -3046,6 +3064,7 @@ static int serve_call(void *context, unsigned char bytes[256])
     int yield_after_reply = kind == 1 && nr == 124;
     uint64_t waited = profile_now();
     big_lock();
+    __atomic_store_n(&served_worker, t->worker_task, __ATOMIC_RELEASE);
     host_handler_wait_us = waited ? now_us() - waited : 0;
     if (waited) { prof_api_us[API_TAKE] += host_handler_wait_us; ++prof_api_n[API_TAKE]; }
     ++loop_count;

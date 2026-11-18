@@ -1,3 +1,21 @@
+## 2026-11-18 — Lock-owner diagnostics and direct client comparison
+
+During a direct launch on installed AROS the main controller stopped making
+progress. Its watchdog had recorded wineserver fstat as the last system call.
+The main return address resolves to the yield in big_lock_first. That stack
+does not locate the worker holding the controller lock. The watchdog now
+also samples the native worker serving under the lock. Pooled workers stay
+alive until the watchdog has been joined. On AROS/QEMU a finite eight-second
+wait in a diagnostic build produced distinct main and worker stacks. The
+ordinary build and the control both passed 53 ntsync checks and released
+their resources. The real M1 stall still needs its worker stack.
+
+The normal client command on Linux ARM64 under HVF with Box64 interpretation
+reached a visible submit button in 144.309 seconds on one of three fresh
+launches. One launch reached a Chromium error document. The other timed out
+before DevTools and reported a Wine loader critical-section wait. The earlier
+three-run FEX benchmark used a different profile.
+
 ## 2026-11-18 — i386 Wine thread state verified on Linux ARM64 and installed AROS
 
 Both hosts reproduced the Box64 WOW64 interpreter losing FS during user32

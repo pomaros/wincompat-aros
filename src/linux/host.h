@@ -200,6 +200,7 @@ struct thread {
     volatile int finished, ran, started;
     int waiting;               /* service loop owns an unanswered syscall */
     uint64_t pending_signals;
+    struct Task *worker_task;   /* worker remains alive until watchdog shutdown */
     void *native;               /* pthread_t */
     struct AROSRestrictedResult result;
     /* Served mode: the answer to the call this thread waits for, written by
