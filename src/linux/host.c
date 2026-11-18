@@ -3360,5 +3360,7 @@ int main(int argc, char **argv)
     ntsync_report();
     bug("[LX] done status=%x\n", status);
     log_flush(1);
+    int signal_number = status & 0x7f;
+    if (signal_number) return 128 + signal_number;
     return (status >> 8) & 0xff;
 }
