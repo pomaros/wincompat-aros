@@ -1414,6 +1414,14 @@ actual core packet cases against sparse host IO/models and fails on the old
 handlers. It is HOST evidence. Main promotion requires the new runtime receipts;
 product pins, Native AGX admission and hardware tests have their own gates.
 
+Use `tools/build-venus-linux.sh MESA-26.2.5.tar.xz OUT LIBVULKAN.SO.1`
+on the AArch64 musl builder to produce `OUT/runtime`. The [runtime staging
+helper](../tools/stage-venus-linux-runtime.py) resolves the ICD and loader's
+shared libraries, checks each ELF dependency and records hashes. Install the
+whole directory in the LinuxHost root and set `VK_DRIVER_FILES` to its
+`window-icd.json` and `LD_LIBRARY_PATH` to its `lib` directory. Use the same
+root for a Vulkan smoke test before starting Wine.
+
 The [Linux Venus EOF test](../tests/linux/test-venus-vtest-eof.py) closes a
 local vtest connection after the pinned client's startup frames. Run
 `python3 tests/linux/test-venus-vtest-eof.py ICD.json vulkaninfo --summary`
