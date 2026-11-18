@@ -141,7 +141,9 @@ extern const unsigned char LinuxServedStub[], LinuxServedStubEnd[];
  * hands the sleeper its answer. The main thread keeps the clockwork going:
  * display, sockets, deadlines, reaping, the report. */
 static int served_mode;
-static volatile int big_lock_word;
+static pthread_mutex_t controller_gate = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t worker_turn = PTHREAD_COND_INITIALIZER;
+static int controller_busy;
 static struct Task *served_worker;  /* sampled by the independent watchdog */
 uint64_t host_handler_wait_us;
 static struct thread *serving;      /* the thread whose handler holds the lock */
@@ -149,20 +151,22 @@ static struct thread *serving;      /* the thread whose handler holds the lock *
  * Handlers take the lock one after another without a pause, and a task that
  * merely competes with them can wait a long time for it; so while the first
  * task asks, the handlers stand back. */
-static volatile int first_task_waits;
+static int first_task_waits;
 static void big_lock(void)
 {
-    for (unsigned spins = 0;; ++spins) {
-        if (!__atomic_load_n(&first_task_waits, __ATOMIC_RELAXED) &&
-            !__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
-            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) return;
-        if (spins > 400) KrnSwitch();
-    }
+    pthread_mutex_lock(&controller_gate);
+    while (first_task_waits || controller_busy)
+        pthread_cond_wait(&worker_turn, &controller_gate);
+    controller_busy = 1;
+    pthread_mutex_unlock(&controller_gate);
 }
 static void big_unlock(void)
 {
+    pthread_mutex_lock(&controller_gate);
     __atomic_store_n(&served_worker, NULL, __ATOMIC_RELAXED);
-    __atomic_store_n(&big_lock_word, 0, __ATOMIC_RELEASE);
+    controller_busy = 0;
+    if (!first_task_waits) pthread_cond_signal(&worker_turn);
+    pthread_mutex_unlock(&controller_gate);
 }
 void host_lock(void) { big_lock(); }
 /* A handler steps out of the lock for a native call that needs none of the
@@ -226,16 +230,19 @@ static void host_jobs(unsigned wait_us)
 /* The first task's way to the lock: a handler that holds it may be waiting for this task. */
 static void big_lock_first(void)
 {
-    __atomic_store_n(&first_task_waits, 1, __ATOMIC_RELEASE);
-    for (unsigned spins = 0;; ++spins) {
-        if (!__atomic_load_n(&big_lock_word, __ATOMIC_RELAXED) &&
-            !__atomic_exchange_n(&big_lock_word, 1, __ATOMIC_ACQUIRE)) {
-            __atomic_store_n(&first_task_waits, 0, __ATOMIC_RELEASE);
-            return;
-        }
-        host_jobs(0);
-        if (spins > 400) KrnSwitch();
+    pthread_mutex_lock(&controller_gate);
+    first_task_waits = 1;
+    while (controller_busy) {
+        pthread_mutex_unlock(&controller_gate);
+        /* A worker can own the controller while waiting for native I/O
+         * or a job on this task. Sleep until a job arrives or the next
+         * clock tick so lower-priority native I/O providers can run. */
+        host_jobs(1000);
+        pthread_mutex_lock(&controller_gate);
     }
+    first_task_waits = 0;
+    controller_busy = 1;
+    pthread_mutex_unlock(&controller_gate);
 }
 static int complete_work(struct thread *t, const struct AROSRestrictedWork *work);
 static struct thread *thread_by_channel(uint64_t channel);
