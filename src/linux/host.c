@@ -144,7 +144,6 @@ extern const unsigned char LinuxServedStub[], LinuxServedStubEnd[];
 static int served_mode;
 static pthread_mutex_t controller_gate = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t worker_turn = PTHREAD_COND_INITIALIZER;
-static int controller_busy;
 static struct Task *served_worker;  /* sampled by the independent watchdog */
 uint64_t host_handler_wait_us;
 static struct thread *serving;      /* the thread whose handler holds the lock */
@@ -156,49 +155,55 @@ static int first_task_waits;
 /* A handler holds the lock for microseconds, and dozens of threads want it.
  * Handing it over by sleeping and waking put every call behind one wake-up
  * (some 40 us) and capped the whole session near 20000 calls a second, with
- * the lock free most of the time. A waiter therefore watches the lock for a
- * short while on its own CPU before it sleeps: on a machine with several
- * CPUs the holder is running on another one and is about to let go. */
-#define BIG_LOCK_SPIN_US 200
+ * the lock free most of the time. The lock is therefore one atomic word,
+ * taken without a call when it is free: 0 free, 1 held, 2 held with
+ * sleepers. A waiter on a multi-CPU machine watches the word for a short
+ * while before it sleeps; the watch makes no call, so eight CPUs can spin
+ * on it without entering the kernel. Sleepers use the gate and its
+ * condition, and the holder wakes one only when the word says there is one.
+ * --lock-spin-us N sets the watch; 0 goes straight to sleep. */
+static unsigned big_lock_spin_us = 200;
+static int controller_word;
 uint64_t big_lock_spun, big_lock_slept;
+extern unsigned host_ncpu;
+static int big_lock_try(void)
+{
+    int expected = 0;
+    return !__atomic_load_n(&first_task_waits, __ATOMIC_RELAXED) &&
+        __atomic_compare_exchange_n(&controller_word, &expected, 1, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED);
+}
 static void big_lock(void)
 {
-    if (host_ncpu > 1) {
+    if (big_lock_try()) return;
+    if (host_ncpu > 1 && big_lock_spin_us) {
         uint64_t deadline = 0;
-        for (unsigned turn = 0;; ++turn) {
-            if (!__atomic_load_n(&first_task_waits, __ATOMIC_RELAXED) &&
-                !__atomic_load_n(&controller_busy, __ATOMIC_RELAXED) &&
-                pthread_mutex_trylock(&controller_gate) == 0) {
-                if (!first_task_waits && !controller_busy) {
-                    controller_busy = 1;
-                    pthread_mutex_unlock(&controller_gate);
-                    if (turn) ++big_lock_spun;
-                    return;
-                }
-                pthread_mutex_unlock(&controller_gate);
-            }
-            if ((turn & 63) == 63) {
+        for (unsigned turn = 1;; ++turn) {
+            if (!__atomic_load_n(&controller_word, __ATOMIC_RELAXED) && big_lock_try()) { ++big_lock_spun; return; }
+            if ((turn & 255) == 0) {
                 uint64_t now = now_us();
-                if (!deadline) deadline = now + BIG_LOCK_SPIN_US;
+                if (!deadline) deadline = now + big_lock_spin_us;
                 else if (now >= deadline) break;
             }
             __asm__ volatile("yield");
         }
     }
     pthread_mutex_lock(&controller_gate);
-    while (first_task_waits || controller_busy)
+    for (;;) {
+        /* Mark sleepers before sleeping: the holder then takes the gate to wake one. */
+        if (!first_task_waits && __atomic_exchange_n(&controller_word, 2, __ATOMIC_ACQUIRE) == 0) break;
         pthread_cond_wait(&worker_turn, &controller_gate);
-    controller_busy = 1;
+    }
     pthread_mutex_unlock(&controller_gate);
     ++big_lock_slept;
 }
 static void big_unlock(void)
 {
-    pthread_mutex_lock(&controller_gate);
     __atomic_store_n(&served_worker, NULL, __ATOMIC_RELAXED);
-    controller_busy = 0;
-    if (!first_task_waits) pthread_cond_signal(&worker_turn);
-    pthread_mutex_unlock(&controller_gate);
+    if (__atomic_exchange_n(&controller_word, 0, __ATOMIC_RELEASE) == 2) {
+        pthread_mutex_lock(&controller_gate);
+        pthread_cond_signal(&worker_turn);
+        pthread_mutex_unlock(&controller_gate);
+    }
 }
 void host_lock(void) { big_lock(); }
 /* A handler steps out of the lock for a native call that needs none of the
@@ -262,18 +267,19 @@ static void host_jobs(unsigned wait_us)
 /* The first task's way to the lock: a handler that holds it may be waiting for this task. */
 static void big_lock_first(void)
 {
-    pthread_mutex_lock(&controller_gate);
-    first_task_waits = 1;
-    while (controller_busy) {
-        pthread_mutex_unlock(&controller_gate);
+    __atomic_store_n(&first_task_waits, 1, __ATOMIC_RELEASE);
+    for (;;) {
+        int expected = 0;
+        if (__atomic_compare_exchange_n(&controller_word, &expected, 1, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) break;
         /* A worker can own the controller while waiting for native I/O
          * or a job on this task. Sleep until a job arrives or the next
          * clock tick so lower-priority native I/O providers can run. */
         host_jobs(1000);
-        pthread_mutex_lock(&controller_gate);
     }
-    first_task_waits = 0;
-    controller_busy = 1;
+    __atomic_store_n(&first_task_waits, 0, __ATOMIC_RELEASE);
+    /* Handlers that stood back while this task asked sleep on the gate. */
+    pthread_mutex_lock(&controller_gate);
+    __atomic_store_n(&controller_word, 2, __ATOMIC_RELAXED);
     pthread_mutex_unlock(&controller_gate);
 }
 static int complete_work(struct thread *t, const struct AROSRestrictedWork *work);
@@ -486,6 +492,10 @@ static uint64_t clock_counter(void)
 struct logbuf { const char *path; char *data; size_t len, cap; };
 static struct logbuf host_log = {"VMWORK0:lx-host.log"}, console_file;
 static int log_serial = 0, file_faults, file_output;
+/* --arguments FILE: more arguments for the program, one per line, appended
+ * to those on the command line. A Shell line holds about 500 characters,
+ * and a browser's switches alone can pass that. */
+static const char *arguments_file;
 static uint64_t log_flushed_at;
 static void log_append(struct logbuf *b, const char *s, size_t n)
 {
@@ -2686,7 +2696,8 @@ long sys_dispatch(struct call *c)
         }
         if (c->t->exec_resync_at != a[0]) { c->t->exec_resync_at = a[0]; c->t->exec_resync_count = 0; }
         AROSAppleJitWriteProtect(0);
-        if ((++resyncs & (resyncs - 1)) == 0)
+        ++resyncs;
+        if ((resyncs & (resyncs - 1)) == 0)
             LOG("[LX] pid %d tid %d JIT execute state restored at %llx, %llu so far\n",
                 p->pid, c->t->tid, (unsigned long long)a[0], (unsigned long long)resyncs);
         return 1;
@@ -3370,6 +3381,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--no-clock-counter")) clock_counter_enabled = 0;
         else if (!strcmp(argv[i], "--file-faults")) file_faults = 1;
         else if (!strcmp(argv[i], "--file-output")) file_output = 1;
+        else if (!strcmp(argv[i], "--arguments") && i + 1 < argc) arguments_file = argv[++i];
+        else if (!strcmp(argv[i], "--lock-spin-us") && i + 1 < argc) big_lock_spin_us = (unsigned)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--served")) served_mode = net_one_task = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
@@ -3400,6 +3413,30 @@ int main(int argc, char **argv)
         else break;
     }
     if (i >= argc) { bug("[LX] usage: LinuxHost [options] -- /path/to/exe args\n"); return 10; }
+    if (arguments_file) {
+        FILE *list = fopen(arguments_file, "r");
+        if (!list) { bug("[LX] cannot read --arguments %s\n", arguments_file); return 10; }
+        int capacity = argc + 64, count = argc;
+        char **extended = malloc((size_t)(capacity + 1) * sizeof(*extended));
+        char line[1024];
+        if (!extended) { fclose(list); return 20; }
+        memcpy(extended, argv, (size_t)argc * sizeof(*extended));
+        while (fgets(line, sizeof(line), list)) {
+            size_t length = strlen(line);
+            while (length && (line[length - 1] == '\n' || line[length - 1] == '\r')) line[--length] = 0;
+            if (!length) continue;
+            if (count == capacity) {
+                capacity *= 2;
+                char **larger = realloc(extended, (size_t)(capacity + 1) * sizeof(*extended));
+                if (!larger) { fclose(list); return 20; }
+                extended = larger;
+            }
+            if (!(extended[count++] = strdup(line))) { fclose(list); return 20; }
+        }
+        fclose(list);
+        extended[count] = NULL;
+        argv = extended; argc = count;
+    }
     static const char *defaults[] = {"PATH=/usr/bin:/bin", "HOME=/home/aros", "USER=aros", "LOGNAME=aros", "TMPDIR=/tmp", "LANG=C.UTF-8", NULL};
     for (int d = 0; defaults[d]; ++d) {
         size_t k = strchr(defaults[d], '=') - defaults[d] + 1;

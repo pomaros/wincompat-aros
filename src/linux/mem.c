@@ -1147,7 +1147,8 @@ int mm_exec_grant(struct mm *mm, uint64_t addr)
                 (unsigned long long)addr, why, s, (unsigned long long)refusals);
         return 0;
     }
-    if ((++grants & (grants - 1)) == 0)
+    ++grants;
+    if ((grants & (grants - 1)) == 0)
         LOG("[LX] execution granted at %llx, %llu pages so far\n", (unsigned long long)a, (unsigned long long)grants);
     return 1;
 }
