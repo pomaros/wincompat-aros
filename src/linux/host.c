@@ -1476,6 +1476,10 @@ static long profile_rw(struct call *c, struct file *f, int write, unsigned char 
 static const char *wine_requests;
 static uint32_t wine_req_main[400], wine_req_other[400];
 #define WINE_SIGS 512
+/* --wine-gap CODE:WORD:VALUE (decimal code, word index 0..7 of the request, hex value) */
+static uint32_t wine_gap_code, wine_gap_word, wine_gap_value, wine_gap_hist[8], wine_gap_tidn[8];
+static int wine_gap_tid[8];
+static uint64_t wine_gap_last;
 struct wine_sig { uint32_t sig[6], count; };
 static struct wine_sig wine_req_sigs[WINE_SIGS], wine_reply_sigs[WINE_SIGS];
 static void wine_sig_note(struct wine_sig *table, const uint32_t sig[6])
@@ -1502,15 +1506,28 @@ static void wine_request_note(struct call *c, struct file *f, uint64_t addr, siz
     if (!mm_read(c->p->mm, addr, words, sizeof(words))) return;
     uint32_t sig[6] = { code | (main_thread ? 0 : 0x10000u), words[3], words[4], words[5], words[6], words[7] };
     wine_sig_note(wine_req_sigs, sig);
+    if (wine_gap_code == code + 1 && words[wine_gap_word & 7] == wine_gap_value) {
+        /* --wine-gap: the time between two such requests, whoever sends them */
+        static const uint32_t limit_us[7] = { 1000, 3000, 6000, 8000, 10000, 14000, 20000 };
+        uint64_t now = now_us(), gap = wine_gap_last ? now - wine_gap_last : 0;
+        int b = 0;
+        while (b < 7 && gap >= limit_us[b]) ++b;
+        if (wine_gap_last) ++wine_gap_hist[b];
+        wine_gap_last = now;
+        int slot = -1;
+        for (int i = 0; i < 8; ++i) if (wine_gap_tid[i] == c->t->tid || (!wine_gap_tid[i] && slot < 0)) { slot = i; if (wine_gap_tid[i]) break; }
+        if (slot >= 0) { wine_gap_tid[slot] = c->t->tid; ++wine_gap_tidn[slot]; }
+    }
     c->t->wine_last_code = code + 1;
 }
 /* The reply to a main-thread request: its error and first two words, by request code. */
 static void wine_reply_note(struct call *c, uint64_t addr)
 {
-    uint32_t words[4];
+    uint32_t words[8];
     if (!wine_requests || !c->t || !c->p || c->t->tid != c->p->pid || !c->t->wine_last_code) return;
     if (!mm_read(c->p->mm, addr, words, sizeof(words))) return;
-    uint32_t sig[6] = { c->t->wine_last_code - 1, words[0], words[2], words[3], 0, 0 };
+    /* error, then the reply's words 2 to 4 and 6: for get_message the window, the message, the low words of wparam and lparam */
+    uint32_t sig[6] = { c->t->wine_last_code - 1, words[0], words[2], words[3], words[4], words[6] };
     c->t->wine_last_code = 0;
     wine_sig_note(wine_reply_sigs, sig);
 }
@@ -3276,6 +3293,12 @@ static void serve_report(uint64_t *last_report, uint64_t *profile_started)
         if (wine_requests) {
             wine_request_report("main thread", wine_req_main); wine_request_report("other threads", wine_req_other);
             wine_sig_report("request", wine_req_sigs); wine_sig_report("reply", wine_reply_sigs);
+            if (wine_gap_code) {
+                LOG("[LX]   wine gap ms <1:%u <3:%u <6:%u <8:%u <10:%u <14:%u <20:%u more:%u; senders %d:%u %d:%u %d:%u %d:%u %d:%u\n",
+                    wine_gap_hist[0], wine_gap_hist[1], wine_gap_hist[2], wine_gap_hist[3], wine_gap_hist[4], wine_gap_hist[5], wine_gap_hist[6], wine_gap_hist[7],
+                    wine_gap_tid[0], wine_gap_tidn[0], wine_gap_tid[1], wine_gap_tidn[1], wine_gap_tid[2], wine_gap_tidn[2], wine_gap_tid[3], wine_gap_tidn[3], wine_gap_tid[4], wine_gap_tidn[4]);
+                memset(wine_gap_hist, 0, sizeof(wine_gap_hist)); memset(wine_gap_tidn, 0, sizeof(wine_gap_tidn)); memset(wine_gap_tid, 0, sizeof(wine_gap_tid));
+            }
         }
         {
             /* Local sockets whose data has waited more than two seconds. */
@@ -3501,6 +3524,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
         else if (!strcmp(argv[i], "--trace-exe2") && i + 1 < argc) trace_exe2 = argv[++i];
         else if (!strcmp(argv[i], "--wine-requests") && i + 1 < argc) wine_requests = argv[++i];
+        else if (!strcmp(argv[i], "--wine-gap") && i + 1 < argc) {
+            unsigned code = 0, word = 0, value = 0;
+            if (sscanf(argv[++i], "%u:%u:%x", &code, &word, &value) == 3) { wine_gap_code = code + 1; wine_gap_word = word; wine_gap_value = value; }
+        }
         else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
         else if (!strcmp(argv[i], "--gdb") && i + 1 < argc) gdb_port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--gdb-pid") && i + 1 < argc) gdb_target_pid = atoi(argv[++i]);
