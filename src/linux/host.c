@@ -3468,7 +3468,18 @@ int main(int argc, char **argv)
         all_cpus = KrnAllocCPUMask();
         if (all_cpus) {
             KrnClearCPUMask(all_cpus);
-            for (unsigned cpu = 0; cpu < KrnGetCPUCount(); ++cpu) KrnGetCPUMask(cpu, all_cpus);
+            /* --cpus FIRST-LAST: the processors the Linux threads and the
+             * controller's own tasks may use, instead of all of them. On a
+             * machine with slow and fast cores the boot core is a slow one,
+             * and work that calls the system all the time stays where its
+             * handlers are: there. */
+            unsigned first = 0, last = KrnGetCPUCount() - 1;
+            for (int k = 1; k + 1 < argc && strcmp(argv[k], "--"); ++k)
+                if (!strcmp(argv[k], "--cpus")) {
+                    unsigned a = 0, b = 0;
+                    if (sscanf(argv[k + 1], "%u-%u", &a, &b) == 2 && a <= b && b < KrnGetCPUCount()) { first = a; last = b; }
+                }
+            for (unsigned cpu = first; cpu <= last; ++cpu) KrnGetCPUMask(cpu, all_cpus);
             unpin();
         }
     }
@@ -3518,6 +3529,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--arguments") && i + 1 < argc) arguments_file = argv[++i];
         else if (!strcmp(argv[i], "--lock-spin-us") && i + 1 < argc) big_lock_spin_us = (unsigned)atoi(argv[++i]);
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
+        else if (!strcmp(argv[i], "--cpus") && i + 1 < argc) ++i; /* read before the tasks start */
         else if (!strcmp(argv[i], "--served")) served_mode = net_one_task = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--trace-pid") && i + 1 < argc) trace_pid = atoi(argv[++i]);
