@@ -870,9 +870,15 @@ static void reply(struct call *c, long value)
      * a signal handed over with such a reply was lost for good: Wine's SIGUSR1
      * for a system APC vanished, the thread never finished its asynchronous
      * write, and the browser waited minutes for a wait that polls the server. */
-    if (t && t->pending_signals && c->w[1] < 0x10000) {
-        uint64_t ready = t->pending_signals & ~call_signal_mask(c);
-        int sig = __builtin_ctzll(ready ? ready : t->pending_signals) + 1;
+    /* A signal the thread has blocked stays pending here, as it does in a
+     * Linux kernel, until a request shows it unblocked (libc publishes its
+     * mask with each request). It used to be handed to libc to keep; libc
+     * raises what it keeps when the program changes its mask, but not when
+     * the return from an exception handler restores it, and a thread that
+     * then went to sleep in a wait never saw the signal. */
+    uint64_t ready = t && c->w[1] < 0x10000 ? t->pending_signals & ~call_signal_mask(c) : 0;
+    if (ready) {
+        int sig = __builtin_ctzll(ready) + 1;
         t->pending_signals &= ~(1ULL << (sig - 1));
         c->w[31] = (uint64_t)sig;
     } else c->w[31] = 0;
