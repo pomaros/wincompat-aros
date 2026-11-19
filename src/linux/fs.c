@@ -469,12 +469,14 @@ static char *proc_text(struct proc *self, const char *p, size_t *len)
     buf[0] = 0;
     if (!strcmp(p, "/proc/cpuinfo")) {
         size_t o = 0;
-        for (int i = 0; i < 2; ++i)
+        for (unsigned i = 0; i < host_ncpu && o + 600 < 8192; ++i)
             o += (size_t)snprintf(buf + o, 8192 - o,
                 "processor\t: %d\nBogoMIPS\t: 48.00\nFeatures\t: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm ssbs sb paca pacg dcpodp flagm2 frint\n"
                 "CPU implementer\t: 0x61\nCPU architecture: 8\nCPU variant\t: 0x0\nCPU part\t: 0x000\nCPU revision\t: 0\n\n", i);
     } else if (!strcmp(p, "/proc/meminfo")) {
-        snprintf(buf, 8192, "MemTotal:        4194304 kB\nMemFree:         2097152 kB\nMemAvailable:    2097152 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\n");
+        /* The machine's memory as exec counts it: programs size their caches and judge their requirements from it. */
+        unsigned long long total = (unsigned long long)AvailMem(MEMF_TOTAL) / 1024, avail = (unsigned long long)AvailMem(MEMF_ANY) / 1024;
+        snprintf(buf, 8192, "MemTotal:       %8llu kB\nMemFree:        %8llu kB\nMemAvailable:   %8llu kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\n", total, avail, avail);
     } else if (!strncmp(p, "/proc/", 6)) {
         const char *rest;
         struct proc *q = proc_of(self, p + 6, &rest);

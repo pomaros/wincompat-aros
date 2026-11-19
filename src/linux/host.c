@@ -2401,7 +2401,9 @@ long sys_dispatch(struct call *c)
     }
     case 114: return a[1] ? put_ts(mm, a[1], 1) : 0;
     case 122: return 0;
-    case 123: { uint64_t m = 3; size_t n = a[1] < 8 ? a[1] : 8; return mm_write(mm, a[2], &m, n) ? 8 : -14; }
+    case 123: { /* sched_getaffinity: every CPU the kernel runs, as /sys/devices/system/cpu says */
+        uint64_t m = host_ncpu >= 64 ? ~0ULL : (1ULL << host_ncpu) - 1; size_t n = a[1] < 8 ? a[1] : 8;
+        return mm_write(mm, a[2], &m, n) ? 8 : -14; }
     case 124: return 0; /* served caller yields after releasing controller ownership */
     case 129: { /* kill */
         long pid = (long)a[0];
@@ -2467,7 +2469,7 @@ long sys_dispatch(struct call *c)
     case 178: return c->t->tid;
     case 179: {
         unsigned char s[112] = {0};
-        uint64_t up = now_us() / 1000000, total = 4ULL << 30, fr = 2ULL << 30; uint16_t procsn = 50; uint32_t unit = 1;
+        uint64_t up = now_us() / 1000000, total = (uint64_t)AvailMem(MEMF_TOTAL), fr = (uint64_t)AvailMem(MEMF_ANY); uint16_t procsn = 50; uint32_t unit = 1;
         memcpy(s, &up, 8); memcpy(s + 32, &total, 8); memcpy(s + 40, &fr, 8); memcpy(s + 80, &procsn, 2); memcpy(s + 104, &unit, 4);
         return mm_write(mm, a[0], s, 112) ? 0 : -14;
     }
