@@ -6,3 +6,4 @@
 0006-aros-wait-for-service-wake.patch
 0008-aros-served-call.patch
 0009-aros-publish-signal-mask.patch
+0010-aros-grant-execution-on-first-fetch.patch

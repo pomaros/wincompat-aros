@@ -31,6 +31,10 @@
  * the piece gives its pages back, and nothing sees it as mapped any more. A
  * later anonymous mapping there takes the pages over in place. */
 #define ST_HOLE 0x20
+/* A committed page mapped writable and executable that the CPU has fetched
+ * from: the kernel holds it in its JIT class. Until then such a page is
+ * plain writable memory (see kprot). */
+#define ST_EXEC 0x10
 #define FAULT_AROUND 8
 uint64_t mm_stat[MS_COUNT];
 static long munmap_rebuild(struct mm *mm, uint64_t addr, uint64_t len);
@@ -97,12 +101,17 @@ static int window_of(uint64_t a, uint64_t len, uint64_t *lo, uint64_t *hi)
     return 0;
 }
 
-/* Kernel protection for a Linux PROT_* combination. */
+/* Kernel protection for a Linux PROT_* combination. Writable and executable
+ * memory starts writable only. Most of it is never executed by the CPU: a
+ * translator (Box64, FEX) hands the program's own writable code pages to its
+ * generated code as data, and under a per-thread write/execute switch that
+ * code could not store into a page of its own class. mm_exec_grant raises a
+ * page to the kernel's JIT class when the CPU first fetches from it. */
 static unsigned kprot(int prot)
 {
     int r = prot & 1, w = prot & 2, x = prot & 4;
     if (!r && !w && !x) return 0;
-    if (x && w) return 7;
+    if (x && w) return 3;
     if (x) return 5;
     if (w) return 3;
     return 1;
@@ -869,7 +878,7 @@ int mm_fork(struct mm *parent, struct mm *child)
                         return 0;
                     }
                     for (uint64_t j = 0; j < count; ++j)
-                        set_state(n, (a - n->start) / PAGE + j, b->block[bi][i + j]);
+                        set_state(n, (a - n->start) / PAGE + j, b->block[bi][i + j] & ~ST_EXEC);
                     i += count;
                 } else {
                     commit_page(child, n, a, prot);
@@ -1109,6 +1118,38 @@ static int private_file_write(struct mm *mm, struct region *r)
     } else free_state(r);
     release_peers(mm, held, count);
     return ok;
+}
+
+/* The CPU fetched an instruction from a page that is not executable. Grant
+ * execution if the program mapped the page writable and executable and it
+ * has not been granted yet; anything else is a real fault. */
+int mm_exec_grant(struct mm *mm, uint64_t addr)
+{
+    static uint64_t grants, refusals;
+    uint64_t a = addr & ~(PAGE - 1);
+    struct region *r = find(mm, a);
+    const char *why = NULL;
+    unsigned char s = 0;
+    if (!r) why = "unmapped";
+    else if (r->mf) why = "file or shared mapping";
+    else {
+        s = page_state(r, (a - r->start) / PAGE);
+        if (!(s & ST_COMMITTED)) why = "not committed";
+        else if ((s & 6) != 6) why = "not writable and executable";
+        else if (s & ST_EXEC) return 2; /* the page is executable: the thread's state is not */
+        else if (host_denies_protection(7)) why = "no JIT mode";
+        else if (api->protect_range(mm->domain, a, 1, 7) != 1) why = "kernel refused";
+        else if (!set_state(r, (a - r->start) / PAGE, s | ST_EXEC)) why = "no state";
+    }
+    if (why) {
+        if (++refusals <= 16 || (refusals & (refusals - 1)) == 0)
+            LOG("[LX] execution not granted at %llx: %s, state %x, %llu refusals\n",
+                (unsigned long long)addr, why, s, (unsigned long long)refusals);
+        return 0;
+    }
+    if ((++grants & (grants - 1)) == 0)
+        LOG("[LX] execution granted at %llx, %llu pages so far\n", (unsigned long long)a, (unsigned long long)grants);
+    return 1;
 }
 
 int mm_fault(struct mm *mm, uint64_t addr, int write)

@@ -73,6 +73,7 @@ long mm_brk(struct mm *mm, uint64_t addr);
 int mm_fork(struct mm *parent, struct mm *child);
 int mm_is_mapped(struct mm *mm, uint64_t addr, uint64_t len);
 int mm_fault(struct mm *mm, uint64_t addr, int write);
+int mm_exec_grant(struct mm *mm, uint64_t addr);
 void mm_describe(struct mm *mm, uint64_t addr, char *out, size_t cap);
 
 /* ---- memory files (tmpfs, memfd): shared backing in 64 KiB objects ---- */
@@ -215,6 +216,8 @@ struct thread {
     volatile int reply_ready;
     void *reply_lock, *reply_wake; /* pthread_mutex_t *, pthread_cond_t * */
     uint64_t refused_faults;        /* total service refusals for this thread */
+    uint64_t exec_resync_at;        /* last fetch address whose JIT execute state was restored */
+    unsigned exec_resync_count;     /* consecutive restorations at that address */
     uint64_t last_nr, last_args[3]; /* retained until reaping, including failed runs */
     /* gdbstub.c: a stop the kernel reported for the debugger (under its own
      * lock), and whether the stub suspended the thread. */

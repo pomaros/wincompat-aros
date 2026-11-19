@@ -1,0 +1,47 @@
+--- a/src/aros/signal.c	2026-11-19 01:20:06
++++ b/src/aros/signal.c	2026-11-19 01:20:30
+@@ -137,6 +137,29 @@
+ 	}
+ }
+ 
++/* A fetch from a page the program mapped writable and executable. The
++ * controller keeps such a page writable until the CPU first executes it:
++ * memory that only a translator's generated code writes never becomes
++ * executable. Runs in normal state on the signal frame. The controller
++ * grants execution and the frame returns to the fetch, or it has nothing to
++ * grant and the fault takes its ordinary course. */
++static void exec_fault(int sig, siginfo_t *info, void *context)
++{
++	struct aros_thread_state *t = __aros_thread();
++	ucontext_t *uc = context;
++	uint64_t *mb = __aros_mailbox();
++	mb[0] = AROS_REQUEST_LINUX; mb[1] = 0x10002; /* AROS: grant execution of a page */
++	mb[2] = uc->uc_mcontext.fault_address;
++	mb[3] = mb[4] = mb[5] = mb[6] = mb[7] = mb[8] = mb[9] = mb[10] = 0;
++	if (__aros_transact(mb) == 1) { t->exc_pending = 0; return; }
++	struct k_sigaction act = actions[sig];
++	if (act.handler == SIG_DFL || act.handler == SIG_IGN || (t->mask & (1UL << (sig - 1))))
++		fatal(sig, uc->uc_mcontext.pc, uc->uc_mcontext.fault_address);
++	t->mask |= act.mask[0] | (act.flags & SA_NODEFER ? 0 : 1UL << (sig - 1));
++	t->mask &= ~((1UL << (SIGKILL - 1)) | (1UL << (SIGSTOP - 1)));
++	((void (*)(int, siginfo_t *, void *))act.handler)(sig, info, context);
++}
++
+ /* Entered on the fault stack with x0 = the kernel's record. Builds the
+  * signal frame on the thread's stack and resumes there, in normal state. */
+ hidden _Noreturn void __aros_exception(struct aros_exception *e)
+@@ -172,7 +195,13 @@
+ 	struct aros_context *c = &f->restore;
+ 	memset(c, 0, sizeof(*c));
+ 	c->sp = sp;
+-	if (handled) {
++	if (((e->esr >> 26) & 63) == 0x20 && (e->esr & 0x3c) == 0x0c) {
++		/* The handler's mask is applied by exec_fault if the fault is real. */
++		extern hidden void __restore_rt(void);
++		c->pc = (uintptr_t)exec_fault;
++		c->x[0] = sig; c->x[1] = (uintptr_t)&f->info; c->x[2] = (uintptr_t)&f->uc;
++		c->x[30] = (uintptr_t)__restore_rt;
++	} else if (handled) {
+ 		c->pc = (uintptr_t)act.handler;
+ 		c->x[0] = sig; c->x[1] = (uintptr_t)&f->info; c->x[2] = (uintptr_t)&f->uc;
+ 		extern hidden void __restore_rt(void);

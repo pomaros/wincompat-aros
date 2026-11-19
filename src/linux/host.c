@@ -454,7 +454,7 @@ static uint64_t clock_counter(void)
  * second; the agent can read the files between appends. */
 struct logbuf { const char *path; char *data; size_t len, cap; };
 static struct logbuf host_log = {"VMWORK0:lx-host.log"}, console_file;
-static int log_serial = 0, file_faults;
+static int log_serial = 0, file_faults, file_output;
 static uint64_t log_flushed_at;
 static void log_append(struct logbuf *b, const char *s, size_t n)
 {
@@ -503,6 +503,8 @@ void logf_(const char *fmt, ...)
     for (int i = 0; !mirror && mirrored[i]; ++i) mirror = !strncmp(buf, mirrored[i], strlen(mirrored[i]));
     if (file_faults && !strncmp(buf, "[LX] pid ", 9) &&
         (strstr(buf, " fault at ") || strstr(buf, " exception esr "))) mirror = 0;
+    /* A traced program writes megabytes; its output is already in --log. */
+    if (file_output && !strncmp(buf, "[LXOUT]", 7)) mirror = 0;
     if (mirror) bug("%s", buf);
 }
 static char console_line[512];
@@ -2636,6 +2638,28 @@ long sys_dispatch(struct call *c)
         }
         return 0;
     }
+    case 0x10002: { /* libc: a fetch from a non-executable page (far) */
+        int granted = p->mm ? mm_exec_grant(p->mm, a[0]) : 0;
+        if (granted != 2) return granted;
+        /* The page has execution and the fetch still faulted: this thread
+         * is in its JIT write state and the kernel did not switch it back.
+         * A served call runs on the thread's own task, so the task can
+         * leave the write state itself. The same fetch failing again right
+         * after is a real fault. */
+        static uint64_t resyncs;
+        if (!served_mode || !serving || serving != c->t) return 0;
+        if (c->t->exec_resync_at == a[0] && ++c->t->exec_resync_count > 2) {
+            LOG("[LX] pid %d tid %d fetch at %llx still faults after the JIT state was restored\n",
+                p->pid, c->t->tid, (unsigned long long)a[0]);
+            return 0;
+        }
+        if (c->t->exec_resync_at != a[0]) { c->t->exec_resync_at = a[0]; c->t->exec_resync_count = 0; }
+        AROSAppleJitWriteProtect(0);
+        if ((++resyncs & (resyncs - 1)) == 0)
+            LOG("[LX] pid %d tid %d JIT execute state restored at %llx, %llu so far\n",
+                p->pid, c->t->tid, (unsigned long long)a[0], (unsigned long long)resyncs);
+        return 1;
+    }
     case 0x10000:
         LOG("[LX] pid %d tid %d fatal signal %llu pc %llx far %llx\n", p->pid, c->t->tid,
             (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2]);
@@ -3308,6 +3332,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--audit")) audit_enabled = 1;
         else if (!strcmp(argv[i], "--no-clock-counter")) clock_counter_enabled = 0;
         else if (!strcmp(argv[i], "--file-faults")) file_faults = 1;
+        else if (!strcmp(argv[i], "--file-output")) file_output = 1;
         else if (!strcmp(argv[i], "--smp")) use_all_cpus = 1;
         else if (!strcmp(argv[i], "--served")) served_mode = net_one_task = 1;
         else if (!strcmp(argv[i], "--trace-from") && i + 1 < argc) trace_from_pid = atoi(argv[++i]);
