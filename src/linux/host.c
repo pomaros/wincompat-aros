@@ -153,13 +153,44 @@ static struct thread *serving;      /* the thread whose handler holds the lock *
  * merely competes with them can wait a long time for it; so while the first
  * task asks, the handlers stand back. */
 static int first_task_waits;
+/* A handler holds the lock for microseconds, and dozens of threads want it.
+ * Handing it over by sleeping and waking put every call behind one wake-up
+ * (some 40 us) and capped the whole session near 20000 calls a second, with
+ * the lock free most of the time. A waiter therefore watches the lock for a
+ * short while on its own CPU before it sleeps: on a machine with several
+ * CPUs the holder is running on another one and is about to let go. */
+#define BIG_LOCK_SPIN_US 200
+uint64_t big_lock_spun, big_lock_slept;
 static void big_lock(void)
 {
+    if (host_ncpu > 1) {
+        uint64_t deadline = 0;
+        for (unsigned turn = 0;; ++turn) {
+            if (!__atomic_load_n(&first_task_waits, __ATOMIC_RELAXED) &&
+                !__atomic_load_n(&controller_busy, __ATOMIC_RELAXED) &&
+                pthread_mutex_trylock(&controller_gate) == 0) {
+                if (!first_task_waits && !controller_busy) {
+                    controller_busy = 1;
+                    pthread_mutex_unlock(&controller_gate);
+                    if (turn) ++big_lock_spun;
+                    return;
+                }
+                pthread_mutex_unlock(&controller_gate);
+            }
+            if ((turn & 63) == 63) {
+                uint64_t now = now_us();
+                if (!deadline) deadline = now + BIG_LOCK_SPIN_US;
+                else if (now >= deadline) break;
+            }
+            __asm__ volatile("yield");
+        }
+    }
     pthread_mutex_lock(&controller_gate);
     while (first_task_waits || controller_busy)
         pthread_cond_wait(&worker_turn, &controller_gate);
     controller_busy = 1;
     pthread_mutex_unlock(&controller_gate);
+    ++big_lock_slept;
 }
 static void big_unlock(void)
 {
@@ -3148,6 +3179,12 @@ static void serve_report(uint64_t *last_report, uint64_t *profile_started)
             prev_calls = calls; prev_loops = loop_count; prev_t = t;
         }
         LOG("[LX] alive: %d processes, %d blocked calls\n", live_processes(), pend);
+        {
+            static uint64_t spun_before, slept_before;
+            LOG("[LX] controller lock: %llu taken after a spin, %llu after a sleep\n",
+                (unsigned long long)(big_lock_spun - spun_before), (unsigned long long)(big_lock_slept - slept_before));
+            spun_before = big_lock_spun; slept_before = big_lock_slept;
+        }
         net_report();
         ntsync_report();
         LOG("[LX] rescued calls: %llu\n", (unsigned long long)rescued_calls);
