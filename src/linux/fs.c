@@ -772,6 +772,27 @@ static void pmode_put(const char *lp, unsigned mode)
     }
     (*l)->mode = mode & 07777;
 }
+/* The table file is a journal: every change appends a line and the last line
+ * of a path wins. Left alone it only grows (26 MiB and 188 801 lines for
+ * 22 046 paths after two weeks of launches) and every start reads all of it.
+ * When more than half of it is superseded lines, write the current table to a
+ * new file and put it in place of the journal, unless another controller
+ * appended to the journal in the meantime. */
+static void pmode_compact(const char *np, size_t journal_size)
+{
+    char tmp[MAX_PATH * 2 + 8];
+    snprintf(tmp, sizeof(tmp), "%s.new", np);
+    FILE *out = fopen(tmp, "w");
+    if (!out) return;
+    int ok = 1;
+    for (unsigned b = 0; b < 1024 && ok; ++b)
+        for (struct pmode *m = pmodes[b]; m && ok; m = m->next)
+            if (m->mode != 0755 && fprintf(out, "%o %s\n", m->mode, m->path) < 0) ok = 0;
+    if (fclose(out)) ok = 0;
+    struct stat st;
+    if (ok && !stat(np, &st) && (size_t)st.st_size == journal_size && !remove(np) && !rename(tmp, np)) return;
+    remove(tmp);
+}
 static void pmode_load(void)
 {
     if (pmodes_loaded) return;
@@ -779,14 +800,21 @@ static void pmode_load(void)
     unsigned char *data; size_t size;
     if (!fs_load_file("/.lxmodes", &data, &size)) return;
     char *line = (char *)data;
+    unsigned long lines = 0, paths = 0;
     while (line && *line) {
         char *end = strchr(line, '\n');
         if (end) *end = 0;
         char *space = strchr(line, ' ');
-        if (space && space[1] == '/') pmode_put(space + 1, (unsigned)strtoul(line, NULL, 8));
+        if (space && space[1] == '/') {
+            if (!*pmode_slot(space + 1)) ++paths;
+            pmode_put(space + 1, (unsigned)strtoul(line, NULL, 8));
+            ++lines;
+        }
         line = end ? end + 1 : NULL;
     }
     free(data);
+    char np[MAX_PATH * 2];
+    if (lines > 4096 && lines > 2 * paths && native_path("/.lxmodes", np, sizeof(np))) pmode_compact(np, size);
 }
 static void pmode_set(const char *lp, unsigned mode)
 {

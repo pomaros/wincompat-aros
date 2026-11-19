@@ -196,6 +196,7 @@ char *net_proc_text(const char *p, size_t *len);
 /* ---- processes and threads --------------------------------------------- */
 struct proc;
 struct thread {
+    uint32_t wine_last_code;    /* --wine-requests: code + 1 of the request whose reply is awaited */
     unsigned char *io_buf;      /* disk transfers made without the controller's lock */
     size_t io_cap;
     struct thread *next;        /* in proc */

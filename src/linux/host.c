@@ -1467,10 +1467,85 @@ static long profile_rw(struct call *c, struct file *f, int write, unsigned char 
     return r;
 }
 /* read(2)/write(2)/pread/pwrite with guest buffers */
+/* --wine-requests TEXT: count the Wine server requests of the processes whose
+ * command line contains TEXT and is not a Chromium child (no "--type="), by
+ * request code, the main thread apart from the others. A Wine request is one
+ * 64-byte write to the thread's request pipe whose first word is the code; the
+ * names are `enum request` of the Wine tree in use. A message loop that spins
+ * shows here as the few requests it repeats. */
+static const char *wine_requests;
+static uint32_t wine_req_main[400], wine_req_other[400];
+#define WINE_SIGS 512
+struct wine_sig { uint32_t sig[6], count; };
+static struct wine_sig wine_req_sigs[WINE_SIGS], wine_reply_sigs[WINE_SIGS];
+static void wine_sig_note(struct wine_sig *table, const uint32_t sig[6])
+{
+    unsigned h = 0;
+    for (int i = 0; i < 6; ++i) h = h * 31 + sig[i];
+    for (int probe = 0; probe < 16; ++probe) {
+        struct wine_sig *s = &table[(h + probe) % WINE_SIGS];
+        if (s->count && memcmp(s->sig, sig, sizeof(s->sig))) continue;
+        if (!s->count) memcpy(s->sig, sig, sizeof(s->sig));
+        ++s->count;
+        return;
+    }
+}
+static void wine_request_note(struct call *c, struct file *f, uint64_t addr, size_t n)
+{
+    uint32_t code;
+    if (!wine_requests || n != 64 || (f->type != F_PIPE && f->type != F_SOCK)) return;
+    if (!c->p || !c->t || !strstr(c->p->cmd, wine_requests) || strstr(c->p->cmd, "--type=")) return;
+    if (!mm_read(c->p->mm, addr, &code, 4) || code >= 400) return;
+    int main_thread = c->t->tid == c->p->pid;
+    ++(main_thread ? wine_req_main : wine_req_other)[code];
+    uint32_t words[8];
+    if (!mm_read(c->p->mm, addr, words, sizeof(words))) return;
+    uint32_t sig[6] = { code | (main_thread ? 0 : 0x10000u), words[3], words[4], words[5], words[6], words[7] };
+    wine_sig_note(wine_req_sigs, sig);
+    c->t->wine_last_code = code + 1;
+}
+/* The reply to a main-thread request: its error and first two words, by request code. */
+static void wine_reply_note(struct call *c, uint64_t addr)
+{
+    uint32_t words[4];
+    if (!wine_requests || !c->t || !c->p || c->t->tid != c->p->pid || !c->t->wine_last_code) return;
+    if (!mm_read(c->p->mm, addr, words, sizeof(words))) return;
+    uint32_t sig[6] = { c->t->wine_last_code - 1, words[0], words[2], words[3], 0, 0 };
+    c->t->wine_last_code = 0;
+    wine_sig_note(wine_reply_sigs, sig);
+}
+static void wine_sig_report(const char *who, struct wine_sig *table)
+{
+    for (int k = 0; k < 10; ++k) {
+        struct wine_sig *best = NULL;
+        for (int i = 0; i < WINE_SIGS; ++i) if (table[i].count && (!best || table[i].count > best->count)) best = &table[i];
+        if (!best) break;
+        LOG("[LX]   wine %s %u x code %u%s: %x %x %x %x %x\n", who, best->count, best->sig[0] & 0xffff, best->sig[0] & 0x10000u ? " (other thread)" : "",
+            best->sig[1], best->sig[2], best->sig[3], best->sig[4], best->sig[5]);
+        best->count = 0;
+    }
+    memset(table, 0, WINE_SIGS * sizeof(*table));
+}
+static void wine_request_report(const char *who, uint32_t *n)
+{
+    char text[400]; size_t used = 0; unsigned long total = 0;
+    text[0] = 0;
+    for (int i = 0; i < 400; ++i) total += n[i];
+    for (int k = 0; k < 12; ++k) {
+        int best = -1;
+        for (int i = 0; i < 400; ++i) if (n[i] && (best < 0 || n[i] > n[best])) best = i;
+        if (best < 0) break;
+        used += (size_t)snprintf(text + used, sizeof(text) - used, " %d:%u", best, n[best]);
+        n[best] = 0;
+    }
+    memset(n, 0, 400 * sizeof(*n));
+    LOG("[LX] wine requests %s: %lu, top%s\n", who, total, text);
+}
 static long sys_rw(struct call *c, long fd, uint64_t addr, size_t n, int write, uint64_t *pos)
 {
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
+    if (write) wine_request_note(c, f, addr, n);
     /* Regular files can satisfy a large request in bounded scratch chunks.
      * Returning our buffer size as a short read truncates PE section loads. */
     if ((f->type == F_DISK || f->type == F_MEM) && n > (8u << 20)) {
@@ -1527,6 +1602,7 @@ static long sys_rwv(struct call *c, long fd, uint64_t iov, long cnt, int write, 
     if (total > (8u << 20)) total = 8u << 20;
     struct file *f = fd_get(c->p, fd);
     if (!f) return -9;
+    if (write && cnt) wine_request_note(c, f, v[0], (size_t)v[1]);
     unsigned char *buf = scratch(SCR_IO, total);
     if (!buf) return -12;
     size_t o = 0;
@@ -2197,7 +2273,7 @@ long sys_dispatch(struct call *c)
         return result;
     }
     case 62: { struct file *f = fd_get(p, (long)a[0]); if (!f) return -9; return fs_lseek(f, (int64_t)a[1], (int)a[2]); }
-    case 63: return sys_rw(c, (long)a[0], a[1], a[2], 0, NULL);
+    case 63: { long r = sys_rw(c, (long)a[0], a[1], a[2], 0, NULL); if (r == 64) wine_reply_note(c, a[1]); return r; }
     case 64: return sys_rw(c, (long)a[0], a[1], a[2], 1, NULL);
     case 65: return sys_rwv(c, (long)a[0], a[1], (long)a[2], 0, NULL);
     case 66: return sys_rwv(c, (long)a[0], a[1], (long)a[2], 1, NULL);
@@ -3197,6 +3273,33 @@ static void serve_report(uint64_t *last_report, uint64_t *profile_started)
             spun_before = big_lock_spun; slept_before = big_lock_slept;
         }
         net_report();
+        if (wine_requests) {
+            wine_request_report("main thread", wine_req_main); wine_request_report("other threads", wine_req_other);
+            wine_sig_report("request", wine_req_sigs); wine_sig_report("reply", wine_reply_sigs);
+        }
+        {
+            /* Local sockets whose data has waited more than two seconds. */
+            extern uint64_t sock_unread_age(struct file *f, size_t *queued, unsigned *poll_now);
+            extern void epoll_watch_text(struct file *f, char *out, size_t size);
+            struct file *seen[64]; int nseen = 0;
+            for (struct proc *q = procs; q; q = q->next)
+                for (unsigned i = 0; i < q->fd_capacity; ++i) {
+                    struct file *f = q->fds[i].f;
+                    size_t queued = 0; unsigned poll_now = 0;
+                    if (!f || f->type != F_SOCK) continue;
+                    uint64_t age = sock_unread_age(f, &queued, &poll_now);
+                    if (age < 2000000) continue;
+                    int known = 0;
+                    for (int k = 0; k < nseen; ++k) if (seen[k] == f) known = 1;
+                    if (known || nseen == 64) continue;
+                    seen[nseen++] = f;
+                    char holders[256], watches[512];
+                    file_holders_text(f, holders, sizeof(holders));
+                    epoll_watch_text(f, watches, sizeof(watches));
+                    LOG("[LX]   unread local socket: %lu bytes for %llu ms, poll %x, held%s watched%s\n", (unsigned long)queued,
+                        (unsigned long long)(age / 1000), poll_now, holders, watches);
+                }
+        }
         ntsync_report();
         LOG("[LX] rescued calls: %llu\n", (unsigned long long)rescued_calls);
         for (struct proc *q = procs; probe_addr && q; q = q->next)
@@ -3397,6 +3500,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--epoll-cap-ms") && i + 1 < argc) epoll_cap_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--trace-exe") && i + 1 < argc) trace_exe = argv[++i];
         else if (!strcmp(argv[i], "--trace-exe2") && i + 1 < argc) trace_exe2 = argv[++i];
+        else if (!strcmp(argv[i], "--wine-requests") && i + 1 < argc) wine_requests = argv[++i];
         else if (!strcmp(argv[i], "--trace-http")) net_trace_http = 1;
         else if (!strcmp(argv[i], "--gdb") && i + 1 < argc) gdb_port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--gdb-pid") && i + 1 < argc) gdb_target_pid = atoi(argv[++i]);

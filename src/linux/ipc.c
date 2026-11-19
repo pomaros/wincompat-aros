@@ -85,6 +85,7 @@ struct sock {
     struct sock *peer;
     struct msg *head, *tail;
     size_t queued;
+    uint64_t unread_since;      /* when the receive queue last went from empty to not empty */
     struct sock **backlog;
     int nbacklog;
     int shut_rd, shut_wr, peer_gone;
@@ -221,6 +222,7 @@ long sock_sendmsg(struct proc *p, struct file *f, const void *data, size_t n, st
     }
     if (d->tail) d->tail->next = m; else d->head = m;
     d->tail = m;
+    if (!d->unread_since) d->unread_since = now_us();
     d->queued += n;
     changed();
     return (long)n;
@@ -251,7 +253,7 @@ long sock_recvmsg(struct proc *p, struct file *f, void *data, size_t n, int peek
     s->queued -= k;
     if (m->off >= m->len) {
         s->head = m->next;
-        if (!s->head) s->tail = NULL;
+        if (!s->head) { s->tail = NULL; s->unread_since = 0; }
         msg_free(m);
     }
     changed();
@@ -378,6 +380,17 @@ long epoll_collect(struct proc *p, struct epoll *ep, uint32_t *events, uint64_t 
         tail->next = head;
     }
     return n;
+}
+/* For reports: how long the oldest unread message of a local socket has waited, in
+ * microseconds, with the bytes queued and what a poll of the file says now.
+ * Zero when nothing waits. Data that stays unread for seconds under a reader's
+ * watch is a wake that did not reach the reader. */
+uint64_t sock_unread_age(struct file *f, size_t *queued, unsigned *poll_now)
+{
+    struct sock *s = f->sock;
+    if (!s || !s->head || !s->unread_since) return 0;
+    *queued = s->queued; *poll_now = file_poll(f);
+    return now_us() - s->unread_since;
 }
 /* For reports: every epoll watch on f, as " ep<epoll>:fd<fd>/ev<events>[/off]". */
 void epoll_watch_text(struct file *f, char *out, size_t size)
