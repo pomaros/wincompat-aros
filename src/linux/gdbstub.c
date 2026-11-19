@@ -630,10 +630,14 @@ static void *gdb_main(void *unused)
         if (!attached) LOG("[LXGDB] no process to debug (pid %d, exe %s)\n", gdb_target_pid, gdb_target_exe ? gdb_target_exe : "-");
         unsigned rounds = 0;
         while (attached) {
-            fd_set readable;
+            /* bsdsocket numbers are system-wide and pass FD_SETSIZE: size the
+             * set for the number accept() returned, as net.c does. */
+            static ULONG readable[0x10000 / 32];
             struct timeval wait = {0, 10000};
-            FD_ZERO(&readable); FD_SET(client, &readable);
-            LONG ready = WaitSelect(client + 1, &readable, NULL, NULL, &wait, NULL);
+            if (client >= 0x10000) { LOG("[LXGDB] descriptor %d out of range\n", client); break; }
+            memset(readable, 0, (size_t)(client / 32 + 1) * 4);
+            readable[client / 32] |= 1UL << (client % 32);
+            LONG ready = WaitSelect(client + 1, (fd_set *)readable, NULL, NULL, &wait, NULL);
             if (ready < 0) { LOG("[LXGDB] wait failed, errno %ld, descriptor %d, round %u, attached %d\n", (long)Errno(), client, rounds, gdb_attached_pid); break; }
             ++rounds;
             if (ready > 0 && !serve_input()) break;
