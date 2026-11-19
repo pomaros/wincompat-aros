@@ -864,7 +864,13 @@ static void reply(struct call *c, long value)
         LOG("[LXEND] %llu %d.%d nr %llu = %lx\n", (unsigned long long)now_us(), c->p ? c->p->pid : 0,
             t ? t->tid : 0, (unsigned long long)c->w[1], value);
     c->w[0] = (uint64_t)value;
-    if (t && t->pending_signals) {
+    /* A pending signal travels with the reply of a system call only. libc
+     * reads the signal word after a system call; after its own requests (the
+     * exception report 0x10001, the execution grant 0x10002) it does not, and
+     * a signal handed over with such a reply was lost for good: Wine's SIGUSR1
+     * for a system APC vanished, the thread never finished its asynchronous
+     * write, and the browser waited minutes for a wait that polls the server. */
+    if (t && t->pending_signals && c->w[1] < 0x10000) {
         uint64_t ready = t->pending_signals & ~call_signal_mask(c);
         int sig = __builtin_ctzll(ready ? ready : t->pending_signals) + 1;
         t->pending_signals &= ~(1ULL << (sig - 1));
