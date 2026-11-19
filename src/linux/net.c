@@ -313,10 +313,20 @@ static void connect_finish(struct file *f)
 
 static long net_connect_here(struct file *f, const unsigned char *sa, size_t len)
 {
+    /* A parked blocking connect runs again when the socket turns writable.
+     * Another path (a poll, SO_ERROR) may have taken the outcome first: the
+     * socket is then connected or failed, and this call is still that one
+     * connect, not a second one on a connected socket. */
+    if (f->inet_connect_wait && f->inet_state != N_CONNECTING) {
+        f->inet_connect_wait = 0;
+        long e = f->inet_err; f->inet_err = 0;
+        return e;
+    }
     if (f->inet_state == N_CONNECTING) {
         unsigned r = native_ready(f->native, P_OUT);
         if (!(r & (P_OUT | P_ERR))) return (f->flags & 04000) ? -114 : BLOCK;
         connect_finish(f);
+        f->inet_connect_wait = 0;
         long e = f->inet_err; f->inet_err = 0;
         return e; /* the outcome of this connect, as a blocking connect returns it */
     }
@@ -338,7 +348,9 @@ static long net_connect_here(struct file *f, const unsigned char *sa, size_t len
     if (rc == -115) {
         f->inet_state = N_CONNECTING;
         await_native(f->native, P_OUT);
-        return (f->flags & 04000) ? -115 : BLOCK;
+        if (f->flags & 04000) return -115;
+        f->inet_connect_wait = 1;
+        return BLOCK;
     }
     return rc;
 }

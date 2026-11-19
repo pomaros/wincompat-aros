@@ -124,6 +124,7 @@ struct file {
     int inet_domain;            /* F_INET: Linux AF_INET (2) or AF_INET6 (10) */
     int inet_shut_wr;           /* F_INET: this end has shut its sending side down */
     int inet_err;               /* F_INET: failed connect (negative errno), reported once by SO_ERROR or connect */
+    int inet_connect_wait;         /* a blocking connect() is parked until the outcome */
     /* F_DIR / F_PROCDIR: a snapshot of entries */
     char **names; unsigned char *types; size_t nnames, dirpos;
     struct dirsnap *snap;       /* F_DIR on disk: names and types belong to this shared listing */
