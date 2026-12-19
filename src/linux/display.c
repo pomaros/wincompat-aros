@@ -35,7 +35,7 @@ struct dwin {
     struct dwin *next;
     uint32_t hwnd;
     int32_t x, y, w, h;
-    int visible;
+    int visible, painted;
     struct Window *win;
     uint64_t last_flush_us;
 };
@@ -135,9 +135,12 @@ static struct dwin *find_win(struct display *d, uint32_t hwnd, int create)
     return w;
 }
 
+/* A window gets its Intuition window with its first pixels. Wine also reports
+ * windows it never draws (its desktop window, 1024x768 at 0,0): opened on
+ * SHOW, those stayed on the screen as empty grey rectangles. */
 static void sync_native(struct dwin *w)
 {
-    if (!w->visible || w->w <= 0 || w->h <= 0) { close_native(w); return; }
+    if (!w->visible || !w->painted || w->w <= 0 || w->h <= 0) { close_native(w); return; }
     if (!w->win) {
         w->win = OpenWindowTags(NULL,
             WA_Left, w->x, WA_Top, w->y, WA_Width, w->w, WA_Height, w->h,
@@ -182,6 +185,7 @@ long display_write(void *opaque, const unsigned char *buf, size_t n)
             if (!display_frame_sequence)
                 LOG("[LX] display frames=%p slots=%u stride=%u version=2\n", (void *)display_frame_samples,
                     DISPLAY_FRAME_SLOTS, (unsigned)sizeof(display_frame_samples[0]));
+            if (w && !w->painted && c.w > 0 && c.h > 0) { w->painted = 1; sync_native(w); }
             int drawn = w && w->win && c.w > 0 && c.h > 0;
             if (drawn)
                 WritePixelArray((APTR)(buf + used), 0, 0, c.stride, w->win->RPort, c.x, c.y, c.w, c.h, RECTFMT_BGRA32);
