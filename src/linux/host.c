@@ -3351,6 +3351,20 @@ static void serve_report(uint64_t *last_report, uint64_t *profile_started)
             LOG("[LX]   blocked pid %d tid %d nr %llu (%llx, %llx, %llx, %llx)\n", pp->c->p ? pp->c->p->pid : 0,
                 pp->c->t ? pp->c->t->tid : 0, (unsigned long long)pp->c->w[1], (unsigned long long)pp->c->w[2],
                 (unsigned long long)pp->c->w[3], (unsigned long long)pp->c->w[4], (unsigned long long)pp->c->w[5]);
+            /* A futex wait asleep for a second on a word that no longer holds the awaited
+             * value has probably missed its wake (a contended lock word changes hands
+             * within milliseconds and is not reported). */
+            if (pp->c->futex && pp->c->p && pp->c->p->mm) {
+                struct fwait *fw = pp->c->futex;
+                uint32_t word = 0; uint64_t t = now_us(), last = 0; int last_woken = -1;
+                int ok = mm_read(pp->c->p->mm, fw->addr, &word, 4);
+                for (unsigned i = 0; i < 256; ++i)
+                    if (wake_ring[i].mm == fw->mm && wake_ring[i].addr == fw->addr && wake_ring[i].when > last) { last = wake_ring[i].when; last_woken = wake_ring[i].woken; }
+                if ((!ok || word != (uint32_t)pp->c->w[4]) && t - fw->since >= 1000000)
+                    LOG("[LX]     futex word %s %x, awaited %x, waiting %llu ms, marked woken %d; last wake %lld ms ago woke %d\n",
+                        ok ? "holds" : "unreadable", word, (uint32_t)pp->c->w[4], (unsigned long long)((t - fw->since) / 1000),
+                        fw->woken, last ? (long long)((t - last) / 1000) : -1LL, last_woken);
+            }
             log_call_stack(pp->c);
         }
         for (struct proc *q = procs; q; q = q->next)
