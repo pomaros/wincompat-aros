@@ -44,7 +44,7 @@ def replacements(values, allow_paths=False):
 components = replacements(args.component)
 sys_files = replacements(args.sys_file, allow_paths=True)
 base = Path('/Users/jkn/Source/aros-project')
-profile = Path(os.environ.get('BNET_PROFILE', base / 'Build/w-linux-launch')).resolve()
+profile = Path(os.environ.get('BNET_PROFILE', base / 'Build/w-gdb-lab/profile')).resolve()
 out = base / 'Build' / args.directory
 image = (profile / 'runtime/System.img').resolve()
 kernel = out / 'kernel-candidate.resource'

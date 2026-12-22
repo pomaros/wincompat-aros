@@ -24,7 +24,7 @@ import bisect, collections, json, os, re, socket, subprocess, sys, time
 from pathlib import Path
 
 BASE = '/Users/jkn/Source/aros-project/'
-PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-linux-launch'))
+PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-gdb-lab/profile'))
 SOCK = str(PROFILE / 'qmp.sock')
 WINDOW = 0x400000000000
 kernel = sys.argv[1]

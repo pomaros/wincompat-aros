@@ -38,7 +38,7 @@ from urllib.parse import urlsplit
 
 BASE = Path('/Users/jkn/Source/aros-project')
 VOLUME = Path('/Volumes/AROSWORK')
-PROFILE = Path(os.environ.get('BNET_PROFILE', BASE / 'Build/w-linux-launch')).resolve()
+PROFILE = Path(os.environ.get('BNET_PROFILE', BASE / 'Build/w-gdb-lab/profile')).resolve()
 LAB = Path(os.environ.get('BNET_LAB', BASE / 'Build/w-bnet-lab')).resolve()
 CONTROL = Path(__file__).with_name('wine-vm-control.py')
 # The Linux tree LinuxHost serves (BNET_ROOT, a DOS path): the FAT work volume by default.

@@ -15,7 +15,7 @@ import bisect, collections, json, os, re, socket, struct, subprocess, sys, tempf
 from pathlib import Path
 
 BASE = '/Users/jkn/Source/aros-project/'
-PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-linux-launch'))
+PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-gdb-lab/profile'))
 module = Path(sys.argv[1]).read_bytes()
 n = int(sys.argv[2]) if len(sys.argv) > 2 else 400
 gap = (int(sys.argv[3]) if len(sys.argv) > 3 else 5) / 1000

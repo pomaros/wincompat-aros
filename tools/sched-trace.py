@@ -19,7 +19,7 @@ import json, os, re, socket, struct, subprocess, sys, tempfile
 from pathlib import Path
 
 BASE = '/Users/jkn/Source/aros-project/'
-PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-linux-launch'))
+PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-gdb-lab/profile'))
 kernel = sys.argv[1]; last = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 nm = subprocess.run([BASE + 'aros-crosstools/bin/llvm-nm', '-n', kernel], capture_output=True, text=True).stdout
 symbols = {f[2]: int(f[0], 16) for f in (l.split() for l in nm.splitlines()) if len(f) == 3}
