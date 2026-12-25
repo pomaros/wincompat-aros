@@ -34,8 +34,8 @@ facilities one provider in the shared runtime. This plan does not reverse those
 decisions or move POSIX state into competing per-application implementations.
 
 The reference is the native repository's
-[decision log](https://github.com/pomaros/pomaros-native/blob/main/docs/DECISION-LOG.md)
-and [POSIX surface](https://github.com/pomaros/pomaros-native/blob/main/docs/features/posix-surface/README.md).
+decision log
+and POSIX surface.
 Independent libraries own compatibility-specific state and interfaces; generic
 facilities extend the maintained core when kernel or shared-runtime support is
 necessary. Stock upstream AROS support is a separate capability profile, not an
