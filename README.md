@@ -29,7 +29,7 @@ compatibility and games have separate acceptance gates.
 | [wine-aros](https://github.com/pomaros/wine-aros) | Ordered AROS patches against pinned Wine, Wine-specific backends and build recipes |
 | cef-aros (local queue) | Pinned Windows CEF application compatibility source patches and exact-vendor diagnostics for Wine |
 | [aros-core](https://github.com/pomaros/aros-core) | Canonical generic kernel, Exec and shared CRT/POSIX sources, after review; no second OS tree |
-| [pomaros-native](https://github.com/pomaros/pomaros-native) | Apple platform sources, packaging and physical-hardware qualification |
+| pomaros-native (opening later) | Apple platform sources, packaging and physical-hardware qualification |
 | Existing VM/QEMU products | Generic AArch64 runtime qualification |
 
 Wine is managed as a downstream patch queue rather than a duplicate source
