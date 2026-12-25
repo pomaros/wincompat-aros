@@ -33,7 +33,7 @@ ABI and selective integration of upstream fixes. D-140 gives general POSIX
 facilities one provider in the shared runtime. This plan does not reverse those
 decisions or move POSIX state into competing per-application implementations.
 
-The reference is the private native repository's
+The reference is the native repository's
 [decision log](https://github.com/pomaros/pomaros-native/blob/main/docs/DECISION-LOG.md)
 and [POSIX surface](https://github.com/pomaros/pomaros-native/blob/main/docs/features/posix-surface/README.md).
 Independent libraries own compatibility-specific state and interfaces; generic
@@ -116,14 +116,14 @@ Inspect its ARM64EC path separately from its Linux application frontend.
 
 Do not clone a second generic OS checkout for this project. Reviewed generic
 changes have one home in aros-core; any isolated worktree shares that ancestry.
-Private integration and Apple sources never enter public core history. A build
+Integration and Apple sources stay out of the generic core. A build
 selects one exact core/SDK/runtime/patch set and records all identities.
 
 Track downstream generic changes by owner, justification, tests, ABI impact,
 and upstream disposition. After the first useful runtime proof, prepare a
 small upstream-review candidate set. Upstream acceptance is optional; maintainer
 feedback may improve implementation without forcing a different product model.
-No external submission or visibility change occurs without John's authorization.
+No upstream submission occurs without John's authorization.
 
 ## Application packaging
 

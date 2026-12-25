@@ -26,8 +26,7 @@ and target-control documents. A target hold includes readiness probes. Do not
 restart retired agents or board automation.
 
 External upstream remotes are fetch-only. Publishing here is authorized;
-changing visibility or sending upstream patches is a separate action requiring
-John's authorization. Never transfer private Git ancestry into public aros-core.
+sending patches upstream is a separate action requiring John's authorization.
 
 ## Concurrent work and iteration
 

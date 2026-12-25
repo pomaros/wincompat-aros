@@ -192,7 +192,7 @@ the owned VM and control server; verify neither63790 nor63789 remains live.
 No background observer, Wine session or game download is left running.
 The shared external image retains candidate43 and unchanged WORK contents.
 Source/commands/limitations and the next application trial are in
-HANDOVER-BATTLENET-2026-11-12.md. The full Battle.net goal is unachieved.
+the handover of 12 November (in Git history). The full Battle.net goal is unachieved.
 
 ## 2026-11-12 — Confirm both loaded selectors; prepare a remote Signal improvement
 
@@ -5256,7 +5256,7 @@ control/thread slots to128..132GiB; VMfef59c9 admits2GiB loader reservations.
 Only affected kernel/stage2/EFI components were rebuilt. Same installed disk,
 4096MiB physical RAM, current high-stack actual client execution under QEMU.
 CEF/main UI/login/browser/HTTPS acceptance is pending; no M1 activity or push.
-Detailed live continuation and receipts are in [when John is back](when%20john%20is%20back.md).
+Detailed live continuation and receipts are in the Git history of the handover notes.
 
 ## 2026-11-05 — Standard PE SIP factory metadata
 
