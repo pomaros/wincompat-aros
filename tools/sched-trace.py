@@ -18,7 +18,7 @@ BNET_PROFILE selects the lab."""
 import json, os, re, socket, struct, subprocess, sys, tempfile
 from pathlib import Path
 
-BASE = '/Users/jkn/Source/aros-project/'
+BASE = str(Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])) + '/'
 PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-gdb-lab/profile'))
 kernel = sys.argv[1]; last = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 nm = subprocess.run([BASE + 'aros-crosstools/bin/llvm-nm', '-n', kernel], capture_output=True, text=True).stdout

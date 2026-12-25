@@ -5,11 +5,12 @@
 # sysroot, so Wine's Schannel, bcrypt and crypt32 have their TLS backend.
 # Sources: Build/w-unix-tls/dl (gmp 6.3.0, nettle 3.10.1, gnutls 3.8.9).
 set -e
-B=/Users/jkn/Source/aros-project/Build
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
+B="$BASE/Build"
 T=$B/w-unix-tls
 SYSROOT=$B/w-unix-musl/aarch64
 export PATH=$B/w-unix-musl/bin:/opt/homebrew/bin:$PATH
-X=/Users/jkn/Source/aros-project/aros-crosstools/bin
+X="$BASE/aros-crosstools/bin"
 # libtool must see the cross GNU-compatible linker, not macOS ld, or it builds no shared library
 export CC=musl-clang AR=$X/llvm-ar RANLIB=$X/llvm-ranlib LD=$X/ld.lld NM=$X/llvm-nm OBJDUMP=$X/llvm-objdump STRIP=$X/llvm-strip lt_cv_prog_gnu_ld=yes
 export CFLAGS="-O2 -fPIC" PKG_CONFIG_PATH=$SYSROOT/lib/pkgconfig PKG_CONFIG_LIBDIR=$SYSROOT/lib/pkgconfig

@@ -20,7 +20,7 @@ import argparse, hashlib, json, os, re, shlex, subprocess
 from pathlib import Path
 from elf_resource import semantic
 
-ROOT = Path('/Users/jkn/Source/aros-project')
+ROOT = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument('module', choices=['posixc', 'fat'])
 p.add_argument('--sdk-build', type=Path, default=ROOT / 'Build/w-gfx-main-sdk')

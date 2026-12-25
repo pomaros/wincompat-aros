@@ -3,6 +3,7 @@
 # Cohort-specific independent RSP/QMP observer; see docs/desktop/PIXEL-INSPECTION.md.
 import socket,sys,json,os,time,hashlib,re,xml.etree.ElementTree as ET
 from pathlib import Path
+PROJECT = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 if not __debug__: raise SystemExit('Python assertions are required')
 code_address=int(os.environ.get('AROS_RESTRICTED_CODE_ADDRESS','0x100000000'),0)
 assert 0<code_address<(1<<48) and not code_address&4095
@@ -124,7 +125,7 @@ try:
     if name.lower()=='ucrtbase.dll':crtbase=int.from_bytes(raw[0x30:0x38],'little');break
     entry=int.from_bytes(raw[:8],'little')
    assert crtbase
-   crtpath=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ucrtbase/aarch64-windows/ucrtbase.dll');crt=crtpath.read_bytes()
+   crtpath=(PROJECT/'Build/w-con-wine-tools/dlls/ucrtbase/aarch64-windows/ucrtbase.dll');crt=crtpath.read_bytes()
    import struct,hashlib
    pe=int.from_bytes(crt[60:64],'little');sections=int.from_bytes(crt[pe+6:pe+8],'little');opt=int.from_bytes(crt[pe+20:pe+22],'little');table=pe+24+opt
    entries=[('_assert',0x43580),('_wassert',0x431a8),('abort',0x430d8)];assert_addresses={}
@@ -139,7 +140,7 @@ try:
    server_trace=[];server_op=None;surface_trace=[]
    flush_address=module['base']+location.get('flush_rva',0x5e5a8)
    assert memory(flush_address,24)==bytes.fromhex(location.get('flush_signature','ff0302d1f35302a9f55b03a9f76304a9f96b05a9fb7306a9'))
-   frontend=Path(location.get('dll','/Users/jkn/Source/aros-project/wincompat-aros/artifacts/w-gui-surface-link/win32u.dll'))
+   frontend=Path(location.get('dll',str(PROJECT/'wincompat-aros/artifacts/w-gui-surface-link/win32u.dll')))
    assert hashlib.sha256(frontend.read_bytes()).hexdigest()==location.get('dll_sha256','c14cc238bc4ce37492190dd84f144efca1b251fdf2ac4764e786cf8c6f4bb957')
    def run_to_either():
     for address in (dispatcher,flush_address,*assert_addresses):assert cmd(f'Z1,{address:x},4')=='OK'
@@ -206,7 +207,7 @@ try:
       raise_address=ntdll_base+0x381d8
       exception_stops={ntdll_base+0x66810:'KiUserExceptionDispatcher',ntdll_base+0x66950:'RtlRaiseException'}
       # The pinned ntdll export is checked against its actual local section bytes.
-      ntdll_path=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll');ntdll=ntdll_path.read_bytes()
+      ntdll_path=(PROJECT/'Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll');ntdll=ntdll_path.read_bytes()
       pe=int.from_bytes(ntdll[60:64],'little');num=int.from_bytes(ntdll[pe+6:pe+8],'little');opt=int.from_bytes(ntdll[pe+20:pe+22],'little');expected=None
       for n in range(num):
        sec=ntdll[pe+24+opt+n*40:pe+24+opt+(n+1)*40];va=int.from_bytes(sec[12:16],'little');size=int.from_bytes(sec[16:20],'little');pos=int.from_bytes(sec[20:24],'little')

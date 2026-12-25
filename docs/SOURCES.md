@@ -4,7 +4,7 @@
 # Source inventory
 
 The [lock](../sources.lock.json) records exact inspection commits and local
-checkout locations. These are upstream sources, not vendored into our private
+checkout locations. These are upstream sources, not vendored into our
 repositories. Fetch-only push URLs protect against accidental upstream writes.
 The [W-AUD audit](w1/README.md) selects the retained VM core/SDK reference and
 records the newer canonical source inspection separately.
@@ -37,12 +37,12 @@ Our fixes never wait on upstream. Every defect in upstream code that we find
 and fix is listed in the queue's `docs/BUGS.md`, with the upstream commit at
 which it was last seen; recheck each entry when the lock moves.
 
-The private local `../qt-aros` queue owns the Qt Win32 event-loop correction.
+The local `../qt-aros` queue owns the Qt Win32 event-loop correction.
 Its lock selects the official Qt Base source; vendor DLL diagnostics require
 the exact recorded hash and stay separate from source-built Qt qualification.
 The delayed posted-event fixture and actual application execution live here.
 
-The private local `../cef-aros` queue owns the Windows CEF allocator correction
+The local `../cef-aros` queue owns the Windows CEF allocator correction
 for Wine. Its Chromium source-file pin and exact vendor diagnostic are separate
 from a full source-built CEF release and from the native AROS browser port.
 Application execution and lock-dependency diagnostics live here.

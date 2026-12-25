@@ -5,7 +5,7 @@
 
 Apply `series` in order to musl1.2.5, source archive SHA256
 `a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4`.
-The queue belongs to this private integration repository. It supplies the AROS
+The queue belongs to this integration repository. It supplies the AROS
 restricted-domain transport, signal/thread state and libc clock interpolation.
 Patch0003 registers callbacks on every fresh clone context before entering its
 C function, including a child sharing the parent's TLS. Patch0004 populates an

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Restart the profile VM (disk kept) and wait for the guest agent.
-cd /Users/jkn/Source/aros-project/wincompat-aros
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
+cd "$BASE/wincompat-aros"
 P=../Build/w-linux-profile
 # flush the guest FAT handler before stopping (put does ACTION_FLUSH)
 echo flush > $P/flush.txt

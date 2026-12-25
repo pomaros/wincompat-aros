@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 set -eu
-BASE=/Users/jkn/Source/aros-project
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
 SDK=$BASE/Build/w-gfx-main-sdk/bin/apple-aarch64/AROS/Developer
 HOST=$BASE/Build/w-gfx-main-sdk/bin/darwin-aarch64/tools
 CROSS=$BASE/aros-crosstools

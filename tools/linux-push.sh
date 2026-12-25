@@ -1,8 +1,9 @@
 #!/bin/sh
 # Push a host directory tree into the running VM under VMWORK0:linux/DEST.
 # usage: linux-push.sh HOSTDIR /linux/dest
-C=/Users/jkn/Source/aros-project/Build/w-linux-profile/control/control.sock
-T=/Users/jkn/Source/aros-project/wincompat-aros/tools/wine-vm-control.py
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
+C="$BASE/Build/w-linux-profile/control/control.sock"
+T="$BASE/wincompat-aros/tools/wine-vm-control.py"
 SRC=$1; DEST=${2#/}
 cd "$SRC" || exit 1
 find . -type d | sed 's|^\./||;s|^\.$||' | while read d; do

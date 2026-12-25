@@ -5,7 +5,7 @@
 # AROS_BUILD selects the SDK and AROS_CORE the core checkout it was built from;
 # API_INCLUDE must match its composed core headers.
 set -e
-BASE=/Users/jkn/Source/aros-project
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
 B=${AROS_BUILD:-$BASE/Build/w-gfx-main-sdk}
 SDK=$B/bin/apple-aarch64/AROS/Developer
 HOST=$B/bin/darwin-aarch64/tools

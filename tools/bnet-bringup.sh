@@ -1,6 +1,7 @@
 #!/bin/sh
 # usage: bringup.sh SESSION MINUTES  — runner ready, client, DevTools, then wait for the login document
-cd /Users/jkn/Source/aros-project/wincompat-aros
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
+cd "$BASE/wincompat-aros"
 S=$1; D=../Build/w-bnet-lab/$S; L=tools/bnet-lab.py; mkdir -p $D
 R=VMWORK0:linux/home/aros/.wine/drive_c/cef-probe/qt-control15-runner.log
 ready() { python3 $L get $R $D/runner.log >/dev/null 2>&1; tail -1 $D/runner.log 2>/dev/null | /usr/bin/grep -q READY; }

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Build the small Windows test tools (loadtest) for i386 and aarch64 with Wine's winegcc.
 set -e
-B=/Users/jkn/Source/aros-project
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
+B="$BASE"
 W=$B/Build/w-unix-wine
 TT=$B/Build/w-con-wine-tools/tools
 OUT=$B/Build/w-linux-tools

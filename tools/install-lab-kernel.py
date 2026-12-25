@@ -43,7 +43,7 @@ def replacements(values, allow_paths=False):
     return result
 components = replacements(args.component)
 sys_files = replacements(args.sys_file, allow_paths=True)
-base = Path('/Users/jkn/Source/aros-project')
+base = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 profile = Path(os.environ.get('BNET_PROFILE', base / 'Build/w-gdb-lab/profile')).resolve()
 out = base / 'Build' / args.directory
 image = (profile / 'runtime/System.img').resolve()

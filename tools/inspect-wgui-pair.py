@@ -3,6 +3,7 @@
 """Independent RSP/QMP observation of two actual Windows editor domains."""
 import hashlib,json,os,re,socket,struct,subprocess,sys,time,xml.etree.ElementTree as ET
 from pathlib import Path
+PROJECT = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 from png_image import read_png
 assert __debug__
 out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
@@ -214,7 +215,7 @@ try:
  def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
  command=json.loads((out/'runtime/command.json').read_text());endpoint=command[command.index('-qmp')+1].split(',')[0][5:]
  q=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);q.settimeout(10);q.connect(endpoint);stream=q.makefile('rwb',buffering=0);json.loads(stream.readline());qcall('qmp_capabilities')
- dll=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll')
+ dll=(PROJECT/'Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll')
  report=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-readobj','--coff-exports',str(dll)],text=True)
  match=re.search(r'Name: NtWaitForMultipleObjects\s+RVA: (0x[0-9A-Fa-f]+)',report);assert match
  address=0x200000000+int(match[1],16)

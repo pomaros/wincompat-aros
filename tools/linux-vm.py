@@ -18,7 +18,7 @@
 import json, os, runpy, shutil, socket, subprocess, sys, time
 from pathlib import Path
 
-BASE = Path('/Users/jkn/Source/aros-project')
+BASE = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 PROFILE = BASE / 'Build/w-linux-profile'
 IMAGE = PROFILE / 'runtime/System.img'
 WORK = f'{IMAGE}@@67108864'

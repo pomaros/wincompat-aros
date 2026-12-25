@@ -5,8 +5,9 @@
 '[LX] run text main ADDR' line the controller prints at start.
 usage: lxsym.py SYMBOL[+OFF]...   (prints hex addresses)
        lxsym.py --where ADDR...   (address -> symbol+offset)"""
-import re, subprocess, sys
-BASE = '/Users/jkn/Source/aros-project'
+import os, re, subprocess, sys
+from pathlib import Path
+BASE = str(Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2]))
 ELF = BASE + '/Build/w-linux-host/LinuxHost'
 serial = open(BASE + '/Build/w-linux-profile/runtime/serial.log', 'rb').read().decode('latin1')
 m = re.findall(r'\[LX\] run text main (?:0x)?([0-9a-f]+)', serial)

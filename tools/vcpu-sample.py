@@ -23,7 +23,7 @@ Prints the share of each class per CPU and the most frequent addresses of each c
 import bisect, collections, json, os, re, socket, subprocess, sys, time
 from pathlib import Path
 
-BASE = '/Users/jkn/Source/aros-project/'
+BASE = str(Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])) + '/'
 PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-gdb-lab/profile'))
 SOCK = str(PROFILE / 'qmp.sock')
 WINDOW = 0x400000000000

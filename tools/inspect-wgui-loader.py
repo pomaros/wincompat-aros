@@ -3,6 +3,7 @@
 """Stop on actual Wine loader failure; diagnostic only, never a GUI verdict."""
 import ast,hashlib,json,os,re,socket,struct,subprocess,sys,time,xml.etree.ElementTree as ET
 from pathlib import Path
+PROJECT = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 out=Path(sys.argv[2]);s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
 # Reuse the exact local wire helpers without executing the pair workload.
 wire=Path(__file__).with_name('inspect-wgui-pair.py');tree=ast.parse(wire.read_text());names={'receive','send','cmd','xml','memory','u64'}
@@ -26,7 +27,7 @@ try:
  for root in roots:
   for r in root.iter('reg'):index=int(r.attrib.get('regnum',index));regs[r.attrib['name']]=index;index+=1
  def reg(name):return int.from_bytes(bytes.fromhex(cmd(f'p{regs[name]:x}')),'little')
- dll=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll');blob=dll.read_bytes();pe=int.from_bytes(blob[60:64],'little');preferred=struct.unpack_from('<Q',blob,pe+48)[0]
+ dll=(PROJECT/'Build/w-con-wine-tools/dlls/ntdll/aarch64-windows/ntdll.dll');blob=dll.read_bytes();pe=int.from_bytes(blob[60:64],'little');preferred=struct.unpack_from('<Q',blob,pe+48)[0]
  symbols=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-nm',str(dll)],text=True)
  def address(name):
   m=re.search(r'^([0-9a-fA-F]+) [tT] '+name+r'$',symbols,re.M);assert m,name

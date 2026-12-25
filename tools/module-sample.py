@@ -14,7 +14,7 @@ BNET_PROFILE selects the lab."""
 import bisect, collections, json, os, re, socket, struct, subprocess, sys, tempfile, time
 from pathlib import Path
 
-BASE = '/Users/jkn/Source/aros-project/'
+BASE = str(Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])) + '/'
 PROFILE = Path(os.environ.get('BNET_PROFILE', BASE + 'Build/w-gdb-lab/profile'))
 module = Path(sys.argv[1]).read_bytes()
 n = int(sys.argv[2]) if len(sys.argv) > 2 else 400

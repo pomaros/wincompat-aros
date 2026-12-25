@@ -2,7 +2,8 @@
 # After the prefix exists: install FEX as the WoW64 CPU backend, check that a
 # 32-bit program loads, then start the official Battle.net installer.
 # usage: linux-bnet.sh [setup|wow64|loadtest]
-cd /Users/jkn/Source/aros-project/wincompat-aros
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
+cd "$BASE/wincompat-aros"
 P=../Build/w-linux-profile
 C=$P/control/control.sock
 T=tools/wine-vm-control.py

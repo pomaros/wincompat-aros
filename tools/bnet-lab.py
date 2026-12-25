@@ -36,7 +36,7 @@ import base64, fcntl, json, os, signal, socket, struct, subprocess, sys, time, u
 from pathlib import Path
 from urllib.parse import urlsplit
 
-BASE = Path('/Users/jkn/Source/aros-project')
+BASE = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 VOLUME = Path('/Volumes/AROSWORK')
 PROFILE = Path(os.environ.get('BNET_PROFILE', BASE / 'Build/w-gdb-lab/profile')).resolve()
 LAB = Path(os.environ.get('BNET_LAB', BASE / 'Build/w-bnet-lab')).resolve()

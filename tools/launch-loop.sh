@@ -6,7 +6,7 @@
 #   e.g. launch-loop.sh loopA 6 "LinuxHost-keys2 --audit --smp --served"
 # One line per launch: seconds from VM off to DevTools and to the login page complete,
 # or FAIL with the launcher's last phase. Logs stay in Build/w-bnet-lab/PREFIX<i>/.
-BASE=/Users/jkn/Source/aros-project
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
 L=$BASE/wincompat-aros/tools/bnet-lab.py
 LAB=${BNET_LAB:-$BASE/Build/w-bnet-lab}
 P=$1; N=$2; C=$3

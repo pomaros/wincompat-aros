@@ -16,10 +16,10 @@ The same recipe applied to the baseline sources must reproduce the SDK's
 payload byte for byte: that proves it. Result: DIR/aros-apple-stage2.
 Install with install-lab-kernel.py KERNELDIR --stage2 DIR/aros-apple-stage2.
 """
-import argparse, hashlib, json, subprocess
+import os, argparse, hashlib, json, subprocess
 from pathlib import Path
 
-ROOT = Path('/Users/jkn/Source/aros-project')
+ROOT = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument('--sdk-build', type=Path, default=ROOT / 'Build/w-gfx-main-sdk')
 p.add_argument('--baseline-source', type=Path, default=ROOT / 'Build/w-bnet-baseline-core')

@@ -15,10 +15,11 @@ contracts absent as files are reported missing. This checks module imports, not
 individual exports or all of Wine's runtime search/override rules. A missing
 delay-load DLL only fails when the program actually calls into it.
 """
-import argparse, re, struct, subprocess, sys
+import os, argparse, re, struct, subprocess, sys
 from pathlib import Path
+PROJECT = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 
-READOBJ = '/Users/jkn/Source/aros-project/aros-crosstools/bin/llvm-readobj'
+READOBJ = str(PROJECT/'aros-crosstools/bin/llvm-readobj')
 ARCH_DIR = {'IMAGE_FILE_MACHINE_I386': 'i386-windows', 'IMAGE_FILE_MACHINE_ARM64': 'aarch64-windows',
             'IMAGE_FILE_MACHINE_AMD64': 'x86_64-windows', 'IMAGE_FILE_MACHINE_ARM64X': 'aarch64-windows',
             'IMAGE_FILE_MACHINE_ARM64EC': 'aarch64-windows'}
@@ -98,7 +99,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('file', type=Path)
     p.add_argument('--dir', action='append', type=Path, default=[])
-    p.add_argument('--wine', type=Path, default=Path('/Users/jkn/Source/aros-project/Build/w-linux-rootfs/usr/lib/wine'))
+    p.add_argument('--wine', type=Path, default=(PROJECT/'Build/w-linux-rootfs/usr/lib/wine'))
     p.add_argument('--all', action='store_true')
     p.add_argument('--api-set-schema', type=Path, help='actual native Wine apisetschema.dll (version6)')
     a = p.parse_args()

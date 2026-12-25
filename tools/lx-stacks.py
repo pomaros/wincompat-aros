@@ -15,7 +15,7 @@ headers and prints function names with llvm-symbolizer."""
 import os, re, subprocess, sys
 from pathlib import Path
 
-BASE = Path('/Users/jkn/Source/aros-project')
+BASE = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 TOOLS = BASE / 'aros-crosstools/bin'
 # Never reuse a different session's Wine build merely because its name matches.
 CACHE = Path(os.environ.get('LX_STACK_CACHE', str(Path(sys.argv[1]).resolve().parent / 'guestbin')))

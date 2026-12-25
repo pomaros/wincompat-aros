@@ -8,7 +8,7 @@
 # C library; it falls back to the queue under a controller that does not serve).
 # Prints the bench lines; the whole run takes under a minute after `bnet-lab.py up`.
 set -e
-BASE=/Users/jkn/Source/aros-project
+BASE=${AROS_PROJECT:-$(cd "$(dirname "$0")/../.." && pwd)}
 L=$BASE/wincompat-aros/tools/bnet-lab.py
 DIR=$1; shift
 OUT=$BASE/Build/w-callbench

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 John Knipper
 """Independent Native Win32u class entry/return capture for the x86 timer probe."""
-import ast,hashlib,json,re,socket,subprocess,sys,time,xml.etree.ElementTree as ET
+import os, ast,hashlib,json,re,socket,subprocess,sys,time,xml.etree.ElementTree as ET
 from pathlib import Path
+PROJECT = Path(os.environ.get('AROS_PROJECT') or Path(__file__).resolve().parents[2])
 out=Path(sys.argv[2]);dll=Path(__file__).resolve().parents[1]/'artifacts/wv-4-link/win32u.dll'
 table=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-readobj','--coff-exports',str(dll)],text=True)
 match=re.search(r'Name: NtUserRegisterClassExWOW\s+RVA: (0x[0-9a-fA-F]+)',table);assert match
@@ -13,7 +14,7 @@ for i in range(sections):
  sec=image[pe+24+opt+40*i:pe+24+opt+40*(i+1)];raw=int.from_bytes(sec[20:24],'little');size=int.from_bytes(sec[16:20],'little')
  if raw<=fo<raw+size:packet_rva=int.from_bytes(sec[12:16],'little')+fo-raw
 assert packet_rva is not None
-crt=Path('/Users/jkn/Source/aros-project/Build/w-con-wine-tools/dlls/ucrtbase/aarch64-windows/ucrtbase.dll')
+crt=(PROJECT/'Build/w-con-wine-tools/dlls/ucrtbase/aarch64-windows/ucrtbase.dll')
 crt_exports=subprocess.check_output(['/opt/homebrew/opt/llvm/bin/llvm-readobj','--coff-exports',str(crt)],text=True)
 calloc_rva=int(re.search(r'Name: calloc\s+RVA: (0x[0-9a-fA-F]+)',crt_exports)[1],16)
 s=socket.create_connection(('127.0.0.1',int(sys.argv[1])),timeout=60)
